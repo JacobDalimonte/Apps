@@ -209,8 +209,7 @@ $('fuel').innerHTML=Array.from({length:FUEL},(_,i)=>`<rect id="f${i}" x="${24+i*
 const fuel=(n)=>{for(let i=0;i<FUEL;i++)$('f'+i).setAttribute('fill',i<n?'#e8edf2':'#1a2230');};
 function wakeDash(){
   clearSeq();const order=LIGHTS.map(l=>l.id);
-  $('hello').classList.add('show');later(()=>$('hello').classList.remove('show'),1300);
-  order.forEach((id,i)=>later(()=>{setL(id,true);tick();},150+i*70));
+    order.forEach((id,i)=>later(()=>{setL(id,true);tick();},150+i*70));
   for(let i=0;i<FUEL;i++)later(()=>{fuel(i+1);},1300+i*80);
   ['batt','oil','eng','tire','high','turnL','turnR','brake'].forEach((id,i)=>later(()=>{setL(id,false);tock();},1900+i*130));
   later(()=>{setL('belt',false);click();},3600);
@@ -314,7 +313,9 @@ function frame(now){
     for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.max(0,1-p.t/p.life);star(p.x,p.y,p.r,p.c);}
     ctx.globalAlpha=1;parts=parts.filter(p=>p.t<p.life);
     const banner=(txt,col,y,a)=>{const fs=Math.round(Math.min(W*0.08,48));ctx.globalAlpha=a;ctx.font=`800 ${fs}px "Baloo 2",system-ui,sans-serif`;const bw=Math.min(W*0.84,ctx.measureText(txt).width+60),bh=fs*1.7;ctx.fillStyle='rgba(255,255,255,.92)';rr((W-bw)/2,y,bw,bh,bh/2);ctx.fill();ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2,y+bh/2+2);ctx.globalAlpha=1;};
-    if(cheer>0){cheer-=dt;banner('Yay Nicky!','#b3191e',H*0.15,Math.min(1,cheer*1.5));}
+    const hi=clock-startT;
+    if(engine!=='off'&&hi<2.2)banner('Hi Nicky!','#b3191e',H*0.15,Math.min(1,(2.2-hi)*2,hi*4));
+    else if(cheer>0){cheer-=dt;banner('Yay Nicky!','#b3191e',H*0.15,Math.min(1,cheer*1.5));}
     else if(engine==='off'&&speed===0)banner('Press START','#17324d',H*0.17,1);
     else if(engine==='on'&&gear==='P'&&clock-startT>2.5)banner('Turn to D','#17324d',H*0.17,1);
   }
