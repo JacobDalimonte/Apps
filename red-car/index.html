@@ -117,7 +117,15 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .side{grid-area:side;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
 .vent{width:min(100%,200px);height:calc(var(--w)*.14);border-radius:10px;background:repeating-linear-gradient(#0f1114 0 5px,#3a3f46 5px 8px);border:3px solid #8a9099;transition:border-color .6s,box-shadow .6s}
 .dash.on .vent{border-color:var(--amb);box-shadow:0 0 12px var(--ambsoft)}
-.radio{width:100%;max-width:220px;min-height:clamp(42px,calc(var(--w)*.17),62px);border:2px solid #3a3f46;border-radius:12px;background:#07090c;color:#6b737e;display:flex;align-items:center;gap:8px;padding:4px 12px;text-align:left;transition:color .3s,border-color .3s,box-shadow .3s}
+.radioBox{width:100%;max-width:240px;display:flex;flex-direction:column;gap:6px}
+.vol{display:flex;align-items:center;gap:8px}
+.vol button{flex:none;width:46px;height:clamp(34px,calc(var(--w)*.14),44px);border:0;border-radius:10px;background:#2e3239;color:#e9eef5;font-size:24px;font-weight:800;line-height:1;box-shadow:0 3px 0 #0d0f12}
+.vol button:active{transform:translateY(2px);box-shadow:0 1px 0 #0d0f12,0 0 12px var(--ambsoft)}
+.vbar{flex:1;display:flex;gap:4px;align-items:flex-end;height:24px}
+.vbar i{flex:1;background:#2a2e35;border-radius:3px;transition:background .2s,box-shadow .2s}
+.vbar i:nth-child(1){height:30%}.vbar i:nth-child(2){height:47%}.vbar i:nth-child(3){height:64%}.vbar i:nth-child(4){height:82%}.vbar i:nth-child(5){height:100%}
+.vbar i.on{background:var(--amb);box-shadow:0 0 6px var(--ambsoft)}
+.radio{width:100%;min-height:clamp(42px,calc(var(--w)*.17),62px);border:2px solid #3a3f46;border-radius:12px;background:#07090c;color:#6b737e;display:flex;align-items:center;gap:8px;padding:4px 12px;text-align:left;transition:color .3s,border-color .3s,box-shadow .3s}
 .radio .st{display:flex;flex-direction:column;line-height:1.05;min-width:0}
 .radio .fm{font-size:clamp(10px,calc(var(--w)*.045),13px);opacity:.85}
 .radio b{font-size:clamp(13px,calc(var(--w)*.065),18px);font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -128,7 +136,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .radio.on .eq i{animation:eq .5s ease-in-out infinite alternate}
 .eq i:nth-child(2){animation-delay:.12s}.eq i:nth-child(3){animation-delay:.3s}.eq i:nth-child(4){animation-delay:.05s}.eq i:nth-child(5){animation-delay:.22s}
 @keyframes eq{to{height:100%}}
-.sbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:220px}
+.sbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;max-width:240px}
 .sb{min-height:clamp(46px,calc(var(--w)*.27),84px);border:0;border-radius:14px;background:#2e3239;box-shadow:0 4px 0 #0d0f12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:clamp(12px,calc(var(--w)*.06),16px);color:#cfd5dd;transition:transform .08s,box-shadow .2s}
 .sb:active{transform:translateY(3px);box-shadow:0 1px 0 #0d0f12,0 0 16px var(--ambsoft)}
 .sb svg{width:clamp(24px,calc(var(--w)*.14),40px);height:clamp(24px,calc(var(--w)*.14),40px)}
@@ -136,10 +144,10 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .haz .tri{fill:none;stroke:#e0352b;stroke-width:3;transition:filter .1s}
 .haz.blink{box-shadow:0 4px 0 #0d0f12,0 0 18px rgba(255,90,79,.6)}
 .haz.blink .tri{stroke:#ff5a4f;filter:drop-shadow(0 0 4px #ff5a4f)}
-.ambdot{width:clamp(20px,calc(var(--w)*.11),34px);aspect-ratio:1;border-radius:50%;background:var(--amb);box-shadow:0 0 10px var(--amb)}
+.ambdot{width:clamp(20px,calc(var(--w)*.1),30px);aspect-ratio:1;border-radius:50%;background:var(--amb);box-shadow:0 0 10px var(--amb)}
 .rainbow .ambdot{background:conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)}
 #night.on{background:#1d2a4a;color:#ffe9a8;box-shadow:0 4px 0 #0d0f12,0 0 14px rgba(255,233,168,.35)}
-.ctrl{grid-area:ctrl;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(10px,calc(var(--w)*.05),18px);padding:10px 0}
+.ctrl{grid-area:ctrl;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(24px,calc(var(--w)*.09),34px);padding:10px 0}
 .ctrl .gear{flex-direction:row-reverse;gap:8px}
 .ctrl .letters{flex-direction:column;gap:3px}
 .start{flex:none;width:clamp(80px,calc(var(--w)*.4),124px);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#3a3f47,#111316 70%);box-shadow:0 0 0 4px #b9bfc7,0 0 0 7px #6e747c,0 0 0 11px var(--red),0 5px 0 11px rgba(0,0,0,.35);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;transition:box-shadow .3s,transform .08s;animation:breathe 2.6s ease-in-out infinite}
@@ -161,16 +169,19 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .knob{flex:none;width:clamp(50px,calc(var(--w)*.22),76px);aspect-ratio:1;border-radius:50%;border:0;background:conic-gradient(from 0deg,#9aa1aa,#e4e8ec,#8c939c,#e4e8ec,#9aa1aa);box-shadow:0 0 0 4px #0d0f12,0 4px 0 4px #000;position:relative;transition:transform .25s,box-shadow .4s}
 .dash.on .knob{box-shadow:0 0 0 4px var(--amb),0 0 14px 4px var(--ambsoft),0 4px 0 4px #000}
 .knob::after{content:"";position:absolute;left:50%;top:7%;width:6px;height:28%;margin-left:-3px;border-radius:3px;background:#1a1d22}
-@media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:560px){.dash .ctrl{flex-direction:row;gap:12px}.dash .gear{flex-direction:row-reverse;gap:8px}.dash .letters{flex-direction:column;gap:3px}.dash .letters button{width:40px;height:max(38px,calc((var(--w)*.8 - 12px)/4));max-height:44px;font-size:20px}}
+@media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:560px){.dash .ctrl{flex-direction:row;gap:24px}.dash .gear{flex-direction:row-reverse;gap:8px}.dash .letters{flex-direction:column;gap:3px}.dash .letters button{width:40px;height:max(38px,calc((var(--w)*.8 - 12px)/4));max-height:44px;font-size:20px}}
 @media (orientation:portrait){.dash{--w:clamp(150px,min(30vh,42vw),330px);--lh:clamp(32px,5.4vw,48px)}}
 </style>
 <section class="dash mix" id="dash">
   <div class="side">
-    <button class="radio" id="radio" aria-label="Radio: tap to change station"><span class="st"><span class="fm" id="fm">FM</span><b id="stName">Radio off</b></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+    <div class="radioBox">
+      <button class="radio" id="radio" aria-label="Radio: tap to change station"><span class="st"><span class="fm" id="fm">FM</span><b id="stName">Radio off</b></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+      <div class="vol"><button id="volDn" aria-label="Radio volume down">&minus;</button><span class="vbar" id="vbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button id="volUp" aria-label="Radio volume up">+</button></div>
+    </div>
     <div class="sbtns">
       <button class="sb haz" id="haz" aria-label="Hazard lights"><svg viewBox="0 0 24 24"><path class="tri" d="M12 3.5L21.5 20h-19z" stroke-linejoin="round"/><path class="tri" d="M12 9.5L16 17H8z" stroke-linejoin="round" stroke-width="2"/></svg><span>Hazard</span></button>
       <button class="sb" id="night" aria-label="Night driving"><svg viewBox="0 0 24 24" id="nightIcon"></svg><span id="nightTxt">Night</span></button>
-      <button class="sb wide" id="ambBtn" aria-label="Change the dash light colour"><span class="ambdot"></span><span>Lights</span></button>
+      <button class="sb" id="ambBtn" aria-label="Change the dash light colour"><span class="ambdot"></span><span>Lights</span></button>
     </div>
   </div>
   <div class="pod">
@@ -316,11 +327,14 @@ const aud=new Audio();aud.preload='auto';aud.setAttribute('playsinline','');let 
 aud.addEventListener('ended',()=>{trackI++;playTrack(true);});
 aud.addEventListener('error',()=>{if(station>=0&&engine!=='off'&&!synthMode)synthStart();});
 function playTrack(fresh){const st=STATIONS[station];if(fresh||audSt!==station){audSt=station;aud.src='music/'+st.tracks[trackI%st.tracks.length]+'.mp3';}aud.play().catch(()=>synthStart());}
+let vol=3;try{vol=Math.min(5,Math.max(0,+(localStorage.getItem('nickyCarVol')??3)))}catch(e){}
+const lvl=base=>base*vol/3;
+function showVol(){document.querySelectorAll('#vbar i').forEach((e,i)=>e.classList.toggle('on',i<vol));}
 function fadeTo(v,delay=0){const t=ac.currentTime+delay;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(delay?0:musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(v,t+0.6);}
 function radioStart(delay=0){if(!ac)return;musicInit();if(station<0)return;synthMode=false;clearInterval(radioTimer);
   try{if(!audNode){audNode=ac.createMediaElementSource(aud);audNode.connect(musicGain);}}catch(e){}
-  if(audSt!==station)trackI=0;if(delay){musicGain.gain.cancelScheduledValues(ac.currentTime);musicGain.gain.setValueAtTime(0,ac.currentTime);}fadeTo(0.38,delay);playTrack(false);}
-function synthStart(){if(!ac||station<0)return;synthMode=true;aud.pause();radioStep=0;radioNext=ac.currentTime+0.1;const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(0.2,t+0.6);clearInterval(radioTimer);radioTimer=setInterval(radioTick,25);radioTick();}
+  if(audSt!==station)trackI=0;if(delay){musicGain.gain.cancelScheduledValues(ac.currentTime);musicGain.gain.setValueAtTime(0,ac.currentTime);}fadeTo(lvl(0.38),delay);playTrack(false);}
+function synthStart(){if(!ac||station<0)return;synthMode=true;aud.pause();radioStep=0;radioNext=ac.currentTime+0.1;const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(lvl(0.2),t+0.6);clearInterval(radioTimer);radioTimer=setInterval(radioTick,25);radioTick();}
 function radioStop(){clearInterval(radioTimer);radioTimer=null;aud.pause();if(musicGain&&ac){const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(0,t+0.5);}}
 function showRadio(){const on=station>=0&&engine!=='off';$('radio').classList.toggle('on',on);$('stName').textContent=station>=0?STATIONS[station].name:'Radio off';$('fm').textContent=station>=0?STATIONS[station].fm:'FM';}
 function tuneSound(){if(!ac||!noiseBuf)return;const t=ac.currentTime;const b=ac.createBufferSource(),f=ac.createBiquadFilter(),e=ac.createGain();b.buffer=noiseBuf;f.type='bandpass';f.frequency.value=2500;e.gain.setValueAtTime(0.04,t);e.gain.linearRampToValueAtTime(0.0001,t+0.3);b.connect(f);f.connect(e);e.connect(master);b.start(t);b.stop(t+0.32);}
@@ -549,6 +563,8 @@ function toggleEngine(){
   else{engine='off';radioStop();setTimeout(showRadio,0);setGear('P',true);humOff();stopSound();dash.classList.remove('on');sleepDash();$('startTxt').textContent='START';startBtn.setAttribute('aria-label','Start the car');}
 }
 startBtn.addEventListener('click',toggleEngine);
+function setVol(d){audio();vol=Math.min(5,Math.max(0,vol+d));try{localStorage.setItem('nickyCarVol',vol)}catch(e){}showVol();if(musicGain&&station>=0&&engine!=='off')fadeTo(lvl(synthMode?0.2:0.38));tone(500+vol*120,0,0.08,'sine',0.04);}
+$('volUp').addEventListener('click',()=>setVol(1));$('volDn').addEventListener('click',()=>setVol(-1));showVol();
 $('credBtn').addEventListener('click',()=>$('credits').classList.add('show'));$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));
 $('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();station=station+1>=STATIONS.length?-1:station+1;try{localStorage.setItem('nickyCarStation',station)}catch(e){}tuneSound();radioStop();if(station>=0)radioStart();showRadio();});
 showRadio();
