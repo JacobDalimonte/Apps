@@ -132,7 +132,7 @@ const pay=(price)=>{const dv=$('down').value;const P=Math.max(0,price-(dv===''?p
 const s=$('ruler');
 const draw=()=>{const W=s.clientWidth,H=s.clientHeight,lo=645000,hi=805000,pad=24;const X=v=>pad+(v-lo)/(hi-lo)*(W-pad*2);const lim=+$('limit').value||0;const narrow=W<520;
 let g='';for(let v=650000;v<=800000;v+=narrow?50000:25000){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="20" y2="${H-26}" stroke="var(--line)"/><text x="${X(v)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${k(v)}</text>`}
-if(lim>=lo&&lim<=hi)g+=`<line x1="${X(lim)}" x2="${X(lim)}" y1="8" y2="${H-26}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(lim)+6}" y="16" font-size="12" fill="var(--acc)">Limit ${k(lim)}</text>`;
+if(lim>=lo&&lim<=hi)g+=`<line x1="${X(lim)}" x2="${X(lim)}" y1="8" y2="${H-26}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(lim)>W-90?X(lim)-6:X(lim)+6}" text-anchor="${X(lim)>W-90?'end':'start'}" y="16" font-size="12" fill="var(--acc)">Limit ${k(lim)}</text>`;
 const lanes={};const sorted=[...L].sort((a,b)=>a.p-b.p);
 sorted.forEach(l=>{const x=X(l.p);let lane=0;while((lanes[lane]||[]).some(v=>Math.abs(v-x)<16))lane++;(lanes[lane]=lanes[lane]||[]).push(x);const base=l.t==='f'?H*0.36:H*0.62;const y=base+(lane%2?1:-1)*Math.ceil(lane/2)*15;
 g+=`<circle data-id="${l.id}" cx="${x}" cy="${y}" r="7" fill="${l.t==='f'?'var(--acc)':'var(--ink)'}" stroke="var(--bg)" stroke-width="2" style="cursor:pointer"${stars.has(l.id)?' stroke-width="3"':''}><title>${esc(l.a)} ${fmt(l.p)}</title></circle>`});
