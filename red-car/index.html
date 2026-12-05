@@ -25,10 +25,10 @@ body{margin:0;background:#1c1f24;color:var(--ink);font:600 17px/1.3 "Baloo 2",ui
 #app{position:fixed;top:0;left:0;width:100vw;height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
 #app.turned{transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
 /* when turned, the phone's top (island) is the game's left, and its bottom (home bar) is the game's right */
-#app.turned .top{padding:10px max(16px,env(safe-area-inset-bottom)) 0 max(16px,env(safe-area-inset-top))}
+#app.turned .top{padding:10px 26px 0 26px}
 #app.turned #left{left:max(14px,env(safe-area-inset-top))}
 #app.turned #right{right:max(14px,env(safe-area-inset-bottom))}
-#app.turned .dash{padding:8px max(14px,env(safe-area-inset-bottom)) 0 max(14px,env(safe-area-inset-top))}
+#app.turned .dash{padding:8px 18px 0 18px}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -37,7 +37,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 <body>
 <div id="app">
 <style>
-.top{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
+.top{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 26px 0 26px;pointer-events:none}
 .top>*{pointer-events:auto}
 .top h1{margin:0 auto 0 0;padding-left:max(4%,40px);font-size:clamp(16px,2.4vw,24px);font-weight:800;line-height:1.05;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);color:#17324d;border:0;border-radius:999px;padding:4px 14px 4px 8px;min-height:44px;font-size:clamp(20px,3.6vw,28px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
@@ -66,7 +66,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 </main>
 
 <style>
-.dash{--w:clamp(126px,min(26vw,27vh),270px);--lh:clamp(26px,4.4vh,42px);background:linear-gradient(var(--dash2),var(--dash) 30%);padding:8px max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr);grid-template-areas:"side pod ctrl";gap:12px;align-items:center;justify-items:center;color:#e9eef5;position:relative;overflow:hidden}
+.dash{--w:clamp(126px,min(26vw,27vh),270px);--lh:clamp(26px,4.4vh,42px);background:linear-gradient(var(--dash2),var(--dash) 30%);padding:8px 18px 0 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr);grid-template-areas:"side pod ctrl";gap:12px;align-items:center;justify-items:center;color:#e9eef5;position:relative;overflow:hidden}
 .dash::before{content:"";position:absolute;left:18px;right:18px;top:3px;height:3px;border-radius:3px;background:#34383f;transition:background .6s,box-shadow .6s}
 .dash.on::before{background:var(--glow);box-shadow:0 0 10px var(--glow)}
 .pod{grid-area:pod;position:relative;width:100%;max-width:640px;height:calc(var(--lh) + var(--w)*.8);overflow:hidden;align-self:end}
@@ -110,7 +110,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .letters button.sel{color:#fff;text-shadow:0 0 8px var(--glow)}
 .knob{width:clamp(42px,calc(var(--w)*.24),68px);aspect-ratio:1;border-radius:50%;border:0;background:conic-gradient(from 0deg,#9aa1aa,#e4e8ec,#8c939c,#e4e8ec,#9aa1aa);box-shadow:0 0 0 4px #0d0f12,0 4px 0 4px #000;position:relative;transition:transform .25s}
 .knob::after{content:"";position:absolute;left:50%;top:7%;width:6px;height:28%;margin-left:-3px;border-radius:3px;background:#1a1d22}
-@media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (max-width:500px){.letters{display:none}.dash .ctrl{flex-direction:row;gap:14px}}
+@media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (max-width:500px){.dash .ctrl{flex-direction:row;gap:12px}.dash .gear{flex-direction:row-reverse;gap:8px}.dash .letters{flex-direction:column;gap:2px}.dash .letters button{width:26px;height:24px;font-size:15px}}
 @media (orientation:portrait){.dash{--w:clamp(126px,min(26vh,27vw),270px);--lh:clamp(26px,4.4vw,42px)}}
 </style>
 <section class="dash" id="dash">
