@@ -138,8 +138,9 @@ p{margin:4px 0}
 .st{display:grid;grid-template-columns:4em 1fr;align-items:center;gap:8px;font-size:.9em;color:var(--mut);margin:.2em 0}
 .st i{height:.6em;background:linear-gradient(90deg,var(--red) var(--v),#3a4047 var(--v));-webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px);mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px)}
 .acts{display:flex;gap:6px;margin-top:.6em;flex-wrap:wrap}
+.swr{display:grid;grid-template-columns:7.5em 1fr;align-items:center;gap:6px;margin:.25em 0;font-size:.88em;color:var(--mut)}.swr>div{display:flex;gap:4px;flex-wrap:wrap}.swb{width:1.9em;height:1.9em;border:2px solid #000;outline:1px solid #555;padding:0;color:#fff;font:400 .7em "Russo One",sans-serif}.swb.txt{width:auto;padding:0 .7em;background:#2e343a;font-size:.85em;height:2.2em}.swb.on{outline:3px solid #fff}.carsel.cu{grid-template-columns:1fr}
 .dots{display:flex;justify-content:center;gap:6px;margin-top:6px;flex:none}
-.dots i{width:26px;height:5px;background:#3a4047}.dots i.own{background:#8a1a12}.dots i.on{background:#fff}
+.dots i{width:20px;height:5px;background:#3a4047}.dots i.own{background:#8a1a12}.dots i.on{background:#fff}
 .lad2{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,1fr);grid-auto-columns:1fr;gap:4px 6px}
 .lr{display:flex;align-items:center;gap:.5em;padding:.1em .6em;min-height:0;overflow:hidden;white-space:nowrap}
 .lr .face{width:1.9em;height:1.9em}.lr b{font:400 1em "Russo One",sans-serif}.lr span{margin-left:auto;color:var(--mut)}
@@ -222,8 +223,15 @@ const CARS=[
  {name:'Stinger',price:4000,spd:375,acc:300,grip:7.6,hp:125,l:46,w:23,nose:.35,tail:.2,cab:[-.45,.22],col:'#e3261b',stripe:'#fff',blurb:'Quick, light and angry.'},
  {name:'Bulldog',price:12000,spd:405,acc:330,grip:7.4,hp:185,l:49,w:27,nose:.12,tail:.08,cab:[-.1,.4],bed:1,col:'#c41c12',stripe:0,blurb:'A truck that hits like a wall.'},
  {name:'Fang',price:30000,spd:455,acc:385,grip:8.6,hp:155,l:48,w:24,nose:.45,tail:.25,cab:[-.4,.15],spoiler:1,col:'#f0301f',stripe:'#111',blurb:'Low, sharp and very fast.'},
- {name:'Hellfire',price:70000,spd:510,acc:435,grip:9.2,hp:200,l:51,w:25,nose:.5,tail:.2,cab:[-.35,.1],spoiler:1,col:'#b3120a',stripe:'#ffb020',blurb:'The fastest red thing on four wheels.'}
-],CM=[1,1.6,2.4,3.4,4.6];
+ {name:'Hellfire',price:70000,spd:510,acc:435,grip:9.2,hp:200,l:51,w:25,nose:.5,tail:.2,cab:[-.35,.1],spoiler:1,col:'#b3120a',stripe:'#ffb020',blurb:'The fastest thing on four wheels.'},
+ {name:'Gnat',price:2000,spd:350,acc:330,grip:8.4,hp:80,l:38,w:21,nose:.3,tail:.25,cab:[-.5,.25],col:'#e3261b',stripe:0,blurb:'Tiny, twitchy and made of tin.'},
+ {name:'Brick',price:7000,spd:360,acc:280,grip:7,hp:230,l:50,w:28,nose:.05,tail:.03,cab:[.25,.8],bed:1,col:'#c41c12',stripe:0,blurb:'A delivery van with a grudge.'},
+ {name:'Rattler',price:20000,spd:440,acc:400,grip:7.6,hp:165,l:50,w:25,nose:.2,tail:.15,cab:[-.45,.05],spoiler:1,col:'#d42a1e',stripe:'#fff',blurb:'All engine, no manners.'},
+ {name:'Juggernaut',price:45000,spd:430,acc:340,grip:7.8,hp:300,l:52,w:29,nose:.15,tail:.1,cab:[-.05,.45],bed:1,col:'#b3120a',stripe:0,blurb:'Armour plate on wheels. Nothing stops it.'}
+],CM=[1,1.6,2.4,3.4,4.6,1.3,2,2.9,4],CT=[0,1,2,3,4,0,1,2,3],ORDER=[0,5,1,6,2,7,3,8,4];
+const PAINT=['#e3261b','#b3120a','#ff7a1a','#ffd23f','#3fae4a','#19c7d4','#2f7ff0','#8e44d9','#e85fa8','#f2f2f2','#2a2d33'],GLOW=['','#ff2a2a','#2f9bff','#3dff7a','#c04bff','#ffd23f'],RIM=['','#d9dde2','#ffd23f','#e3261b'],STRIPES=['None','Centre','Twin','Sides'],COST={paint:300,stripe:500,glow:1500,rim:600};
+const cos0=i=>({paint:CARS[i].col,stripe:CARS[i].stripe?1:0,glow:'',rim:''});
+function look(i,cs){const h=cs.paint,lum=parseInt(h.slice(1,3),16)*.3+parseInt(h.slice(3,5),16)*.6+parseInt(h.slice(5,7),16)*.1;return{col:h,cos:{stripe:cs.stripe,sc:lum>150?'#16181b':'#f4f4f4',glow:cs.glow,rim:cs.rim}}}
 const UPG=[
  {k:'engine',name:'Engine',desc:'More top speed and pull',max:4,base:700,car:1},
  {k:'tires',name:'Tires',desc:'More grip, sharper turns',max:4,base:500,car:1},
@@ -262,9 +270,9 @@ const TRACKS=[
 
 // ================= SAVE =================
 const KEY='wreckrally1';
-const def0=()=>({money:600,car:0,owned:[1,0,0,0,0],up:CARS.map(()=>({engine:0,tires:0,armor:0})),dm:[0,0,0,0,0],w:{guns:0,rockets:0,mines:0,turbo:0,spikes:0},rep:0,races:0,wins:0,wrecks:0,earned:0,boss:0,sp:{shot:0,flame:0,emp:0,oil:0},spSel:'',loan:{owe:0,due:0},grudge:{},set:{sound:1,music:1,autoGas:1,ctl:'arrows',retro:1}});
+const def0=()=>({money:600,car:0,owned:CARS.map((_,i)=>i?0:1),up:CARS.map(()=>({engine:0,tires:0,armor:0})),dm:CARS.map(()=>0),cos:CARS.map((_,i)=>cos0(i)),w:{guns:0,rockets:0,mines:0,turbo:0,spikes:0},rep:0,races:0,wins:0,wrecks:0,earned:0,boss:0,sp:{shot:0,flame:0,emp:0,oil:0},spSel:'',loan:{owe:0,due:0},grudge:{},set:{sound:1,music:1,autoGas:1,ctl:'arrows',retro:1}});
 let S=def0();
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.owned){const d=def0();S=Object.assign(d,j);S.set=Object.assign(def0().set,j.set||{});S.w=Object.assign(def0().w,j.w||{})}}catch(e){}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.owned){const d=def0();S=Object.assign(d,j);S.set=Object.assign(def0().set,j.set||{});S.w=Object.assign(def0().w,j.w||{});for(let i=0;i<CARS.length;i++){if(S.owned[i]===undefined)S.owned[i]=0;if(!S.up[i])S.up[i]={engine:0,tires:0,armor:0};if(S.dm[i]===undefined)S.dm[i]=0;if(!S.cos[i])S.cos[i]=cos0(i)}}}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 load();
 const rank=()=>DRV.filter(d=>d[1]>S.rep).length+1;
@@ -363,7 +371,8 @@ function mkAI(di,t,o){const c=mkAI0(di,t,o),s=o.boss?'boss':DX[di].st;c.sty=s;
 function mkAI0(di,t,o){const A=AIT[t],d=o.boss?['The Reaper',0,'#0d0d10']:DRV[di],sp=CARS[o.boss?4:pick(A.car)];
  return mkCar({name:d[0],col:d[2],drv:di,sp:Object.assign({},sp,{stripe:o.boss?'#8a2be2':pick([0,'#fff','#111'])}),l:sp.l,w:sp.w,spd:o.boss?590:rnd(A.spd[0],A.spd[1]),acc:o.boss?470:A.acc,grip:sp.grip*1.1,turn:3,maxHp:o.boss?420:sp.hp*A.hp,ammo:o.derby?0:A.ammo,gd:o.boss?3.4:A.gun,mines:o.boss?4:A.mines||0,rk:o.boss?4:o.derby?0:A.rk||0,tmax:2,turbo:2,ai:mkBrain()})}
 function mkPlayer(o){const sp=CARS[S.car],s=pStats(S.car);
- return mkCar({player:1,name:'Jacob',col:sp.col,sp,l:sp.l,w:sp.w,spd:s.spd,acc:s.acc,grip:s.grip,turn:s.turn,maxHp:s.hp,hp:o.demo?s.hp:M.max(1,s.hp*(1-S.dm[S.car])),ammo:o.derby?0:120+40*S.w.guns,gd:2.4*(1+.3*S.w.guns),mines:2*S.w.mines,rk:o.derby?0:2*S.w.rockets,tmax:1.5+.9*S.w.turbo,turbo:1.5+.9*S.w.turbo,spk:S.w.spikes,ai:mkBrain()})}
+ const lk=look(S.car,S.cos[S.car]);
+ return mkCar({player:1,name:'Jacob',col:lk.col,cos:lk.cos,sp,l:sp.l,w:sp.w,spd:s.spd,acc:s.acc,grip:s.grip,turn:s.turn,maxHp:s.hp,hp:o.demo?s.hp:M.max(1,s.hp*(1-S.dm[S.car])),ammo:o.derby?0:120+40*S.w.guns,gd:2.4*(1+.3*S.w.guns),mines:2*S.w.mines,rk:o.derby?0:2*S.w.rockets,tmax:1.5+.9*S.w.turbo,turbo:1.5+.9*S.w.turbo,spk:S.w.spikes,ai:mkBrain()})}
 function mkProp(ty,x,y){const d={cone:[8,.04],tire:[10,.12],crate:[14,.25],barrel:[11,.3]}[ty];return{ty,x,y,vx:0,vy:0,r:d[0],m:d[1],a:rnd(TAU),av:0,fuse:-1,hp:2,dead:0,src:null}}
 function drop(){if(R){try{R.T.cv.width=R.T.cv.height=0}catch(e){}R=null}}
 function startRace(o){
@@ -388,7 +397,7 @@ function startRace(o){
  for(let k=0;k<(T.arena?4:5);k++){const c=T.arena?inPit():at(8+(M.random()*(T.N-16)|0),rnd(-.6,.6)*T.hw),r=rnd(26,38),g=T.g;R.oil.push({x:c[0],y:c[1],r});
   g.fillStyle='rgba(12,10,16,.6)';g.beginPath();g.ellipse(c[0],c[1],r,r*.75,rnd(3),0,TAU);g.fill();g.fillStyle='rgba(120,90,200,.25)';g.beginPath();g.ellipse(c[0]-5,c[1]-4,r*.5,r*.3,1,0,TAU);g.fill()}
  const pt=['cash','cash','cash','cash','fix','fix','ammo','ammo','nitro','nitro'];
- pt.forEach((ty,k)=>{if(o.derby&&ty==='ammo')ty='cash';const c=T.arena?inPit():at(M.floor((k+.5)/pt.length*T.N)%T.N,rnd(-.6,.6)*T.hw);R.pk.push({x:c[0],y:c[1],ty,rt:0,v:100*(o.derby?1+S.car:o.tier+1)*pick([1,1,2,3])})});
+ pt.forEach((ty,k)=>{if(o.derby&&ty==='ammo')ty='cash';const c=T.arena?inPit():at(M.floor((k+.5)/pt.length*T.N)%T.N,rnd(-.6,.6)*T.hw);R.pk.push({x:c[0],y:c[1],ty,rt:0,v:100*(o.derby?1+CT[S.car]:o.tier+1)*pick([1,1,2,3])})});
  const f=o.demo?R.cars[0]:me;cam.x=f.x;cam.y=f.y;cam.sh=0;cam.z=.9;
  if(!o.demo){show(null);$('bMine').classList.toggle('hide',!me.mines);$('bRk').classList.toggle('hide',!me.rk);$('bFire').style.opacity=o.derby?.35:1;$('bSp').classList.toggle('hide',!me.spT);$('lSp').textContent=SPN[me.spT]||'';applyCtl();music(1);
   say(o.derby?'Ram Them All':o.boss?'Beat The Reaper':def.name,1.6)}}
@@ -408,7 +417,7 @@ function hurt(c,amt,src,z){if(!c.alive||amt<=0||(c.player&&R.over))return;c.hp-=
  if(c.hp<=0)wreck(c)}
 function wreck(c){c.alive=false;c.hp=0;c.burn=7;c.tb=0;c.pop=1;c.av+=rnd(-7,7);R.dead.push(c);const k=c.lastHit,o=R.o;boom(c.x,c.y,.75,k);
  if(o.demo)return;
- if(k&&k.player&&!c.player){R.kills++;R.gr.push(c.drv);const b=o.derby?250*(1+S.car):o.boss?0:300*(o.tier+1);pop(c.x,c.y-34,'WRECKED '+c.name.toUpperCase()+(b?'  +'+fmt(b):''),'#ffd84a');if(!o.derby&&!o.boss&&c.drv===o.bounty){R.bountyHit=1;pop(c.x,c.y-62,'BOUNTY  +'+fmt(o.bountyCash),'#8fdc6a')}sfx.cash()}
+ if(k&&k.player&&!c.player){R.kills++;R.gr.push(c.drv);const b=o.derby?250*(1+CT[S.car]):o.boss?0:300*(o.tier+1);pop(c.x,c.y-34,'WRECKED '+c.name.toUpperCase()+(b?'  +'+fmt(b):''),'#ffd84a');if(!o.derby&&!o.boss&&c.drv===o.bounty){R.bountyHit=1;pop(c.x,c.y-62,'BOUNTY  +'+fmt(o.bountyCash),'#8fdc6a')}sfx.cash()}
  else if(!c.player)pop(c.x,c.y-34,c.name.toUpperCase()+' WRECKED','#fff')}
 function mkFx(x,y,pw){const b=[];for(let i=0;i<10;i++)b.push({a:rnd(TAU),r:rnd(8,50)*pw,s:rnd(13,26)*pw,dl:rnd(0,.28)});b.push({a:0,r:0,s:32*pw,dl:0});return{x,y,t:0,d:.8,b}}
 const FXC=[[.1,'#ffffff'],[.26,'#fff2a8'],[.45,'#ffb020'],[.62,'#f0541a'],[.8,'#8a1f10'],[2,'#2b2523']];
@@ -598,17 +607,19 @@ function hud(){const me=R.me,o=R.o;
 function drawCar(g,c){const L=c.l/2,Wd=c.w/2,sp=c.sp,d=c.dent,dj=c.dj,dead=!c.alive,OL='#140d0a',fl=c.flash>0&&!dead,night=R&&/night|lava|pit/.test(R.T.def.th);
  g.save();g.translate(c.x,c.y);g.rotate(c.a);
  if(!dead&&night&&d[0]<.5){const gr=g.createLinearGradient(L,0,L+150,0);gr.addColorStop(0,'rgba(255,240,170,.3)');gr.addColorStop(1,'rgba(255,240,170,0)');g.fillStyle=gr;g.beginPath();g.moveTo(L,-Wd*.6);g.lineTo(L+150,-46);g.lineTo(L+150,46);g.lineTo(L,Wd*.6);g.fill()}
+ const cs=c.cos;
+ if(cs&&cs.glow&&!dead){g.save();g.globalCompositeOperation='lighter';g.scale(1,.72);const gr=g.createRadialGradient(0,0,Wd*.5,0,0,L*1.55);gr.addColorStop(0,cs.glow+'b0');gr.addColorStop(1,cs.glow+'00');g.fillStyle=gr;g.beginPath();g.arc(0,0,L*1.55,0,TAU);g.fill();g.restore()}
  g.fillStyle='#0006';rrect(g,-L+4,-Wd+6,c.l,c.w,6);g.fill();
  g.translate(-c.kick*2.5,0);g.scale(1+c.pop*.1,1-c.pop*.07);
  const wp=[[L*.58,-Wd],[L*.58,Wd],[-L*.6,-Wd],[-L*.6,Wd]];
- for(let i=0;i<4;i++)if(c.wh[i]){g.save();g.translate(wp[i][0],wp[i][1]);if(i<2)g.rotate(c.steer*.45);g.fillStyle=OL;rrect(g,-7.5,-4.5,15,9,2.5);g.fill();g.fillStyle='#2c2c2c';g.fillRect(-5.5,-3,11,6);g.fillStyle='#565656';for(let k=0;k<3;k++)g.fillRect(-5.5+((c.wo+k*3.7)%9.5+9.5)%9.5,-3,1.4,6);g.restore()}
+ for(let i=0;i<4;i++)if(c.wh[i]){g.save();g.translate(wp[i][0],wp[i][1]);if(i<2)g.rotate(c.steer*.45);g.fillStyle=OL;rrect(g,-7.5,-4.5,15,9,2.5);g.fill();g.fillStyle='#2c2c2c';g.fillRect(-5.5,-3,11,6);g.fillStyle='#565656';for(let k=0;k<3;k++)g.fillRect(-5.5+((c.wo+k*3.7)%9.5+9.5)%9.5,-3,1.4,6);if(cs&&cs.rim){g.fillStyle=cs.rim;g.fillRect(-3,i%2?-3:1,6,2)}g.restore()}
  g.fillStyle=OL;g.fillRect(-L-5,-Wd*.52-1,6,5);g.fillRect(-L-5,Wd*.52-4,6,5);g.fillStyle='#8a8f96';g.fillRect(-L-5,-Wd*.52,5,3);g.fillRect(-L-5,Wd*.52-3,5,3);
  const nz=sp.nose,tz=sp.tail,P=[[L,-Wd*(1-nz),0],[L,Wd*(1-nz),0],[L*.5,Wd,1],[0,Wd,1],[-L*.55,Wd,1],[-L,Wd*(1-tz),2],[-L,-Wd*(1-tz),2],[-L*.55,-Wd,3],[0,-Wd,3],[L*.5,-Wd,3]];
  g.beginPath();P.forEach((p,i)=>{let x=p[0],y=p[1];const k=d[p[2]]*dj[i];if(p[2]===0)x-=k*L*.42;else if(p[2]===2)x+=k*L*.42;else if(p[2]===1)y-=k*Wd*.6;else y+=k*Wd*.6;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();
  const col=dead?'#2a2622':fl?'#ffffff':c.col;g.lineJoin='round';g.strokeStyle=OL;g.lineWidth=7.5;g.stroke();g.fillStyle=g.strokeStyle=col;g.lineWidth=4;g.stroke();g.fill();
  if(!dead&&!fl){const gr=g.createLinearGradient(0,-Wd,0,Wd);gr.addColorStop(0,'rgba(255,255,255,.32)');gr.addColorStop(.45,'rgba(255,255,255,0)');gr.addColorStop(1,'rgba(0,0,0,.4)');g.fillStyle=gr;g.fill();
   const dm=1-c.hp/c.maxHp;if(dm>.05){g.globalAlpha=dm*.5;g.fillStyle='#1a1410';g.fill();g.globalAlpha=1}
-  if(sp.stripe){g.fillStyle=sp.stripe;g.fillRect(-L*.92,-Wd*.17,c.l*.9*(1-d[0]*.3),Wd*.34)}}
+  const ss=cs?cs.stripe:sp.stripe?1:0,sl=c.l*.9*(1-d[0]*.3);if(ss){g.fillStyle=cs?cs.sc:sp.stripe;if(ss===1)g.fillRect(-L*.92,-Wd*.17,sl,Wd*.34);else if(ss===2){g.fillRect(-L*.92,-Wd*.3,sl,Wd*.2);g.fillRect(-L*.92,Wd*.1,sl,Wd*.2)}else{g.fillRect(-L*.8,-Wd*.86,sl*.85,Wd*.16);g.fillRect(-L*.8,Wd*.7,sl*.85,Wd*.16)}}}
  const c0=sp.cab[0]*L,c1=sp.cab[1]*L,cw=Wd*.8,ry=-c.roll*2;
  if(!dead){g.strokeStyle='#0005';g.lineWidth=1.2;g.beginPath();g.moveTo(c1+2,-Wd*.5);g.lineTo(L*.9,-Wd*.42*(1-nz*.5));g.moveTo(c1+2,Wd*.5);g.lineTo(L*.9,Wd*.42*(1-nz*.5));g.stroke();
   if(sp.spoiler){g.fillStyle=OL;rrect(g,c1+L*.14,-Wd*.24,L*.3,Wd*.48,2);g.fill();g.fillStyle='#3a3a3a';g.fillRect(c1+L*.18,-Wd*.14,L*.2,Wd*.28)}
@@ -683,12 +694,12 @@ function drawPre(){const o=pre.o,t=o.tier,tr=TRACKS[o.track],cost=MK.reduce((a,m
  if(o.jobOffer){const j=o.jobOffer;h+=`<div class="pn job"><div><b>Shady Job: ${JOB[j.k][0]}</b><p class="mut">${JOB[j.k][1]}. Pays ${fmt(j.pay)}, failing costs ${fmt(j.pay*.25)}.</p></div><button class="btn ${pre.job?'sel':'alt'}" data-p="job">${pre.job?'Accepted':'Accept'}</button></div>`}
  h+='<div class="mk">'+MK.map(m=>{const pr=m[3]*(t+1),on=o.mk[m[0]];return o.boss&&m[0]==='sab'?'':`<button class="tile${on?' eq':''}" data-p="mk" data-k="${m[0]}" ${!on&&S.money-cost<pr?'disabled':''}><b>${m[1]}</b><span class="mut">${m[2]}</span><span class="cash">${on?'Bought':fmt(pr)}</span></button>`}).join('')+'</div></div></div>';
  $('preBody').innerHTML=h}
-let selEv=0,selShop=0,selCar=-1,spin=null;
-function garage(t){if(t)tab=t;drop();paused=false;engSet(0,0);music(0);spin=null;if(S.dm[S.car]>.65){S.dm[S.car]=.65;patched=1;save()}show('sGar');if(selCar<0)selCar=S.car;
+let selEv=0,selShop=0,selCar=-1,spin=null,cust=null;
+function garage(t){if(t){tab=t;cust=null}drop();paused=false;engSet(0,0);music(0);spin=null;if(S.dm[S.car]>.65){S.dm[S.car]=.65;patched=1;save()}show('sGar');if(selCar<0)selCar=S.car;
  $('gCash').textContent=fmt(S.money);$('gRank').textContent='Rank #'+rank()+' · '+S.rep+' Rep';$('gHp').textContent='Health '+M.round((1-S.dm[S.car])*100)+'%';
  for(const b of $('gTabs').children)b.classList.toggle('on',b.dataset.t===tab);
  let h='';
- if(tab==='race'){if(!offers.length)mkOffers();const r1=rank()===1||S.boss,mult=1+S.car;
+ if(tab==='race'){if(!offers.length)mkOffers();const r1=rank()===1||S.boss,mult=1+CT[S.car];
   const E=offers.map((o,i)=>[TIERS[i].tag,'t'+i,TIERS[i].name]).concat([['Derby','t3','The Pit'],['Boss','t4','The Reaper']]);
   h+='<div class="evs">'+E.map((e,i)=>`<button class="ev${i===selEv?' on':''}" data-a="ev" data-i="${i}"><span class="tag ${e[1]}">${e[0]}</span><b>${e[2]}</b></button>`).join('')+'</div><div class="pn evd">';
   if(selEv<3){const o=offers[selEv],t=TIERS[selEv],tr=TRACKS[o.track];h+=`<div class="evi"><h3>${t.name}</h3><p>${tr.name} · ${tr.laps+selEv} Laps · ${o.rivals.length} Rivals</p><p>Win <b class="cash">${fmt(t.prize[0])}</b> · +${t.rep[0]} Rep</p><p class="bty">Bounty: ${DRV[o.bounty][0]} · ${fmt(o.bountyCash)}</p><p class="mut">Job On Offer: ${JOB[o.jobOffer.k][0]} · ${fmt(o.jobOffer.pay)}${o.rivals.some(r=>S.grudge[r]>0)?' · A rival holds a grudge':''}</p></div><div class="evr"><div class="faces">${o.rivals.map(r=>faceImg(r)).join('')}</div><button class="btn big" data-a="race" data-i="${selEv}">Race</button></div>`}
@@ -702,31 +713,34 @@ function garage(t){if(t)tab=t;drop();paused=false;engSet(0,0);music(0);spin=null
   SPW.forEach((w,i)=>{const lv=S.sp[w[0]],pr=w[3]*M.pow(2,lv),eq=S.spSel===w[0]&&lv>0;IT.push({n:w[1],sp:1,eq,s:pip(lv,3),p:lv>=3?'Maxed':fmt(pr),d:'Special weapon: '+w[2].toLowerCase()+'. One special is equipped at a time.',b:(lv?`<button class="btn ${eq?'sel':'alt'}" data-a="speq" data-i="${i}">${eq?'Equipped':'Equip'}</button>`:'')+`<button class="btn" data-a="spbuy" data-i="${i}" ${lv>=3||S.money<pr?'disabled':''}>${lv>=3?'Maxed':lv?'Upgrade':'Buy'}</button>`})});
   selShop=M.min(selShop,IT.length-1);const it=IT[selShop];
   h+='<div class="tiles">'+IT.map((x,i)=>`<button class="tile${i===selShop?' on':''}${x.eq?' eq':''}${x.sp?' sp':''}" data-a="tile" data-i="${i}"><b>${x.n}</b><span class="${i<2?'mut':'pips'}">${x.s}</span><span class="cash">${x.p}</span></button>`).join('')+`</div><div class="det pn"><p>${it.d}</p>${it.b}</div>`}
- else if(tab==='cars'){const i=selCar,c=CARS[i],s=pStats(i),own=S.owned[i],cur=S.car===i;
-  h+=`<div class="carsel"><button class="nav" data-a="carnav" data-i="-1" aria-label="Previous car">‹</button><div class="pn carp"><canvas id="carCv" width="260" height="200"></canvas><div class="cari"><h3>${c.name}</h3><p class="mut">${c.blurb}</p><div class="st"><span>Speed</span><i style="--v:${M.round(s.spd/6.2)}%"></i></div><div class="st"><span>Grip</span><i style="--v:${M.round(s.grip/.13)}%"></i></div><div class="st"><span>Armor</span><i style="--v:${M.round(s.hp/3.6)}%"></i></div><div class="acts"><button class="btn${own&&!cur?' alt':''}" data-a="${own?'sel':'buy'}" data-i="${i}" ${cur||(!own&&S.money<c.price)?'disabled':''}>${cur?'Driving':own?'Drive This':'Buy '+fmt(c.price)}</button>${own&&!cur&&i>0?`<button class="btn alt" data-a="sell" data-i="${i}">Sell ${fmt(c.price*.5)}</button>`:''}</div></div></div><button class="nav" data-a="carnav" data-i="1" aria-label="Next car">›</button></div><div class="dots">${CARS.map((_,k)=>`<i class="${k===i?'on':S.owned[k]?'own':''}"></i>`).join('')}</div>`}
+ else if(tab==='cars'&&cust){const cur=S.cos[S.car],cost=['paint','stripe','glow','rim'].reduce((a,k)=>a+(cust[k]!==cur[k]?COST[k]:0),0),sw=(k,arr)=>arr.map(v=>`<button class="swb${cust[k]===v?' on':''}" style="background:${v||'#16181b'}" data-a="cu" data-k="${k}" data-v="${v}" aria-label="${v||'Off'}">${v?'':'Off'}</button>`).join('');
+  h+=`<div class="carsel cu"><div class="pn carp"><canvas id="carCv" width="260" height="200"></canvas><div class="cari"><h3>Paint Shop</h3><div class="swr"><span>Paint ${fmt(COST.paint)}</span><div>${sw('paint',PAINT)}</div></div><div class="swr"><span>Stripes ${fmt(COST.stripe)}</span><div>${STRIPES.map((n,k)=>`<button class="swb txt${cust.stripe===k?' on':''}" data-a="cu" data-k="stripe" data-v="${k}">${n}</button>`).join('')}</div></div><div class="swr"><span>Underglow ${fmt(COST.glow)}</span><div>${sw('glow',GLOW)}</div></div><div class="swr"><span>Rims ${fmt(COST.rim)}</span><div>${sw('rim',RIM)}</div></div><div class="acts"><button class="btn" data-a="cuok" ${!cost||S.money<cost?'disabled':''}>${cost?'Apply '+fmt(cost):'No Changes'}</button><button class="btn alt" data-a="cuback">Back</button></div></div></div></div>`}
+ else if(tab==='cars'){const i=selCar,c=CARS[i],s=pStats(i),own=S.owned[i],cur=S.car===i,pc=k=>M.min(100,M.round(k));
+  h+=`<div class="carsel"><button class="nav" data-a="carnav" data-i="-1" aria-label="Previous car">‹</button><div class="pn carp"><canvas id="carCv" width="260" height="200"></canvas><div class="cari"><h3>${c.name}</h3><p class="mut">${c.blurb}</p><div class="st"><span>Speed</span><i style="--v:${pc(s.spd/6.2)}%"></i></div><div class="st"><span>Pull</span><i style="--v:${pc(s.acc/5.2)}%"></i></div><div class="st"><span>Grip</span><i style="--v:${pc(s.grip/.13)}%"></i></div><div class="st"><span>Armor</span><i style="--v:${pc(s.hp/5.4)}%"></i></div><div class="acts"><button class="btn${own&&!cur?' alt':''}" data-a="${own?'sel':'buy'}" data-i="${i}" ${cur||(!own&&S.money<c.price)?'disabled':''}>${cur?'Driving':own?'Drive This':'Buy '+fmt(c.price)}</button>${cur?'<button class="btn alt" data-a="custom">Paint Shop</button>':''}${own&&!cur&&i>0?`<button class="btn alt" data-a="sell" data-i="${i}">Sell ${fmt(c.price*.5)}</button>`:''}</div></div></div><button class="nav" data-a="carnav" data-i="1" aria-label="Next car">›</button></div><div class="dots">${ORDER.map(k=>`<i class="${k===i?'on':S.owned[k]?'own':''}"></i>`).join('')}</div>`}
  else{const rows=DRV.map((d,i)=>({n:d[0],r:d[1],di:i})).concat([{n:'Jacob',r:S.rep,me:1,di:'me'}]).sort((a,b)=>b.r-a.r||(a.me?-1:1));
   h+=`<div class="lad2"><div class="lr${S.boss?' me':''}">${faceImg(S.boss?'me':-1)}<b>${S.boss?'Jacob':'The Reaper'}</b><span>Champion</span></div>`+rows.map((r,i)=>`<div class="lr${r.me?' me':''}">${faceImg(r.di)}<b>#${i+1} ${r.n}</b><span>${r.r}</span></div>`).join('')+`</div><div class="career chip">${S.races} Races · ${S.wins} Wins · ${S.wrecks} Wrecks · ${fmt(S.earned)} Earned</div>`}
  $('gBody').innerHTML=h;patched=0;
- if(tab==='cars'){const sp=CARS[selCar];spin={g:$('carCv').getContext('2d'),car:mkCar({sp,l:sp.l,w:sp.w,col:sp.col,maxHp:1})}}}
+ if(tab==='cars'){const ci=cust?S.car:selCar,sp=CARS[ci],lk=look(ci,cust||S.cos[ci]);spin={g:$('carCv').getContext('2d'),car:mkCar({sp,l:sp.l,w:sp.w,col:lk.col,cos:lk.cos,maxHp:1})}}}
 function drawSpin(now){const g=spin.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,260,200);g.fillStyle='#0b0c0e';g.beginPath();g.ellipse(130,112,118,78,0,0,TAU);g.fill();g.strokeStyle='#e3261b';g.lineWidth=3;g.stroke();g.strokeStyle='#3a4047';g.lineWidth=2;g.beginPath();g.ellipse(130,112,96,62,0,0,TAU);g.stroke();
  g.setTransform(3.3,0,0,3.3,130,108);spin.car.a=now/1500;spin.car.steer=M.sin(now/700)*.6;spin.car.wo=now/40;drawCar(g,spin.car)}
 $('gTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){audio();sfx.click();garage(b.dataset.t)}});
 $('gBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;audio();const a=b.dataset.a,i=+b.dataset.i;
- if(a==='ev'||a==='tile'||a==='carnav'){if(a==='ev')selEv=i;else if(a==='tile')selShop=i;else selCar=(selCar+i+CARS.length)%CARS.length;sfx.click();garage();return}
+ if(a==='ev'||a==='tile'||a==='carnav'||a==='cu'||a==='custom'||a==='cuback'){if(a==='ev')selEv=i;else if(a==='tile')selShop=i;else if(a==='carnav')selCar=ORDER[(ORDER.indexOf(selCar)+i+ORDER.length)%ORDER.length];else if(a==='cu')cust[b.dataset.k]=b.dataset.k==='stripe'?+b.dataset.v:b.dataset.v;else if(a==='custom')cust=Object.assign({},S.cos[S.car]);else cust=null;sfx.click();garage();return}
  if(a==='race')preRace(offers[i]);
- else if(a==='derby')startRace({derby:1,tier:M.min(2,S.car>>1),track:5,rivals:DRV.map((_,k)=>k).sort(()=>M.random()-.5).slice(0,5)});
+ else if(a==='derby')startRace({derby:1,tier:M.min(2,CT[S.car]>>1),track:5,rivals:DRV.map((_,k)=>k).sort(()=>M.random()-.5).slice(0,5)});
  else if(a==='boss')preRace({boss:1,tier:2,track:4,rivals:[]});
  else{if(a==='fix'){const rc=repairCost(),pay=M.min(rc,S.money);S.money-=pay;S.dm[S.car]*=1-pay/rc;if(S.dm[S.car]<.005)S.dm[S.car]=0}
   else if(a==='up'){const u=UPG[i],o=u.car?S.up[S.car]:S.w,pr=price(u,o[u.k]);if(S.money>=pr&&o[u.k]<u.max){S.money-=pr;o[u.k]++}}
   else if(a==='buy'){if(S.money>=CARS[i].price){S.money-=CARS[i].price;S.owned[i]=1;S.car=i;selCar=i}}
   else if(a==='sel')S.car=i;
+  else if(a==='cuok'){const cur=S.cos[S.car],cost=['paint','stripe','glow','rim'].reduce((x,k)=>x+(cust[k]!==cur[k]?COST[k]:0),0);if(S.money>=cost){S.money-=cost;S.cos[S.car]=cust;cust=null}}
   else if(a==='loan'){const amt=M.round(2500*CM[S.car]/500)*500;S.money+=amt;S.loan={owe:M.round(amt*1.3),due:5}}
   else if(a==='pay'){const p=M.min(S.loan.owe,S.money);S.money-=p;S.loan.owe-=p}
   else if(a==='spbuy'){const w=SPW[i],lv=S.sp[w[0]],pr=w[3]*M.pow(2,lv);if(S.money>=pr&&lv<3){S.money-=pr;S.sp[w[0]]++;if(!S.spSel)S.spSel=w[0]}}
   else if(a==='speq')S.spSel=SPW[i][0];
-  else if(a==='sell'){S.money+=CARS[i].price*.5;S.owned[i]=0;S.up[i]={engine:0,tires:0,armor:0};S.dm[i]=0}
+  else if(a==='sell'){S.money+=CARS[i].price*.5;S.owned[i]=0;S.up[i]={engine:0,tires:0,armor:0};S.dm[i]=0;S.cos[i]=cos0(i)}
   sfx.cash();save();garage()}});
-function results(){const o=R.o,me=R.me,st=standings(),place=st.indexOf(me)+1,mult=1+S.car,wreckd=R.endKind==='wreck';let prize=0,rep=0,head='';
+function results(){const o=R.o,me=R.me,st=standings(),place=st.indexOf(me)+1,mult=1+CT[S.car],wreckd=R.endKind==='wreck';let prize=0,rep=0,head='';
  if(o.derby){prize=place===1?1000*mult:0;rep=place===1?3:1;head=place===1?'Last Car Running':'Wrecked'}
  else if(o.boss){prize=place===1&&!wreckd?50000:0;if(prize)S.boss=1;head=prize?'Champion':wreckd?'Wrecked':'The Reaper Wins'}
  else{prize=wreckd?0:TIERS[o.tier].prize[place-1]||0;rep=wreckd?0:TIERS[o.tier].rep[place-1]||0;head=wreckd?'Wrecked':R.endKind==='sweep'?'Clean Sweep':place+['st','nd','rd','th'][M.min(place,4)-1]+' Place'}
