@@ -777,9 +777,8 @@ let last=performance.now();
 function frame(now){const raw=(now-last)/1000,dt=M.min(.034,raw);last=now;
  if(R){slowAvg+=(raw-slowAvg)*.03;if(slowAvg>.028&&DPR>1){dprCap=M.max(1,DPR-.5);slowAvg=0;resize()}
   if(!paused&&!R.done){if(R.stop>0)R.stop-=dt;else{let ts=1;if(R.slow>0){R.slow-=dt;ts=.35}update(dt*ts)}}
-  if(R)R.flash-=dt;}
- else if(spin){drawSpin(now)
-  if(R)render()}
+  if(R){R.flash-=dt;render()}}
+ else if(spin)drawSpin(now);
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}
  requestAnimationFrame(frame)}
 resize();toTitle();requestAnimationFrame(frame);
