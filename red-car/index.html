@@ -340,7 +340,7 @@ function view(){
   if(on&&isL('head')){
     const hi=isL('high'),far=hi?28:11,a=night?(hi?0.6:0.45):0.12;
     ctx.save();ctx.globalCompositeOperation='lighter';
-    for(const side of[-1,1]){const l=P(side*0.55-0.75,0.3),r=P(side*0.55+0.75,0.3),fl=P(side*0.25-0.5,far),fr=P(side*0.25+0.5,far);
+    const lead=carX+(lane-carX)*1.2;for(const side of[-1,1]){const l=P(carX+side*0.55-0.75,0.3),r=P(carX+side*0.55+0.75,0.3),fl=P(lead+side*0.25-0.5,far),fr=P(lead+side*0.25+0.5,far);
       const g=ctx.createLinearGradient(0,l[1],0,fl[1]);g.addColorStop(0,`rgba(255,246,205,${a})`);g.addColorStop(1,'rgba(255,246,205,0)');
       ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(r[0],r[1]);ctx.lineTo(fr[0],fr[1]);ctx.lineTo(fl[0],fl[1]);ctx.closePath();ctx.fill();}
     ctx.restore();
