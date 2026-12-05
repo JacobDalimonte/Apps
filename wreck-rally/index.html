@@ -80,44 +80,94 @@ p{margin:4px 0}
 </div>
 
 <style>
-.scr{position:absolute;inset:0;z-index:10;overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:max(18px,var(--st)) max(18px,var(--sr)) max(24px,var(--sb)) max(18px,var(--sl));background:var(--bg)}
-.scr.glass{background:linear-gradient(#16181bcc,#16181b88 45%,#16181bdd)}
-.mid{min-height:100%;display:grid;place-items:center}
-.stack{display:grid;gap:12px;width:min(100%,420px);text-align:center}
+.scr{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;overflow:hidden;padding:max(10px,var(--st)) max(14px,var(--sr)) max(10px,var(--sb)) max(14px,var(--sl));background:radial-gradient(120% 90% at 50% 0,#3d1410 0,#16181b 58%),#16181b;--f:clamp(13px,calc(var(--vh)*3.9),19px);font-size:var(--f);line-height:1.3}
+.scr::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,#ffffff07 0 2px,transparent 2px 9px);pointer-events:none}
+.scr>*{position:relative}
+.scr.glass{background:linear-gradient(#111315e6,#111315b0 45%,#111315ee)}
+.scr:not(.hide){animation:scrin .22s ease-out}
+@keyframes scrin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.col{flex:1;min-height:0;display:flex;flex-direction:column}
+.mid{flex:1;min-height:0;display:grid;place-items:center;overflow-y:auto;touch-action:pan-y}
+.rot .mid{touch-action:pan-x}
+.btn{font-size:clamp(14px,calc(var(--vh)*4.2),19px);color:#fff;background:linear-gradient(#ff4a3a,#c21b12);border:0;border-radius:0;box-shadow:none;padding:0 1.3em;min-height:clamp(38px,calc(var(--vh)*11),54px);clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);text-transform:uppercase;letter-spacing:.04em;text-shadow:0 2px 0 #0007;white-space:nowrap;touch-action:manipulation}
+.btn:active{filter:brightness(1.35);transform:scale(.97);box-shadow:none}
+.btn.alt{background:linear-gradient(#515a63,#2e343a);box-shadow:none}
+.btn.sel{background:linear-gradient(#b6f08f,#5fb83a);color:#0c1a06;text-shadow:none}
+.btn.big{font-size:1.55em;min-height:2.3em;padding:0 2.2em}
+.stack{display:grid;gap:10px;width:min(100%,420px);text-align:center}
 .logo{font-size:clamp(46px,calc(var(--vh)*20),132px);line-height:.92;color:var(--red);-webkit-text-stroke:3px #fff;paint-order:stroke fill;transform:skew(-8deg) rotate(-3deg);text-shadow:0 8px 0 #000;margin-bottom:10px}
-.sub{font-size:19px;margin-bottom:8px}
-.gh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.gh h2{font-size:34px;color:var(--red);margin-right:auto}
-.chip{background:var(--pan);border-radius:10px;padding:8px 14px;font-family:"Russo One",sans-serif;white-space:nowrap}
-.tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto}
-.tabs button{flex:1 0 auto;font-size:17px;color:var(--mut);background:var(--pan);border:0;border-radius:10px;padding:12px 16px;min-height:50px}
-.tabs button.on{background:var(--ink);color:#16181b}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
-.card{background:var(--pan);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:2px}
-.card h3{font-size:24px}.card .btn{margin-top:auto}.card p:last-of-type{margin-bottom:12px}
-.tag{align-self:flex-start;font:400 13px "Russo One",sans-serif;padding:3px 10px;border-radius:6px;background:var(--cash);color:#10210a;margin-bottom:6px}
-.tag.t1{background:var(--gold)}.tag.t2{background:var(--red);color:#fff}.tag.t3{background:#b9c2ca}.tag.t4{background:#111;color:#fff;border:1px solid #fff6}
+.sub{margin-bottom:6px}
+.gh{display:flex;align-items:center;gap:8px;padding-bottom:7px;margin-bottom:8px;border-bottom:3px solid var(--red);flex:none}
+.gh h2{font-size:1.75em;color:#fff;margin-right:auto;text-transform:uppercase;font-style:italic;text-shadow:3px 3px 0 var(--red2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{background:#0b0c0e;border:1px solid #3a4047;padding:.28em .7em;font-family:"Russo One",sans-serif;white-space:nowrap;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+.chip.cash{text-shadow:0 0 10px #8fdc6a88}
+.tabs{display:flex;gap:4px;margin-bottom:8px;flex:none}
+.tabs button{flex:1;font-size:1em;color:var(--mut);background:linear-gradient(#2b3036,#1d2126);border:0;padding:.55em .4em;text-transform:uppercase;letter-spacing:.04em;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.tabs button.on{background:linear-gradient(#f1ece1,#b9b3a6);color:#16181b}
+.pn,.tile,.ev,.lr{background:linear-gradient(#2a2f35,#1b1f24);border:1px solid #3d444c;color:var(--ink)}
+.pn{padding:.6em .9em;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+.tag{display:inline-block;font:400 .72em "Russo One",sans-serif;padding:.12em .6em;background:var(--cash);color:#10210a;text-transform:uppercase;letter-spacing:.05em}
+.tag.t1{background:var(--gold)}.tag.t2{background:var(--red);color:#fff}.tag.t3{background:#b9c2ca}.tag.t4{background:#000;color:#fff;outline:1px solid #fff6}
 .bty{color:var(--gold)}
-.row{display:flex;align-items:center;gap:14px;background:var(--pan);border-radius:14px;padding:12px 16px;margin-bottom:10px}
-.row>div{flex:1}.row h3{font-size:20px}.row .btn{min-width:128px;white-space:nowrap}
-.pips{color:var(--red);letter-spacing:2px;font-size:15px;white-space:nowrap}
-.card canvas{width:100%;height:96px;background:#16181b;border-radius:10px;margin-bottom:8px}
-.st{display:grid;grid-template-columns:64px 1fr;align-items:center;gap:8px;font-size:15px;color:var(--mut)}
-.st i{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--red) var(--v),#3a4047 var(--v))}
-.lad{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:6px}
-.lad li{display:grid;grid-template-columns:44px 1fr auto;gap:10px;background:var(--pan);border-radius:10px;padding:9px 14px;align-items:center}
-.lad li.me{background:var(--red);font-weight:700}.lad li b{font-family:"Russo One",sans-serif;font-weight:400}
-.earn{width:100%;border-collapse:collapse;margin:10px 0 16px;text-align:left}
-.earn td{padding:5px 2px;border-bottom:1px solid #fff2}.earn td:last-child{text-align:right;white-space:nowrap}
-.earn tr:last-child td{border:0;font-family:"Russo One",sans-serif;font-size:22px}
-.panel{background:var(--pan);border-radius:18px;padding:22px;width:min(100%,460px);display:grid;gap:12px;text-align:center}
-.panel h2{font-size:36px;color:var(--red)}
-.panel ul{text-align:left;margin:0;padding-left:20px;display:grid;gap:6px}
-#sModal{z-index:20;background:#000c}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px 18px}.drv{display:flex;gap:12px;align-items:center;background:var(--pan);border-radius:12px;padding:8px 12px;margin-bottom:8px}.drv.me{background:var(--red2)}.drv p{margin:0;font-size:15px}.face{width:52px;height:52px;image-rendering:pixelated;border-radius:8px;border:2px solid #000;flex:none}.faces{display:flex;gap:6px;flex-wrap:wrap}.faces .face{width:36px;height:36px}.sec{font-size:19px;margin:8px 0;color:var(--mut)}.foot{display:flex;gap:12px;justify-content:flex-end;margin-top:14px}.btn.sel{background:var(--cash);color:#10210a;box-shadow:0 5px 0 #3c7a2a}.drv .tag{display:inline-block;margin:0 0 0 4px;vertical-align:middle}.row .btn+.btn{margin-left:-4px}
-.short .stack{grid-template-columns:1fr 1fr;width:min(100%,560px);gap:10px}.short .stack h1,.short .stack p{grid-column:1/-1}.short .logo br{display:none}.short .logo{margin-bottom:0}
-.short .panel{padding:14px 18px;gap:8px;grid-template-columns:1fr 1fr;width:min(100%,600px)}.short .panel>h2,.short .panel>ol,.short .panel>table,.short .panel>p,.short .panel>div,.short .panel>ul{grid-column:1/-1}.short .panel h2{font-size:28px}.short .btn{min-height:46px;font-size:17px}
-.short #pos{font-size:26px}.short .gh h2{font-size:26px}
+.face{width:2.9em;height:2.9em;image-rendering:pixelated;border:2px solid #000;flex:none;display:block}
+.faces{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.evs{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;flex:none}
+.ev{font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:.4em .6em;overflow:hidden;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.ev b{font:400 .95em "Russo One",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ev.on,.tile.on{border-color:var(--red);box-shadow:inset 0 0 0 2px var(--red);background:linear-gradient(#5a1a14,#261110)}
+.evd{flex:1;min-height:0;display:flex;gap:1em;margin-top:6px}
+.evi{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.15em}
+.evi h3,.cari h3{font-size:1.7em;color:var(--red);text-transform:uppercase;font-style:italic;line-height:1.05}
+.evi p{margin:0}
+.evr{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;gap:.5em}
+.tiles{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,1fr);grid-auto-rows:1fr;gap:5px}
+.tile{font:inherit;font-size:.9em;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;padding:.35em .6em;overflow:hidden;min-height:0}
+.tile b{font:400 1em "Russo One",sans-serif;white-space:nowrap}
+.tile.sp b{color:#7fd0ff}.tile.eq{border-color:var(--cash);box-shadow:inset 0 0 0 2px var(--cash)}
+.tile:disabled{opacity:.4}
+.tile .mut{font-size:.88em;line-height:1.15}
+.pips{color:var(--red);letter-spacing:2px;white-space:nowrap}
+.det{display:flex;align-items:center;gap:.7em;margin-top:6px;flex:none;min-height:3.5em}
+.det p{flex:1;margin:0;min-width:0}
+.carsel{flex:1;min-height:0;display:grid;grid-template-columns:auto 1fr auto;gap:6px}
+.nav{width:1.5em;font:400 2.6em "Russo One",sans-serif;color:#fff;background:linear-gradient(#515a63,#2e343a);border:0;padding:0;clip-path:polygon(0 12px,100% 0,100% 100%,0 calc(100% - 12px))}
+.nav:active{filter:brightness(1.4)}
+.carp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1em;align-items:center;min-height:0}
+.carp canvas{width:100%;height:100%;min-height:0;object-fit:contain;image-rendering:pixelated}
+.cari{min-width:0}.cari p{margin:.1em 0 .4em}
+.st{display:grid;grid-template-columns:4em 1fr;align-items:center;gap:8px;font-size:.9em;color:var(--mut);margin:.2em 0}
+.st i{height:.6em;background:linear-gradient(90deg,var(--red) var(--v),#3a4047 var(--v));-webkit-mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px);mask:repeating-linear-gradient(90deg,#000 0 7px,transparent 7px 9px)}
+.acts{display:flex;gap:6px;margin-top:.6em;flex-wrap:wrap}
+.dots{display:flex;justify-content:center;gap:6px;margin-top:6px;flex:none}
+.dots i{width:26px;height:5px;background:#3a4047}.dots i.own{background:#8a1a12}.dots i.on{background:#fff}
+.lad2{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,1fr);grid-auto-columns:1fr;gap:4px 6px}
+.lr{display:flex;align-items:center;gap:.5em;padding:.1em .6em;min-height:0;overflow:hidden;white-space:nowrap}
+.lr .face{width:1.9em;height:1.9em}.lr b{font:400 1em "Russo One",sans-serif}.lr span{margin-left:auto;color:var(--mut)}
+.lr.me{background:linear-gradient(#e3261b,#96140c);border-color:#ff7a6a}.lr.me span{color:#fff}
+.career{margin-top:6px;text-align:center;flex:none}
+.pre{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:8px}
+.grid6{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:5px;min-height:0}
+.drv{display:flex;gap:.6em;align-items:center;padding:.25em .6em;min-height:0;overflow:hidden}
+.drv.me{background:linear-gradient(#96140c,#4a0c08);border-color:#ff7a6a}
+.drv>div{min-width:0}.drv b{white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
+.drv p{margin:0;font-size:.85em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.short .q{display:none}
+.prer{display:flex;flex-direction:column;gap:5px;min-height:0}
+.job{display:flex;align-items:center;gap:.6em;flex:none}.job>div{flex:1;min-width:0}.job p{margin:0;font-size:.85em}
+.mk{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:5px}
+.stand{display:grid;grid-auto-rows:1fr;gap:4px;min-height:0}
+.earn{width:100%;border-collapse:collapse;text-align:left}
+.earn td{padding:.16em .2em;border-bottom:1px solid #fff2}.earn td:last-child{text-align:right;white-space:nowrap}
+.earn tr:last-child td{border:0;font-family:"Russo One",sans-serif;font-size:1.3em}
+.panel{background:linear-gradient(#2a2f35,#1b1f24);border:1px solid #3d444c;border-top:4px solid var(--red);padding:20px;width:min(100%,460px);display:grid;gap:10px;text-align:center}
+.panel h2{font-size:1.9em;color:#fff;text-transform:uppercase;font-style:italic;text-shadow:3px 3px 0 var(--red2)}
+.panel ul{text-align:left;margin:0;padding-left:20px;display:grid;gap:.3em}
+#sModal{z-index:20;background:#000d}
+.short .stack{grid-template-columns:1fr 1fr;width:min(100%,560px);gap:8px}.short .stack h1,.short .stack p{grid-column:1/-1}.short .logo br{display:none}.short .logo{margin-bottom:0}
+.short .panel{padding:12px 16px;gap:7px;grid-template-columns:1fr 1fr;width:min(100%,720px)}.short .panel>h2,.short .panel>p,.short .panel>div,.short .panel>ul{grid-column:1/-1}.short #mBody{grid-template-columns:1fr 1fr}.short #mBody>h2,.short #mBody>ul,.short #mBody>p{grid-column:1/-1}
+.short #pos{font-size:26px}
+.tall .gh{flex-wrap:wrap}.tall .pre{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.tall .carp{grid-template-columns:1fr;grid-template-rows:1.3fr auto}.tall .tiles,.tall .evs{grid-template-columns:repeat(3,1fr)}.tall .lad2{grid-template-rows:repeat(7,1fr)}.tall .evd{flex-direction:column}.tall .evr{flex-direction:row;align-items:center}
+.short .panel ul{grid-template-columns:1fr 1fr;gap:.3em 2em;font-size:.88em}.short #sModal .panel{width:min(100%,800px)}
 </style>
 
 <div class="scr glass" id="sTitle"><div class="mid"><div class="stack">
@@ -132,12 +182,12 @@ p{margin:4px 0}
 <div class="scr hide" id="sGar">
   <header class="gh"><h2>Garage</h2><span class="chip cash" id="gCash"></span><span class="chip" id="gRank"></span><span class="chip" id="gHp"></span><button class="btn alt" id="gMenu">Menu</button></header>
   <nav class="tabs" id="gTabs"><button data-t="race">Race</button><button data-t="shop">Upgrades</button><button data-t="cars">Cars</button><button data-t="ladder">Ladder</button></nav>
-  <div id="gBody"></div>
+  <div id="gBody" class="col"></div>
 </div>
 
-<div class="scr hide" id="sPre"><div id="preBody"></div></div>
+<div class="scr hide" id="sPre"><div id="preBody" class="col"></div></div>
 
-<div class="scr glass hide" id="sRes"><div class="mid"><div class="panel" id="resBody"></div></div></div>
+<div class="scr glass hide" id="sRes"><div id="resBody" class="col"></div></div>
 
 <div class="scr glass hide" id="sPause"><div class="mid"><div class="panel">
   <h2>Paused</h2>
@@ -627,40 +677,48 @@ function mkOffers(){offers=[0,1,2].map(t=>{const pool=[0,1,2,3,4,5].map(i=>t*3+i
 let pre=null;
 function preRace(o){pre={o:Object.assign({},o,{mk:{},job:null}),job:0};drawPre();show('sPre')}
 function drawPre(){const o=pre.o,t=o.tier,tr=TRACKS[o.track],cost=MK.reduce((a,m)=>a+(o.mk[m[0]]?m[3]*(t+1):0),0),riv=o.boss?[-1]:o.rivals;
- let h=`<header class="gh"><h2>${o.boss?'The Reaper':TIERS[t].name}</h2><span class="chip">${tr.name} · ${o.boss?5:tr.laps+t} Laps</span><span class="chip cash">${fmt(S.money-cost)}</span></header><div class="grid2"><div><h3 class="sec">Starting Grid</h3>`;
- h+=riv.map((d,i)=>`<div class="drv">${faceImg(d)}<div><b>${i+1}. ${d<0?'The Reaper':DRV[d][0]}</b>${d>=0&&S.grudge[d]>0?' <span class="tag t2">Grudge</span>':''}${d>=0&&d===o.bounty?' <span class="tag t1">Bounty '+fmt(o.bountyCash)+'</span>':''}<p class="mut">${d<0?'Champion · "Nobody passes me twice."':STY[DX[d].st]+' · "'+DX[d].q+'"'}</p></div></div>`).join('')+`<div class="drv me">${faceImg('me')}<div><b>${riv.length+1}. Jacob</b><p class="mut">${CARS[S.car].name} · Starting Last</p></div></div></div><div>`;
- if(S.loan.owe>0&&S.loan.due<0)h+='<p class="bty" style="margin-bottom:10px">The loan shark sent his goons. You start at 60% health until you pay up.</p>';
- if(o.jobOffer){const j=o.jobOffer;h+=`<h3 class="sec">Shady Job</h3><div class="row"><div><h3>${JOB[j.k][0]}</h3><p class="mut">${JOB[j.k][1]}. Pays ${fmt(j.pay)}. Fail and you owe ${fmt(j.pay*.25)}.</p></div><button class="btn ${pre.job?'sel':'alt'}" data-p="job">${pre.job?'Accepted':'Accept'}</button></div>`}
- h+='<h3 class="sec">Black Market (This Race Only)</h3>'+MK.map(m=>{const pr=m[3]*(t+1),on=o.mk[m[0]];return o.boss&&m[0]==='sab'?'':`<div class="row"><div><h3>${m[1]}</h3><p class="mut">${m[2]}</p></div><button class="btn ${on?'sel':'alt'}" data-p="mk" data-k="${m[0]}" ${!on&&S.money-cost<pr?'disabled':''}>${on?'Bought':fmt(pr)}</button></div>`}).join('');
- h+='</div></div><div class="foot"><button class="btn alt" data-p="back">Back</button><button class="btn" data-p="go">Start Race</button></div>';$('preBody').innerHTML=h}
-function garage(t){if(t)tab=t;drop();paused=false;engSet(0,0);music(0);if(S.dm[S.car]>.65){S.dm[S.car]=.65;patched=1;save()}show('sGar');
- $('gCash').textContent=fmt(S.money);$('gRank').textContent='Rank #'+rank()+' · '+S.rep+' Rep';$('gHp').textContent='Car Health '+M.round((1-S.dm[S.car])*100)+'%';
+ let h=`<header class="gh"><h2>${o.boss?'The Reaper':TIERS[t].name}</h2><span class="chip">${tr.name} · ${o.boss?5:tr.laps+t} Laps</span><span class="chip cash">${fmt(S.money-cost)}</span><button class="btn alt" data-p="back">Back</button><button class="btn" data-p="go">Start</button></header><div class="pre"><div class="grid6">`;
+ h+=riv.map((d,i)=>`<div class="drv pn">${faceImg(d)}<div><b>${i+1}. ${d<0?'The Reaper':DRV[d][0]}</b><p class="mut">${d<0?'Champion':STY[DX[d].st]}${d>=0&&S.grudge[d]>0?' <span class="tag t2">Grudge</span>':''}${d>=0&&d===o.bounty?' <span class="tag t1">Bounty</span>':''}</p><p class="mut q">"${d<0?'Nobody passes me twice.':DX[d].q}"</p></div></div>`).join('')+`<div class="drv pn me">${faceImg('me')}<div><b>${riv.length+1}. Jacob</b><p>${CARS[S.car].name}</p><p class="q">Starting Last</p></div></div></div><div class="prer">`;
+ if(S.loan.owe>0&&S.loan.due<0)h+='<p class="bty" style="margin:0">Loan overdue: his goons hit your car. You start at 60% health.</p>';
+ if(o.jobOffer){const j=o.jobOffer;h+=`<div class="pn job"><div><b>Shady Job: ${JOB[j.k][0]}</b><p class="mut">${JOB[j.k][1]}. Pays ${fmt(j.pay)}, failing costs ${fmt(j.pay*.25)}.</p></div><button class="btn ${pre.job?'sel':'alt'}" data-p="job">${pre.job?'Accepted':'Accept'}</button></div>`}
+ h+='<div class="mk">'+MK.map(m=>{const pr=m[3]*(t+1),on=o.mk[m[0]];return o.boss&&m[0]==='sab'?'':`<button class="tile${on?' eq':''}" data-p="mk" data-k="${m[0]}" ${!on&&S.money-cost<pr?'disabled':''}><b>${m[1]}</b><span class="mut">${m[2]}</span><span class="cash">${on?'Bought':fmt(pr)}</span></button>`}).join('')+'</div></div></div>';
+ $('preBody').innerHTML=h}
+let selEv=0,selShop=0,selCar=-1,spin=null;
+function garage(t){if(t)tab=t;drop();paused=false;engSet(0,0);music(0);spin=null;if(S.dm[S.car]>.65){S.dm[S.car]=.65;patched=1;save()}show('sGar');if(selCar<0)selCar=S.car;
+ $('gCash').textContent=fmt(S.money);$('gRank').textContent='Rank #'+rank()+' · '+S.rep+' Rep';$('gHp').textContent='Health '+M.round((1-S.dm[S.car])*100)+'%';
  for(const b of $('gTabs').children)b.classList.toggle('on',b.dataset.t===tab);
  let h='';
- if(tab==='race'){if(!offers.length)mkOffers();
-  if(!S.races)h+='<p class="mut" style="margin-bottom:12px">New here? Start with Backyard Brawl. You begin at the back of the grid. Finish in the top three or wreck everyone to get paid.</p>';
-  h+='<div class="grid">'+offers.map((o,i)=>{const t=TIERS[i],tr=TRACKS[o.track];return `<article class="card"><span class="tag t${i}">${t.tag}</span><h3>${t.name}</h3><p>${tr.name} · ${tr.laps+i} Laps</p><p>Win <b class="cash">${fmt(t.prize[0])}</b> · +${t.rep[0]} Rep</p><p class="faces">${o.rivals.map(r=>faceImg(r)).join('')}</p><p class="mut">${o.rivals.length} rivals${o.rivals.some(r=>S.grudge[r]>0)?' · one holds a grudge':''}</p><p class="bty">Bounty: wreck ${DRV[o.bounty][0]} for ${fmt(o.bountyCash)}</p><button class="btn" data-a="race" data-i="${i}">Race</button></article>`}).join('');
-  h+=`<article class="card"><span class="tag t3">Derby</span><h3>The Pit</h3><p>Demolition Derby · 5 Rivals</p><p>Win <b class="cash">${fmt(1000*(1+S.car))}</b> · ${fmt(250*(1+S.car))} Per Wreck</p><p class="mut">No guns. Ram them until they stop moving. Last car running wins.</p><button class="btn" data-a="derby">Enter</button></article>`;
-  const r1=rank()===1;h+=`<article class="card"><span class="tag t4">Boss</span><h3>The Reaper</h3><p>Hell's Highway · 5 Laps · One On One</p><p>Win <b class="cash">${fmt(50000)}</b></p><p class="mut">${S.boss?'You already beat him. He wants a rematch.':r1?'You are #1. He is waiting for you.':'Reach #1 on the ladder to unlock.'}</p><button class="btn" data-a="boss" ${r1||S.boss?'':'disabled'}>${r1||S.boss?'Challenge':'Locked'}</button></article></div>`}
- else if(tab==='shop'){const rc=repairCost(),dmg=S.dm[S.car];
-  h+=`<div class="row"><div><h3>Repairs</h3><p class="mut">${CARS[S.car].name} is at ${M.round((1-dmg)*100)}% health.${patched?' The scrapyard crew patched it up for free.':''}</p></div><button class="btn" data-a="fix" ${dmg<.005||S.money<1?'disabled':''}>${dmg<.005?'No Damage':'Repair '+fmt(M.min(rc,S.money))}</button></div>`;
-  const ln=S.loan,amt=M.round(2500*CM[S.car]/500)*500;h+=`<div class="row"><div><h3>Loan Shark</h3><p class="mut">${ln.owe>0?`You owe ${fmt(ln.owe)}. ${ln.due>=0?ln.due+' races left to pay.':'Overdue. He takes your winnings and his goons wreck your car before every race.'}`:`Borrow ${fmt(amt)} now, pay back ${fmt(amt*1.3)} within 5 races.`}</p></div><button class="btn${ln.owe>0?'':' alt'}" data-a="${ln.owe>0?'pay':'loan'}" ${ln.owe>0&&S.money<1?'disabled':''}>${ln.owe>0?'Pay '+fmt(M.min(ln.owe,S.money)):'Borrow'}</button></div><h3 class="sec">Upgrades</h3>`;
-  UPG.forEach((u,i)=>{const lv=u.car?S.up[S.car][u.k]:S.w[u.k],pr=price(u,lv),mx=lv>=u.max;h+=`<div class="row"><div><h3>${u.name} <span class="pips">${'●'.repeat(lv)}${'○'.repeat(u.max-lv)}</span></h3><p class="mut">${u.desc}${u.car?' · '+CARS[S.car].name+' only':''}</p></div><button class="btn" data-a="up" data-i="${i}" ${mx||S.money<pr?'disabled':''}>${mx?'Maxed':fmt(pr)}</button></div>`});
-  h+='<h3 class="sec">Special Weapon (One Equipped)</h3>';SPW.forEach((w,i)=>{const lv=S.sp[w[0]],pr=w[3]*M.pow(2,lv),eq=S.spSel===w[0];h+=`<div class="row"><div><h3>${w[1]} <span class="pips">${'●'.repeat(lv)}${'○'.repeat(3-lv)}</span></h3><p class="mut">${w[2]}</p></div>${lv?`<button class="btn ${eq?'sel':'alt'}" data-a="speq" data-i="${i}">${eq?'Equipped':'Equip'}</button>`:''}<button class="btn" data-a="spbuy" data-i="${i}" ${lv>=3||S.money<pr?'disabled':''}>${lv>=3?'Maxed':fmt(pr)}</button></div>`})}
- else if(tab==='cars'){h+='<div class="grid">'+CARS.map((c,i)=>{const s=pStats(i),own=S.owned[i],cur=S.car===i;return `<article class="card"><canvas data-car="${i}" width="320" height="192"></canvas><h3>${c.name}</h3><p class="mut">${c.blurb}</p><div class="st"><span>Speed</span><i style="--v:${M.round(s.spd/6.2)}%"></i></div><div class="st"><span>Grip</span><i style="--v:${M.round(s.grip/.13)}%"></i></div><div class="st"><span>Armor</span><i style="--v:${M.round(s.hp/3.6)}%"></i></div><p></p><button class="btn${own&&!cur?' alt':''}" data-a="${own?'sel':'buy'}" data-i="${i}" ${cur||(!own&&S.money<c.price)?'disabled':''}>${cur?'Driving':own?'Drive This':'Buy '+fmt(c.price)}</button>${own&&!cur&&i>0?`<button class="btn alt" style="margin-top:8px" data-a="sell" data-i="${i}">Sell ${fmt(c.price*.5)}</button>`:''}</article>`}).join('')+'</div>'}
- else{const rows=DRV.map(d=>({n:d[0],r:d[1]})).concat([{n:'Jacob',r:S.rep,me:1}]).sort((a,b)=>b.r-a.r||(a.me?-1:1));
-  h+=`<ol class="lad"><li${S.boss?' class="me"':''}><b>${S.boss?'★':'?'}</b><span>${S.boss?'Jacob, Champion':'The Reaper'}</span><span>${S.boss?'Beaten':'Champion'}</span></li>`+rows.map((r,i)=>`<li${r.me?' class="me"':''}><b>#${i+1}</b><span>${r.n}</span><span>${r.r} Rep</span></li>`).join('')+'</ol>';
-  h+=`<div class="row"><div><h3>Career</h3><p class="mut">${S.races} races · ${S.wins} wins · ${S.wrecks} cars wrecked · ${fmt(S.earned)} earned</p></div></div>`}
+ if(tab==='race'){if(!offers.length)mkOffers();const r1=rank()===1||S.boss,mult=1+S.car;
+  const E=offers.map((o,i)=>[TIERS[i].tag,'t'+i,TIERS[i].name]).concat([['Derby','t3','The Pit'],['Boss','t4','The Reaper']]);
+  h+='<div class="evs">'+E.map((e,i)=>`<button class="ev${i===selEv?' on':''}" data-a="ev" data-i="${i}"><span class="tag ${e[1]}">${e[0]}</span><b>${e[2]}</b></button>`).join('')+'</div><div class="pn evd">';
+  if(selEv<3){const o=offers[selEv],t=TIERS[selEv],tr=TRACKS[o.track];h+=`<div class="evi"><h3>${t.name}</h3><p>${tr.name} · ${tr.laps+selEv} Laps · ${o.rivals.length} Rivals</p><p>Win <b class="cash">${fmt(t.prize[0])}</b> · +${t.rep[0]} Rep</p><p class="bty">Bounty: ${DRV[o.bounty][0]} · ${fmt(o.bountyCash)}</p><p class="mut">Job On Offer: ${JOB[o.jobOffer.k][0]} · ${fmt(o.jobOffer.pay)}${o.rivals.some(r=>S.grudge[r]>0)?' · A rival holds a grudge':''}</p></div><div class="evr"><div class="faces">${o.rivals.map(r=>faceImg(r)).join('')}</div><button class="btn big" data-a="race" data-i="${selEv}">Race</button></div>`}
+  else if(selEv===3)h+=`<div class="evi"><h3>The Pit</h3><p>Demolition Derby · 5 Rivals</p><p>Win <b class="cash">${fmt(1000*mult)}</b> · ${fmt(250*mult)} Per Wreck</p><p class="mut">No guns. Ram them until they stop moving. Last car running wins.</p></div><div class="evr"><span></span><button class="btn big" data-a="derby">Enter</button></div>`;
+  else h+=`<div class="evi"><h3>The Reaper</h3><p>Hell's Highway · 5 Laps · One On One</p><p>Win <b class="cash">${fmt(50000)}</b></p><p class="mut">${S.boss?'You already beat him. He wants a rematch.':r1?'You are #1. He is waiting for you.':'Reach #1 on the ladder to unlock.'}</p></div><div class="evr"><div class="faces">${faceImg(-1)}</div><button class="btn big" data-a="boss" ${r1?'':'disabled'}>${r1?'Challenge':'Locked'}</button></div>`;
+  h+='</div>'}
+ else if(tab==='shop'){const dmg=S.dm[S.car],rc=repairCost(),ln=S.loan,amt=M.round(2500*CM[S.car]/500)*500,pip=(l,m)=>'●'.repeat(l)+'○'.repeat(m-l);
+  const IT=[{n:'Repairs',s:M.round((1-dmg)*100)+'% Health',p:dmg<.005?'No Damage':fmt(M.min(rc,S.money)),d:`${CARS[S.car].name} is at ${M.round((1-dmg)*100)}% health.${patched?' The scrapyard crew patched it up for free.':''}`,b:`<button class="btn" data-a="fix" ${dmg<.005||S.money<1?'disabled':''}>Repair</button>`},
+   {n:'Loan Shark',s:ln.owe>0?'Owe '+fmt(ln.owe):'Need Cash?',p:ln.owe>0?(ln.due>=0?ln.due+' Races Left':'Overdue'):fmt(amt),d:ln.owe>0?`You owe ${fmt(ln.owe)}. ${ln.due>=0?ln.due+' races left to pay.':'Overdue: he takes your winnings and his goons hit your car before every race.'}`:`Borrow ${fmt(amt)} now, pay back ${fmt(amt*1.3)} within 5 races.`,b:`<button class="btn" data-a="${ln.owe>0?'pay':'loan'}" ${ln.owe>0&&S.money<1?'disabled':''}>${ln.owe>0?'Pay '+fmt(M.min(ln.owe,S.money)):'Borrow'}</button>`}];
+  UPG.forEach((u,i)=>{const lv=u.car?S.up[S.car][u.k]:S.w[u.k],pr=price(u,lv),mx=lv>=u.max;IT.push({n:u.name,s:pip(lv,u.max),p:mx?'Maxed':fmt(pr),d:u.desc+(u.car?' ('+CARS[S.car].name+' only).':'.'),b:`<button class="btn" data-a="up" data-i="${i}" ${mx||S.money<pr?'disabled':''}>${mx?'Maxed':'Buy'}</button>`})});
+  SPW.forEach((w,i)=>{const lv=S.sp[w[0]],pr=w[3]*M.pow(2,lv),eq=S.spSel===w[0]&&lv>0;IT.push({n:w[1],sp:1,eq,s:pip(lv,3),p:lv>=3?'Maxed':fmt(pr),d:'Special weapon: '+w[2].toLowerCase()+'. One special is equipped at a time.',b:(lv?`<button class="btn ${eq?'sel':'alt'}" data-a="speq" data-i="${i}">${eq?'Equipped':'Equip'}</button>`:'')+`<button class="btn" data-a="spbuy" data-i="${i}" ${lv>=3||S.money<pr?'disabled':''}>${lv>=3?'Maxed':lv?'Upgrade':'Buy'}</button>`})});
+  selShop=M.min(selShop,IT.length-1);const it=IT[selShop];
+  h+='<div class="tiles">'+IT.map((x,i)=>`<button class="tile${i===selShop?' on':''}${x.eq?' eq':''}${x.sp?' sp':''}" data-a="tile" data-i="${i}"><b>${x.n}</b><span class="${i<2?'mut':'pips'}">${x.s}</span><span class="cash">${x.p}</span></button>`).join('')+`</div><div class="det pn"><p>${it.d}</p>${it.b}</div>`}
+ else if(tab==='cars'){const i=selCar,c=CARS[i],s=pStats(i),own=S.owned[i],cur=S.car===i;
+  h+=`<div class="carsel"><button class="nav" data-a="carnav" data-i="-1" aria-label="Previous car">‹</button><div class="pn carp"><canvas id="carCv" width="260" height="200"></canvas><div class="cari"><h3>${c.name}</h3><p class="mut">${c.blurb}</p><div class="st"><span>Speed</span><i style="--v:${M.round(s.spd/6.2)}%"></i></div><div class="st"><span>Grip</span><i style="--v:${M.round(s.grip/.13)}%"></i></div><div class="st"><span>Armor</span><i style="--v:${M.round(s.hp/3.6)}%"></i></div><div class="acts"><button class="btn${own&&!cur?' alt':''}" data-a="${own?'sel':'buy'}" data-i="${i}" ${cur||(!own&&S.money<c.price)?'disabled':''}>${cur?'Driving':own?'Drive This':'Buy '+fmt(c.price)}</button>${own&&!cur&&i>0?`<button class="btn alt" data-a="sell" data-i="${i}">Sell ${fmt(c.price*.5)}</button>`:''}</div></div></div><button class="nav" data-a="carnav" data-i="1" aria-label="Next car">›</button></div><div class="dots">${CARS.map((_,k)=>`<i class="${k===i?'on':S.owned[k]?'own':''}"></i>`).join('')}</div>`}
+ else{const rows=DRV.map((d,i)=>({n:d[0],r:d[1],di:i})).concat([{n:'Jacob',r:S.rep,me:1,di:'me'}]).sort((a,b)=>b.r-a.r||(a.me?-1:1));
+  h+=`<div class="lad2"><div class="lr${S.boss?' me':''}">${faceImg(S.boss?'me':-1)}<b>${S.boss?'Jacob':'The Reaper'}</b><span>Champion</span></div>`+rows.map((r,i)=>`<div class="lr${r.me?' me':''}">${faceImg(r.di)}<b>#${i+1} ${r.n}</b><span>${r.r}</span></div>`).join('')+`</div><div class="career chip">${S.races} Races · ${S.wins} Wins · ${S.wrecks} Wrecks · ${fmt(S.earned)} Earned</div>`}
  $('gBody').innerHTML=h;patched=0;
- if(tab==='cars')for(const el of $('gBody').querySelectorAll('canvas')){const i=+el.dataset.car,sp=CARS[i],g=el.getContext('2d');g.setTransform(4,0,0,4,160,96);drawCar(g,mkCar({sp,l:sp.l,w:sp.w,col:sp.col,maxHp:1,x:0,y:0,a:0}))}}
+ if(tab==='cars'){const sp=CARS[selCar];spin={g:$('carCv').getContext('2d'),car:mkCar({sp,l:sp.l,w:sp.w,col:sp.col,maxHp:1})}}}
+function drawSpin(now){const g=spin.g;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,260,200);g.fillStyle='#0b0c0e';g.beginPath();g.ellipse(130,112,118,78,0,0,TAU);g.fill();g.strokeStyle='#e3261b';g.lineWidth=3;g.stroke();g.strokeStyle='#3a4047';g.lineWidth=2;g.beginPath();g.ellipse(130,112,96,62,0,0,TAU);g.stroke();
+ g.setTransform(3.3,0,0,3.3,130,108);spin.car.a=now/1500;spin.car.steer=M.sin(now/700)*.6;spin.car.wo=now/40;drawCar(g,spin.car)}
 $('gTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){audio();sfx.click();garage(b.dataset.t)}});
 $('gBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;audio();const a=b.dataset.a,i=+b.dataset.i;
+ if(a==='ev'||a==='tile'||a==='carnav'){if(a==='ev')selEv=i;else if(a==='tile')selShop=i;else selCar=(selCar+i+CARS.length)%CARS.length;sfx.click();garage();return}
  if(a==='race')preRace(offers[i]);
  else if(a==='derby')startRace({derby:1,tier:M.min(2,S.car>>1),track:5,rivals:DRV.map((_,k)=>k).sort(()=>M.random()-.5).slice(0,5)});
  else if(a==='boss')preRace({boss:1,tier:2,track:4,rivals:[]});
  else{if(a==='fix'){const rc=repairCost(),pay=M.min(rc,S.money);S.money-=pay;S.dm[S.car]*=1-pay/rc;if(S.dm[S.car]<.005)S.dm[S.car]=0}
   else if(a==='up'){const u=UPG[i],o=u.car?S.up[S.car]:S.w,pr=price(u,o[u.k]);if(S.money>=pr&&o[u.k]<u.max){S.money-=pr;o[u.k]++}}
-  else if(a==='buy'){if(S.money>=CARS[i].price){S.money-=CARS[i].price;S.owned[i]=1;S.car=i}}
+  else if(a==='buy'){if(S.money>=CARS[i].price){S.money-=CARS[i].price;S.owned[i]=1;S.car=i;selCar=i}}
   else if(a==='sel')S.car=i;
   else if(a==='loan'){const amt=M.round(2500*CM[S.car]/500)*500;S.money+=amt;S.loan={owe:M.round(amt*1.3),due:5}}
   else if(a==='pay'){const p=M.min(S.loan.owe,S.money);S.money-=p;S.loan.owe-=p}
@@ -678,13 +736,11 @@ function results(){const o=R.o,me=R.me,st=standings(),place=st.indexOf(me)+1,mul
  for(const d of o.rivals)if(S.grudge[d]>0)S.grudge[d]--;for(const d of R.gr)if(d>=0)S.grudge[d]=M.min(3,(S.grudge[d]||0)+2);music(0);
  S.money=M.max(0,S.money+total);S.earned+=M.max(0,total);S.rep+=rep;S.races++;if(place===1&&!wreckd)S.wins++;S.wrecks+=R.kills;S.dm[S.car]=me.alive?clamp(1-me.hp/me.maxHp,0,1):1;save();offers=[];
  const row=(a,b)=>b?`<tr><td>${a}</td><td class="cash">${fmt(b)}</td></tr>`:'';
- $('resBody').innerHTML=`<h2>${head}</h2><ol class="lad">${st.map((c,i)=>`<li${c.player?' class="me"':''}><b>${i+1}</b><span>${c.name}</span><span>${c.alive?(c.fin?'Finished':'Running'):'Wrecked'}</span></li>`).join('')}</ol>
- <table class="earn">${row('Prize Money',prize)}${row('Wrecks × '+R.kills,kb)}${row('Bounty',bty)}${row('Clean Sweep Bonus',sw)}${row('Cash Picked Up',R.cash)}${job?`<tr><td>Job: ${JOB[o.job.k][0]} ${job>0?'Done':'Failed'}</td><td class="${job>0?'cash':''}">${job>0?fmt(job):'-'+fmt(-job)}</td></tr>`:''}${shark?`<tr><td>Loan Shark Took</td><td>-${fmt(shark)}</td></tr>`:''}<tr><td>Reputation</td><td>+${rep}</td></tr><tr><td>Total</td><td class="cash">${fmt(total)}</td></tr></table>
- ${o.boss&&prize?'<p>You beat The Reaper. The ladder is yours. Keep racing to max out every car.</p>':''}<button class="btn" id="resGo">Back To Garage</button>`;
+ $('resBody').innerHTML=`<header class="gh"><h2>${head}</h2><span class="chip cash">${total<0?'-':'+'}${fmt(M.abs(total))}</span><button class="btn" id="resGo">Continue</button></header><div class="pre"><div class="stand">${st.map((c,i)=>`<div class="lr${c.player?' me':''}">${faceImg(c.player?'me':c.drv)}<b>${i+1}. ${c.name}</b><span>${c.alive?(c.fin?'Finished':'Running'):'Wrecked'}</span></div>`).join('')}</div><div class="pn"><table class="earn">${row('Prize Money',prize)}${row('Wrecks × '+R.kills,kb)}${row('Bounty',bty)}${row('Clean Sweep Bonus',sw)}${row('Cash Picked Up',R.cash)}${job?`<tr><td>Job: ${JOB[o.job.k][0]} ${job>0?'Done':'Failed'}</td><td class="${job>0?'cash':''}">${job>0?fmt(job):'-'+fmt(-job)}</td></tr>`:''}${shark?`<tr><td>Loan Shark Took</td><td>-${fmt(shark)}</td></tr>`:''}<tr><td>Reputation</td><td>+${rep}</td></tr><tr><td>Total</td><td class="${total<0?'':'cash'}">${total<0?'-':''}${fmt(M.abs(total))}</td></tr></table>${o.boss&&prize?'<p>You beat The Reaper. The ladder is yours.</p>':''}</div></div>`;
  R.done=true;engSet(0,0);show('sRes');$('resGo').onclick=()=>{audio();garage('race')};if(place===1&&!wreckd)[523,659,784,1047].forEach((f,i)=>tone(f,.3,'square',.04,0,i*.13))}
 function modal(html){$('mBody').innerHTML=html;$('sModal').classList.remove('hide')}
 $('mClose').onclick=()=>{$('sModal').classList.add('hide');applyCtl()};
-function settings(){const s=S.set;modal(`<h2>Settings</h2><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="autoGas">Auto Gas: ${s.autoGas?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='stick'?'Stick':'Arrows'}</button><button class="btn alt" data-s="retro">Graphics: ${s.retro?'Retro Pixels':'Smooth'}</button><p class="mut">Auto Gas keeps the pedal down for you. Stick steering points the car where you push.</p><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
+function settings(){const s=S.set;modal(`<h2>Settings</h2><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="autoGas">Auto Gas: ${s.autoGas?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='stick'?'Stick':'Arrows'}</button><button class="btn alt" data-s="retro">Graphics: ${s.retro?'Retro Pixels':'Smooth'}</button><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
 let wipe=0;
 $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s;
  if(k==='reset'){if(!wipe){wipe=1;b.textContent='Tap Again To Erase Everything';return}const keep=S.set;S=def0();S.set=keep;offers=[];wipe=0;save();$('sModal').classList.add('hide');toTitle();return}
@@ -714,14 +770,15 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ================= LOOP =================
-function resize(){const iw=innerWidth,ih=innerHeight,a=$('app');ROT=ih>iw&&iw<600;W=ROT?ih:iw;H=ROT?iw:ih;a.style.width=W+'px';a.style.height=H+'px';a.style.transform=ROT?`translateX(${iw}px) rotate(90deg)`:'';a.classList.toggle('rot',ROT);a.classList.toggle('short',H<520);a.style.setProperty('--vh',H/100+'px');
+function resize(){const iw=innerWidth,ih=innerHeight,a=$('app');ROT=ih>iw&&iw<600;W=ROT?ih:iw;H=ROT?iw:ih;a.style.width=W+'px';a.style.height=H+'px';a.style.transform=ROT?`translateX(${iw}px) rotate(90deg)`:'';a.classList.toggle('rot',ROT);a.classList.toggle('short',H<520);a.classList.toggle('tall',H>W);a.style.setProperty('--vh',H/100+'px');
  DPR=S.set.retro?1:M.min(window.devicePixelRatio||1,dprCap);cv.style.imageRendering=S.set.retro?'pixelated':'auto';cv.width=M.round(W*DPR);cv.height=M.round(H*DPR)}
 addEventListener('resize',resize);
 let last=performance.now();
 function frame(now){const raw=(now-last)/1000,dt=M.min(.034,raw);last=now;
  if(R){slowAvg+=(raw-slowAvg)*.03;if(slowAvg>.028&&DPR>1){dprCap=M.max(1,DPR-.5);slowAvg=0;resize()}
   if(!paused&&!R.done){if(R.stop>0)R.stop-=dt;else{let ts=1;if(R.slow>0){R.slow-=dt;ts=.35}update(dt*ts)}}
-  if(R)R.flash-=dt;
+  if(R)R.flash-=dt;}
+ else if(spin){drawSpin(now)
   if(R)render()}
  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').textContent=''}
  requestAnimationFrame(frame)}
