@@ -22,8 +22,13 @@
 html,body{height:100%}
 html{background:#1c1f24}
 body{margin:0;background:#1c1f24;color:var(--ink);font:600 17px/1.3 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:fixed;inset:0}
-#app{position:absolute;top:0;left:0;width:100vw;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
-@media (orientation:portrait){#app{width:100dvh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}}
+#app{position:fixed;top:0;left:0;width:100vw;height:100vh;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+#app.turned{transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
+/* when turned, the phone's top (island) is the game's left, and its bottom (home bar) is the game's right */
+#app.turned .top{padding:10px max(16px,env(safe-area-inset-bottom)) 0 max(16px,env(safe-area-inset-top))}
+#app.turned #left{left:max(14px,env(safe-area-inset-top))}
+#app.turned #right{right:max(14px,env(safe-area-inset-bottom))}
+#app.turned .dash{padding:8px max(14px,env(safe-area-inset-bottom)) 0 max(14px,env(safe-area-inset-top))}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -61,7 +66,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 </main>
 
 <style>
-.dash{--w:clamp(140px,min(26vw,27vh),270px);--lh:clamp(28px,4.4vh,42px);background:linear-gradient(var(--dash2),var(--dash) 30%);padding:8px max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr);grid-template-areas:"side pod ctrl";gap:12px;align-items:center;justify-items:center;color:#e9eef5;position:relative;overflow:hidden}
+.dash{--w:clamp(126px,min(26vw,27vh),270px);--lh:clamp(26px,4.4vh,42px);background:linear-gradient(var(--dash2),var(--dash) 30%);padding:8px max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr);grid-template-areas:"side pod ctrl";gap:12px;align-items:center;justify-items:center;color:#e9eef5;position:relative;overflow:hidden}
 .dash::before{content:"";position:absolute;left:18px;right:18px;top:3px;height:3px;border-radius:3px;background:#34383f;transition:background .6s,box-shadow .6s}
 .dash.on::before{background:var(--glow);box-shadow:0 0 10px var(--glow)}
 .pod{grid-area:pod;position:relative;width:100%;max-width:640px;height:calc(var(--lh) + var(--w)*.8);overflow:hidden;align-self:end}
@@ -91,7 +96,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .haz .tri{fill:none;stroke:#e0352b;stroke-width:3;transition:filter .1s}
 .haz.blink .tri{stroke:#ff5a4f;filter:drop-shadow(0 0 4px #ff5a4f)}
 .ctrl{grid-area:ctrl;display:flex;flex-direction:column;align-items:center;gap:calc(var(--w)*.06)}
-.start{width:clamp(72px,calc(var(--w)*.4),110px);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#3a3f47,#111316 70%);box-shadow:0 0 0 4px #b9bfc7,0 0 0 7px #6e747c,0 0 0 10px var(--red),0 5px 0 10px rgba(0,0,0,.35);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;transition:box-shadow .3s,transform .08s;animation:breathe 2.6s ease-in-out infinite}
+.start{width:clamp(64px,calc(var(--w)*.4),110px);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#3a3f47,#111316 70%);box-shadow:0 0 0 4px #b9bfc7,0 0 0 7px #6e747c,0 0 0 10px var(--red),0 5px 0 10px rgba(0,0,0,.35);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;transition:box-shadow .3s,transform .08s;animation:breathe 2.6s ease-in-out infinite}
 .start small{font-size:clamp(9px,1.5vw,12px);opacity:.85}
 .start b{font-size:clamp(17px,calc(var(--w)*.09),26px);font-weight:800}
 .start i{width:7px;height:7px;border-radius:50%;background:#5a5f66;margin-top:3px;transition:background .3s,box-shadow .3s}
@@ -103,10 +108,10 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .letters{display:flex;gap:3px}
 .letters button{width:clamp(26px,calc(var(--w)*.13),36px);height:clamp(28px,calc(var(--w)*.13),36px);border:0;border-radius:7px;background:#121418;color:#4c525b;font-weight:800;font-size:clamp(15px,calc(var(--w)*.075),20px);padding:0;transition:color .2s,text-shadow .2s}
 .letters button.sel{color:#fff;text-shadow:0 0 8px var(--glow)}
-.knob{width:clamp(46px,calc(var(--w)*.24),68px);aspect-ratio:1;border-radius:50%;border:0;background:conic-gradient(from 0deg,#9aa1aa,#e4e8ec,#8c939c,#e4e8ec,#9aa1aa);box-shadow:0 0 0 4px #0d0f12,0 4px 0 4px #000;position:relative;transition:transform .25s}
+.knob{width:clamp(42px,calc(var(--w)*.24),68px);aspect-ratio:1;border-radius:50%;border:0;background:conic-gradient(from 0deg,#9aa1aa,#e4e8ec,#8c939c,#e4e8ec,#9aa1aa);box-shadow:0 0 0 4px #0d0f12,0 4px 0 4px #000;position:relative;transition:transform .25s}
 .knob::after{content:"";position:absolute;left:50%;top:7%;width:6px;height:28%;margin-left:-3px;border-radius:3px;background:#1a1d22}
-@media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (max-width:500px){.letters{display:none}.ctrl{gap:10px}}
-@media (orientation:portrait){.dash{--w:clamp(140px,min(26vh,27vw),270px);--lh:clamp(28px,4.4vw,42px)}}
+@media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (max-width:500px){.letters{display:none}.dash .ctrl{flex-direction:row;gap:14px}}
+@media (orientation:portrait){.dash{--w:clamp(126px,min(26vh,27vw),270px);--lh:clamp(26px,4.4vw,42px)}}
 </style>
 <section class="dash" id="dash">
   <div class="side">
@@ -163,6 +168,9 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 
 <script>
 {
+const app=document.getElementById('app');
+function fit(){const w=window.innerWidth,h=window.innerHeight,t=h>w;app.classList.toggle('turned',t);app.style.width=(t?h:w)+'px';app.style.height=(t?w:h)+'px';}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0;
@@ -355,8 +363,7 @@ hornBtn.addEventListener('pointerdown',e=>{e.preventDefault();audio();hornOn();h
 const hornUp=()=>{hornOff();hornBtn.classList.remove('down');};
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>hornBtn.addEventListener(ev,hornUp));
 hornBtn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();audio();beep();}});
-const turned=matchMedia('(orientation: portrait)');
-cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect(),x=turned.matches?e.clientY-r.top:e.clientX-r.left;steer(x<cv.clientWidth/2?-1:1);try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}});
+cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect(),x=app.classList.contains('turned')?e.clientY-r.top:e.clientX-r.left;steer(x<cv.clientWidth/2?-1:1);try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}});
 function showSound(){$('snd').classList.toggle('off',!soundOn);$('wave').style.display=soundOn?'':'none';$('sndTxt').textContent=soundOn?'Sound':'Quiet';$('snd').setAttribute('aria-label',soundOn?'Sound on':'Sound off');if(master)master.gain.value=soundOn?1:0;}
 $('snd').addEventListener('click',()=>{audio();soundOn=!soundOn;try{localStorage.setItem('nickyCarSound',soundOn?'on':'off')}catch(e){}showSound();});
 showSound();
