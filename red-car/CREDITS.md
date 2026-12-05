@@ -5,3 +5,5 @@ Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime,
 Changes: converted to mono, 80 kbps, volume-levelled.
 
 Art for collectibles and roadside scenery made with SpriteCook.
+
+Sound effects from SoundWeaver (MIT licence).
