@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Vaughan Homes">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#120d0b" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Vaughan Homes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: practical, newspaper graphics desk for a house hunt
+   IDEA: a brokerage feature sheet, every listing on one price ruler
+   PICTURE: strip chart of all 26 listings across $650K-$800K with the comfort line
+   COLOUR and TYPE: white, black, vermilion; Sofia Sans Condensed + Instrument Sans
+   LAYOUT: ruler first, controls, then a sortable list of listing rows */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3ece8);--mute:light-dark(#666,#a89d97);--line:light-dark(#e4e4e4,#2e2522);--acc:light-dark(#ff4a1c,#ff6a40);--soft:light-dark(#fff1ec,#2a1712);--card:light-dark(#fafafa,#1a1310)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%;touch-action:manipulation;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,5vw,50px)/1.05 "Sofia Sans Condensed",sans-serif;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 20px;max-width:70ch}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0 0 18px}
+.kpi b{display:block;font:800 clamp(26px,3.4vw,36px)/1 "Sofia Sans Condensed",sans-serif}
+.kpi span{font-size:13px;color:var(--mute)}
+.fig{position:relative;height:230px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:24px 0 8px}
+label{font-size:13px;color:var(--mute);display:grid;gap:4px}
+input,select{font:16px "Instrument Sans",sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.count{font-size:14px;color:var(--mute);margin:10px 0}
+.list{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:44px minmax(0,2.4fr) minmax(0,1fr) minmax(0,1.1fr) auto;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.row.over{background:var(--card)}
+.row.flash{box-shadow:0 0 0 3px var(--acc)}
+.star{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--mute);font-size:20px;cursor:pointer}
+.star[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.addr{font-weight:600;font-size:17px}
+.meta{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);margin:4px 6px 0 0;white-space:nowrap}
+.tag.fh{background:var(--soft);border-color:var(--acc);color:var(--acc)}
+.tag.oh{border-color:var(--ink)}
+.price{font:800 26px/1 "Sofia Sans Condensed",sans-serif;white-space:nowrap;text-align:right}
+.pay{text-align:right;font-size:14px;white-space:nowrap}
+.pay b{font-size:17px}
+.go{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:600;white-space:nowrap}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:10px}
+.notes{font-size:14px;color:var(--mute);max-width:80ch}
+.notes li{margin-bottom:6px}
+@media(max-width:760px){.row{grid-template-columns:44px minmax(0,1fr) auto}.row .pay{grid-column:2;text-align:left}.row .go{grid-column:3;grid-row:2}.price{grid-column:3;grid-row:1}}
+@media(prefers-reduced-motion:no-preference){.row{transition:box-shadow .3s}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0">
+<h1>26 Vaughan Homes With 3+ Beds Between $650K and $800K</h1>
+<p class="sub">Active listings pulled from Zolo on Dec 3, 2026. Enter your down payment and rate below; they stay on this device only. Tap a dot to jump to the listing.</p>
+<div class="kpis" id="kpis"></div>
+<div class="fig"><svg id="ruler" role="img" aria-label="Listings plotted by price"></svg></div>
+<div class="legend"><span><i style="background:var(--acc)"></i>Likely freehold</span><span><i style="background:var(--ink)"></i>Condo or condo townhouse</span><span>Dashed line: your comfort limit</span></div>
+</header>
+<main class="band">
+<form class="controls" id="f" onsubmit="return false">
+<label>Down payment<input id="down" type="number" inputmode="numeric" step="5000" placeholder="20% if blank"></label>
+<label>Rate (%)<input id="rate" type="number" inputmode="decimal" step="0.01" value="4.39"></label>
+<label>Amortization<select id="amort"><option value="25">25 years</option><option value="30">30 years</option></select></label>
+<label>Comfort limit<input id="limit" type="number" inputmode="numeric" step="5000" value="800000"></label>
+<label>Type<select id="type"><option value="all">All types</option><option value="fh">Likely freehold</option><option value="condo">Condo / condo TH</option></select></label>
+<label>Show<select id="show"><option value="all">All listings</option><option value="under">Within comfort limit</option><option value="star">Starred only</option></select></label>
+<label>Sort by<select id="sort"><option value="price">Price, low to high</option><option value="new">Newest first</option><option value="size">Largest first</option><option value="ppsf">Best $ per sq ft</option></select></label>
+</form>
+<p class="count" id="count"></p>
+<div class="list" id="list"></div>
+<ul class="notes" style="margin-top:28px">
+<li>Freehold is inferred from the address having no unit number. Confirm the type on each listing.</li>
+<li>Condo fees aren't included in the payment. Lenders count half the fee against your approval, so a $650 fee lowers your maximum mortgage by about $50K.</li>
+<li>Payments cover principal and interest only, with Canadian semi-annual compounding. Add property tax (about $350–$500 a month in Vaughan) and heat.</li>
+<li>Days on market are as of Dec 3, 2026. Listings can sell or change price at any time.</li>
+</ul>
+</main>
+<script>
+{
+const Z='https://www.zolo.ca/vaughan-real-estate/';
+const L=[
+['6102-5 Buttermill Ave','Vaughan Corporate Centre',679000,'3','2',950,131,'c','5-buttermill-avenue/6102','',''],
+['14-11 Honeycrisp Cres','Vaughan Corporate Centre',699000,'3','3',1300,2,'c','11-honeycrisp-crescent/14','Sat Dec 5, 2–4',''],
+['802-26 Coles Ave','Vaughan Grove',699999,'3+1','3',1100,26,'c','26-coles-avenue/802','',''],
+['D704-5289 Highway 7','Vaughan Grove',710000,'3','2',1100,1,'c','5289-highway-7--south/d704','','Fee about $655/mo'],
+['33 Lodgeway Dr','Rural Vaughan',739900,'3','2',900,30,'f','33-lodgeway-drive','','Price reduced'],
+['TH42-1020 Portage Pkwy','Concord',740000,'3','2',1300,68,'c','1020-portage-parkway/th-42','','Price reduced'],
+['TH43-1020 Portage Pkwy','Concord',745000,'3+1','2',1300,15,'c','1020-portage-parkway/th43','',''],
+['224-9560 Islington Ave','Sonoma Heights',749000,'3','3',1700,9,'c','9560-islington-avenue/224','',''],
+['67-735 New Westminster Dr','Brownridge',749000,'3','4',1700,84,'c','735-new-westminster-drive/67','',''],
+['5402-2920 Highway 7','Concord',764513,'3','2',1100,160,'c','2920-highway-7-road/5402','',''],
+['124-30 Almond Blossom Mews','Vaughan Corporate Centre',769000,'3','3',1500,13,'c','30-almond-blossom-mews/124','Sat Dec 5, 2–5',''],
+['31 Islay Cres','Maple',779000,'3','2',1300,48,'f','31-islay-crescent','',''],
+['TH18-100 Arbors Lane','West Woodbridge',785000,'3','3',1900,43,'c','100-arbors-lane/th18','',''],
+['38 Radisson St','Elder Mills',786800,'3','3',2250,47,'f','38-radisson-street','','New build'],
+['TH375-80 Honeycrisp Cres','Vaughan Corporate Centre',788000,'3','3',1500,78,'c','80-honeycrisp-crescent/th375','','Price reduced'],
+['TH245-121 Honeycrisp Cres','Vaughan Corporate Centre',789000,'3','3',1300,7,'c','121-honeycrisp-crescent/th245','',''],
+['3006-498 Caldari Rd','Concord',793982,'3','2',1100,160,'c','498-caldari-road/3006','',''],
+['TH5-1010 Portage Pkwy','Concord',795000,'3','2',1300,68,'c','1010-portage-parkway/th-5','','Price reduced'],
+['17-8 Brighton Pl','Crestwood-Springfarm-Yorkhill',798000,'3','3',1300,16,'c','8-brighton-place/17','',''],
+['714-900 Steeles Ave W','Lakeview Estates',798000,'3','3',1700,39,'c','900-steeles-avenue-west/714','',''],
+['72 Hord Cres','Lakeview Estates',799000,'3','2',1300,27,'f','72-hord-crescent','',''],
+['711-4700 Highway 7','East Woodbridge',799000,'3','3',1300,71,'c','4700-highway-7/711','',''],
+['44 Saintfield Dr','Vaughan Grove',799900,'3+1','2',1300,33,'f','44-saintfield-drive','',''],
+['15 Fran Dr','West Woodbridge',799990,'3','2',900,29,'f','15-fran-drive','',''],
+['U208-9560 Islington Ave','Sonoma Heights',799990,'3','2',1700,110,'c','9560-islington-avenue/u208','',''],
+['14 Garneau St','Vaughan Grove',799999,'3','2',1300,28,'f','14-garneau-street','','']
+].map((r,i)=>({id:'l'+i,a:r[0],n:r[1],p:r[2],bd:r[3],ba:r[4],sf:r[5],d:r[6],t:r[7],u:Z+r[8],oh:r[9],x:r[10]}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-CA');
+const k=n=>'$'+Math.round(n/1000)+'K';
+let stars=new Set();
+try{stars=new Set(JSON.parse(localStorage.getItem('vgnStars')||'[]'))}catch(e){}
+const ids=['down','rate','amort','limit','type','show','sort'];
+try{const s=JSON.parse(localStorage.getItem('vgnSet')||'{}');ids.forEach(i=>{if(s[i]!=null)$(i).value=s[i]})}catch(e){}
+const save=()=>{try{localStorage.setItem('vgnStars',JSON.stringify([...stars]));const s={};ids.forEach(i=>s[i]=$(i).value);localStorage.setItem('vgnSet',JSON.stringify(s))}catch(e){}};
+const pay=(price)=>{const dv=$('down').value;const P=Math.max(0,price-(dv===''?price*0.2:+dv));const r=Math.pow(1+(+$('rate').value||0)/200,1/6)-1;const n=(+$('amort').value)*12;return r?P*r/(1-Math.pow(1+r,-n)):P/n};
+const s=$('ruler');
+const draw=()=>{const W=s.clientWidth,H=s.clientHeight,lo=645000,hi=805000,pad=24;const X=v=>pad+(v-lo)/(hi-lo)*(W-pad*2);const lim=+$('limit').value||0;const narrow=W<520;
+let g='';for(let v=650000;v<=800000;v+=narrow?50000:25000){g+=`<line x1="${X(v)}" x2="${X(v)}" y1="20" y2="${H-26}" stroke="var(--line)"/><text x="${X(v)}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${k(v)}</text>`}
+if(lim>=lo&&lim<=hi)g+=`<line x1="${X(lim)}" x2="${X(lim)}" y1="8" y2="${H-26}" stroke="var(--acc)" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(lim)+6}" y="16" font-size="12" fill="var(--acc)">Limit ${k(lim)}</text>`;
+const lanes={};const sorted=[...L].sort((a,b)=>a.p-b.p);
+sorted.forEach(l=>{const x=X(l.p);let lane=0;while((lanes[lane]||[]).some(v=>Math.abs(v-x)<16))lane++;(lanes[lane]=lanes[lane]||[]).push(x);const base=l.t==='f'?H*0.36:H*0.62;const y=base+(lane%2?1:-1)*Math.ceil(lane/2)*15;
+g+=`<circle data-id="${l.id}" cx="${x}" cy="${y}" r="7" fill="${l.t==='f'?'var(--acc)':'var(--ink)'}" stroke="var(--bg)" stroke-width="2" style="cursor:pointer"${stars.has(l.id)?' stroke-width="3"':''}><title>${esc(l.a)} ${fmt(l.p)}</title></circle>`});
+s.innerHTML=g};
+const ro=new ResizeObserver(draw);ro.observe(s);
+s.addEventListener('click',e=>{const id=e.target.dataset&&e.target.dataset.id;if(!id)return;$('show').value='all';$('type').value='all';render();const el=$(id);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}});
+const render=()=>{const lim=+$('limit').value||0,ty=$('type').value,sh=$('show').value,so=$('sort').value;
+let v=L.filter(l=>(ty==='all'||(ty==='fh'?l.t==='f':l.t==='c'))&&(sh==='all'||(sh==='under'?l.p<=lim:stars.has(l.id))));
+v.sort(so==='new'?(a,b)=>a.d-b.d:so==='size'?(a,b)=>b.sf-a.sf:so==='ppsf'?(a,b)=>a.p/a.sf-b.p/b.sf:(a,b)=>a.p-b.p);
+const under=L.filter(l=>l.p<=lim);
+$('kpis').innerHTML=`<div class="kpi"><b>${under.length} of 26</b><span>at or under ${k(lim)}</span></div><div class="kpi"><b>${L.filter(l=>l.t==='f').length}</b><span>likely freehold</span></div><div class="kpi"><b>${fmt(pay(L[0].p))}–${fmt(pay(L[L.length-1].p))}</b><span>monthly payment range</span></div><div class="kpi"><b>${L.filter(l=>l.d<=7).length}</b><span>listed in the last week</span></div>`;
+$('count').textContent=`Showing ${v.length} listing${v.length===1?'':'s'}`+(stars.size?` · ${stars.size} starred`:'');
+$('list').innerHTML=v.length?v.map(l=>`<article class="row${l.p>lim?' over':''}" id="${l.id}">
+<button class="star" data-s="${l.id}" aria-pressed="${stars.has(l.id)}" aria-label="Star ${esc(l.a)}">★</button>
+<div><div class="addr">${esc(l.a)}</div><div class="meta">${esc(l.n)} · ${esc(l.bd)} bd · ${esc(l.ba)} ba · ~${l.sf.toLocaleString('en-CA')} sq ft · ${l.d} day${l.d===1?'':'s'}</div>
+<div>${l.t==='f'?'<span class="tag fh">Likely freehold</span>':'<span class="tag">Condo</span>'}${l.oh?`<span class="tag oh">Open ${esc(l.oh)}</span>`:''}${l.x?`<span class="tag">${esc(l.x)}</span>`:''}${l.p>lim?'<span class="tag">Over limit</span>':''}</div></div>
+<div class="price">${fmt(l.p)}</div>
+<div class="pay"><b>${fmt(pay(l.p))}</b>/mo<br><span class="meta">${fmt(l.p/l.sf)}/sq ft</span></div>
+<a class="go" href="${esc(l.u)}" target="_blank" rel="noopener">Photos</a></article>`).join(''):'<div class="empty">No listings match. Change the filters above, or star listings to build a shortlist.</div>';
+draw();save()};
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const id=b.dataset.s;stars.has(id)?stars.delete(id):stars.add(id);render()});
+ids.forEach(i=>$(i).addEventListener('input',render));
+render();
+}
+</script>
+</body>
+</html>

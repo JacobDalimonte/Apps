@@ -2,3 +2,4 @@
 
 - [Talker](https://jacobdalimonte.github.io/Apps/talker/) — a picture talker app
 - [Wreck Rally](https://jacobdalimonte.github.io/Apps/wreck-rally/) — a top-down combat racing game
+- [Vaughan Homes](https://jacobdalimonte.github.io/Apps/vaughan-homes/) — 3+ bed Vaughan listings with payment estimates
