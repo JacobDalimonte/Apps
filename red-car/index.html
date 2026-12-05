@@ -2,7 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="screen-orientation" content="landscape">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Nicky's Red Car</title>
@@ -18,17 +20,22 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.3 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html{background:#1c1f24}
+body{margin:0;background:#1c1f24;color:var(--ink);font:600 17px/1.3 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:fixed;inset:0}
+#app{position:absolute;top:0;left:0;width:100vw;height:100dvh;display:grid;grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+@media (orientation:portrait){#app{width:100dvh;height:100vw;transform-origin:top left;transform:rotate(90deg) translateY(-100%)}}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div id="app">
 <style>
-.top{display:flex;align-items:center;gap:10px;padding:8px 14px}
-.top h1{margin:0 auto 0 0;font-size:clamp(20px,3.6vw,30px);font-weight:800;line-height:1.05}
-.chip{display:flex;align-items:center;gap:6px;background:var(--chip);border:0;border-radius:999px;padding:4px 14px 4px 8px;min-height:44px;font-size:clamp(20px,3.6vw,28px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.top{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));pointer-events:none}
+.top>*{pointer-events:auto}
+.top h1{margin:0 auto 0 0;padding-left:max(4%,40px);font-size:clamp(16px,2.4vw,24px);font-weight:800;line-height:1.05;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);color:#17324d;border:0;border-radius:999px;padding:4px 14px 4px 8px;min-height:44px;font-size:clamp(20px,3.6vw,28px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .chip svg{width:28px;height:28px}
 .chip.q{font-size:16px;padding:4px 14px}
 .chip.off{opacity:.6}
@@ -40,12 +47,12 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 </header>
 
 <style>
-.stage{position:relative;margin:0 10px;border-radius:26px 26px 0 0;overflow:hidden;background:#9fd3f5}
+.stage{position:relative;overflow:hidden;background:#9fd3f5}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .steer{position:absolute;bottom:14px;width:clamp(62px,11vw,92px);aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(18,22,28,.45);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .08s}
 .steer:active{transform:scale(.92)}
 .steer svg{width:55%;height:55%}
-#left{left:14px}#right{right:14px}
+#left{left:max(14px,env(safe-area-inset-left))}#right{right:max(14px,env(safe-area-inset-right))}
 </style>
 <main class="stage">
   <canvas id="cv" aria-label="View out the front window of the red car. Touch left or right to steer."></canvas>
@@ -54,7 +61,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 </main>
 
 <style>
-.dash{--w:clamp(150px,min(26vw,27vh),270px);--lh:clamp(30px,4.4vh,42px);margin:0 10px 10px;background:linear-gradient(var(--dash2),var(--dash) 30%);border-radius:0 0 26px 26px;padding:8px 14px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr);grid-template-areas:"side pod ctrl";gap:12px;align-items:center;justify-items:center;color:#e9eef5;position:relative;overflow:hidden}
+.dash{--w:clamp(140px,min(26vw,27vh),270px);--lh:clamp(28px,4.4vh,42px);background:linear-gradient(var(--dash2),var(--dash) 30%);padding:8px max(14px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(14px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1fr);grid-template-areas:"side pod ctrl";gap:12px;align-items:center;justify-items:center;color:#e9eef5;position:relative;overflow:hidden}
 .dash::before{content:"";position:absolute;left:18px;right:18px;top:3px;height:3px;border-radius:3px;background:#34383f;transition:background .6s,box-shadow .6s}
 .dash.on::before{background:var(--glow);box-shadow:0 0 10px var(--glow)}
 .pod{grid-area:pod;position:relative;width:100%;max-width:640px;height:calc(var(--lh) + var(--w)*.8);overflow:hidden;align-self:end}
@@ -98,7 +105,8 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .letters button.sel{color:#fff;text-shadow:0 0 8px var(--glow)}
 .knob{width:clamp(46px,calc(var(--w)*.24),68px);aspect-ratio:1;border-radius:50%;border:0;background:conic-gradient(from 0deg,#9aa1aa,#e4e8ec,#8c939c,#e4e8ec,#9aa1aa);box-shadow:0 0 0 4px #0d0f12,0 4px 0 4px #000;position:relative;transition:transform .25s}
 .knob::after{content:"";position:absolute;left:50%;top:7%;width:6px;height:28%;margin-left:-3px;border-radius:3px;background:#1a1d22}
-@media(max-width:640px){.dash{--w:clamp(140px,40vw,190px);grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-template-areas:"pod pod" "side ctrl";padding:8px 8px 10px;gap:10px}.pod{align-self:start}.vent{display:none}.haz span{display:none}.side{align-items:flex-start}.ctrl{flex-direction:row;gap:12px}.lt{padding:2px}}
+@media (orientation:landscape) and (max-height:500px),(orientation:portrait) and (max-width:500px){.letters{display:none}.ctrl{gap:10px}}
+@media (orientation:portrait){.dash{--w:clamp(140px,min(26vh,27vw),270px);--lh:clamp(28px,4.4vw,42px)}}
 </style>
 <section class="dash" id="dash">
   <div class="side">
@@ -151,13 +159,14 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
     </div>
   </div>
 </section>
+</div>
 
 <script>
 {
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0;
-function size(){const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);}
+function size(){const d=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);}
 const ro=new ResizeObserver(size);ro.observe(cv);size();
 
 /* ---------- state ---------- */
@@ -346,7 +355,8 @@ hornBtn.addEventListener('pointerdown',e=>{e.preventDefault();audio();hornOn();h
 const hornUp=()=>{hornOff();hornBtn.classList.remove('down');};
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>hornBtn.addEventListener(ev,hornUp));
 hornBtn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();audio();beep();}});
-cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect();steer(e.clientX-r.left<r.width/2?-1:1);});
+const turned=matchMedia('(orientation: portrait)');
+cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect(),x=turned.matches?e.clientY-r.top:e.clientX-r.left;steer(x<cv.clientWidth/2?-1:1);try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}});
 function showSound(){$('snd').classList.toggle('off',!soundOn);$('wave').style.display=soundOn?'':'none';$('sndTxt').textContent=soundOn?'Sound':'Quiet';$('snd').setAttribute('aria-label',soundOn?'Sound on':'Sound off');if(master)master.gain.value=soundOn?1:0;}
 $('snd').addEventListener('click',()=>{audio();soundOn=!soundOn;try{localStorage.setItem('nickyCarSound',soundOn?'on':'off')}catch(e){}showSound();});
 showSound();
