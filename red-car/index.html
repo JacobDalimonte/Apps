@@ -39,14 +39,26 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 <style>
 .top{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 26px 0 26px;pointer-events:none}
 .top>*{pointer-events:auto}
+.h1btn{border:0;background:none;padding:0;font:inherit;color:inherit;text-shadow:inherit;cursor:pointer}
+#credits{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(6,10,20,.6)}
+#credits.show{display:flex}
+#credits .card{max-width:min(560px,90%);max-height:85%;overflow:auto;background:#fff;color:#17324d;border-radius:20px;padding:20px 24px;font:500 15px/1.45 "Baloo 2",system-ui,sans-serif}
+#credits h2{margin:0 0 8px;font-size:22px}#credits a{color:#1b6fb8}
+#credits button{margin-top:12px;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#17324d;color:#fff;font-weight:800}
 .top h1{margin:0 auto 0 0;padding-left:max(4%,40px);font-size:clamp(16px,2.4vw,24px);font-weight:800;line-height:1.05;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);color:#17324d;border:0;border-radius:999px;padding:4px 14px 4px 8px;min-height:44px;font-size:clamp(20px,3.6vw,28px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .chip svg{width:28px;height:28px}
 .chip.q{font-size:16px;padding:4px 14px}
 .chip.off{opacity:.6}
 </style>
+<div id="credits" role="dialog" aria-label="Credits"><div class="card">
+  <h2>Credits</h2>
+  <p><b>Music on the radio</b> by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licensed under Creative Commons: By Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a>). Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime, Gymnopedie No 1, Meditation Impromptu 02, Meditation Impromptu 03 and Calmant. Changed for this game: converted to mono and volume-levelled.</p>
+  <p><b>Art</b> for the things to collect and the roadside made with SpriteCook.</p>
+  <p>Made for Nicky by Daddy.</p>
+  <button id="credClose">Close</button></div></div>
 <header class="top">
-  <h1>Nicky's Red Car</h1>
+  <h1><button id="credBtn" class="h1btn" aria-label="Nicky's Red Car, show credits">Nicky's Red Car</button></h1>
   <div class="chip" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#ffcf3f" stroke="#e0a400" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="count">0</span></div>
   <button class="chip q" id="snd" aria-label="Sound on"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wave" d="M16.5 8.5a5 5 0 010 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span id="sndTxt">Sound</span></button>
 </header>
@@ -127,7 +139,9 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .ambdot{width:clamp(20px,calc(var(--w)*.11),34px);aspect-ratio:1;border-radius:50%;background:var(--amb);box-shadow:0 0 10px var(--amb)}
 .rainbow .ambdot{background:conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)}
 #night.on{background:#1d2a4a;color:#ffe9a8;box-shadow:0 4px 0 #0d0f12,0 0 14px rgba(255,233,168,.35)}
-.ctrl{grid-area:ctrl;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.05);padding:14px 0 10px;max-height:calc(var(--lh) + var(--w)*.8)}
+.ctrl{grid-area:ctrl;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:clamp(10px,calc(var(--w)*.05),18px);padding:10px 0}
+.ctrl .gear{flex-direction:row-reverse;gap:8px}
+.ctrl .letters{flex-direction:column;gap:3px}
 .start{flex:none;width:clamp(80px,calc(var(--w)*.4),124px);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#3a3f47,#111316 70%);box-shadow:0 0 0 4px #b9bfc7,0 0 0 7px #6e747c,0 0 0 11px var(--red),0 5px 0 11px rgba(0,0,0,.35);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;transition:box-shadow .3s,transform .08s;animation:breathe 2.6s ease-in-out infinite}
 .start small{font-size:clamp(10px,calc(var(--w)*.05),14px);opacity:.85}
 .start b{font-size:clamp(19px,calc(var(--w)*.105),32px);font-weight:800}
@@ -278,28 +292,36 @@ const CLASSIC=(()=>{const q=4,ev=[];const add=(ns,l=q)=>ns.forEach(n=>ev.push([n
   let at=0;const out=ev.map(([n,l])=>{const e={n,at,l};at+=l;return e;});return{ev:out,len:at};})();
 const CLASSIC_CH=[0,1,0,1,0,1,0,1,0,0,3,1,0,1,0,1,0,1,0,1,0,0,3,1];
 const STATIONS=[
- {name:'Dance Party',fm:'FM 101.1',bpm:120,play(s,t,bar){const c=PROG[bar%4];if(s%4==0)kick(t);if(s%4==2)hat(t,true);if(s==4||s==12)clap(t);
+ {name:'Dance Party',fm:'FM 101.1',tracks:['cumbianofrillsfaster','comparsa'],bpm:120,play(s,t,bar){const c=PROG[bar%4];if(s%4==0)kick(t);if(s%4==2)hat(t,true);if(s==4||s==12)clap(t);
    if([0,3,6,8,11,14].includes(s))mnote(c[0]-12+([3,11].includes(s)?12:0),t,0.18,'sawtooth',0.32,700);
    if(s%2==0&&bar%2==1){const i=[0,1,2,1,0,1,2,3][s/2];mnote([c[0]+24,c[1]+24,c[2]+24,c[0]+36][i],t,0.16,'square',0.1,2600);}}},
- {name:'Disco Fruit',fm:'FM 96.5',bpm:116,play(s,t,bar){const c=PROG[(bar>>1)%4];if(s%4==0)kick(t);if(s==4||s==12)snare(t);hat(t,s%4==2);
+ {name:'Disco Hearts',fm:'FM 96.5',tracks:['aurea-carmina'],bpm:116,play(s,t,bar){const c=PROG[(bar>>1)%4];if(s%4==0)kick(t);if(s==4||s==12)snare(t);hat(t,s%4==2);
    if(s%2==0)mnote(c[0]-12+(s%4==2?12:0),t,0.16,'sawtooth',0.3,1000);
    if(s==6||s==14)c.forEach(n=>mnote(n+12,t,0.22,'sawtooth',0.06,2200));
    if(bar%4==3&&s%4==0)mnote(c[2]+24,t,0.3,'triangle',0.12,3000);}},
- {name:'Hip-Hop Veggies',fm:'FM 89.9',bpm:88,play(s,t,bar){const c=PROG[[2,3,0,1][bar%4]],sw=(s%4==2)?60/88/4*0.25:0;
+ {name:'Silly Time',fm:'FM 89.9',tracks:['breaktime'],bpm:88,play(s,t,bar){const c=PROG[[2,3,0,1][bar%4]],sw=(s%4==2)?60/88/4*0.25:0;
    if([0,7,10].includes(s))kick(t);if(s==4||s==12)snare(t);if(s%2==0)hat(t+sw,false);
    if(s==0||s==10)mnote(c[0]-12,t,0.7,'triangle',0.45,500);
    if(s==0)c.forEach(n=>mnote(n+12,t,1.6,'triangle',0.14,1600,0.03));
    if(s==6||s==14)mnote(c[2]+24,t+sw,0.35,'sine',0.3);}},
- {name:'Classical',fm:'FM 103.3',bpm:100,play(s,t,bar,step){const L=CLASSIC.len,p=step%L;for(const e of CLASSIC.ev)if(e.at===p)piano(e.n,t,Math.min(1.2,e.l*0.16),0.5);
+ {name:'Classical',fm:'FM 103.3',tracks:['gymnopedie-no-1'],bpm:100,play(s,t,bar,step){const L=CLASSIC.len,p=step%L;for(const e of CLASSIC.ev)if(e.at===p)piano(e.n,t,Math.min(1.2,e.l*0.16),0.5);
    const c=PROG[CLASSIC_CH[Math.floor(p/16)]||0];if(s%2==0)piano([c[0],c[2],c[1],c[2]][(s/2)%4]-12,t,0.5,0.2);}},
- {name:'Sleepy Moon',fm:'FM 88.1',bpm:66,play(s,t,bar){const c=PROG[[0,2,3,1][bar%4]];
+ {name:'Moon & Stars',fm:'FM 88.1',tracks:['meditation-impromptu-02','calmant','meditation-impromptu-03'],bpm:66,play(s,t,bar){const c=PROG[[0,2,3,1][bar%4]];
    if(s==0)c.forEach(n=>{mnote(n,t,3.4,'sawtooth',0.08,450,0.9);mnote(n+0.08,t,3.4,'sawtooth',0.08,450,0.9);});
    if(s%2==0)bell([c[0],c[1],c[2],c[0]+12,c[2],c[1],c[0]+12,c[1]][s/2]+24,t,0.28);}}
 ];
 function radioTick(){if(!ac||station<0||!musicGain)return;const st=STATIONS[station],sl=60/st.bpm/4;
   while(radioNext<ac.currentTime+0.15){const s=radioStep%16;st.play(s,radioNext,Math.floor(radioStep/16),radioStep);radioNext+=sl;radioStep++;}}
-function radioStart(){if(!ac)return;musicInit();if(station<0)return;radioStep=0;radioNext=ac.currentTime+0.1;const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(0.2,t+0.6);clearInterval(radioTimer);radioTimer=setInterval(radioTick,25);radioTick();}
-function radioStop(){clearInterval(radioTimer);radioTimer=null;if(musicGain&&ac){const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(0,t+0.5);}}
+const aud=new Audio();aud.preload='auto';aud.setAttribute('playsinline','');let audNode=null,audSt=-1,trackI=0,synthMode=false;
+aud.addEventListener('ended',()=>{trackI++;playTrack(true);});
+aud.addEventListener('error',()=>{if(station>=0&&engine!=='off'&&!synthMode)synthStart();});
+function playTrack(fresh){const st=STATIONS[station];if(fresh||audSt!==station){audSt=station;aud.src='music/'+st.tracks[trackI%st.tracks.length]+'.mp3';}aud.play().catch(()=>synthStart());}
+function fadeTo(v,delay=0){const t=ac.currentTime+delay;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(delay?0:musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(v,t+0.6);}
+function radioStart(delay=0){if(!ac)return;musicInit();if(station<0)return;synthMode=false;clearInterval(radioTimer);
+  try{if(!audNode){audNode=ac.createMediaElementSource(aud);audNode.connect(musicGain);}}catch(e){}
+  if(audSt!==station)trackI=0;if(delay){musicGain.gain.cancelScheduledValues(ac.currentTime);musicGain.gain.setValueAtTime(0,ac.currentTime);}fadeTo(0.38,delay);playTrack(false);}
+function synthStart(){if(!ac||station<0)return;synthMode=true;aud.pause();radioStep=0;radioNext=ac.currentTime+0.1;const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(0.2,t+0.6);clearInterval(radioTimer);radioTimer=setInterval(radioTick,25);radioTick();}
+function radioStop(){clearInterval(radioTimer);radioTimer=null;aud.pause();if(musicGain&&ac){const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(0,t+0.5);}}
 function showRadio(){const on=station>=0&&engine!=='off';$('radio').classList.toggle('on',on);$('stName').textContent=station>=0?STATIONS[station].name:'Radio off';$('fm').textContent=station>=0?STATIONS[station].fm:'FM';}
 function tuneSound(){if(!ac||!noiseBuf)return;const t=ac.currentTime;const b=ac.createBufferSource(),f=ac.createBiquadFilter(),e=ac.createGain();b.buffer=noiseBuf;f.type='bandpass';f.frequency.value=2500;e.gain.setValueAtTime(0.04,t);e.gain.linearRampToValueAtTime(0.0001,t+0.3);b.connect(f);f.connect(e);e.connect(master);b.start(t);b.stop(t+0.32);}
 
@@ -523,11 +545,12 @@ const dash=$('dash'),startBtn=$('start');
 let nudgeT=null;function nudge(){if(engine!=='off')return;startBtn.classList.remove('nudge');void startBtn.offsetWidth;startBtn.classList.add('nudge');tone(660,0,0.18,'sine',0.04);tone(880,0.2,0.22,'sine',0.04);clearTimeout(nudgeT);nudgeT=setTimeout(()=>startBtn.classList.remove('nudge'),1600);}
 function toggleEngine(){
   audio();
-  if(engine==='off'){if(camWanted&&!camStream)camOn();musicInit();setTimeout(()=>{if(engine!=='off'){radioStart();showRadio();}},1600);engine='starting';startT=clock;startSound();dash.classList.add('on','boot');setTimeout(()=>dash.classList.remove('boot'),2400);wakeDash();$('startTxt').textContent='STOP';startBtn.setAttribute('aria-label','Stop the car');}
+  if(engine==='off'){if(camWanted&&!camStream)camOn();musicInit();if(station>=0)radioStart(1.6);setTimeout(showRadio,1600);engine='starting';startT=clock;startSound();dash.classList.add('on','boot');setTimeout(()=>dash.classList.remove('boot'),2400);wakeDash();$('startTxt').textContent='STOP';startBtn.setAttribute('aria-label','Stop the car');}
   else{engine='off';radioStop();setTimeout(showRadio,0);setGear('P',true);humOff();stopSound();dash.classList.remove('on');sleepDash();$('startTxt').textContent='START';startBtn.setAttribute('aria-label','Start the car');}
 }
 startBtn.addEventListener('click',toggleEngine);
-$('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();station=station+1>=STATIONS.length?-1:station+1;try{localStorage.setItem('nickyCarStation',station)}catch(e){}tuneSound();radioStop();if(station>=0)setTimeout(radioStart,250);showRadio();});
+$('credBtn').addEventListener('click',()=>$('credits').classList.add('show'));$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));
+$('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();station=station+1>=STATIONS.length?-1:station+1;try{localStorage.setItem('nickyCarStation',station)}catch(e){}tuneSound();radioStop();if(station>=0)radioStart();showRadio();});
 showRadio();
 let peekT=null;
 $('ambBtn').addEventListener('click',()=>{audio();ambI=(ambI+1)%AMB.length;setAmb();click();try{localStorage.setItem('nickyCarAmb',ambI)}catch(e){}dash.classList.add('peek');clearTimeout(peekT);peekT=setTimeout(()=>dash.classList.remove('peek'),1500);});
