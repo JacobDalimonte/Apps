@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Nicky's Red Car</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+/* VOICE: calm and gentle: no losing, no timers, no flashing, quiet sounds
+   IDEA: sitting in the front seat of Daddy's red car
+   PICTURE: the windshield view of a sunny road over a red hood, dashboard below
+   COLOUR: soft sky, green grass, grey road, red car, warm yellow stars, dark dash
+   LAYOUT: small title bar, windshield fills the middle, dashboard with wheel and START */
+:root{color-scheme:light dark;--bg:light-dark(#dcefff,#13263b);--ink:light-dark(#17324d,#eaf4ff);--chip:light-dark(#ffffff,#22405f);--dash:#262a31;--dash2:#33383f;--red:#e0352b;--go:#3ccf6e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px/1.3 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:10px;padding:8px 14px}
+.top h1{margin:0 auto 0 0;font-size:clamp(20px,3.6vw,30px);font-weight:800;line-height:1.05}
+.chip{display:flex;align-items:center;gap:6px;background:var(--chip);border:0;border-radius:999px;padding:4px 14px 4px 8px;min-height:44px;font-size:clamp(20px,3.6vw,28px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.chip svg{width:28px;height:28px}
+.chip.q{font-size:16px;padding:4px 14px}
+.chip.off{opacity:.6}
+</style>
+<header class="top">
+  <h1>Nicky's Red Car</h1>
+  <div class="chip" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#ffcf3f" stroke="#e0a400" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="count">0</span></div>
+  <button class="chip q" id="snd" aria-label="Sound on"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wave" d="M16.5 8.5a5 5 0 010 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span id="sndTxt">Sound</span></button>
+</header>
+
+<style>
+.stage{position:relative;margin:0 10px;border-radius:26px 26px 0 0;overflow:hidden;background:#9fd3f5}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+</style>
+<main class="stage"><canvas id="cv" aria-label="View out the front window of the red car. Touch left or right to steer."></canvas></main>
+
+<style>
+.dash{margin:0 10px 10px;background:linear-gradient(var(--dash2),var(--dash));border-radius:0 0 26px 26px;padding:12px 12px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"speedo wheel start" "left wheel right";gap:10px;align-items:center;justify-items:center;color:#e9eef5;box-shadow:inset 0 3px 0 rgba(255,255,255,.06)}
+.speedo{grid-area:speedo;width:min(100%,150px)}
+.speedo svg{width:100%;display:block}
+#needle{transform-origin:60px 62px;transition:transform .15s linear}
+.dash .lamp{fill:#4a4f57;transition:fill .4s}
+.dash.on .lamp{fill:#7fe0a0}
+.dash.on .face{fill:#1f3346}
+.wheelBox{grid-area:wheel;width:min(100%,260px);aspect-ratio:1;position:relative}
+#wheel{width:100%;height:100%;display:block;transition:transform .12s linear}
+.horn{position:absolute;left:31%;top:31%;width:38%;height:38%;border-radius:50%;border:4px solid #4b515a;background:radial-gradient(circle at 40% 35%,#ff6a5c,var(--red) 55%,#a8231b);color:#fff;box-shadow:0 5px 0 #14161a;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;touch-action:none;transition:transform .06s,box-shadow .06s}
+.horn svg{width:42%;height:auto}
+.horn b{font-size:clamp(13px,2.4vw,20px);font-weight:800;margin-top:1px}
+.horn.down{transform:translateY(4px) scale(.95);box-shadow:0 1px 0 #14161a}
+.start{grid-area:start;width:clamp(92px,15vw,130px);aspect-ratio:1;border-radius:50%;border:0;background:radial-gradient(circle at 40% 35%,#5b616b,#2a2e34 70%);box-shadow:0 0 0 6px #6c727b,0 0 0 10px var(--red),0 6px 0 10px rgba(0,0,0,.35);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;transition:box-shadow .3s,transform .08s;animation:breathe 2.6s ease-in-out infinite}
+.start small{font-size:clamp(11px,1.8vw,14px);opacity:.8;letter-spacing:.02em}
+.start b{font-size:clamp(22px,3.8vw,32px);font-weight:800}
+.start svg{width:24px;height:24px;margin-bottom:2px}
+.start:active{transform:scale(.95)}
+.dash.on .start{box-shadow:0 0 0 6px #6c727b,0 0 0 10px var(--go),0 0 26px 12px rgba(60,207,110,.35);animation:none}
+@keyframes breathe{50%{box-shadow:0 0 0 6px #6c727b,0 0 0 10px var(--red),0 0 22px 12px rgba(224,53,43,.35)}}
+.arrow{width:100%;max-width:150px;min-height:clamp(60px,9vh,86px);border:0;border-radius:20px;background:#3d434c;color:#fff;box-shadow:0 4px 0 #16181c;display:flex;align-items:center;justify-content:center;gap:6px;font-size:18px;transition:transform .08s}
+.arrow:active{transform:translateY(3px);box-shadow:0 1px 0 #16181c}
+.arrow svg{width:38px;height:38px}
+#left{grid-area:left}#right{grid-area:right}
+@media(max-width:600px){.dash{gap:8px;padding:10px 8px 12px}.arrow span{display:none}}
+</style>
+<section class="dash" id="dash">
+  <div class="speedo" aria-hidden="true">
+    <svg viewBox="0 0 120 80">
+      <path class="face" d="M10 66a50 50 0 01100 0z" fill="#1b1f25" style="transition:fill .4s"/>
+      <path d="M16 64a44 44 0 0188 0" fill="none" stroke="#596070" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 9.5"/>
+      <g id="needle" style="transform:rotate(-90deg)"><path d="M60 62L60 24" stroke="#ff6a4d" stroke-width="4" stroke-linecap="round"/></g>
+      <circle cx="60" cy="62" r="6" fill="#d9dee6"/>
+      <circle class="lamp" cx="22" cy="74" r="4"/><circle class="lamp" cx="98" cy="74" r="4"/>
+    </svg>
+  </div>
+  <div class="wheelBox">
+    <svg id="wheel" viewBox="0 0 200 200" aria-hidden="true">
+      <circle cx="100" cy="100" r="86" fill="none" stroke="#14161a" stroke-width="22"/>
+      <circle cx="100" cy="100" r="86" fill="none" stroke="#3a3f47" stroke-width="6" stroke-dasharray="12 10" opacity=".6"/>
+      <path d="M100 100L22 112M100 100L178 112M100 100L100 182" stroke="#1d2025" stroke-width="20" stroke-linecap="round"/>
+      <circle cx="100" cy="100" r="34" fill="#2c3037" stroke="#4b515a" stroke-width="4"/>
+      <rect x="92" y="14" width="16" height="10" rx="3" fill="var(--red)"/>
+    </svg>
+    <button class="horn" id="horn" aria-label="Horn, honk honk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h3l7-4.5v14l-7-4.5H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b>HONK</b></button>
+  </div>
+  <button class="start" id="start" aria-label="Start the car"><small>ENGINE</small><b id="startTxt">START</b></button>
+  <button class="arrow" id="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Left</span></button>
+  <button class="arrow" id="right" aria-label="Steer right"><span>Right</span><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</section>
+
+<script>
+{
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+let W=0,H=0;
+function size(){const r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);}
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+
+/* ---------- state ---------- */
+let engine='off',startT=0,speed=0,dist=0,lane=0,carX=0,count=0,items=[],spawnT=1,parts=[],cheer=0,lastLane=9,clock=0;
+const CRUISE=7,FAR=46;
+let soundOn=true;try{soundOn=localStorage.getItem('nickyCarSound')!=='off'}catch(e){}
+const hash=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s);};
+
+/* ---------- gentle sounds ---------- */
+let ac=null,master=null,hum=null;
+function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=soundOn?1:0;master.connect(ac.destination);}catch(e){ac=null}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});}
+function sweep(f1,f2,t0,d,type,g){if(!ac)return;const o=ac.createOscillator(),gn=ac.createGain(),fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=1800;o.type=type;const t=ac.currentTime+t0;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(0.0001,t);gn.gain.linearRampToValueAtTime(g,t+0.03);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(fl);fl.connect(gn);gn.connect(master);o.start(t);o.stop(t+d+0.05);}
+const tone=(f,t0,d,type,g)=>sweep(f,f,t0,d,type,g);
+const notes=[523,587,659,784,880,1047];let ni=0;
+const chime=()=>{tone(notes[ni%6],0,0.6,'sine',0.06);ni++;};
+let horn=null,hornAt=0;
+function hornOn(){if(!ac||horn)return;const g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=1400;const t=ac.currentTime;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.05,t+0.02);f.connect(g);g.connect(master);const os=[415,523].map(fr=>{const o=ac.createOscillator();o.type='square';o.frequency.value=fr;o.connect(f);o.start(t);return o;});horn={g,os};hornAt=t;}
+function hornOff(){if(!horn)return;const h=horn;horn=null;const t=Math.max(ac.currentTime,hornAt+0.25);h.g.gain.setValueAtTime(0.05,t);h.g.gain.linearRampToValueAtTime(0.0001,t+0.06);h.os.forEach(o=>o.stop(t+0.08));}
+const beep=()=>{hornOn();setTimeout(hornOff,300);};
+const yay=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*0.14,0.7,'sine',0.05));
+function startSound(){tone(1200,0,0.08,'sine',0.04);[0.12,0.3,0.48].forEach(t=>sweep(70,85,t,0.14,'sawtooth',0.035));sweep(55,120,0.66,0.7,'sawtooth',0.04);}
+function stopSound(){sweep(110,45,0,0.9,'sawtooth',0.03);tone(900,0.1,0.08,'sine',0.03);}
+function humOn(){if(!ac||hum)return;const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=46;f.type='lowpass';f.frequency.value=240;g.gain.value=0;o.connect(f);f.connect(g);g.connect(master);o.start();const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.028,t+0.8);hum={o,g};}
+function humOff(){if(!hum)return;const h=hum;hum=null;const t=ac.currentTime;h.g.gain.cancelScheduledValues(t);h.g.gain.setValueAtTime(h.g.gain.value,t);h.g.gain.linearRampToValueAtTime(0,t+1.2);h.o.frequency.setValueAtTime(h.o.frequency.value,t);h.o.frequency.linearRampToValueAtTime(30,t+1.2);h.o.stop(t+1.3);}
+
+/* ---------- drawing helpers ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function star(x,y,r,fill,stroke){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*0.45:r;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.lineWidth=r*0.1;ctx.strokeStyle=stroke;ctx.lineJoin='round';ctx.stroke();}}
+const KINDS=['star','moon','apple','strawberry','banana','fish','star','moon'];
+const COLORS={star:'#ffcf3f',moon:'#fff2a8',apple:'#e94a3f',strawberry:'#ff5d73',banana:'#ffe066',fish:'#ff9a2e'};
+function drawItem(k,x,y,s,t){
+  ctx.save();ctx.translate(x,y+Math.sin(t*2)*s*0.08);
+  if(k==='star')star(0,0,s*0.62,'#ffcf3f','#e0a400');
+  else if(k==='moon'){ctx.fillStyle='#fff2a8';ctx.beginPath();ctx.arc(0,0,s*0.55,0,7);ctx.fill();ctx.fillStyle='#9fd3f5';ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.arc(s*0.28,-s*0.14,s*0.46,0,7);ctx.fill();ctx.globalCompositeOperation='source-over';}
+  else if(k==='apple'){ctx.fillStyle='#e94a3f';ctx.beginPath();ctx.arc(-s*0.2,s*0.05,s*0.4,0,7);ctx.arc(s*0.2,s*0.05,s*0.4,0,7);ctx.fill();ctx.strokeStyle='#6b4423';ctx.lineWidth=s*0.08;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,-s*0.3);ctx.lineTo(s*0.05,-s*0.55);ctx.stroke();ctx.fillStyle='#5bb04a';ctx.beginPath();ctx.ellipse(s*0.2,-s*0.48,s*0.16,s*0.08,-0.5,0,7);ctx.fill();}
+  else if(k==='strawberry'){ctx.fillStyle='#ff5d73';ctx.beginPath();ctx.moveTo(-s*0.48,-s*0.2);ctx.quadraticCurveTo(-s*0.45,s*0.4,0,s*0.6);ctx.quadraticCurveTo(s*0.45,s*0.4,s*0.48,-s*0.2);ctx.quadraticCurveTo(0,-s*0.42,-s*0.48,-s*0.2);ctx.fill();ctx.fillStyle='#fff3b0';for(const[a,b]of[[-.2,0],[.2,0],[0,.22],[0,-.12]]){ctx.beginPath();ctx.arc(a*s,b*s,s*0.045,0,7);ctx.fill();}star(0,-s*0.3,s*0.26,'#4fa845');}
+  else if(k==='banana'){ctx.strokeStyle='#ffe066';ctx.lineWidth=s*0.3;ctx.lineCap='round';ctx.beginPath();ctx.arc(0,-s*0.45,s*0.75,0.55,2.6);ctx.stroke();}
+  else if(k==='fish'){ctx.fillStyle='#ff9a2e';ctx.beginPath();ctx.ellipse(-s*0.08,0,s*0.45,s*0.28,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(s*0.28,0);ctx.lineTo(s*0.6,-s*0.26);ctx.lineTo(s*0.6,s*0.26);ctx.closePath();ctx.fill();ctx.fillStyle='#3a2a1a';ctx.beginPath();ctx.arc(-s*0.3,-s*0.06,s*0.05,0,7);ctx.fill();}
+  ctx.restore();
+}
+
+/* ---------- the view out the windshield ---------- */
+function view(){
+  const hz=H*0.4,hoodTop=H*0.86,cx=W/2,K=W*0.4;
+  const P=(wx,z)=>{const d=z+1;return[cx+(wx-carX)*K/d,hz+(H-hz)/d];};
+  const sky=ctx.createLinearGradient(0,0,0,hz);sky.addColorStop(0,'#7cc4f2');sky.addColorStop(1,'#cdebff');ctx.fillStyle=sky;ctx.fillRect(0,0,W,hz+1);
+  ctx.fillStyle='#fff4b8';ctx.beginPath();ctx.arc(W*0.8,hz*0.32,Math.min(W,H)*0.06,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<3;i++){const x=((i*0.37+0.1+dist*0.0015)%1.2-0.1)*W,y=hz*(0.2+i*0.18),r=Math.min(W,H)*0.035;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.arc(x+r,y-r*0.4,r*1.2,0,7);ctx.arc(x+r*2.1,y,r*0.9,0,7);ctx.fill();}
+  ctx.fillStyle='#a9d98f';ctx.beginPath();ctx.moveTo(0,hz);for(let x=0;x<=W;x+=W/12)ctx.lineTo(x,hz-H*0.05*(0.6+0.4*Math.sin(x/W*7+1)));ctx.lineTo(W,hz);ctx.fill();
+  ctx.fillStyle='#8fcf7c';ctx.fillRect(0,hz,W,H-hz);
+  ctx.fillStyle='#84c571';for(let k=0;k<26;k++){const z=k*3-dist%6;if(z<-1)continue;const a=P(0,z)[1],b=P(0,z+1.5)[1];ctx.fillRect(0,b,W,a-b);}
+  const road=(w,c)=>{const l=P(-w,0),r=P(w,0);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(l[0],l[1]);ctx.lineTo(r[0],r[1]);ctx.lineTo(cx,hz);ctx.closePath();ctx.fill();};
+  road(1.75,'#e8e2d0');road(1.5,'#636d78');
+  const quad=(wx,hw,z0,z1,c)=>{const a=P(wx-hw,z0),b=P(wx+hw,z0),e=P(wx+hw,z1),f=P(wx-hw,z1);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.lineTo(e[0],e[1]);ctx.lineTo(f[0],f[1]);ctx.closePath();ctx.fill();};
+  quad(-1.4,0.04,0,200,'#f6f3ea');quad(1.4,0.04,0,200,'#f6f3ea');
+  for(let k=0;k<12;k++){const z=k*5-dist%5;if(z+2<0)continue;quad(-0.5,0.045,Math.max(z,0),z+2.2,'#f6f3ea');quad(0.5,0.045,Math.max(z,0),z+2.2,'#f6f3ea');}
+  const things=[];
+  for(let k=0;k<12;k++){const n=Math.floor(dist/5)+k,z=n*5-dist;if(z<-0.6||z>FAR)continue;for(const side of[-1,1]){const h=hash(n*2+(side>0?1:0));if(h<0.55)things.push({z,tree:1,wx:side*(2.3+h*3),h});else if(h<0.75)things.push({z,flower:1,wx:side*(2+h*2),h});}}
+  for(const it of items)things.push({z:it.z,item:it,wx:it.lane});
+  things.sort((a,b)=>b.z-a.z);
+  for(const t of things){
+    const d=t.z+1,[x,y]=P(t.wx,t.z),s=K/d;
+    ctx.globalAlpha=Math.min(1,(FAR-t.z)/8);
+    if(t.tree){ctx.fillStyle='rgba(0,0,0,.12)';ctx.beginPath();ctx.ellipse(x,y,s*0.5,s*0.12,0,0,7);ctx.fill();ctx.fillStyle='#8a5a34';ctx.fillRect(x-s*0.08,y-s*0.8,s*0.16,s*0.8);ctx.fillStyle='#4f9e47';ctx.beginPath();ctx.arc(x,y-s*1.05,s*0.55,0,7);ctx.fill();ctx.fillStyle='#6cbd5e';ctx.beginPath();ctx.arc(x-s*0.15,y-s*1.2,s*0.3,0,7);ctx.fill();}
+    else if(t.flower){const c=['#fff','#ffd84a','#ff9fb6'][Math.floor(t.h*30)%3];for(let p=0;p<3;p++){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x+(p-1)*s*0.18,y-s*0.06*(p%2),s*0.07,0,7);ctx.fill();}}
+    else if(t.item){if(t.z>-0.2)drawItem(t.item.kind,x,y-s*0.42,s*0.34,t.item.t);}
+  }
+  ctx.globalAlpha=1;
+  // red hood of the car
+  const g=ctx.createLinearGradient(0,hoodTop-H*0.06,0,H);g.addColorStop(0,'#f0493d');g.addColorStop(0.5,'#d8322a');g.addColorStop(1,'#a8231b');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,hoodTop+H*0.04);ctx.quadraticCurveTo(W/2,hoodTop-H*0.07,W,hoodTop+H*0.04);ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W*0.15,hoodTop+H*0.03);ctx.quadraticCurveTo(W/2,hoodTop-H*0.035,W*0.85,hoodTop+H*0.03);ctx.stroke();
+  // windshield frame and mirror
+  ctx.fillStyle='#22262c';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W*0.07,0);ctx.lineTo(0,H*0.75);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(W,0);ctx.lineTo(W*0.93,0);ctx.lineTo(W,H*0.75);ctx.closePath();ctx.fill();
+  ctx.fillRect(W/2-3,0,6,H*0.05);ctx.fillStyle='#2d3238';rr(W/2-W*0.1,H*0.04,W*0.2,H*0.07,10);ctx.fill();ctx.fillStyle='#bfe2fa';rr(W/2-W*0.09,H*0.05,W*0.18,H*0.05,7);ctx.fill();
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;
+  if(engine==='starting'&&clock-startT>1.1){engine='on';humOn();}
+  const target=engine==='on'?CRUISE:0;
+  speed+=(target-speed)*Math.min(1,dt*(engine==='on'?0.8:1.4));if(speed<0.02&&engine==='off')speed=0;
+  dist+=speed*dt;
+  if(speed>0.5){spawnT-=dt*speed/CRUISE;if(spawnT<=0){spawn();spawnT=1.3+Math.random()*0.6;}}
+  for(const it of items){it.z-=speed*dt;it.t+=dt;if(!it.got&&it.z<0.7&&it.z>-0.4&&Math.abs(it.lane-carX)<0.45){it.got=true;collect(it);}}
+  items=items.filter(it=>!it.got&&it.z>-0.6);
+  const dx=lane-carX;carX+=dx*Math.min(1,dt*(speed>0.5?6:3));
+  $('wheel').style.transform=`rotate(${Math.max(-60,Math.min(60,dx*70))}deg)`;
+  let ang=-90+speed/10*180;if(engine==='starting')ang=-90+Math.sin(Math.min(1,(clock-startT)/1.1)*Math.PI)*180;
+  $('needle').style.transform=`rotate(${ang}deg)`;
+  if(hum&&ac)hum.o.frequency.setTargetAtTime(46+speed*6,ac.currentTime,0.25);
+  if(W>0&&H>0){
+    view();
+    for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.max(0,1-p.t/p.life);star(p.x,p.y,p.r,p.c);}
+    ctx.globalAlpha=1;parts=parts.filter(p=>p.t<p.life);
+    const banner=(txt,col,y,a)=>{ctx.globalAlpha=a;ctx.font=`800 ${Math.round(Math.min(W*0.09,52))}px "Baloo 2",system-ui,sans-serif`;const bw=Math.min(W*0.84,ctx.measureText(txt).width+60),bh=Math.min(W*0.09,52)*1.7;ctx.fillStyle='rgba(255,255,255,.92)';rr((W-bw)/2,y,bw,bh,bh/2);ctx.fill();ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2,y+bh/2+2);ctx.globalAlpha=1;};
+    if(cheer>0){cheer-=dt;banner('Yay Nicky!','#e0352b',H*0.14,Math.min(1,cheer*1.5));}
+    else if(engine==='off'&&speed===0)banner('Press START','#17324d',H*0.16,1);
+  }
+  requestAnimationFrame(frame);
+}
+function spawn(){let l;do{l=Math.floor(Math.random()*3)-1}while(l===lastLane&&Math.random()<0.6);lastLane=l;items.push({lane:l,z:FAR,kind:KINDS[Math.floor(Math.random()*KINDS.length)],t:Math.random()*6});}
+function collect(it){
+  count++;$('count').textContent=count;chime();
+  const x=W/2+(it.lane-carX)*W*0.4,y=H*0.7,c=COLORS[it.kind];
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2;parts.push({x,y,vx:Math.cos(a)*90,vy:Math.sin(a)*90-40,r:9,c,t:0,life:0.8});}
+  if(count%10===0){cheer=2.6;yay();for(let i=0;i<18;i++)parts.push({x:W*(0.1+0.8*Math.random()),y:H+10,vx:(Math.random()-0.5)*30,vy:-(H*0.35+Math.random()*H*0.25),r:8+Math.random()*8,c:['#ffcf3f','#fff2a8','#ff9fb6'][i%3],t:0,life:2.4});}
+}
+requestAnimationFrame(frame);
+
+/* ---------- controls ---------- */
+const dash=$('dash'),startBtn=$('start');
+function toggleEngine(){
+  audio();
+  if(engine==='off'){engine='starting';startT=clock;startSound();dash.classList.add('on');$('startTxt').textContent='STOP';startBtn.setAttribute('aria-label','Stop the car');}
+  else{engine='off';humOff();stopSound();dash.classList.remove('on');$('startTxt').textContent='START';startBtn.setAttribute('aria-label','Start the car');}
+}
+startBtn.addEventListener('click',toggleEngine);
+const steer=d=>{audio();lane=Math.max(-1,Math.min(1,lane+d));};
+$('left').addEventListener('click',()=>steer(-1));
+$('right').addEventListener('click',()=>steer(1));
+const hornBtn=$('horn');
+hornBtn.addEventListener('pointerdown',e=>{e.preventDefault();audio();hornOn();hornBtn.classList.add('down');try{hornBtn.setPointerCapture(e.pointerId)}catch(_){}});
+const hornUp=()=>{hornOff();hornBtn.classList.remove('down');};
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>hornBtn.addEventListener(ev,hornUp));
+hornBtn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();audio();beep();}});
+cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect();steer(e.clientX-r.left<r.width/2?-1:1);});
+function showSound(){$('snd').classList.toggle('off',!soundOn);$('wave').style.display=soundOn?'':'none';$('sndTxt').textContent=soundOn?'Sound':'Quiet';$('snd').setAttribute('aria-label',soundOn?'Sound on':'Sound off');if(master)master.gain.value=soundOn?1:0;}
+$('snd').addEventListener('click',()=>{audio();soundOn=!soundOn;try{localStorage.setItem('nickyCarSound',soundOn?'on':'off')}catch(e){}showSound();});
+showSound();
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){steer(-1);e.preventDefault();}else if(e.key==='ArrowRight'){steer(1);e.preventDefault();}else if(e.key===' '){audio();beep();e.preventDefault();}else if(e.key==='Enter'&&document.activeElement===document.body){toggleEngine();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&engine!=='off')toggleEngine();});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+}
+</script>
+</body>
+</html>
