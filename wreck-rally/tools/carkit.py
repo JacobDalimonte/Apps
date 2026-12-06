@@ -18,25 +18,27 @@ from cargen import rbox, cyl, tube, sphere, ring, join, smooth, new_obj, apply_m
 HERE = os.path.dirname(os.path.abspath(__file__))
 #            base model, kind, length factor, width scale, base already has a rear wing
 BASE = {
-    'Rustbucket': ('jujuba', 'hatch', 1, 1, 0), 'Gnat': ('cocada', 'hatch', 1.04, 1, 0), 'Scoop': ('r_van', 'van', 1, .95, 0),
-    'Stinger': ('pirulito', 'coupe', 1, 1, 0), 'Soccer Mom': ('q_suv', 'van', 1, .95, 0), 'Cabbie': ('q_taxi', 'sedan', 1, 1, 0),
-    'Brick': ('r_ambulance', 'armored', 1, 1, 0), 'Mule': ('r_pickup', 'pickup', 1, 1, 0), 'Hook': ('ticao', 'pickup', 1.06, 1.06, 0),
-    'Bulldog': ('r_suv', 'pickup', 1.04, 1, 0), 'Dune Bug': ('chuchu', 'hatch', 1.04, 1.04, 0), 'Switchblade': ('lampiao', 'coupe', 1, 1, 1),
-    'Rattler': ('brasa', 'muscle', 1, 1.03, 0), 'Hearse': ('q_sedan', 'sedan', 1, 1, 0), 'Fang': ('fogareiro', 'coupe', 1, 1, 1),
-    'Stretch': ('r_limo', 'sedan', 1.12, 1, 0), 'Juggernaut': ('r_monster', 'pickup', 1, .8, 0), 'Garbage King': ('r_truck', 'armored', .86, .9, 0),
-    'Thunder Bus': ('r_bus', 'bus', 1.2, 1.1, 0), 'Hellfire': ('redemoinho', 'super', 1, 1, 1), 'Voidrunner': ('basalto', 'hyper', 1.02, 1.04, 0),
-    'Comet': ('q_super', 'hyper', 1, 1.03, 0), 'Warhorse': ('r_fire', 'armored', 1.1, 1.05, 0), 'Rocket Sled': ('temporal', 'hyper', 1, 1.02, 1),
-    'Phantom': ('r_sports', 'super', 1, 1, 0),
+    'Rustbucket': ('dz_fairlt', 'sedan', 1, 1, 0), 'Gnat': ('dz_compact', 'hatch', 1, 1, 0), 'Scoop': ('dz_shvan', 'van', 1, 1, 0),
+    'Stinger': ('dz_kiri86', 'coupe', 1, 1, 0), 'Soccer Mom': ('dz_fairsw', 'sedan', 1, 1, 0), 'Cabbie': ('dz_kiri94', 'sedan', 1, 1, 0),
+    'Brick': ('dz_lct95', 'armored', 1, 1, 0), 'Mule': ('dz_lightbody', 'pickup', 1, 1, 0), 'Hook': ('dz_conquer', 'pickup', 1, 1, 0),
+    'Bulldog': ('dz_urban', 'pickup', 1, 1, 0), 'Dune Bug': ('dz_asti', 'hatch', 1, 1, 0), 'Switchblade': ('dz_tiara', 'coupe', 1, 1, 0),
+    'Rattler': ('dz_duke', 'muscle', 1, 1, 0), 'Hearse': ('dz_illinois', 'sedan', 1, 1, 0), 'Fang': ('dz_thunder', 'coupe', 1, 1, 1),
+    'Stretch': ('r_limo', 'sedan', 1.12, 1, 0), 'Juggernaut': ('r_monster', 'pickup', 1, .8, 0), 'Garbage King': ('dz_lct07', 'armored', 1, 1, 0),
+    'Thunder Bus': ('r_bus', 'bus', 1.2, 1.1, 0), 'Hellfire': ('dz_cheetah', 'super', 1, 1, 0), 'Voidrunner': ('dz_saba', 'hyper', 1, 1, 0),
+    'Comet': ('dz_hazer', 'hyper', 1, 1, 0), 'Warhorse': ('r_fire', 'armored', 1.1, 1.05, 0), 'Rocket Sled': ('dz_phoenix', 'muscle', 1, 1, 0),
+    'Phantom': ('m_goblin', 'super', 1, 1, 0),
 }
+DETAILED = lambda b: b.startswith('dz_') or b.startswith('m_')
 MATMAP = {'Carroceria': 'paint', 'Pintura': 'paint', 'Kit': 'paint', 'Pintura2': 'paint2', 'Secundaria': 'livery', 'Vidro': 'glass',
           'Caixa': 'well', 'Preto': 'trim', 'Trim': 'trim', 'Cromo': 'chrome', 'Placa': 'plate', 'Luz': 'head', 'Farol': 'head',
           'Lanterna': 'tail', 'Sirene': 'amber', 'Forro': 'interior', 'Banco': 'seat'}
-PAINTED = ('paint', 'paint2', 'livery')
+PAINTED = ('paint', 'paint2', 'livery', 'paintT')
 
 
-def import_base(name, target_len, ys):
+def import_base(name, target_len, ys, target_w=None):
     """Load a base body, turn it to face +X, scale it, split off the wheels. Returns (body object, wheel list)."""
-    bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, 'cz', name + '.json'))
+    p = os.path.join(HERE, 'czu', name + '.glb')
+    bpy.ops.import_scene.gltf(filepath=p if os.path.exists(p) else os.path.join(HERE, 'cz', name + '.json'))
     bpy.context.view_layer.update()
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
     # bake world transforms into the mesh data
@@ -52,6 +54,9 @@ def import_base(name, target_len, ys):
     pts = [v.co for o in meshes if not o.name.startswith('Roda') for v in o.data.vertices]
     ymin = min(p.y for p in pts); ymax = max(p.y for p in pts)
     s = target_len / (ymax - ymin)
+    if target_w:
+        xmin = min(p.x for p in pts); xmax = max(p.x for p in pts)
+        s = .5 * (s + target_w / (xmax - xmin)); ys = 1
     yc = (ymin + ymax) / 2
     # base faces -Y; rotate +90 degrees about Z so it faces +X, centre it, scale it
     Mx = Matrix.Diagonal((s, s * ys, s, 1)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Translation((0, -yc, 0))
@@ -78,6 +83,14 @@ def remap_wheel(ob, M):
         if n == 'Pneu': me.materials[i] = M['rubber']
         elif n == 'Roda' and not any(nd.type == 'TEX_IMAGE' for nd in (m.node_tree.nodes if m.node_tree else [])): me.materials[i] = M['rim']
         elif n == 'Roda': m.name = 'wheeltex'
+
+def keep_textures(body):
+    """Detailed bases keep their own textured materials; only the paint and glass get names the game recolours."""
+    for m in body.data.materials:
+        n = m.name.split('.')[0]
+        if n in ('Pintura', 'Pintura2', 'Urban10_bodymat', 'car_body') and n != 'car_body' or n == 'Pintura': m.name = 'paintT'
+        elif n.startswith('Vidro'): m.name = 'glassX'
+    smooth(body, 40)
 
 def remap_materials(body, M, keep_normals, plain=False):
     me = body.data
@@ -116,7 +129,7 @@ class Meas:
     def __init__(self, body):
         me = body.data
         self.v = [v.co.copy() for v in me.vertices]; self.p = [tuple(p.vertices) for p in me.polygons]
-        self.pm = [me.materials[p.material_index].name for p in me.polygons]
+        self.pm = [me.materials[p.material_index].name.split('.')[0] for p in me.polygons]
         self.pn = [p.normal.copy() for p in me.polygons]; self.pc = [p.center.copy() for p in me.polygons]
         self.bvh = BVHTree.FromPolygons(self.v, self.p)
         xs = [v.x for v in self.v]; ys = [v.y for v in self.v]; zs = [v.z for v in self.v]
@@ -172,8 +185,10 @@ def build_car(sp, out_path):
     M['livery'] = mat('livery', G.srgb(sp.get('stripe') or sp.get('col', '#e3261b')), .2, .35)
     M['interior'] = mat('interior', (0.02, 0.022, 0.026), 0, 0.8); M['seat'] = mat('seat', (0.07, 0.07, 0.08), 0, 0.6)
     scitizia = not base[1] == '_'
-    body, wl, scale = import_base(base, sp['l'] / 10 * lenk, ys)
-    remap_materials(body, M, keep_normals=scitizia, plain=base in ('r_ambulance',))
+    det = DETAILED(base)
+    body, wl, scale = import_base(base, sp['l'] / 10 * lenk, ys, sp['w'] / 10 if det else None)
+    if det: keep_textures(body)
+    else: remap_materials(body, M, keep_normals=scitizia, plain=base in ('r_ambulance',))
     if base == 'r_ambulance':   # plain box truck: paint over the side emblems
         me = body.data; ti = [i for i, m in enumerate(me.materials) if m.name == 'trim']; pi = [i for i, m in enumerate(me.materials) if m.name == 'paint']
         if ti and pi:
@@ -185,7 +200,11 @@ def build_car(sp, out_path):
     boxy = kind in ('van', 'pickup', 'armored', 'bus'); sleek = not boxy; low = kind in ('super', 'hyper'); aggr = T >= .74
 
     # ------------------------------------------------------------ measure the body
-    gl = ms.bbox_of('glass')
+    hiz = ms.zmax * .55   # cabin glass only (light lenses sit lower)
+    gl = ms.bbox_of('glass', lambda i: ms.pc[i].z > hiz) or ms.bbox_of('glassX', lambda i: ms.pc[i].z > hiz)
+    if not gl:   # some models keep glass and lamps in one material
+        gl = ms.bbox_of(next((m for m in set(ms.pm) if 'Glass' in m and 'Transp' in m), 'none'), lambda i: ms.pc[i].z > hiz) or ms.bbox_of(next((m for m in set(ms.pm) if 'Glass' in m), 'none'), lambda i: ms.pc[i].z > hiz)
+        side_gl = gl
     c0, c1 = gl[0].x, gl[1].x
     def top(t):
         h = ms.down(max(-.995, min(.995, t)) * L, 0)
@@ -195,7 +214,7 @@ def build_car(sp, out_path):
     roof_x = [x for x, z in zip(xs, tops) if z >= roofz - .05]
     f0, f1 = min(roof_x), max(roof_x)
     if f1 - f0 < .3: f0, f1 = (c0 + c1) / 2 - .3, (c0 + c1) / 2 + .3
-    side_gl = ms.bbox_of('glass', lambda i: abs(ms.pn[i].y) > .45)
+    side_gl = ms.bbox_of('glass', lambda i: abs(ms.pn[i].y) > .45 and ms.pc[i].z > hiz) or ms.bbox_of('glassX', lambda i: abs(ms.pn[i].y) > .45 and ms.pc[i].z > hiz)
     belt = (side_gl or gl)[0].z
     wr = sum(w['r'] for w in wl) / len(wl); tw = sum(w['w'] for w in wl) / len(wl)
     axles = sorted({round(w['x'], 2) for w in wl}, reverse=True)

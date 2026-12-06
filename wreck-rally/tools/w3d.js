@@ -134,6 +134,9 @@ function dress(src, o) {
     if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
     const swap = mt => {
       if (!mt) return mt; const n = mt.name;
+      const nb = n.split('.')[0];
+      if (nb === 'paintT') { const m2 = pm.clone(); m2.map = mt.map || null; if (mt.normalMap) m2.normalMap = mt.normalMap; return m2 }
+      if (nb === 'glassX') return glassFor(meta.glass);
       if (replace[n]) return replace[n];
       if (n === 'glass') return glassFor(meta.glass, meta.seen);
       if (n === 'accent' && glow && glow !== 'rainbow') { const a = mt.clone(); a.color.set(glow); a.emissive.set(glow); return a }
