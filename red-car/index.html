@@ -417,7 +417,9 @@ window.ART={"star":"data:image/webp;base64,UklGRgREAABXRUJQVlA4WAoAAAAwAAAAQAEAR
 .mech .dots i{width:16px;height:16px;border-radius:50%;background:rgba(255,255,255,.3);transition:background .4s ease}
 .mech .dots i.ok{background:#8be38b}
 /* trips */
-#tripHud{position:absolute;left:50%;top:max(64px,13%);transform:translateX(-50%);z-index:3;display:none;align-items:center;gap:10px;background:rgba(255,255,255,.92);border-radius:999px;padding:6px 16px 6px 10px;font:800 clamp(16px,2.6vw,22px) "Baloo 2",system-ui,sans-serif;color:#17324d;box-shadow:0 3px 10px rgba(0,0,0,.15);pointer-events:none}
+#tripHud{position:absolute;left:50%;top:var(--hudTop,max(64px,13%));transform:translateX(-50%);z-index:3;display:none;align-items:center;gap:10px;background:rgba(255,255,255,.92);border-radius:999px;padding:6px 16px 6px 10px;font:800 clamp(16px,2.6vw,22px) "Baloo 2",system-ui,sans-serif;color:#17324d;box-shadow:0 3px 10px rgba(0,0,0,.15);pointer-events:none}
+.arrive .bigGo{position:absolute;z-index:2;left:50%;bottom:9%;transform:translateX(-50%);min-height:clamp(78px,15vh,120px);padding:0 clamp(30px,5vw,56px);border:0;border-radius:999px;background:linear-gradient(#ef4a3d,#c9271e);color:#fff;font:800 clamp(26px,4.6vw,44px) "Baloo 2",system-ui,sans-serif;box-shadow:0 7px 0 #8f1a14,0 12px 24px rgba(0,0,0,.25);white-space:nowrap;transition:transform .12s ease-out}
+.arrive .bigGo:active{transform:translateX(-50%) translateY(4px) scale(.98);box-shadow:0 3px 0 #8f1a14,0 6px 14px rgba(0,0,0,.25)}
 #tripHud.show{display:flex}
 #tripHud .e{font-size:1.5em}
 #tripHud .bar{width:min(26vw,220px);height:14px;border-radius:7px;background:#dbe6f0;overflow:hidden}
@@ -1330,15 +1332,16 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
   /* ---- trips ---- */
   let trip=null;const LEN=CRUISE*45;
   function startTrip(k){const p=PLACES.find(x=>x[0]===k);if(!p)return;closeLayer();trip={k,e:p[1],n:p[2],d0:dist};
-    $s('tripE').textContent=p[1];$s('tripN').textContent=p[2].replace(/^the /,'').replace(/^\w/,c=>c.toUpperCase());$s('tripBar').style.width='0';hud.classList.add('show');snd('select-item',0.3);
+    $s('tripE').textContent=p[1];$s('tripN').textContent=p[2].replace(/^the /,'').replace(/^\w/,c=>c.toUpperCase());$s('tripBar').style.width='0';hudPos();hud.classList.add('show');snd('select-item',0.3);
     try{if(engine==='on'){if(gear!=='D')setGear('D');}else nudge();}catch(e){}}
-  setInterval(()=>{if(!trip)return;const p=Math.max(0,Math.min(1,(dist-trip.d0)/LEN));$s('tripBar').style.width=(p*100).toFixed(1)+'%';if(p>=1)arrive();},250);
+  function hudPos(){const m=$s('mirrorBtn');if(!m)return;const r=m.getBoundingClientRect(),sr=stage.getBoundingClientRect();if(r.height)stage.style.setProperty('--hudTop',Math.round(r.bottom-sr.top+10)+'px');}addEventListener('resize',hudPos);
+  setInterval(()=>{if(!trip)return;hudPos();const p=Math.max(0,Math.min(1,(dist-trip.d0)/LEN));$s('tripBar').style.width=(p*100).toFixed(1)+'%';if(p>=1)arrive();},250);
   function arrive(){const t=trip;trip=null;hud.classList.remove('show');park();closeLayer();host(true);layer.className='show arrive';
-    layer.innerHTML=`<div class="big"><div class="e">${t.e}</div><h3>${nm()?`We made it to ${t.n}, ${nm()}!`:`We made it to ${t.n}!`}</h3></div>`+bar(`<button class="sBtn go" data-g="new">🗺️ Somewhere New</button>${t.k!=='home'?'<button class="sBtn" data-g="home">🏠 Go Home</button>':''}<button class="sBtn" data-s="close">Stay Here</button>`);
+    layer.innerHTML=`<div class="big"><div class="e">${t.e}</div><h3>${nm()?`We made it to ${t.n}, ${nm()}!`:`We made it to ${t.n}!`}</h3></div>`+`<button class="bigGo" data-g="drive">▶ Let's go for a drive!</button>`;
     const F=fxCanvas();let sp=[];(function tk(){const {x,W,H}=F;x.clearRect(0,0,W,H);if(sp.length<40&&Math.random()<0.3)sp.push({x:Math.random()*W,y:H+10,v:20+Math.random()*30,r:4+Math.random()*5,c:['#ffb84a','#e0352b','#6fd3ff','#8be38b','#ffd54a'][Math.random()*5|0]});
       sp.forEach(s=>{s.y-=s.v/60;x.globalAlpha=Math.min(1,(H-s.y)/120)*0.8;x.fillStyle=s.c;x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill();});x.globalAlpha=1;sp=sp.filter(s=>s.y>-10);if(!RM)raf=requestAnimationFrame(tk);})();
     snd('achievement',0.35);later2(()=>snd('notification-gentle-bell',0.35),500);hap('MEDIUM');}
-  layer.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;if(b.dataset.g==='home')startTrip('home');else{closeLayer();openSheet('trip');}});
+  layer.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;if(b.dataset.g==='drive'){closeLayer();host(false);snd('select-item',0.3);try{if(engine==='on')setGear('D')}catch(e){}return;}if(b.dataset.g==='home')startTrip('home');else{closeLayer();openSheet('trip');}});
   window.__stops={wash,gas,mech,startTrip,arrive,get trip(){return trip}};
   window.__rc={get gear(){return gear},get engine(){return engine},get fuelLv(){return fuelLv},setFuel(n){fuelLv=n;fuel(n)},addDist(d){dist+=d},CRUISE,tireLit:()=>isL('tire')};
   $s('stopsBtn').addEventListener('click',()=>{try{audio()}catch(e){}openSheet('trip')});
