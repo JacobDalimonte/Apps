@@ -1,7 +1,7 @@
 # Nicky's Red Car - credits
 
 Radio music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
-Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime, Monkeys Spinning Monkeys, Fluffing a Duck, Pixel Peeker Polka (faster), Merry Go, Carefree, Laid Back Guitars, Wallpaper, Gymnopedie No 1, Divertissement, Meditation Impromptu 01, 02 and 03, Calmant, Avec Soin.
+Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime, Monkeys Spinning Monkeys, Fluffing a Duck, Pixel Peeker Polka (faster), Merry Go, Carefree, Laid Back Guitars, Wallpaper, Gymnopedie No 1, Divertissement, Meditation Impromptu 01, 02 and 03, Calmant, Avec Soin, Dreams Become Real, Jingle Bells (two versions), Jingle Bells (Calm), We Wish you a Merry Christmas, Deck the Halls A and B, Oh, Christmas Tree, Nouvelle Noel, Silent Night, Winter Chimes, Winter Reflections.
 Changes: converted to mono, 80 kbps, volume-levelled.
 
 Art for collectibles and roadside scenery made with SpriteCook.

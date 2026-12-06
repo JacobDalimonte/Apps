@@ -59,7 +59,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 </style>
 <div id="credits" role="dialog" aria-label="Credits"><div class="card">
   <h2>Credits</h2>
-  <p><b>Music on the radio</b> by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licensed under Creative Commons: By Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a>). Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime, Monkeys Spinning Monkeys, Fluffing a Duck, Pixel Peeker Polka (faster), Merry Go, Carefree, Laid Back Guitars, Wallpaper, Gymnopedie No 1, Divertissement, Meditation Impromptu 01, 02 and 03, Calmant and Avec Soin. Changed for this game: converted to mono and volume-levelled.</p>
+  <p><b>Music on the radio</b> by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licensed under Creative Commons: By Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a>). Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime, Monkeys Spinning Monkeys, Fluffing a Duck, Pixel Peeker Polka (faster), Merry Go, Carefree, Laid Back Guitars, Wallpaper, Gymnopedie No 1, Divertissement, Meditation Impromptu 01, 02 and 03, Calmant, Avec Soin, Dreams Become Real, Jingle Bells (two versions), Jingle Bells (Calm), We Wish you a Merry Christmas, Deck the Halls A and B, Oh, Christmas Tree, Nouvelle Noel, Silent Night, Winter Chimes and Winter Reflections. Changed for this game: converted to mono and volume-levelled.</p>
   <p><b>Sound effects</b> from SoundWeaver (MIT licence).</p>
   <p><b>Art</b> for the things to collect and the roadside made with SpriteCook.</p>
   <p>Made for Nicky by Daddy.</p>
@@ -67,6 +67,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 <header class="top">
   <h1><button id="credBtn" class="h1btn" aria-label="Nicky's Red Car, show credits">Nicky's Red Car</button></h1>
   <button class="chip sq" id="season" aria-label="Change the season"><svg viewBox="0 0 24 24" id="seasonIco" aria-hidden="true"></svg><span id="seasonTxt">Summer</span></button>
+  <button class="chip sq auto" id="scenery" aria-label="Change the scenery"><svg viewBox="0 0 24 24" id="sceneIco" aria-hidden="true"></svg><span id="sceneTxt">Auto</span></button>
   <button class="chip sq" id="night" aria-label="Night driving"><svg viewBox="0 0 24 24" id="nightIcon" aria-hidden="true"></svg><span id="nightTxt">Night</span></button>
   <div class="chip" id="scoreChip" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#ffcf3f" stroke="#e0a400" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="count">0</span></div>
   <button class="chip q" id="snd" aria-label="Sound on"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wave" d="M16.5 8.5a5 5 0 010 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span id="sndTxt">Sound</span></button>
@@ -79,7 +80,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 #app.ambOff{--ambsoft:transparent}
 .chip.sq{width:clamp(44px,6.2vh,54px);height:clamp(44px,6.2vh,54px);min-height:0;padding:0;justify-content:center;flex:none}.chip.sq span{display:none}.chip.sq svg{width:58%;height:58%}
 @media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:560px){#snd{width:44px;height:44px;min-height:0;padding:0;justify-content:center}#sndTxt{display:none}.top{gap:8px}}
-#season{position:relative}#season.auto::after{content:"AUTO";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font-size:9px;font-weight:900;letter-spacing:.5px;background:#3fb6ff;color:#fff;border-radius:6px;padding:1px 4px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#season,#scenery{position:relative}.chip.sq.auto::after{content:"AUTO";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font-size:9px;font-weight:900;letter-spacing:.5px;background:#3fb6ff;color:#fff;border-radius:6px;padding:1px 4px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 #night{color:#3d4f8a}#night.on{background:rgba(29,42,77,.92);color:#ffd84d}
 #app.ambOff .radio.on{color:#f4f6f8;border-color:#e8ecf0;box-shadow:0 0 12px rgba(255,255,255,.35);text-shadow:0 0 6px rgba(255,255,255,.45)}
 #app.ambOff .vbar i.on{background:#f4f6f8;box-shadow:0 0 6px rgba(255,255,255,.4)}
@@ -344,7 +345,8 @@ const ro=new ResizeObserver(size);ro.observe(cv);size();
 let laneFrom=0,laneT0=-10,carVel=0,flyers=[];
 let engine='off',startT=0,speed=0,dist=0,lane=0,carX=0,count=0,items=[],spawnT=1,parts=[],cheer=0,lastLane=9,clock=0,gear='P';
 const CRUISE=3.64,FAR=46,GEARS=['P','R','N','D'];
-const SEASONS=['summer','fall','winter','spring'];let season=SEASONS[[2,2,3,3,3,0,0,0,1,1,1,2][new Date().getMonth()]];let autoSeason=false,seasonT=0;try{const s=localStorage.getItem('nickyCarSeason');if(SEASONS.includes(s))season=s;if(s==='auto')autoSeason=true;}catch(e){}
+const SEASONS=['summer','fall','winter','spring'];let season=SEASONS[[2,2,3,3,3,0,0,0,1,1,1,2][new Date().getMonth()]];let autoSeason=false,seasonT=0,sceneMode='auto';try{const s=localStorage.getItem('nickyCarScene');if(['auto','country','suburbs','city'].includes(s))sceneMode=s;}catch(e){}
+try{const s=localStorage.getItem('nickyCarSeason');if(SEASONS.includes(s))season=s;if(s==='auto')autoSeason=true;}catch(e){}
 let fuelLv=8,wph=0,drops=[],flakes=[],fdt=0,fuelFill=false;
 try{const q=new URLSearchParams(location.search).get('d');if(q)dist=+q;}catch(e){}
 let soundOn=true;try{soundOn=localStorage.getItem('nickyCarSound')!=='off'}catch(e){}
@@ -398,7 +400,7 @@ const CLASSIC=(()=>{const q=4,ev=[];const add=(ns,l=q)=>ns.forEach(n=>ev.push([n
   let at=0;const out=ev.map(([n,l])=>{const e={n,at,l};at+=l;return e;});return{ev:out,len:at};})();
 const CLASSIC_CH=[0,1,0,1,0,1,0,1,0,0,3,1,0,1,0,1,0,1,0,1,0,0,3,1];
 let bob={a:0,v:0,y:0,vy:0,beat:0};
-const BUDDY=['pineapple','watermelon','banana','orange','moon','grapes'],BPM=[124,116,104,64,52,96];
+const BUDDY=['pineapple','watermelon','banana','orange','moon','grapes','strawberry','moon'],BPM=[124,116,104,64,52,96,110,52];
 const STATIONS=[
  {name:'Dance Party',fm:'FM 101.1',tracks:['cumbianofrillsfaster','comparsa'],bpm:120,play(s,t,bar){const c=PROG[bar%4];if(s%4==0)kick(t);if(s%4==2)hat(t,true);if(s==4||s==12)clap(t);
    if([0,3,6,8,11,14].includes(s))mnote(c[0]-12+([3,11].includes(s)?12:0),t,0.18,'sawtooth',0.32,700);
@@ -419,6 +421,13 @@ const STATIONS=[
    if(s%2==0)bell([c[0],c[1],c[2],c[0]+12,c[2],c[1],c[0]+12,c[1]][s/2]+24,t,0.28);}}
 ];
 STATIONS.push({...STATIONS[2],name:'Sunny Guitar',fm:'FM 92.7',bpm:96,tracks:['carefree','laid-back-guitars','wallpaper']});
+STATIONS.push({...STATIONS[2],name:'Holly Jolly',fm:'FM 98.3',bpm:110,tracks:['jingle-bells','we-wish-you','deck-the-halls','oh-christmas-tree','nouvelle-noel','jingle-bells-2']});
+STATIONS.push({...STATIONS[4],name:'Silent Night',fm:'FM 90.5',tracks:['silent-night','jingle-bells-calm','winter-chimes','deck-the-halls-calm','winter-reflections']});
+STATIONS[3].tracks.push('dreams-become-real');STATIONS[4].tracks.splice(1,0,'dreams-become-real');
+/* day and night each have their own stations */
+const DAY_ST=[6,0,1,2,5],NIGHT_ST=[7,4,3];const stList=()=>night?NIGHT_ST:DAY_ST;
+if(station>=0&&!stList().includes(station))station=stList()[0];
+function tuneTo(n){station=n;try{localStorage.setItem('nickyCarStation',station)}catch(e){}showRadio();clearTimeout(swT);fadeOut(0.4);swT=setTimeout(()=>{clearInterval(radioTimer);radioTimer=null;aud.pause();if(station>=0&&engine!=='off')radioStart();},430);}
 function radioTick(){if(!ac||station<0||!musicGain)return;const st=STATIONS[station],sl=60/st.bpm/4;
   while(radioNext<ac.currentTime+0.15){const s=radioStep%16;st.play(s,radioNext,Math.floor(radioStep/16),radioStep);radioNext+=sl;radioStep++;}}
 const aud=new Audio();aud.preload='auto';aud.setAttribute('playsinline','');let audNode=null,audSt=-1,trackI=0,synthMode=false;
@@ -685,7 +694,7 @@ function init3D(){
     B.b.add(G.box,M(x,8.05,z,3.6,0.1,0.3),C('#ffffff'));shadow(B,x,z,1.2);}
   /* chunks: one every 5 game units (20 m), placed relative to the car */
   const chunks=new Map();
-  const zoneOf=n=>ZONES[((Math.floor(n/ZONE)%4)+4)%4];
+  const zoneOf=n=>sceneMode!=='auto'?sceneMode:ZONES[((Math.floor(n/ZONE)%4)+4)%4];
   function build(n){
     S=SEAS[season]||SEAS.summer;n0k=n;const grp=new T.Group(),B={s:new Bk(),w:new Bk(),b:new Bk(),x:new Bk(),g:new Bk(true),sh:new Bk(true)},zone=zoneOf(n),k=((n%ZONE)+ZONE)%ZONE,alt=n%2===0,dancers=[];
     for(const s of[-1,1]){const Q=i=>hash(n*7.13+s*3.1+i*1.77),strip=(x0,x1,col,y=0)=>B.s.add(G.plane,M(s*(x0+x1)/2,y,-10,x1-x0,20,1,0,-Math.PI/2),C(col));
@@ -708,7 +717,7 @@ function init3D(){
         lamp(B,s,-18);}}
     for(const s of[-1,1])B.s.add(G.box,M(s*1.5,0.012,-4.4,0.15,0.02,8.8),C('#f6f3ea'));
     for(const[key,mat]of[['s',solidMat],['w',winMat],['b',bulbMat],['x',xmasMat],['g',glowMat],['sh',shadowMat]]){const m=B[key].mesh(mat);if(m){if(key==='g'||key==='sh')m.renderOrder=1;grp.add(m);}}
-    scene.add(grp);return{grp,dancers,sea:season};}
+    scene.add(grp);return{grp,dancers,sea:season,zone:zoneOf(n)};}
   function drop(c){scene.remove(c.grp);c.grp.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
   /* sky painted to fit the screen, horizon at 40% */
   const skyC=document.createElement('canvas'),skyT=new T.CanvasTexture(skyC);skyT.colorSpace=T.SRGBColorSpace;scene.background=skyT;
@@ -745,7 +754,7 @@ function init3D(){
     const n0=Math.floor(dist/5)-1,n1=Math.floor((dist+FAR+12)/5);
     for(const[n,c]of chunks)if(n<n0||n>n1){drop(c);chunks.delete(n);}
     let made=0;for(let n=n0;n<=n1;n++){if(!chunks.has(n)){if(made>0&&chunks.size>6)continue;chunks.set(n,build(n));made++;}chunks.get(n).grp.position.z=-((n*5-dist)*U+3);}
-    if(clock-(swapT||0)>0.3){let far=null;for(const[n,c]of chunks)if(c.sea!==season&&(far===null||n>far))far=n;if(far!==null){swapT=clock;const z=chunks.get(far).grp.position.z;drop(chunks.get(far));const c=build(far);c.grp.position.z=z;chunks.set(far,c);}}
+    if(clock-(swapT||0)>0.3){let far=null;for(const[n,c]of chunks)if((c.sea!==season||c.zone!==zoneOf(n))&&(far===null||n>far))far=n;if(far!==null){swapT=clock;const z=chunks.get(far).grp.position.z;drop(chunks.get(far));const c=build(far);c.grp.position.z=z;chunks.set(far,c);}}
     base.material.color.lerp(_bc.set(SEAS[season].base),0.03);
     xmasMat.color.setScalar(N?0.86+0.14*Math.sin(clock*1.3):0.85);
     R.render(scene,cam);
@@ -823,6 +832,16 @@ window.cowlR=function(){const c=$('cowl'),pod=document.querySelector('.pod'),das
 setTimeout(cowlR,60);
 {const l=document.querySelector('.lcd');l.addEventListener('click',e=>{if(e.target.closest('.vol')||e.target.closest('#radio'))return;$('radio').click();});l.style.cursor='pointer';}
 {const ck=()=>{const d=new Date(),e=$('lcdClock');if(e)e.textContent=d.getHours()%12||12;if(e)e.textContent+=':'+String(d.getMinutes()).padStart(2,'0');};ck();setInterval(ck,20000);}
+
+/* ---------- scenery button: Auto, Country, Suburbs, City ---------- */
+const SCICO={auto:'<path d="M3 21l4-7 3 4 3-9 3 6 2-3 3 9z" fill="#7cc46b"/><path d="M12 21V12" stroke="#5a4a3a" stroke-width="1.5"/><rect x="15.5" y="6" width="5" height="9" rx="1" fill="#8fa7b8"/><path d="M3.5 10.5l3-3 3 3V15h-6z" fill="#f2a65a"/>',
+ country:'<path d="M3.5 20V11l5-4 5 4v9z" fill="#c3423a"/><path d="M3 11l5.5-4.5L14 11" stroke="#8b8f96" stroke-width="2" fill="none" stroke-linejoin="round"/><rect x="7" y="14" width="3" height="6" fill="#7a2620"/><circle cx="18" cy="12" r="3.6" fill="#5fae4f"/><path d="M18 15.5V20" stroke="#8a5a34" stroke-width="1.8"/>',
+ suburbs:'<path d="M4 20v-8l8-6 8 6v8z" fill="#bfe0f2"/><path d="M2.5 12.5L12 5l9.5 7.5" stroke="#b5523f" stroke-width="2.4" fill="none" stroke-linejoin="round" stroke-linecap="round"/><rect x="10" y="14" width="4" height="6" fill="#8b5a3c"/><rect x="6" y="13" width="2.6" height="2.6" fill="#ffd27a"/><rect x="15.4" y="13" width="2.6" height="2.6" fill="#ffd27a"/>',
+ city:'<rect x="3" y="9" width="6" height="12" rx="1" fill="#9fb0c4"/><rect x="10" y="3" width="6" height="18" rx="1" fill="#7f93ab"/><rect x="17" y="11" width="4.5" height="10" rx="1" fill="#c9b8a6"/><g fill="#ffd27a"><rect x="4.5" y="11" width="1.4" height="1.6"/><rect x="6.6" y="14" width="1.4" height="1.6"/><rect x="11.5" y="5.5" width="1.4" height="1.6"/><rect x="13.5" y="9" width="1.4" height="1.6"/><rect x="11.5" y="13" width="1.4" height="1.6"/><rect x="18.3" y="13.5" width="1.4" height="1.6"/></g>'};
+const SCNAME={auto:'Auto',country:'Country',suburbs:'Suburbs',city:'City'};
+function showScene(){$('sceneIco').innerHTML=SCICO[sceneMode];$('sceneTxt').textContent=SCNAME[sceneMode];$('scenery').classList.toggle('auto',sceneMode==='auto');$('scenery').setAttribute('aria-label','Scenery: '+SCNAME[sceneMode]+'. Tap to change.');}
+showScene();
+$('scenery').addEventListener('click',()=>{audio();const L=['auto','country','suburbs','city'];sceneMode=L[(L.indexOf(sceneMode)+1)%4];try{localStorage.setItem('nickyCarScene',sceneMode)}catch(e){}showScene();sfx('select-item',0.3);});
 function view(){
   const hz=H*0.4,hoodTop=H*0.85,cx=W/2,K=W*0.4;
   if(G3){ctx.clearRect(0,0,W,H);G3.draw();}else{
@@ -882,7 +901,7 @@ function view(){
   for(const[id,x]of[['turnL',0],['turnR',W]])if(isL(id)){const g=ctx.createRadialGradient(x,H,0,x,H,W*0.3);g.addColorStop(0,'rgba(255,150,30,.75)');g.addColorStop(1,'rgba(255,150,30,0)');ctx.fillStyle=g;ctx.fillRect(x?W*0.7:0,H-W*0.3,W*0.3,W*0.3);}
   ctx.restore();
   drawGlass(hoodTop);
-  {const on2=station>=0&&engine!=='off',bk=on2?BUDDY[station]:'avocado',sleepy=on2&&station===4,bpm=on2?BPM[station]:0,bx=W*0.27,by=hoodTop+H*0.02,bs=Math.min(W,H)*0.12;
+  {const on2=station>=0&&engine!=='off',bk=on2?BUDDY[station]:'avocado',sleepy=on2&&[3,4,7].includes(station),bpm=on2?BPM[station]:0,bx=W*0.27,by=hoodTop+H*0.02,bs=Math.min(W,H)*0.12;
     ctx.fillStyle='#1d2026';rr(bx-bs*0.55,by-bs*0.12,bs*1.1,bs*0.28,bs*0.12);ctx.fill();ctx.fillStyle='#2c3138';rr(bx-bs*0.45,by-bs*0.2,bs*0.9,bs*0.14,bs*0.07);ctx.fill();
     ctx.strokeStyle='#9aa1aa';ctx.lineWidth=Math.max(2,bs*0.06);ctx.beginPath();for(let i=0;i<=8;i++){const yy=by-bs*0.2-i*bs*0.06+bob.y*(i/8);ctx.lineTo(bx+(i%2?bs*0.06:-bs*0.06)+bob.a*bs*0.4*(i/8),yy);}ctx.stroke();
     const hx=bx+Math.sin(bob.a)*bs*0.62,hy=by-bs*0.75+bob.y;ctx.save();ctx.translate(hx,hy);ctx.rotate(bob.a*0.8);drawItem(bk,0,0,bs*0.85,0,{still:1,sleepy});ctx.restore();}
@@ -943,7 +962,7 @@ function frame(now){
   for(const it of items){it.z-=speed*dt;it.t+=dt;if(!it.got&&it.z<0.7&&it.z>-0.4&&Math.abs(it.lane-carX)<0.45){it.got=true;collect(it);}}
   items=items.filter(it=>!it.got&&it.z>-0.6&&it.z<FAR+2);
   {const on2=station>=0&&engine!=='off',bpm=on2?BPM[station]:0;let f=-38*bob.a-4.5*bob.v-carVel*2.2;let fy=-60*bob.y-6*bob.vy;
-    if(bpm){const ph=(clock*bpm/60)%1;if(ph<bob.beat)fy-=station===4?18:90;bob.beat=ph;f+=Math.sin(clock*bpm/60*Math.PI)*(station===4?3:14);}
+    if(bpm){const ph=(clock*bpm/60)%1;if(ph<bob.beat)fy-=[3,4,7].includes(station)?18:90;bob.beat=ph;f+=Math.sin(clock*bpm/60*Math.PI)*([3,4,7].includes(station)?3:14);}
     if(speed>0.5)fy+=Math.sin(clock*23)*6;bob.v+=f*dt;bob.a+=bob.v*dt;bob.vy+=fy*dt;bob.y+=bob.vy*dt;bob.a=Math.max(-0.9,Math.min(0.9,bob.a));}
   {const dur=Math.abs(speed)>0.5?0.6:0.9,p=Math.min(1,(clock-laneT0)/dur),e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,nx=laneFrom+(lane-laneFrom)*e;carVel=dt>0?(nx-carX)/dt:0;carX=nx;}
   $('wheel').style.transform=`rotate(${Math.max(-75,Math.min(75,carVel*32))}deg)`;
@@ -991,13 +1010,13 @@ startBtn.addEventListener('click',toggleEngine);
 function setVol(d){audio();vol=Math.min(5,Math.max(0,vol+d));try{localStorage.setItem('nickyCarVol',vol)}catch(e){}showVol();if(musicGain&&station>=0&&engine!=='off')fadeTo(lvl(synthMode?0.2:0.38));sfx('select-item',0.25+vol*0.05);}
 $('volUp').addEventListener('click',()=>setVol(1));$('volDn').addEventListener('click',()=>setVol(-1));showVol();
 $('credBtn').addEventListener('click',()=>{audio();sfx('popover-pop');$('credits').classList.add('show');});$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));
-$('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();station=station+1>=STATIONS.length?-1:station+1;try{localStorage.setItem('nickyCarStation',station)}catch(e){}sfx('select-item',0.22);showRadio();clearTimeout(swT);fadeOut(0.4);swT=setTimeout(()=>{clearInterval(radioTimer);radioTimer=null;aud.pause();if(station>=0&&engine!=='off')radioStart();},430);});
+$('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();const L=stList(),i=L.indexOf(station);sfx('select-item',0.22);tuneTo(i<0?L[0]:i+1>=L.length?-1:L[i+1]);});
 showRadio();
 let peekT=null;
 $('ambBtn').addEventListener('click',()=>{audio();ambI=(ambI+1)%AMB.length;setAmb();sfx(AMB[ambI]==='off'?'toggle-switch-off':'toggle-switch-on');try{localStorage.setItem('nickyCarAmb',ambI)}catch(e){}dash.classList.add('peek');clearTimeout(peekT);peekT=setTimeout(()=>dash.classList.remove('peek'),1500);});
 const MOON='<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z" fill="currentColor"/>',SUN='<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
 function showNight(){$('night').classList.toggle('on',night);$('nightIcon').innerHTML=night?SUN:MOON;$('nightTxt').textContent=night?'Day':'Night';$('night').setAttribute('aria-label',night?'Day driving':'Night driving');}
-$('night').addEventListener('click',()=>{audio();night=!night;showNight();sfx(night?'toggle-switch-on':'toggle-switch-off');if(night&&engine!=='off')setL('head',true);try{localStorage.setItem('nickyCarNight',night?'1':'0')}catch(e){}});
+$('night').addEventListener('click',()=>{audio();night=!night;showNight();if(station>=0&&!stList().includes(station)){if(ac)musicInit();tuneTo(stList()[0]);}sfx(night?'toggle-switch-on':'toggle-switch-off');if(night&&engine!=='off')setL('head',true);try{localStorage.setItem('nickyCarNight',night?'1':'0')}catch(e){}});
 showNight();
 const steer=d=>{audio();if(engine==='off')nudge();const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){laneFrom=carX;laneT0=clock;lane=n;if(clock-(window.__lc||0)>0.3){window.__lc=clock;sfx('popover-pop',0.75);}signal(d<0?'turnL':'turnR');}};
 $('left').addEventListener('click',()=>steer(-1));
