@@ -821,23 +821,31 @@ function buildWorld(){
  // --- terrain
  const WS=1500,SEG=S.set.gfx==='high'?250:170,tg=new THREE.PlaneGeometry(WS,WS,SEG,SEG);tg.rotateX(-M.PI/2);
  const P=tg.attributes.position,col=new Float32Array(P.count*3),cc=new THREE.Color();
+ const TW=new Float32Array(P.count*3);
  for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i),y=baseH(x,z);P.setY(i,y);
   const n=vn(x/23,z/23)*.5+vn(x/7,z/7)*.25,od=outD(x,z),sl=M.hypot(baseH(x+2,z)-baseH(x-2,z),baseH(x,z+2)-baseH(x,z-2))/4;
-  if(y<.9&&od>0&&M.hypot(x,z)+24*vn(x/95+5,z/95+5)>548)cc.setRGB(.78+n*.05,.71+n*.05,.52);
-  else if(od>0&&x>150&&z<-150&&pathDist(PATHS.hill,x,z,12)<6)cc.setRGB(.5+n*.04,.38+n*.03,.25);
-  else if(sl>.55)cc.setRGB(.46+n*.05,.44+n*.05,.41);
+  if(y<.9&&od>0&&M.hypot(x,z)+24*vn(x/95+5,z/95+5)>548){cc.setRGB(.78+n*.05,.71+n*.05,.52);TW[i*3]=1}
+  else if(od>0&&x>150&&z<-150&&pathDist(PATHS.hill,x,z,12)<6){cc.setRGB(.5+n*.04,.38+n*.03,.25);TW[i*3+2]=1}
+  else if(sl>.55){cc.setRGB(.46+n*.05,.44+n*.05,.41);TW[i*3+1]=M.min(1,(sl-.45)*4)}
   else if(y>39+n*4)cc.setRGB(.9,.92,.95);
   else{const k=od>0?.85:1;cc.setRGB((.28+n*.06)*k,(.47+n*.07)*k,(.2+n*.03)*k)}
-  if(y<-.3)cc.setRGB(.55,.5,.4);
+  if(y<-.3){cc.setRGB(.55,.5,.4);TW[i*3]=1}
   col[i*3]=M.min(1,cc.r*1.14);col[i*3+1]=M.min(1,cc.g*1.14);col[i*3+2]=M.min(1,cc.b*1.14)}
- tg.setAttribute('color',new THREE.BufferAttribute(col,3));tg.computeVertexNormals();
+ tg.setAttribute('color',new THREE.BufferAttribute(col,3));tg.setAttribute('tw',new THREE.BufferAttribute(TW,3));tg.computeVertexNormals();
  // ground detail: a tiling grey texture of grass blades, pebbles and soil grain that the vertex colours tint
  const det=cTex(512,512,(g,w,h)=>{if(TEX.leafy_grass){tileImg(g,TEX.leafy_grass,w,h,2);const d=g.getImageData(0,0,w,h),p=d.data;let sum=0;for(let i=0;i<p.length;i+=4)sum+=p[i]*.3+p[i+1]*.59+p[i+2]*.11;const mean=sum/(p.length/4);for(let i=0;i<p.length;i+=4){const l=p[i]*.3+p[i+1]*.59+p[i+2]*.11,v=M.max(0,M.min(255,225+(l-mean)*1.15));p[i]=p[i+1]=p[i+2]=v}g.putImageData(d,0,0);return}g.fillStyle='#e2e2e2';g.fillRect(0,0,w,h);
   for(let k=0;k<26;k++){const x=M.random()*w,y=M.random()*h,r=10+M.random()*34,gr=g.createRadialGradient(x,y,0,x,y,r);const v=M.random()<.5?'rgba(255,255,255,.3)':'rgba(120,120,120,.3)';gr.addColorStop(0,v);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;for(const ox of[-w,0,w])for(const oy of[-h,0,h]){g.save();g.translate(ox,oy);g.fillRect(x-r,y-r,r*2,r*2);g.restore()}}
   for(let k=0;k<3400;k++){const x=M.random()*w,y=M.random()*h,l=2+M.random()*6,a=-M.PI/2+(M.random()-.5)*.9,c=115+M.random()*140|0;g.strokeStyle=`rgba(${c},${c},${c},.65)`;g.lineWidth=.8+M.random()*.7;g.beginPath();g.moveTo(x,y);g.lineTo(x+M.cos(a)*l,y+M.sin(a)*l);g.stroke()}
   for(let k=0;k<500;k++){const c=110+M.random()*120|0;g.fillStyle=`rgba(${c},${c},${c},.6)`;g.fillRect(M.random()*w,M.random()*h,1+M.random()*2,1+M.random()*2)}},1);
  det.colorSpace=THREE.NoColorSpace;det.anisotropy=8;det.repeat.set(WS/6,WS/6);
- const ter=new THREE.Mesh(tg,new THREE.MeshLambertMaterial({vertexColors:true,map:det}));ter.receiveShadow=true;scene.add(ter);
+ const tmat=new THREE.MeshLambertMaterial({vertexColors:true,map:det});
+ // photo sand on beaches, rock on steep slopes and dirt on the hill track, blended over the tinted grass detail
+ {const ph=n=>{const im=TEX[n];if(!im)return null;const t=new THREE.Texture(im);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.needsUpdate=true;return t};const tS=ph('coast_sand_01'),tR=ph('rock_ground'),tD=ph('dry_ground_01');
+  if(tS&&tR&&tD){tmat.onBeforeCompile=sh=>{sh.uniforms.tS={value:tS};sh.uniforms.tR={value:tR};sh.uniforms.tD={value:tD};
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 tw;varying vec3 vTw;').replace('#include <begin_vertex>','#include <begin_vertex>\nvTw=tw;');
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D tS,tR,tD;varying vec3 vTw;')
+    .replace('#include <color_fragment>','#include <color_fragment>\n{vec2 u=vMapUv*.5;vec3 sa=texture2D(tS,u).rgb*vec3(1.55,1.45,1.25),ro=texture2D(tR,u*.7).rgb,di=texture2D(tD,u).rgb*.95;diffuseColor.rgb=mix(diffuseColor.rgb,ro,clamp(vTw.y,0.,1.)*.85);diffuseColor.rgb=mix(diffuseColor.rgb,di,clamp(vTw.z,0.,1.)*.9);diffuseColor.rgb=mix(diffuseColor.rgb,sa,clamp(vTw.x,0.,1.)*.75);}')};tmat.customProgramCacheKey=()=>'terrainPhoto'}}
+ const ter=new THREE.Mesh(tg,tmat);ter.receiveShadow=true;scene.add(ter);
  const water=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),new THREE.MeshPhongMaterial({color:0x2f6f9a,shininess:90,specular:0x88aacc,transparent:true,opacity:.86}));water.rotation.x=-M.PI/2;water.position.y=-.6;scene.add(water);MAT.water=water.material;
  // --- flat ribbons
  const flat=(x0,z0,x1,z1,y,mat,ru,rv,alongZ)=>{const g=new THREE.PlaneGeometry(x1-x0,z1-z0);g.rotateX(-M.PI/2);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++){let u=uv.getX(i),v=uv.getY(i);if(alongZ){uv.setXY(i,u*ru,v*rv)}else{uv.setXY(i,v*ru,u*rv)}}g.translate((x0+x1)/2,y,(z0+z1)/2);(FLB.get(mat)||FLB.set(mat,[]).get(mat)).push(g)};const FLB=new Map();
@@ -1606,8 +1614,12 @@ function engineForce(c,dt){const d=c.d,e=c.e;if(d.ev)return evForce(c,dt);const 
  let th=c.thr;if(e.rpm>=d.rpmMax){th=0;e.lim=.06}
  let F=th>.02?T*th*tot/d.R*.88:(wrpm>1100?-M.sign(c.vlDrv)*d.tq*.16*(e.rpm/d.rpmMax)*tot/d.R:0);
  if(th>.02&&g<0)F=-F;
- if(c.auto&&g>0&&e.cool<=0){if(e.rpm>d.rpmMax*.94&&g<d.gears.length&&c.grounded>=2&&c.thr>.3){e.g++;e.shift=.16;e.cool=.6;if(c.player)sfx.shift()}
-  else if(g>1){const lower=wrpm*d.gears[g-2]/d.gears[g-1];if(lower<d.rpmMax*(c.thr>.6?.86:.62)&&e.rpm<d.rpmMax*(c.thr>.6?.6:.38)){e.g--;e.shift=.1;e.cool=.45}}}
+ // automatic: shift points follow how hard you press (early, smooth shifts when easy on the gas, near the redline when floored),
+ // and it drops gears to keep the engine in its power band when you slow down or press harder
+ c.thrS=(c.thrS||0)+(c.thr-(c.thrS||0))*M.min(1,dt*3);
+ if(c.auto&&g>0&&e.cool<=0){const ta=M.min(1,M.max(c.thrS,c.thr)),up=d.rpmMax*(.5+.42*ta),dn=d.rpmMax*(.27+.3*ta);
+  if(g<d.gears.length&&c.grounded>=2&&wrpm>up&&wrpm*d.gears[g]/d.gears[g-1]>1300){e.g++;e.shift=ta>.7?.14:.22;e.cool=.7;if(c.player)sfx.shift()}
+  else if(g>1){const lower=wrpm*d.gears[g-2]/d.gears[g-1];if(wrpm<dn&&lower<d.rpmMax*.9){e.g--;e.shift=.12;e.cool=.5;if(c.player)sfx.shift()}}}
  return F}
 function evForce(c,dt){const d=c.d,e=c.e;if(e.g>1)e.g=1;const g=e.g,tot=(g<0?(d.rev||3.3):d.gears[0])*c.fd,wrpm=M.abs(c.vlDrv)/d.R*tot*9.549;e.lim=0;
  if(c.dead){e.rpm=lerp(e.rpm,0,clamp(dt*3,0,1));c.evP=0;return 0}e.rpm=lerp(e.rpm,wrpm,clamp(dt*30,0,1));
