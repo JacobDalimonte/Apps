@@ -18,19 +18,19 @@ function boot() {
     const cv = document.createElement('canvas');
     R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true});
   } catch (e) { W3.fail = 1; return false }
-  R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.0;
+  R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.06;
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   R.setClearColor(0x000000, 0);
   scene = new THREE.Scene();
   scene.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), .04).texture;
-  scene.environmentIntensity = .95;
+  scene.environmentIntensity = 1.0;
   cam = new THREE.PerspectiveCamera(26, 1, .1, 100);
-  key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(4, 8, 5); key.castShadow = true;
+  key = new THREE.DirectionalLight(0xffffff, 2.7); key.position.set(4, 8, 5); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, {left: -5, right: 5, top: 5, bottom: -5});
   key.shadow.radius = 5; key.shadow.bias = -.0006; scene.add(key);
   const rim = new THREE.DirectionalLight(0x9db8ff, 1.3); rim.position.set(-6, 3, -5); scene.add(rim);
-  const fill = new THREE.DirectionalLight(0xffd0b0, .5); fill.position.set(-3, 2, 6); scene.add(fill);
-  scene.add(new THREE.HemisphereLight(0xa8bcd8, 0x1a1a1a, .45));
+  const fill = new THREE.DirectionalLight(0xffe2cc, 1.1); fill.position.set(-3, 3, 6); scene.add(fill);
+  scene.add(new THREE.HemisphereLight(0xc8d6ea, 0x2a2a2a, .8));
   const sh = shadowPlane = new THREE.Mesh(new THREE.CircleGeometry(7, 48), new THREE.ShadowMaterial({opacity: .55}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = .002; sh.receiveShadow = true; scene.add(sh);
   turn = new THREE.Group(); scene.add(turn);
@@ -185,7 +185,7 @@ function dress(src, o) {
   return g;
 }
 const glassC = {};
-function glassFor(hex, seen) { hex = hex || '#0a1626'; const k = hex + (seen ? 's' : ''); return glassC[k] || (glassC[k] = new THREE.MeshPhysicalMaterial({color: hex, metalness: .55, roughness: .05, clearcoat: 1, transparent: !!seen, opacity: seen ? .42 : 1, name: 'glassT'})) }
+function glassFor(hex, seen) { hex = hex || '#0a1626'; const k = hex + (seen ? 's' : ''); return glassC[k] || (glassC[k] = new THREE.MeshPhysicalMaterial({color: hex, metalness: .55, roughness: .05, clearcoat: 1,  name: 'glassT'})) }
 function glows(m) { return m && m.emissive && m.emissiveIntensity > .2 && (m.emissive.r + m.emissive.g + m.emissive.b) > .15 }
 function dullOf(g) { const set = new Set(); g.traverse(n => { if (n.isMesh) for (const m of (Array.isArray(n.material) ? n.material : [n.material])) if (!glows(m)) set.add(m) }); return [...set] }
 
@@ -263,7 +263,7 @@ W3.top = (o, ppu) => {
   R.setSize(Wp, Hp, false);
   Object.assign(topCam, {left: -ex, right: ex, top: ez, bottom: -ez}); topCam.updateProjectionMatrix();
   shadowPlane.visible = false; glowL.intensity = 0;
-  const ex0 = R.toneMappingExposure, ei0 = scene.environmentIntensity, ki0 = key.intensity; R.toneMappingExposure = .7; scene.environmentIntensity = .28; key.intensity = 1.5; key.position.set(8, 5.5, 5);
+  const ex0 = R.toneMappingExposure, ei0 = scene.environmentIntensity, ki0 = key.intensity; R.toneMappingExposure = .6; scene.environmentIntensity = .28; key.intensity = 1.5; key.position.set(8, 5.5, 5);
   R.render(scene, topCam);
   const cv = cvs(Wp, Hp), g = cv.getContext('2d'); g.drawImage(R.domElement, 0, 0);
   cam2 = topCam; bloom(g, Wp, Hp, c, 0, 0, .55); cam2 = null;

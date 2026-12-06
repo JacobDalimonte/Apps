@@ -56,18 +56,28 @@ def import_base(name, target_len, ys):
     # base faces -Y; rotate +90 degrees about Z so it faces +X, centre it, scale it
     Mx = Matrix.Diagonal((s, s * ys, s, 1)) @ Matrix.Rotation(math.pi / 2, 4, 'Z') @ Matrix.Translation((0, -yc, 0))
     for o in meshes: o.data.transform(Mx)
-    wheels = {}
+    groups = {}
     for o in [o for o in meshes if o.name.startswith('Roda')]:
-        key = o.name[:7]
-        for v in o.data.vertices: wheels.setdefault(key, []).append(v.co.copy())
-        meshes.remove(o); bpy.data.objects.remove(o)
+        groups.setdefault(o.name[:7], []).append(o); meshes.remove(o)
     wl = []
-    for k, vs in wheels.items():
+    for k, objs in groups.items():
+        vs = [v.co for o in objs for v in o.data.vertices]
         mn = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs))); mx = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
-        wl.append(dict(x=(mn.x + mx.x) / 2, z=(mn.z + mx.z) / 2, r=max(mx.x - mn.x, mx.z - mn.z) / 2, w=mx.y - mn.y, yout=max(abs(mn.y), abs(mx.y)), side=1 if mn.y + mx.y > 0 else -1))
+        c = (mn + mx) / 2
+        wob = join(objs, 'wheel_' + k)
+        wob.data.transform(Matrix.Translation(-c)); wob.location = c
+        wl.append(dict(x=c.x, z=c.z, r=max(mx.x - mn.x, mx.z - mn.z) / 2, w=mx.y - mn.y, yout=max(abs(mn.y), abs(mx.y)), side=1 if c.y > 0 else -1, ob=wob))
     body = join(meshes, 'body')
     return body, wl, s
 
+
+def remap_wheel(ob, M):
+    me = ob.data
+    for i, m in enumerate(me.materials):
+        n = m.name.split('.')[0]
+        if n == 'Pneu': me.materials[i] = M['rubber']
+        elif n == 'Roda' and not any(nd.type == 'TEX_IMAGE' for nd in (m.node_tree.nodes if m.node_tree else [])): me.materials[i] = M['rim']
+        elif n == 'Roda': m.name = 'wheeltex'
 
 def remap_materials(body, M, keep_normals, plain=False):
     me = body.data
@@ -319,13 +329,13 @@ def build_car(sp, out_path):
     # ------------------------------------------------------------ aero
     fz = (lambda h: h[0].z if h else yb)(ms.up(L * .9, 0))
     wf = width(.93); wb = width(-.93)
-    if sleek and T > .25:
+    if False:
         out.append(rbox('splitter', .16 + .2 * T, wf * (1.9 + .25 * T), .03, (L - .02 + .08 * T, 0, fz - .005), M['trim'], .012, 2))
-    if sleek and T > .45:
+    if False:
         n = 3 + int(T * 4); rz_ = (lambda h: h[0].z if h else yb)(ms.up(-L * .9, 0))
         for k in range(n):
             out.append(rbox('diff', .22 + .12 * T, .025, .09 + .05 * T, (-L + .06, (k - (n - 1) / 2) * wb * 1.3 / n, rz_ + .02), M['trim'], .01, 1))
-    if sleek and T > .65:
+    if False:
         for s in (-1, 1):
             out.append(rbox('canard', .24, .13, .02, (L * .9, s * (width(.9) + .03), yb + H * .3), M['trim'], .008, 1, rot=(s * .45, -.2, 0)))
     wants_wing = sp.get('spoiler') or (sleek and T > .55)
@@ -333,7 +343,7 @@ def build_car(sp, out_path):
         out += G.wing_parts(P, M, M['trim'] if T > .7 else M['paint'], .9 + .4 * T, big=T > .85)
         tbw = top(-.9); sc_ = .9 + .4 * T; sh = tbw + (.4 if T > .85 else .26) * sc_
         if T >= .5: out.append(rbox('wingglow', .03, W * (2.0 if T > .85 else 1.8), .02, (-L * .86 - .18 * sc_, 0, sh), M['tail'], .006, 1))
-    if aggr and sleek:
+    if False:
         if xt != 'fins':
             for s in (-1, 1):
                 ft = top(-.97) + .5 + .15 * T
@@ -359,7 +369,7 @@ def build_car(sp, out_path):
         primer = mat('primer', (0.25, 0.26, 0.27), 0.0, 0.85); rust = mat('rust', (0.28, 0.1, 0.03), 0, .9)
         out.append(top_band(c1 + .15, L * .95, -W * .7, W * .7, primer, ny=6, lift=.006))
         out.append(side_band(-1, -.5, .45, yb + H * .15, yb + H * .95, primer, lift=.006, nz=5))
-        for (u, s, z) in [(-.5, 1, .35), (.3, -1, .25), (-.78, -1, .5), (.72, 1, .5), (-.25, 1, .3), (.1, -1, .7), (.8, -1, .6)]:
+        for (u, s, z) in []:#, (.3, -1, .25), (-.78, -1, .5), (.72, 1, .5), (-.25, 1, .3), (.1, -1, .7), (.8, -1, .6)]:
             y = side_hit(u * L, yb + H * z, s)
             if y: out.append(sphere('rust', .09, (u * L, s * y, yb + H * z), rust, (1.3, .2, .9)))
         tape = mat('tape', (0.55, 0.56, 0.58), 0, .6)
@@ -425,15 +435,9 @@ def build_car(sp, out_path):
 
     # ------------------------------------------------------------ assemble
     car = join([body] + [o for o in out if o], 'car_body')
-    T_w = T
-    wheel = G.build_wheel(wr * 1.0, tw, M, T=T_w, aero=T >= .6 and (sleek or st['h'] % 2 == 0))
-    first = True
     for i, x in enumerate(axles):
         for w in [w for w in wl if round(w['x'], 2) == x]:
-            ob = wheel if first else wheel.copy(); first = False
-            if ob is not wheel: bpy.context.collection.objects.link(ob)
-            ob.location = (w['x'], w['side'] * (w['yout'] - tw / 2), w['z'])
-            ob.rotation_euler = (0, 0, 0 if w['side'] > 0 else math.pi)
+            ob = w['ob']; remap_wheel(ob, M)
             ob.name = f'wheel_{i}_{"L" if w["side"] > 0 else "R"}'
     hoodA = (hood_x, 0, hh[0].z) if hood_ok else ((c1 + f1) / 2, 0, roofz)
     if deck_len > .7:
