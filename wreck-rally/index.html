@@ -904,8 +904,8 @@ function parkStream(){const T=R.T,m=R.me,vw=W/cam.z/2+120,vh=H/cam.z/2+120;for(c
  if(s.car){if(!s.car.alive){s.gone=1;s.car.spot=null;s.car=null}else if(d2>2100*2100||!R.cars.includes(s.car)){const i=R.cars.indexOf(s.car);if(i>=0&&s.car.parked)R.cars.splice(i,1);s.car=null}}
  else if(!s.gone&&d2<1600*1600&&(M.abs(s.x-cam.x)>vw||M.abs(s.y-cam.y)>vh)&&M.random()<.6){const c=mkCiv(1);c.parked=1;c.x=c.px=s.x;c.y=s.y;c.a=s.a;c.seg=0;c.spot=s;s.car=c;R.cars.push(c)}}}
 function rainDraw(){cx.setTransform(DPR,0,0,DPR,0,0);cx.strokeStyle='rgba(175,200,255,.32)';cx.lineWidth=1.3;cx.beginPath();const t=R.t,ox=-cam.x*cam.z*.6,oy=-cam.y*cam.z*.6;
- for(let k=0;k<170;k++){const sp=900+(k%7)*90,x=(((k*137.508)%1*W+k*53+ox-t*120)%W+W)%W,y=(((k*91.37)%H+t*sp+oy)%H+H)%H;cx.moveTo(x,y);cx.lineTo(x-5,y+18)}cx.stroke();
- cx.strokeStyle='rgba(200,220,255,.25)';cx.lineWidth=1;for(let k=0;k<14;k++){const ph=(t*1.7+k*.37)%1,x=((k*311+ox)%W+W)%W,y=((k*197+oy)%H+H)%H;cx.beginPath();cx.ellipse(x,y,ph*14,ph*6,0,0,TAU);cx.globalAlpha=1-ph;cx.stroke()}cx.globalAlpha=1}
+ for(let k=0,kn=[170,130,90,60][QL];k<kn;k++){const sp=900+(k%7)*90,x=(((k*137.508)%1*W+k*53+ox-t*120)%W+W)%W,y=(((k*91.37)%H+t*sp+oy)%H+H)%H;cx.moveTo(x,y);cx.lineTo(x-5,y+18)}cx.stroke();
+ cx.strokeStyle='rgba(200,220,255,.25)';cx.lineWidth=1;for(let k=0,kn=QL>=2?0:14;k<kn;k++){const ph=(t*1.7+k*.37)%1,x=((k*311+ox)%W+W)%W,y=((k*197+oy)%H+H)%H;cx.beginPath();cx.ellipse(x,y,ph*14,ph*6,0,0,TAU);cx.globalAlpha=1-ph;cx.stroke()}cx.globalAlpha=1}
 // game controller (Xbox / PlayStation / MFi) via the Gamepad API
 const PAD={on:0,st:0,gas:0,brk:0,fire:0,turbo:0,mine:0,rk:0,sp:0,prev:{},navT:0};
 function padFocusables(){const order=['sModal','sPause','sRes','sPre','sGar','sTitle','sClosed'];for(const id of order){const el=$(id);if(el&&!el.classList.contains('hide')){return[...el.querySelectorAll('button,[data-a]')].filter(b=>b.offsetParent!==null&&!b.disabled&&b.getBoundingClientRect().width>4)}}return[]}
@@ -1088,7 +1088,7 @@ function ghostLap(){const lt=R.t-R.lapT0;if(R.gs.length>20&&(!R.ghost||lt<R.ghos
 function ghostDraw(){const G=R.ghost;if(!G||R.t<3.4)return;const k=(R.t-R.lapT0)/.1,i=M.floor(k);if(i>=G.s.length-1)return;const a=G.s[i],b=G.s[i+1],f=k-i,x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,an=a[2]+angN(b[2]-a[2])*f,m=R.me;
  cx.save();cx.translate(x,y);cx.rotate(an);cx.globalAlpha=.38;cx.fillStyle='#9fd0ff';rrect(cx,-m.l/2,-m.w/2,m.l,m.w,6);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();cx.fillStyle='#1d3447';rrect(cx,-m.l*.1,-m.w*.38,m.l*.3,m.w*.76,4);cx.fill();cx.restore();cx.globalAlpha=.7;cx.fillStyle='#bfe6ff';cx.font='700 11px Barlow,sans-serif';cx.textAlign='center';cx.fillText('GHOST',x,y-m.l*.6);cx.globalAlpha=1}
 // ---------- announcer ----------
-const VOXI={"go":[0.0,1.207],"3":[1.457,0.916],"2":[2.623,0.967],"1":[3.84,1.013],"final lap":[5.103,1.497],"wrecked":[6.85,1.153],"winner":[8.253,1.141],"finish":[9.644,1.204],"new record":[11.098,2.042],"gold medal":[13.39,1.598],"drift zone":[15.239,1.699],"challenge":[17.188,1.342],"speed trap":[18.78,1.485],"blazing":[20.515,1.309],"super boost":[22.074,1.713],"ultra boost":[24.037,1.994],"ouch":[26.281,1.452],"wave cleared":[27.983,1.994],"rig destroyed":[30.227,2.063],"king of the hill":[32.541,2.158],"they took the hill":[34.949,1.411],"heat gone":[36.609,1.811],"the core is just out there now":[38.67,2.138],"wave 1":[41.058,1.652],"wave 2":[42.96,1.702],"wave 3":[44.912,1.557],"wave 4":[46.719,1.858],"wave 5":[48.827,1.311],"wave 6":[50.388,2.144],"wave 7":[52.782,1.892],"wave 8":[54.924,1.696],"wave 9":[56.87,2.045],"wave 10":[59.164,1.501],"wave 11":[60.915,1.932],"wave 12":[63.097,1.987],"wave 13":[65.334,1.939],"wave 14":[67.523,1.791],"wave 15":[69.565,2.093],"wave 16":[71.908,1.799],"wave 17":[73.957,2.249],"wave 18":[76.456,2.277],"wave 19":[78.983,2.093],"wave 20":[81.326,1.701],"takedown":[83.277,1.897],"double takedown":[85.424,1.799],"triple takedown":[87.473,2.045],"quad takedown":[89.768,1.708],"mega takedown":[91.726,1.796],"wall takedown":[93.773,1.941],"double wall takedown":[95.964,2.543],"triple wall takedown":[98.757,2.389],"quad wall takedown":[101.396,2.711],"mega wall takedown":[104.357,2.621],"aftertouch takedown":[107.228,2.342],"double aftertouch takedown":[109.82,3.127],"triple aftertouch takedown":[113.196,3.23],"quad aftertouch takedown":[116.677,3.41],"mega aftertouch takedown":[120.336,3.397],"revenge":[123.983,1.342],"double revenge":[125.575,1.898],"triple revenge":[127.723,1.889],"quad revenge":[129.862,2.316],"mega revenge":[132.428,1.832],"he says he is not the reaper. he just likes the outfit.":[134.51,4.351],"it is a truck the size of a house and it will not stop honking.":[139.111,4.243],"he was hired to plough snow. he decided cars are snow.":[143.604,4.332],"oh no. he is mad now.":[148.186,3.239],"it is from the future. it keeps saying the future like it is a threat.":[151.675,4.417],"shields are down. it is saying the future a lot more now.":[156.342,4.178],"three heads. three opinions about you. all of them are fire.":[160.769,4.242],"no heads left. it is still going. how is it still going.":[165.262,4.728],"that is not a planet. that is the titan. it has been watching you the whole time.":[170.24,5.436],"oh no. he had arms the whole time.":[175.926,2.828],"oh. there is more of him.":[179.004,1.8],"the reaper is down":[181.054,1.892],"war rig is down":[183.196,2.09],"the avalanche is down":[185.536,2.47],"omega is down":[188.256,2.161],"cerberus is down":[190.667,2.191],"the titan is down":[193.108,2.031],"chain reaction":[195.389,2.327],"inferno":[197.966,1.211]};let voxB=null,voxL=0,voxSrc=null;
+const VOXI={"go":[0.0,0.951],"3":[1.201,0.779],"2":[2.23,0.86],"1":[3.34,0.923],"final lap":[4.513,1.601],"wrecked":[6.364,0.806],"winner":[7.421,1.014],"finish":[8.685,1.067],"new record":[10.002,1.424],"gold medal":[11.676,1.505],"drift zone":[13.431,1.75],"challenge":[15.431,1.315],"speed trap":[16.996,1.557],"blazing":[18.802,1.11],"super boost":[20.163,1.596],"ultra boost":[22.008,1.596],"ouch":[23.854,1.228],"wave cleared":[25.332,1.792],"rig destroyed":[27.374,1.987],"king of the hill":[29.611,1.302],"they took the hill":[31.163,1.311],"heat gone":[32.724,1.344],"the core is just out there now":[34.318,2.142],"wave 1":[36.711,1.65],"wave 2":[38.61,1.7],"wave 3":[40.561,1.405],"wave 4":[42.216,1.652],"wave 5":[44.118,1.402],"wave 6":[45.77,1.791],"wave 7":[47.811,1.5],"wave 8":[49.561,1.407],"wave 9":[51.217,1.637],"wave 10":[53.104,1.643],"wave 11":[54.997,1.602],"wave 12":[56.849,1.54],"wave 13":[58.639,1.639],"wave 14":[60.528,1.694],"wave 15":[62.472,1.912],"wave 16":[64.635,1.895],"wave 17":[66.779,1.987],"wave 18":[69.016,1.795],"wave 19":[71.061,1.603],"wave 20":[72.914,1.505],"takedown":[74.668,1.065],"double takedown":[75.983,1.65],"triple takedown":[77.883,1.631],"quad takedown":[79.763,1.603],"mega takedown":[81.617,1.711],"wall takedown":[83.578,1.655],"double wall takedown":[85.483,2.228],"triple wall takedown":[87.961,2.372],"quad wall takedown":[90.583,2.315],"mega wall takedown":[93.148,2.504],"aftertouch takedown":[95.903,2.092],"double aftertouch takedown":[98.245,2.882],"triple aftertouch takedown":[101.377,2.718],"quad aftertouch takedown":[104.345,2.484],"mega aftertouch takedown":[107.079,2.754],"revenge":[110.083,1.447],"double revenge":[111.78,1.934],"triple revenge":[113.964,1.791],"quad revenge":[116.005,2.128],"mega revenge":[118.384,2.131],"he says he is not the reaper. he just likes the outfit.":[120.764,3.57],"it is a truck the size of a house and it will not stop honking.":[124.584,3.878],"he was hired to plough snow. he decided cars are snow.":[128.712,3.827],"oh no. he is mad now.":[132.789,1.995],"it is from the future. it keeps saying the future like it is a threat.":[135.034,4.124],"shields are down. it is saying the future a lot more now.":[139.408,3.484],"three heads. three opinions about you. all of them are fire.":[143.142,4.246],"no heads left. it is still going. how is it still going.":[147.638,3.911],"that is not a planet. that is the titan. it has been watching you the whole time.":[151.799,4.521],"oh no. he had arms the whole time.":[156.57,2.267],"oh. there is more of him.":[159.087,1.7],"the reaper is down":[161.038,1.987],"war rig is down":[163.275,2.739],"the avalanche is down":[166.264,2.466],"omega is down":[168.98,2.085],"cerberus is down":[171.314,2.48],"the titan is down":[174.045,2.088],"chain reaction":[176.383,1.985],"inferno":[178.618,1.571]};let voxB=null,voxL=0,voxSrc=null;
 function voxLoad(){if(voxL||!ac)return;voxL=1;fetch('vox.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(b=>{voxB=b}).catch(()=>{voxL=0})}
 let annT=0;function announce(t){if(!S.set.voice||!S.set.sound||R&&R.o.demo)return;const now=performance.now(),k=(''+t).toLowerCase(),cd=/^[123]$|^go$/.test(k);if(now-annT<(cd?800:1100))return;annT=now;
  const v=VOXI[k];if(voxB&&v&&ac){try{if(voxSrc)try{voxSrc.stop()}catch(e){}const s=ac.createBufferSource(),g=ac.createGain();s.buffer=voxB;g.gain.value=1.15;s.connect(g);g.connect(ac.destination);s.start(0,v[0],v[1]);voxSrc=s;if(window.musG)try{musG.gain.setTargetAtTime(.35,ac.currentTime,.03);musG.gain.setTargetAtTime(1,ac.currentTime+v[1],.25)}catch(e){}return}catch(e){}}
@@ -1617,8 +1617,10 @@ function collide(A,B){HT='ram';if(A.air>0||B.air>0)return;const dx0=B.x-A.x,dy0=
   sparks(px,py,10);const v=vol(px,py);if(v>.1)sfx.crash(v*clamp(imp/350,.3,1));if(v>.5&&imp>260)R.slow=M.max(R.slow,.12);
   if(A.pBR){dB*=1.3;dA*=.7}if(B.pBR){dA*=1.3;dB*=.7}if(A.pRB&&A.tbOn){dB*=2;dA*=.5}if(B.pRB&&B.tbOn){dA*=2;dB*=.5}hurt(A,dA,B,zA);hurt(B,dB,A,zB)}
  else if(imp>12)sparks(px,py,2)}
+function propGrid(){const G=new Map();for(const p of R.props){if(p.dead)continue;const k=(M.floor(p.x/200)+2000)*8192+M.floor(p.y/200)+2000;let a=G.get(k);if(!a)G.set(k,a=[]);a.push(p)}R.pgr=G}
+function nearProps(c){const G=R.pgr;if(!G)return R.props;const ix=M.floor(c.x/200)+2000,iy=M.floor(c.y/200)+2000,o=[];for(let gx=ix-1;gx<=ix+1;gx++)for(let gy=iy-1;gy<=iy+1;gy++){const a=G.get(gx*8192+gy);if(a)for(const p of a)o.push(p)}return o}
 function carProps(c){const ca=M.cos(c.a),sa=M.sin(c.a);
- for(const p of R.props){if(p.dead)continue;const qx=p.x-c.x,qy=p.y-c.y;if(qx*qx+qy*qy>(c.l+p.r)**2)continue;
+ for(const p of nearProps(c)){if(p.dead)continue;const qx=p.x-c.x,qy=p.y-c.y;if(qx*qx+qy*qy>(c.l+p.r)**2)continue;
   for(const s of c.cir){const ax=c.x+ca*c.l*s,ay=c.y+sa*c.l*s,ex=p.x-ax,ey=p.y-ay,d=M.hypot(ex,ey)||1,ov=c.r+p.r-d;if(ov<=0)continue;
    const nx=ex/d,ny=ey/d;p.x+=nx*ov;p.y+=ny*ov;const vn=(p.vx-c.vx)*nx+(p.vy-c.vy)*ny;if(vn>=0)continue;
    const j=-1.4*vn/(1/c.m+1/p.m);p.vx+=j*nx/p.m;p.vy+=j*ny/p.m;c.vx-=j*nx/c.m;c.vy-=j*ny/c.m;p.av+=rnd(-9,9);const imp=-vn;
@@ -1691,9 +1693,9 @@ function update(dt){const T=R.T,o=R.o;R.t+=dt;HT='';
  const go=R.count<=0;
  for(const c of R.cars){if(c.alive){if(!go){c.thr=0;c.steer=0;c.tb=0}else if(c.stall>0){c.stall-=dt;c.thr=0;c.tb=0;c.steer*=.9;if(M.random()<dt*14)part(0,c.x+rnd(-12,12),c.y+rnd(-12,12),rnd(-60,60),rnd(-60,60),.25,2,'#7fd0ff')}else if(c.player&&!o.demo)human(c,dt);else ai(c,dt)}stepCar(c,dt)}
  for(let i=0;i<R.cars.length;i++)for(let j=i+1;j<R.cars.length;j++)collide(R.cars[i],R.cars[j]);
- for(const p of R.props){p.x+=p.vx*dt;p.y+=p.vy*dt;const f=M.exp(-2.6*dt);p.vx*=f;p.vy*=f;p.a+=p.av*dt;p.av*=f;if(p.fuse>=0&&!p.dead){p.fuse-=dt;if(p.fuse<0){p.dead=1;boom(p.x,p.y,p.ty==='pump'?1.8:1.3,p.src,1)}}}
- for(const c of R.cars)carProps(c);
- R.props=R.props.filter(p=>!p.dead);
+ let pDead=0;for(const p of R.props){if(p.dead){pDead=1;continue}if(p.fuse<0&&!p.vx&&!p.vy&&!p.av)continue;p.x+=p.vx*dt;p.y+=p.vy*dt;const f=M.exp(-2.6*dt);p.vx*=f;p.vy*=f;p.a+=p.av*dt;p.av*=f;if(M.abs(p.vx)<.5&&M.abs(p.vy)<.5&&M.abs(p.av)<.02){p.vx=p.vy=p.av=0}if(p.fuse>=0&&!p.dead){p.fuse-=dt;if(p.fuse<0){p.dead=1;boom(p.x,p.y,p.ty==='pump'?1.8:1.3,p.src,1)}}}
+ propGrid();for(const c of R.cars)carProps(c);
+ if(pDead||R.props.some(p=>p.dead))R.props=R.props.filter(p=>!p.dead);
  chainUpdate(dt);
  // bullets
  for(const b of R.bul){b.l-=dt;if(b.tg&&b.tg.alive){const cur=M.atan2(b.vy,b.vx),da=angN(M.atan2(b.tg.y-b.y,b.tg.x-b.x)-cur);if(M.abs(da)<.7){const r=cur+clamp(da,-2.4*dt,2.4*dt),v=M.hypot(b.vx,b.vy);b.vx=M.cos(r)*v;b.vy=M.sin(r)*v}}
@@ -1745,7 +1747,7 @@ function update(dt){const T=R.T,o=R.o;R.t+=dt;HT='';
   for(const sp of T.spots){if(R.t<sp.cd||!m.alive||(m.x-sp.x)**2+(m.y-sp.y)**2>52*52)continue;sp.cd=R.t+5;const mult=1+CT[S.car],pay=c=>{if(R.cash+S.money<c){pop(m.x,m.y-40,'NOT ENOUGH CASH','#ff6a5a');return 0}const a=M.min(R.cash,c);R.cash-=a;S.money-=c-a;R.sm=(R.sm||0)+c-a;R.spent=(R.spent||0)+c;return 1};
    if(sp.k==='fix'){const c=M.round((1-m.hp/m.maxHp)*150*mult/10)*10;if(c>0&&pay(c)){m.hp=m.maxHp;m.wh=[1,1,1,1];m.dent=[0,0,0,0];m.flat=[0,0,0,0];m.pan=null;m.engMsg=0;pop(m.x,m.y-40,'REPAIRED -'+fmt(c),'#7fd0ff');sfx.cash()}}
    else if(sp.k==='ammo'){const c=100*mult;if(pay(c)){m.ammo=M.max(m.ammo,120+40*S.w.guns);m.mines=M.max(m.mines,2*S.w.mines);m.rk=M.max(m.rk,2*S.w.rockets);m.turbo=m.tmax;$('bMine').classList.toggle('hide',!m.mines);$('bRk').classList.toggle('hide',!m.rk);pop(m.x,m.y-40,'RESTOCKED -'+fmt(c),'#ffd84a');sfx.cash()}}
-   else if(R.heat<=0){sp.cd=R.t+2;pop(m.x,m.y-40,'NO HEAT. YOU ARE FINE.','#cfd3da')}
+   else if(R.heat<=0&&!R.cars.some(c=>c.cop&&c.alive&&(c.x-m.x)**2+(c.y-m.y)**2<1800*1800)){sp.cd=R.t+2;pop(m.x,m.y-40,'NO HEAT. YOU ARE FINE.','#cfd3da')}
    else if(sp.k==='hide'){const v=M.hypot(m.vx,m.vy);if(v>70){sp.cd=0;if(!sp.hint||R.t>sp.hint){sp.hint=R.t+2;pop(m.x,m.y-40,'STOP INSIDE TO HIDE','#b9a0ff')}}else{sp.cd=0;sp.hold=(sp.hold||0)+dt;R.hideP=sp.hold/2.2;if(sp.hold>=2.2){sp.hold=0;R.hideP=0;sp.cd=R.t+5;if(pay(ESC))loseCops(m,'hide')}}}
    else if(pay(ESC))loseCops(m,sp.k)}
  if(R.hideP&&!T.spots.some(sp=>sp.k==='hide'&&sp.hold&&(m.x-sp.x)**2+(m.y-sp.y)**2<52*52)){R.hideP=0;for(const sp of T.spots)sp.hold=0}}
@@ -2014,8 +2016,9 @@ function render(){const T=R.T,z=cam.z,sx=rnd(-1,1)*cam.sh,sy=rnd(-1,1)*cam.sh,o=
  if(T.city&&(T.night||T.dusk)){for(const l of T.q('l',cam.x-vw,cam.y-vh,cam.x+vw,cam.y+vh))if(l.down===undefined)LT.push([l.x,l.y,105,'#ffd9a0',T.night?.6:.35]);for(const b of T.q('b',cam.x-vw,cam.y-vh,cam.x+vw,cam.y+vh))if(b.neon)LT.push([b.x+b.w/2,b.y+b.h+14,95,b.neon,.55])}
  for(let i=0;i<R.bul.length&&i<24;i++){const b=R.bul[i];LT.push([b.x,b.y,18,b.own.player?'#ffd27a':'#ff7a4a',.3])}
  for(const p of R.pk)if(p.rt<=0&&vis(p.x,p.y))LT.push([p.x,p.y,34,PKC[p.ty][0],.45]);
+ const LMAX=[90,70,50,36][QL],GMAX=[48,32,20,12][QL];if(LT.length>GMAX){const d2=l=>(l[0]-cam.x)**2+(l[1]-cam.y)**2;LT.sort((a,b)=>d2(a)-d2(b));if(LT.length>LMAX)LT.length=LMAX}if(CN.length>16)CN.length=16;
  const amb=T.th.amb,ox=W/2-cam.x*z+sx,oy=H/2-cam.y*z+sy;cx.globalAlpha=1;
- if(amb){const q=4,lw=M.ceil(W/q),lh=M.ceil(H/q);if(LM.width!==lw||LM.height!==lh){LM.width=lw;LM.height=lh}
+ if(amb){const q=QL>=2?6:4,lw=M.ceil(W/q),lh=M.ceil(H/q);if(LM.width!==lw||LM.height!==lh){LM.width=lw;LM.height=lh}
   lg.setTransform(1,0,0,1,0,0);lg.globalCompositeOperation='source-over';lg.globalAlpha=1;lg.fillStyle=amb;lg.fillRect(0,0,lw,lh);
   lg.setTransform(z/q,0,0,z/q,ox/q,oy/q);lg.globalCompositeOperation='lighter';
   for(const c of CN)cone(lg,c[0],c[1],c[2],240,'#ffffff',.8);
@@ -2024,7 +2027,7 @@ function render(){const T=R.T,z=cam.z,sx=rnd(-1,1)*cam.sh,sy=rnd(-1,1)*cam.sh,o=
   cx.setTransform(DPR*z,0,0,DPR*z,DPR*ox,DPR*oy)}
  cx.globalCompositeOperation='lighter';
  for(const c of CN)cone(cx,c[0],c[1],c[2],amb?210:150,'#fff0b0',amb?.2:.08);
- for(const l of LT){cx.globalAlpha=clamp(l[4],0,1)*(amb?.55:.4);const r=l[2];cx.drawImage(glowSpr(l[3]),l[0]-r,l[1]-r,r*2,r*2)}
+ for(let li=0;li<LT.length&&li<GMAX;li++){const l=LT[li];cx.globalAlpha=clamp(l[4],0,1)*(amb?.55:.4);const r=l[2];cx.drawImage(glowSpr(l[3]),l[0]-r,l[1]-r,r*2,r*2)}
  cx.globalAlpha=1;cx.globalCompositeOperation='source-over';
  trainDraw(LT);
  if(T.city)drawCity(vw,vh);
@@ -2480,12 +2483,13 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ================= LOOP =================
+let QL=0,qT=0;const applyQ=()=>{dprCap=[2,1.6,1.3,1][QL];resize()};
 function resize(){const iw=innerWidth,ih=innerHeight,a=$('app');ROT=ih>iw&&iw<600;W=ROT?ih:iw;H=ROT?iw:ih;a.style.width=W+'px';a.style.height=H+'px';a.style.transform=ROT?`translateX(${iw}px) rotate(90deg)`:'';a.classList.toggle('rot',ROT);a.classList.toggle('short',H<520);a.classList.toggle('tall',H>W);a.style.setProperty('--vh',H/100+'px');
  DPR=S.set.retro?1:M.min(window.devicePixelRatio||1,dprCap);cv.style.imageRendering=S.set.retro?'pixelated':'auto';cv.width=M.round(W*DPR);cv.height=M.round(H*DPR)}
 addEventListener('resize',resize);
 let last=performance.now();
 function frame(now){const raw=(now-last)/1000,dt=M.min(.05,raw);last=now;padPoll(dt);
- if(R){if(!paused&&!R.done&&raw<.2)slowAvg+=(raw-slowAvg)*.03;if(slowAvg>.024&&DPR>1&&R.t>3){dprCap=M.max(1,DPR-.25);slowAvg=0;resize()}
+ if(R){if(!paused&&!R.done&&raw<.2&&!R.o.demo){slowAvg+=(raw-slowAvg)*.04;qT+=raw;if(R.t>3){if(slowAvg>.0185&&qT>1.2&&QL<3){QL++;qT=0;slowAvg=1/60;applyQ()}else if(slowAvg<.0158&&qT>9&&QL>0){QL--;qT=0;applyQ()}}}
   if(!paused&&!R.done){if(R.stop>0)R.stop-=dt;else{let ts=[1,1.1,1.3][S.set.speed]||1;if(R.slow>0){R.slow-=dt;ts*=.35}const h=dt*ts/2;update(h);if(R&&!R.done)update(h)}}
   if(R){R.flash-=dt;render()}}
  else if(spin)drawSpin(now);
