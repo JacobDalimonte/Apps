@@ -340,12 +340,13 @@ function playTrack(fresh){const st=STATIONS[station];if(fresh||audSt!==station){
 let vol=3;try{vol=Math.min(5,Math.max(0,+(localStorage.getItem('nickyCarVol')??3)))}catch(e){}
 const VOLS=[0,0.12,0.28,0.5,0.75,1];const lvl=base=>base*0.75*VOLS[vol];
 function showVol(){document.querySelectorAll('#vbar i').forEach((e,i)=>e.classList.toggle('on',i<vol));}
-function fadeTo(v,delay=0){const t=ac.currentTime+delay;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(delay?0:musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(v,t+0.6);}
+function fadeTo(v,delay=0){const t=ac.currentTime+delay;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(delay?0:musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(v,t+1.0);}
 function radioStart(delay=0){if(!ac)return;musicInit();if(station<0)return;synthMode=false;clearInterval(radioTimer);
   try{if(!audNode){audNode=ac.createMediaElementSource(aud);audNode.connect(musicGain);}}catch(e){}
   if(audSt!==station)trackI=0;if(delay){musicGain.gain.cancelScheduledValues(ac.currentTime);musicGain.gain.setValueAtTime(0,ac.currentTime);}fadeTo(lvl(0.38),delay);playTrack(false);}
 function synthStart(){if(!ac||station<0)return;synthMode=true;aud.pause();radioStep=0;radioNext=ac.currentTime+0.1;const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(lvl(0.2),t+0.6);clearInterval(radioTimer);radioTimer=setInterval(radioTick,25);radioTick();}
-function radioStop(){clearInterval(radioTimer);radioTimer=null;aud.pause();if(musicGain&&ac){const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(0,t+0.5);}}
+let swT=null;function fadeOut(sec){if(musicGain&&ac){const t=ac.currentTime;musicGain.gain.cancelScheduledValues(t);musicGain.gain.setValueAtTime(musicGain.gain.value,t);musicGain.gain.linearRampToValueAtTime(0,t+sec);}}
+function radioStop(){clearTimeout(swT);fadeOut(0.7);swT=setTimeout(()=>{clearInterval(radioTimer);radioTimer=null;aud.pause();},750);}
 function showRadio(){const on=station>=0&&engine!=='off';$('radio').classList.toggle('on',on);$('stName').textContent=station>=0?STATIONS[station].name:'Radio off';$('fm').textContent=station>=0?STATIONS[station].fm:'FM';}
 function tuneSound(){if(!ac||!noiseBuf)return;const t=ac.currentTime;const b=ac.createBufferSource(),f=ac.createBiquadFilter(),e=ac.createGain();b.buffer=noiseBuf;f.type='bandpass';f.frequency.value=2500;e.gain.setValueAtTime(0.04,t);e.gain.linearRampToValueAtTime(0.0001,t+0.3);b.connect(f);f.connect(e);e.connect(master);b.start(t);b.stop(t+0.32);}
 
@@ -642,7 +643,7 @@ startBtn.addEventListener('click',toggleEngine);
 function setVol(d){audio();vol=Math.min(5,Math.max(0,vol+d));try{localStorage.setItem('nickyCarVol',vol)}catch(e){}showVol();if(musicGain&&station>=0&&engine!=='off')fadeTo(lvl(synthMode?0.2:0.38));sfx('select-item',0.25+vol*0.05);}
 $('volUp').addEventListener('click',()=>setVol(1));$('volDn').addEventListener('click',()=>setVol(-1));showVol();
 $('credBtn').addEventListener('click',()=>{audio();sfx('popover-pop');$('credits').classList.add('show');});$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));
-$('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();station=station+1>=STATIONS.length?-1:station+1;try{localStorage.setItem('nickyCarStation',station)}catch(e){}tuneSound();radioStop();if(station>=0)radioStart();showRadio();});
+$('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();station=station+1>=STATIONS.length?-1:station+1;try{localStorage.setItem('nickyCarStation',station)}catch(e){}sfx('select-item',0.22);showRadio();clearTimeout(swT);fadeOut(0.4);swT=setTimeout(()=>{clearInterval(radioTimer);radioTimer=null;aud.pause();if(station>=0&&engine!=='off')radioStart();},430);});
 showRadio();
 let peekT=null;
 $('ambBtn').addEventListener('click',()=>{audio();ambI=(ambI+1)%AMB.length;setAmb();sfx('toggle-switch-on');try{localStorage.setItem('nickyCarAmb',ambI)}catch(e){}dash.classList.add('peek');clearTimeout(peekT);peekT=setTimeout(()=>dash.classList.remove('peek'),1500);});
