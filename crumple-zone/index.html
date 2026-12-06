@@ -221,7 +221,7 @@ p{margin:4px 0}
 
 <div class="scr hide" id="sGar">
   <header class="gh"><h2>Garage</h2><span class="chip" id="gCar"></span><button class="btn alt" id="gMenu">Menu</button></header>
-  <nav class="tabs" id="gTabs"><button data-t="drive">Drive</button><button data-t="cars">Vehicles</button><button data-t="paint">Style</button><button data-t="shop">Configs</button><button data-t="tune">Tuning</button><button data-t="rec">Records</button></nav>
+  <nav class="tabs" id="gTabs"><button data-t="drive">Drive</button><button data-t="cars">Vehicles</button><button data-t="paint">Style</button><button data-t="shop" class="hide">Parts</button><button data-t="tune">Tuning</button><button data-t="rec">Records</button></nav>
   <div id="gBody"></div>
 </div>
 
@@ -973,7 +973,7 @@ function redTex(tex,dark,hex){const tg=new THREE.Color(hex||'#d9221a'),[TH,TS,TV
  let best=0;for(let k=1;k<36;k++)if(hist[k]>hist[best])best=k;const hc=best*10+5,tot=hist.reduce((x,y)=>x+y,0);
  for(let i=0;i<a.length;i+=4){const[hh,s,v]=rgb2hsv(a[i]/255,a[i+1]/255,a[i+2]/255);let dh=M.abs(hh-hc);dh=M.min(dh,360-dh);const pc=(s,v,vr)=>hsv2rgb(TH,M.min(1,TS*(.8+.3*s)),M.min(1,TV*M.min(1.25,v/vr)));if(dark){if(s<.3&&v<.5){const[r,gg,b]=pc(.9,.3+v*1.1,.75);a[i]=r*255;a[i+1]=gg*255;a[i+2]=b*255}else if(tot>0&&s>.22&&dh<42){const q=(TV<.3?.8:.07)*v*255;a[i]=a[i+1]=a[i+2]=q}}else if(tot>0&&s>.22&&dh<42){const[r,gg,b]=pc(s,v,.8);a[i]=r*255;a[i+1]=gg*255;a[i+2]=b*255}}
  g.putImageData(D,0,0);const t=new THREE.CanvasTexture(cvs);t.flipY=tex.flipY;t.colorSpace=THREE.SRGBColorSpace;t.wrapS=tex.wrapS;t.wrapT=tex.wrapT;t.anisotropy=4;return t}
-function tpl(name){if(TPL[name])return TPL[name];const root=MODELS[name].scene;root.updateMatrixWorld(true);const rot=new THREE.Matrix4().makeRotationY(M.PI),parts={},bb=new THREE.Box3(),tmp=new THREE.Box3();
+function tpl(name){if(TPL[name])return TPL[name];const root=MODELS[name].scene;root.updateMatrixWorld(true);const rot=new THREE.Matrix4().makeRotationY(({m_mclgt:1})[name]?0:M.PI),parts={},bb=new THREE.Box3(),tmp=new THREE.Box3();
  root.traverse(o=>{if(!o.isMesh)return;let n=o;while(n.parent&&!PARTRE.test(n.name))n=n.parent;const part=(n.name.match(PARTRE)||['Carroceria'])[1];if(part==='Sombra')return;
   const geo=o.geometry.clone();for(const k of Object.keys(geo.attributes)){const a=geo.attributes[k];if(a.isInterleavedBufferAttribute||a.normalized||!(a.array instanceof Float32Array)){const n=a.count,sz=a.itemSize,f=new Float32Array(n*sz);for(let i=0;i<n;i++)for(let c=0;c<sz;c++)f[i*sz+c]=a.getComponent?a.getComponent(i,c):[a.getX(i),a.getY(i),a.getZ(i),a.getW(i)][c];geo.setAttribute(k,new THREE.BufferAttribute(f,sz))}}if(geo.index&&!(geo.index.array instanceof Uint32Array||geo.index.array instanceof Uint16Array))geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(geo.index.array),1));geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rot,o.matrixWorld));geo.computeBoundingBox();(parts[part]=parts[part]||[]).push({geo,mat:o.material})});
  {const pm=({m_cyber:'Base'})[name];if(pm)for(const p of parts.Carroceria||[])if(p.mat.name===pm){p.mat=p.mat.clone();p.mat.name='Pintura';p.mat.metalness=0;p.mat.roughness=.4}}
@@ -1076,7 +1076,8 @@ function probe(T){if(T.pr)return T.pr;const ms=[],mb=new THREE.MeshBasicMaterial
  let low=1e9;{const a=[];for(const p of T.parts.Carroceria||[]){const g=p.geo.attributes.position.array;for(let i=0;i<g.length;i+=3)if(g[i+2]>B.min.z+L*.3&&g[i+2]<B.max.z-L*.3&&M.abs(g[i])<.5)low=M.min(low,g[i+1])}}
  const topAt=z=>{let a=prof[0],b2=prof[prof.length-1];for(let k=0;k<N-1;k++)if(prof[k][0]<=z&&prof[k+1][0]>=z){a=prof[k];b2=prof[k+1];break}const ya=a[1]??b2[1]??H*.6,yb2=b2[1]??ya,t=(z-a[0])/((b2[0]-a[0])||1);return ya+(yb2-ya)*clamp(t,0,1)};
  const ub=hit(V(.45,yb-1,(rearB?rearB.z:B.max.z)-.12),V(0,1,0));
- return T.pr={topAt,bumpLow:ub&&ub.y<yb+H*.5?ub.y:null,roofY:mx,rz0,rz1,rw:M.min(rw,(B.max.x-B.min.x)/2),hood:hood??H*.6,deck:deck??H*.6,deckZ:rearZ??B.max.z-L*.08,deckW:deckW??(B.max.x-B.min.x)/2*.9,rearZ:rearB?rearB.z:B.max.z,frontZ:frontB?frontB.z:B.min.z,
+const dz2=clamp(rearZ??B.max.z-L*.1,B.max.z-L*.26,B.max.z-L*.05),dk2=topAt(dz2-.1),hz2=B.min.z+L*.25;
+ return T.pr={hoodAt:topAt(hz2),hoodZ:hz2,topAt,bumpLow:ub&&ub.y<yb+H*.5?ub.y:null,roofY:mx,rz0,rz1,rw:M.min(rw,(B.max.x-B.min.x)/2),hood:hood??H*.6,deck:dk2,deckZ:dz2,deckW:deckW??(B.max.x-B.min.x)/2*.9,rearZ:rearB?rearB.z:B.max.z,frontZ:frontB?frontB.z:B.min.z,
   sill:sill??(B.max.x-B.min.x)/2,mid:mid??(B.max.x-B.min.x)/2,low:low<1e8?low:yb,yb,front0:frontZ??B.min.z}}
 function addAcc(c,acc,T,com,zc,opt){if(!acc)return;const d=c.d,P=probe(T),G=new THREE.Group();c.root.add(G);c.accG=G;
  const mk=o=>{const m=new THREE.MeshStandardMaterial(o);c.mats.push(m);return m},paint=finishMat(new THREE.MeshStandardMaterial({color:new THREE.Color(opt.paint||'#d9221a')}),'Pintura',1),blk=mk({color:0x141416,roughness:.55,metalness:.2,envMap:ENVT}),chr=mk({color:0xffffff,metalness:1,roughness:.08,envMap:ENVT}),lit=mk({color:0xf4f6ff,emissive:0x000000,roughness:.3});c.mats.push(paint);c.accLit=lit;
@@ -1090,7 +1091,7 @@ function addAcc(c,acc,T,com,zc,opt){if(!acc)return;const d=c.d,P=probe(T),G=new 
  if(acc.bull){const z=fz-.08,y0=yb+.2,y1=hy+.02,bw=mw*.85;for(const sd of[-1,1])tube(V(sd*bw*.55,y0,z),V(sd*bw*.55,y1,z+.04),.03,blk);tube(V(-bw*.62,y1,z+.04),V(bw*.62,y1,z+.04),.03,blk);tube(V(-bw*.62,y0+.12,z),V(bw*.62,y0+.12,z),.026,blk);for(const sd of[-1,1])tube(V(sd*bw*.25,y0+.12,z),V(sd*bw*.25,y1,z+.04),.022,blk)}
  if(acc.rack){const z0=rz0+(rz1-rz0)*.08,z1=rz1-(rz1-rz0)*.08,x=rw*.8;for(const sd of[-1,1]){tube(V(sd*x,ry+.07,z0),V(sd*x,ry+.07,z1),.016,blk);for(const zz of[z0,z1])tube(V(sd*x,ry-.01,zz),V(sd*x,ry+.07,zz),.013,blk)}for(let k=0;k<4;k++){const zz=lerp(z0,z1,k/3);tube(V(-x,ry+.08,zz),V(x,ry+.08,zz),.013,blk)}}
  if(acc.light){const z=rz0+.06,w=rw*1.5;box(w,.065,.08,0,ry+.05,z,blk);for(let k=0;k<8;k++)box(w/8*.8,.042,.012,-w/2+w/8*(k+.5),ry+.05,z-.045,lit)}
- if(acc.scoop){const z=fz+(Z(P.rz0)-fz)*.4,zt=z+zc,y0=Y(M.min(P.topAt(zt-.25),P.topAt(zt),P.topAt(zt+.25)));box(.48,.09,.5,0,y0+.03,z,paint);box(.4,.055,.02,0,y0+.045,z-.25,blk)}
+ if(acc.scoop){const z=Z(P.hoodZ),zt=P.hoodZ,y0=Y(M.min(P.topAt(zt-.25),P.topAt(zt),P.topAt(zt+.25)));box(.48,.09,.5,0,y0+.03,z,paint);box(.4,.055,.02,0,y0+.045,z-.25,blk)}
  if(acc.exh){const ey=P.bumpLow!=null?Y(P.bumpLow)-.045:Y(P.low)+.12;for(const sd of[-1,1]){const e=new THREE.Mesh(new THREE.CylinderGeometry(.042,.048,.5,16,1,true),chr);e.material.side=THREE.DoubleSide;e.rotation.x=M.PI/2;e.position.set(sd*mw*.42,ey,rz-.22);G.add(e);const t=new THREE.Mesh(new THREE.TorusGeometry(.045,.008,6,16),chr);t.position.set(sd*mw*.42,ey,rz+.03);G.add(t)}}
  if(acc.flaps)for(const W of c.wh){if(W.i>3)continue;box(.24,.22,.012,M.sign(W.mx)*M.min(M.abs(W.mx),sw-.06),yb+.12,W.mz+d.R+.06,blk)}
  if(acc.skirts){const zA=c.wh[0].mz,zB=c.wh[2].mz;for(const sd of[-1,1])box(.04,.08,M.max(.3,M.abs(zB-zA)-d.R*2.15),sd*(sw-.01),Y(P.yb)+.05,(zA+zB)/2,paint)}}
@@ -1850,8 +1851,8 @@ function carList(){const fav=S.fav||[],k=S.vsort||'speed';return CARS.map((c,i)=
 const VCLS=[['all','All'],['fav','★ Favourites'],['every','Everyday'],['sport','Sports'],['work','Trucks & Vans'],['emerg','Emergency'],['big','Big']];
 const vcls=c=>/Police|Ambulance|Fire/.test(c.kind)?'emerg':/Bus|Semi/.test(c.kind)?'big':/Pickup|Van|SUV|Crossover|Monster|Limousine/.test(c.kind)?'work':(/Sport|Super|Muscle|Rally|Roadster|Race|Convertible|Hot/.test(c.kind)||c.grip>=1.12)?'sport':'every';
 function garStep(d){const L=carList();if(!L.length)return;let k=L.findIndex(([,j])=>j===S.car);k=(k+d+L.length)%L.length;S.car=L[k][1];linkVars();save();sfx.click();garage()}
-let editParts=0;
-let vFilt='all',styleSub='paint',bSlot=0;
+let editParts=1;
+let vFilt='all',styleSub='cfg',bSlot=0;
 function garage(t){if(t){tab=t;if(S.gtab!==t){S.gtab=t;save()}}if(CARS[S.car].retired)S.car=CARS.findIndex(c=>c.model==='m_civic');clearSession();paused=false;engAudio(null,0);music(0);show('sGar');if(!offers)mkOffers();
  $('gCar').textContent=CARS[S.car].name+' · '+curVar().n;for(const b of $('gTabs').children)b.classList.toggle('on',b.dataset.t===tab);
  let h='';const big=i=>{needThumb(i,1);return `<img class="hero" data-th="${i}" data-big="1" src="${BIGT[i]||THUMB[i]||''}" alt="${esc(CARS[i].name)}">`};
@@ -1866,8 +1867,9 @@ function garage(t){if(t){tab=t;if(S.gtab!==t){S.gtab=t;save()}}if(CARS[S.car].re
   <div class="chips">${VCLS.map(([k,n])=>`<button class="${vFilt===k?'on':''}" data-a="vf" data-c="${k}">${n}</button>`).join('')}</div><div class="chips srt"><span class="mut">Sort</span>${SORTS.map(([k,n])=>`<button class="${(S.vsort||'speed')===k?'on':''}" data-a="vsort" data-c="${k}">${n}</button>`).join('')}</div></div>
   <div class="strip">${L.map(([cc,i])=>{needThumb(i);return `<button class="sc${i===S.car?' on':''}" data-a="sel" data-i="${i}"><img data-th="${i}" src="${THUMB[i]||''}" alt=""><span>${cc.name}</span></button>`}).join('')}</div></div>`}
  else if(tab==='paint'){const vs=S.vars[S.car],cv=curVar(),wh=cv.wh||{rim:'stock',fin:'silver',tire:'road',size:0},ac=cv.acc||{};
-  let side=`<div class="seg3">${[['paint','Paint'],['livery','Livery'],['wheels','Wheels'],['extras','Extras']].map(([k,n])=>`<button class="${styleSub===k?'on':''}" data-a="ssub" data-c="${k}">${n}</button>`).join('')}</div>`;
-  if(styleSub==='paint')side+=`<div class="sw">${PAINTS.map(c=>`<button data-a="col" data-c="${c}" class="${c===cv.col?'on':''}" style="background:${c}" aria-label="Paint ${c}"></button>`).join('')}<label class="cpick" aria-label="Custom colour"><input type="color" id="cPick" value="${cv.col}"><span>Custom</span></label></div>
+  let side=`<div class="seg3">${[['cfg','Configs'],['paint','Paint'],['livery','Livery'],['wheels','Wheels'],['extras','Extras']].map(([k,n])=>`<button class="${styleSub===k?'on':''}" data-a="ssub" data-c="${k}">${n}</button>`).join('')}</div>`;
+  if(styleSub==='cfg'){const cur=curVar().cfg||'stock';side+=`<div class="cfgl">${CFGS.map(c=>{const sp=specsFor(S.car,c);return `<button class="cfgr${cur===c.id?' on':''}" data-a="cfg" data-c="${c.id}"><span class="tag ${c.tag}">${c.tagN}</span><b>${c.name}</b><small>${sp.hp} hp · ${sp.acc} s · ${sp.top}</small><em>${c.blurb}</em></button>`}).join('')}</div><button class="btn alt" data-a="editparts">Fine-Tune Parts</button>`}
+  else if(styleSub==='paint')side+=`<div class="sw">${PAINTS.map(c=>`<button data-a="col" data-c="${c}" class="${c===cv.col?'on':''}" style="background:${c}" aria-label="Paint ${c}"></button>`).join('')}<label class="cpick" aria-label="Custom colour"><input type="color" id="cPick" value="${cv.col}"><span>Custom</span></label></div>
    <h4>Finish</h4><div class="chips">${PFINS.map(([k,n])=>`<button class="${((cv.liv&&cv.liv.fin)||'gloss')===k?'on':''}" data-a="lfin" data-c="${k}">${n}</button>`).join('')}</div>
    <h4>Variations</h4><div class="vars">${vs.map((v,k)=>`<button class="vchip${k===S.vsel[S.car]?' on':''}" data-a="vsel" data-i="${k}"><span class="dot" style="background:${v.col}"></span>${esc(v.n)}</button>`).join('')}${vs.length<8?'<button class="vchip add" data-a="vnew">+ New</button>':''}</div>
    <div class="vedit"><input class="vname" id="vName" maxlength="20" value="${esc(cv.n)}" aria-label="Variation name">${vs.length>1?`<button class="btn alt" data-a="vdel" data-i="${S.vsel[S.car]}">Delete</button>`:''}</div>`;
@@ -1899,11 +1901,11 @@ function garage(t){if(t){tab=t;if(S.gtab!==t){S.gtab=t;save()}}if(CARS[S.car].re
    <h4>Engine</h4><div class="chips">${[[4,'4-Cyl'],[6,'V6'],[8,'V8'],[10,'V10']].map(([ck,n])=>`<button class="${D.cyl===ck?'on':''}" data-a="bcyl" data-i="${ck}">${n}</button>`).join('')}<button class="${D.turbo?'on':''}" data-a="bturbo">Turbo</button></div>
    <div class="vedit"><button class="btn" data-a="bdrive">Drive It</button><button class="btn alt" data-a="bdel">Delete</button></div>`}
   h+='</div></div>'}
- else if(tab==='shop'&&!editParts){const v=curVar(),cur=v.cfg||'stock';
+ else if(tab==='shop'&&!editParts&&0){const v=curVar(),cur=v.cfg||'stock';
   h+=`<div class="cfgs">${CFGS.filter(c=>!c.fit||c.fit(CARS[S.car])).map(c=>{const sp=specsFor(S.car,c);return `<article class="cfg${cur===c.id?' on':''}"><span class="tag ${c.tag}">${c.tagN}</span><h3>${c.name}</h3><p class="mut">${c.blurb}</p><dl class="spec"><dt>Power</dt><dd>${sp.hp} hp</dd><dt>${sp.accL}</dt><dd>${sp.acc} s</dd><dt>Top Speed</dt><dd>${sp.top}</dd></dl><button class="btn${cur===c.id?' alt':''}" data-a="cfg" data-c="${c.id}">${cur===c.id?'Selected':'Use This'}</button></article>`}).join('')}</div>
   <div class="foot" style="justify-content:space-between;margin-top:8px"><p class="mut" style="margin:0">Configs change parts, tuning, wheels, add-ons and stripes. Your paint colour stays.</p><button class="btn alt" data-a="editparts">Fine-Tune Parts</button></div>`}
  else if(tab==='shop'){const pt=curVar().pt||'gas';
-  h+=`<div class="foot" style="justify-content:flex-start;margin-bottom:8px"><button class="btn alt" data-a="editparts">‹ Back To Configs</button></div><div class="parts"><div class="pgrid"><div class="ptile wide"><div><h3>Powertrain</h3><p class="mut">Electric: instant pull, one gear, slows when you lift.</p></div><div class="pm"><button class="btn${pt==='gas'?'':' alt'}" data-a="pt" data-c="gas">Gas</button><button class="btn${pt==='ev'?'':' alt'}" data-a="pt" data-c="ev">Electric</button></div></div>`;
+  h+=`<div class="foot" style="justify-content:flex-start;margin-bottom:8px"><button class="btn alt" data-a="editparts">‹ Back To Style</button></div><div class="parts"><div class="pgrid"><div class="ptile wide"><div><h3>Powertrain</h3><p class="mut">Electric: instant pull, one gear, slows when you lift.</p></div><div class="pm"><button class="btn${pt==='gas'?'':' alt'}" data-a="pt" data-c="gas">Gas</button><button class="btn${pt==='ev'?'':' alt'}" data-a="pt" data-c="ev">Electric</button></div></div>`;
   UPG.forEach((u,i)=>{const lv=S.up[S.car][u.k];h+=`<div class="ptile"><div><h3>${u.name}</h3><p><span class="pips">${'●'.repeat(lv)}${'○'.repeat(u.max-lv)}</span></p></div><div class="pm"><button class="btn alt" data-a="dn" data-i="${i}" ${lv<=0?'disabled':''} aria-label="Less ${u.name}">−</button><button class="btn" data-a="up" data-i="${i}" ${lv>=u.max?'disabled':''} aria-label="More ${u.name}">+</button></div></div>`});
   h+=`</div><div class="pspec">${specBox(S.car)}</div></div>`}
  else if(tab==='tune'){const t=S.tune[S.car];
@@ -1939,7 +1941,7 @@ $('gBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
   else if(a==='dn'){const u=UPG[i],o=S.up[S.car];if(o[u.k]>0)o[u.k]--}
   else if(a==='sel')S.car=i;
   else if(a==='cfg'){applyCfg(S.car,b.dataset.c);save();sfx.click();garage();say&&0;return}
-  else if(a==='editparts'){editParts=editParts?0:1;garage();return}
+  else if(a==='editparts'){if(tab==='paint'){editParts=1;garage('shop')}else{editParts=0;garage('paint')}return}
   else if(a==='fav'){const m=CARS[S.car].model;S.fav=S.fav||[];const j=S.fav.indexOf(m);if(j<0)S.fav.push(m);else S.fav.splice(j,1);save();garage();return}
   else if(a==='vsort'){S.vsort=b.dataset.c;save();garage();return}
   else if(a==='vnav'){garStep(i);return}
@@ -2149,6 +2151,10 @@ boot();
 window.__cz={lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
 </script>
 <style id="polish">
+.cfgl{display:grid;gap:6px}
+.cfgr{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;text-align:left;background:linear-gradient(160deg,#2a2e35,#1d2025);border:1px solid #ffffff14;border-radius:12px;padding:7px 10px;color:#fff}
+.cfgr.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.cfgr .tag{margin:0;grid-row:1/3}.cfgr b{font:400 16px "Russo One",sans-serif}.cfgr small{color:var(--mut);font-size:12px;grid-column:2}.cfgr em{display:none;font-style:normal;font-size:12px;color:var(--mut);grid-column:1/-1}.cfgr.on em{display:block}
 .cfgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;overflow-y:auto;touch-action:pan-y;align-content:start}
 .cfg{position:relative;background:linear-gradient(160deg,#2a2e35,#1a1c20 70%);border:1px solid #ffffff14;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .cfg.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 8px 20px #e3261b33}
