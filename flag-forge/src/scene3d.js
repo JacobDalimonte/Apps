@@ -22,26 +22,44 @@ function clothTexture(s,flag){
  const t=new THREE.CanvasTexture(c);if("colorSpace"in t)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
 
 function std(o){return new THREE.MeshStandardMaterial(o)}
-let sceneKey="",lastCamKind="";
+let sceneKey="",lastCamKind="",pmrem=null;
+const hasMetal=s=>!s.world&&((s.cols||[]).some(isMetal)||(s.emblem!=="none"&&s._used&&isMetal(s._used.col))||(s.text&&isMetal(s.textColour)));
+// metal maps: white where the flag is metal, so only those parts shine
+function metalMaps(s,fabRough){const W=1024,H=Math.round(W*s.ratioV),m={...s,_mask:true,cols:s.cols.map(c=>isMetal(c)?"#FFFFFF":"#000000"),emblem:s.emblem==="emoji"?"none":s.emblem,
+  emblem_colour:s._used&&isMetal(s._used.col)?"#FFFFFF":"#000000",textColour:isMetal(s.textColour)?"#FFFFFF":"#000000"};
+ const mask=drawFlag(m,W),r=document.createElement("canvas");r.width=W;r.height=H;const rg=r.getContext("2d");rg.drawImage(mask,0,0);
+ const id=rg.getImageData(0,0,W,H),d=id.data,fr=Math.round(fabRough*255),mr=Math.round(.22*255);for(let i=0;i<d.length;i+=4){const v=d[i]>127?mr:fr;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}rg.putImageData(id,0,0);
+ const mc=document.createElement("canvas");mc.width=W;mc.height=H;const mg=mc.getContext("2d");mg.fillStyle="#000";mg.fillRect(0,0,W,H);mg.drawImage(mask,0,0);
+ return[new THREE.CanvasTexture(mc),new THREE.CanvasTexture(r)]}
+function applyMetal(mat,s,fab){[mat.metalnessMap,mat.roughnessMap].forEach(t=>t&&t.dispose());mat.metalnessMap=mat.roughnessMap=null;
+ if(s.fabric==="metallic"){mat.metalness=.85;mat.roughness=.3;mat.envMapIntensity=1}
+ else if(hasMetal(s)){const [mt,rt]=metalMaps(s,fab[0]);mat.metalnessMap=mt;mat.roughnessMap=rt;mat.metalness=1;mat.roughness=1;mat.envMapIntensity=1}
+ else{mat.metalness=0;mat.roughness=fab[0];mat.envMapIntensity=.3}mat.needsUpdate=true}
+function envMap(s){const L=LIGHT[s.time],c=document.createElement("canvas");c.width=512;c.height=256;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);
+ gr.addColorStop(0,L[0]);gr.addColorStop(.48,L[1]);gr.addColorStop(.52,s.time==="studio"?"#1a1a1e":"#3a3a40");gr.addColorStop(1,"#101014");g.fillStyle=gr;g.fillRect(0,0,512,256);
+ if(s.time==="studio"){g.fillStyle="#fff";[[90,70],[260,60],[420,80]].forEach(([x,y])=>g.fillRect(x,y,60,24))}
+ else{const rg=g.createRadialGradient(150,70,0,150,70,60);rg.addColorStop(0,"rgba(255,250,235,1)");rg.addColorStop(1,"rgba(255,250,235,0)");g.fillStyle=rg;g.fillRect(90,10,120,120)}
+ const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;if("colorSpace"in t)t.colorSpace=THREE.SRGBColorSpace;
+ pmrem=pmrem||new THREE.PMREMGenerator(renderer);const e=pmrem.fromEquirectangular(t).texture;t.dispose();return e}
 function build3D(s,flag){
  if(!has3D)return;
  const key=[s.ratioV,s.time,s.wind,s.fabric,s.pole,s.finial,s.camera,s.backdrop,s.shape].join("|");
- if(scene&&dyn&&dyn.mat&&key===sceneKey){const old=dyn.mat.map;dyn.mat.map=clothTexture(s,flag);dyn.mat.needsUpdate=true;old&&old.dispose();return}
+ if(scene&&dyn&&dyn.mat&&key===sceneKey){const old=dyn.mat.map;dyn.mat.map=clothTexture(s,flag);dyn.mat.needsUpdate=true;old&&old.dispose();applyMetal(dyn.mat,s,dyn.fab);return}
  sceneKey=key;
  if(!renderer){renderer=new THREE.WebGLRenderer({canvas:c3d,antialias:true,preserveDrawingBuffer:true});
   const tmq=(location.search.match(/tm=(\w+)/)||[])[1];renderer.toneMapping=tmq==="agx"?THREE.AgXToneMapping:tmq==="aces"?THREE.ACESFilmicToneMapping:tmq==="lin"?THREE.LinearToneMapping:THREE.ACESFilmicToneMapping;if("outputColorSpace"in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;camera=new THREE.PerspectiveCamera(40,1,.05,800)}
- if(scene){scene.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{m.map&&m.map.dispose();m.dispose()})});scene.background&&scene.background.dispose()}
- scene=new THREE.Scene();scene.background=skyTexture(s);
+ if(scene){scene.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{m.map&&m.map.dispose();m.metalnessMap&&m.metalnessMap.dispose();m.roughnessMap&&m.roughnessMap.dispose();m.dispose()})});scene.background&&scene.background.dispose()}
+ if(scene&&scene.environment)scene.environment.dispose();scene=new THREE.Scene();scene.background=skyTexture(s);scene.environment=envMap(s);
  const L=LIGHT[s.time],Lw=3,Hh=Lw*s.ratioV,[A,F,sag,w]=WIND[s.wind],r=RNG(s.seed+"3d");
  renderer.toneMappingExposure={storm:1.35,night:1.15,overcast:1.35,sunset:1.3,dawn:1.2,golden_hour:1.15,studio:1.15}[s.time]||1.05;
  const nu=90,nv=Math.max(30,Math.round(90*s.ratioV)),pos=new Float32Array(nu*nv*3),uv=new Float32Array(nu*nv*2),idx=[];
  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i;uv[k*2]=i/(nu-1);uv[k*2+1]=1-j/(nv-1)}
  for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i;idx.push(a,a+nu,a+1,a+1,a+nu,a+nu+1)}
  flagGeo=new THREE.BufferGeometry();flagGeo.setAttribute("position",new THREE.BufferAttribute(pos,3));flagGeo.setAttribute("uv",new THREE.BufferAttribute(uv,2));flagGeo.setIndex(idx);
- const fab={cotton:[.8,.35],satin:[.35,.15],nylon:[.5,.15],worn:[.9,.25],tattered:[.9,.25],velvet:[.95,.8]}[s.fabric];
+ const fab={cotton:[.8,.35],satin:[.35,.15],nylon:[.5,.15],worn:[.9,.25],tattered:[.9,.25],velvet:[.95,.8],metallic:[.3,0]}[s.fabric];
  const mat=new THREE.MeshPhysicalMaterial({map:clothTexture(s,flag),side:THREE.DoubleSide,alphaTest:.5,roughness:fab[0],sheen:fab[1],sheenRoughness:.5,sheenColor:new THREE.Color("#ffffff")});
  scene.add(new THREE.Mesh(flagGeo,mat));
- dyn={mat,nu,nv,Lw,Hh,A,F,sag,w,ph:[r()*6.28,r()*6.28,r()*6.28]};animateCloth(0);
+ applyMetal(mat,s,fab);dyn={mat,fab,nu,nv,Lw,Hh,A,F,sag,w,ph:[r()*6.28,r()*6.28,r()*6.28]};animateCloth(0);
  // pole
  const pr=.045,pc={steel:["#c0c3c8",1,.25],gold:["#f2b84c",1,.2],wood:["#6a3c1c",0,.55],white:["#e6e6e6",0,.3],black:["#151515",.3,.3]}[s.pole];
  const pm=std({color:pc[0],metalness:pc[1],roughness:pc[2]}),gm=std({color:"#f2b84c",metalness:1,roughness:.2});

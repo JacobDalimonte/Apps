@@ -79,6 +79,7 @@ function set(patch,{ui=true,undoable=true}={}){if(undoable)pushUndo();Object.ass
 $("undoBtn").onclick=()=>{const u=undo.pop();if(!u)return;ed=JSON.parse(u);$("undoBtn").disabled=!undo.length;edRender();renderTab()};
 
 const tileImg=(spec,w=96)=>drawFlag(fixRatio({...blankFlag(),...spec}),w).toDataURL("image/png");
+const cssCol=v=>isMetal(v)?`linear-gradient(135deg,${(METALS[v.slice(6)]||METALS.gold).concat((METALS[v.slice(6)]||METALS.gold)).join(",")})`:v;
 const pressed=b=>`aria-pressed="${!!b}"`;
 const chipRow=(key,vals,cur,label=nice)=>`<div class="chips">${vals.map(v=>`<button data-set="${key}" data-v="${esc(v)}" ${pressed(String(v)===String(cur))}>${esc(label(v))}</button>`).join("")}</div>`;
 const LAYOUT_NAMES={solid:"Plain",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",nordic_cross:"Nordic Cross",cross:"Cross",saltire:"X Cross",union:"Union Cross",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",chevron:"Chevron",quartered:"Four Squares",canton:"Corner Box",pall:"Y Shape",serrated:"Zigzag Edge",checkered:"Checkers",sunburst:"Sunburst",hoist_bar:"Side Bar",rhombus:"Diamond Middle",diag_stripes:"Diagonal Stripes",pinwheel:"Pinwheel",nested:"Boxes in Boxes",center_band:"Wide Middle",bordered:"Frame"};
@@ -87,20 +88,20 @@ function renderTab(){
  const b=$("edBody");$("eTabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x.dataset.t===etab));
  const c=ed.cols;let h="";
  if(etab==="pattern"){
-  h=`<div class="tiles">${FLAGCATS.layout.map(l=>`<button class="tile" data-set="layout" data-v="${l}" ${pressed(ed.layout===l)} aria-label="${LAYOUT_NAMES[l]}" title="${LAYOUT_NAMES[l]}"><img alt="" src="${tileImg({layout:l,cols:c,stripes:ed.stripes,emblem:"none",stripe_pattern:ed.stripe_pattern},84)}"></button>`).join("")}</div>`;
+  h=`<div class="tiles">${FLAGCATS.layout.map(l=>`<button class="tile" data-set="layout" data-v="${l}" ${pressed(ed.layout===l)} aria-label="${LAYOUT_NAMES[l]}" title="${LAYOUT_NAMES[l]}"><img alt="" src="${tileImg({layout:l,cols:c,stripes:ed.stripes,emblem:"none",stripe_pattern:ed.stripe_pattern},150)}"></button>`).join("")}</div>`;
   if(STRIPEY.includes(ed.layout))h+=`<div class="crow"><span class="stp"><button data-step="stripes" data-d="-1" aria-label="Fewer stripes">−</button><b>${ed.stripes}</b><button data-step="stripes" data-d="1" aria-label="More stripes">+</button></span>${chipRow("stripe_pattern",FLAGCATS.stripe_pattern.filter(x=>x!=="graduated").concat("graduated"),ed.stripe_pattern,v=>({equal:"Even",wide_center:"Wide Middle",alternating:"Two-Colour",graduated:"Growing",thin_edges:"Thin Edges"}[v]))}</div>`;
  }
  else if(etab==="colours"){
-  const sl=i=>i==="emb"?(ed.emblem_colour[0]==="#"?ed.emblem_colour:"auto"):i==="txt"?ed.textColour:c[i];
-  const sw=(i,lab,txt)=>{const v=sl(i);return`<span class="slot2"><button class="sw" data-slot="${i}" ${pressed(slot===i)} style="background:${v==="auto"?"conic-gradient(#fff 0 25%,#E8B923 0 50%,#fff 0 75%,#E8B923 0)":v}" aria-label="${lab}">${txt}</button>${lab}</span>`};
+  const sl=i=>i==="emb"?(ed.emblem_colour[0]==="#"||isMetal(ed.emblem_colour)?ed.emblem_colour:"auto"):i==="txt"?ed.textColour:c[i];
+  const sw=(i,lab,txt)=>{const v=sl(i);return`<span class="slot2"><button class="sw" data-slot="${i}" ${pressed(slot===i)} style="background:${v==="auto"?"conic-gradient(#fff 0 25%,#E8B923 0 50%,#fff 0 75%,#E8B923 0)":cssCol(v)}" aria-label="${lab}">${txt}</button>${lab}</span>`};
   h=`<p class="lbl">1. Tap what to colour &nbsp; 2. Tap a colour</p><div class="slots">${c.map((_,i)=>sw(i,"Colour "+(i+1),i+1)).join("")}
    <span class="slot2"><span class="stp"><button data-cols="-1" aria-label="Fewer colours" ${c.length<=2?"disabled":""}>−</button><button data-cols="1" aria-label="More colours" ${c.length>=5?"disabled":""}>+</button></span>How many</span>
    ${sw("emb","Sticker","")}${sw("txt","Words","Aa")}<span class="slot2"><button class="mini" id="mixCols" style="min-height:42px" aria-label="Mix up the colour order">⇄ Mix</button>Order</span></div>
-   <div class="pal">${slot==="emb"?`<button class="sw" data-col="auto" style="background:conic-gradient(#fff 0 25%,#E8B923 0 50%,#fff 0 75%,#E8B923 0);color:#111;text-shadow:none;font-size:11px" aria-label="Automatic">Auto</button>`:""}${SWATCHES.map(s=>`<button class="sw" data-col="${s}" style="background:${s}" aria-label="Colour ${s}"></button>`).join("")}<label class="sw" title="Any colour" aria-label="Pick any colour">+<input type="color" id="anyCol" value="${sl(slot)==="auto"?"#ffffff":sl(slot)}"></label></div>`;
+   <div class="pal">${slot==="emb"?`<button class="sw" data-col="auto" style="background:conic-gradient(#fff 0 25%,#E8B923 0 50%,#fff 0 75%,#E8B923 0);color:#111;text-shadow:none;font-size:11px" aria-label="Automatic">Auto</button>`:""}${SWATCHES.map(s=>`<button class="sw" data-col="${s}" style="background:${s}" aria-label="Colour ${s}"></button>`).join("")}<label class="sw" title="Any colour" aria-label="Pick any colour">+<input type="color" id="anyCol" value="${sl(slot)==="auto"||isMetal(sl(slot))?"#ffffff":sl(slot)}"></label>${Object.keys(METALS).map(m=>`<button class="sw" data-col="metal:${m}" style="background:${cssCol("metal:"+m)};font-size:clamp(9px,1vw,12px);font-weight:700;color:#111;text-shadow:0 1px 0 rgba(255,255,255,.6);line-height:1.05" aria-label="${nice(m)}">${nice(m).replace(" ","<br>")}</button>`).join("")}</div><p class="lbl" style="font-weight:400;margin-top:-4px">The last six are shiny metals: gold, silver, bronze, copper, chrome and rose gold.</p>`;
  }
  else if(etab==="stickers"){
   if(emojiOpen)h=`<div class="opts"><button class="mini" id="emojiBack">◀ Shapes</button><span class="lbl">Pick an emoji sticker</span></div><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(44px,1fr))">${EMOJI.map(e=>`<button class="tile" style="aspect-ratio:1" data-emoji="${e}" ${pressed(ed.emblem==="emoji"&&ed.emoji===e)} aria-label="Emoji ${e}"><span class="em">${e}</span></button>`).join("")}</div>`;
-  else h=`<p class="lbl">Pick a sticker</p><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(38px,1fr))"><button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="none" ${pressed(ed.emblem==="none")} aria-label="No sticker"><span class="em" style="font-size:14px;color:var(--dim)">None</span></button><button class="tile" style="aspect-ratio:1" id="emojiOpen" ${pressed(ed.emblem==="emoji")} aria-label="Emoji stickers"><span class="em">${ed.emblem==="emoji"?ed.emoji:"😀"}</span></button>${EMBLEMS.map(e=>`<button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="${e}" ${pressed(ed.emblem===e)} aria-label="${nice(e)}" title="${nice(e)}"><img alt="" src="${tileImg({layout:"solid",cols:["#0B1228","#0B1228"],emblem:e,emblem_size:.46,emblem_colour:"#FFFFFF",ratio:"2:3"},60)}" style="height:100%"></button>`).join("")}</div>`;
+  else h=`<p class="lbl">Pick a sticker</p><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(38px,1fr))"><button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="none" ${pressed(ed.emblem==="none")} aria-label="No sticker"><span class="em" style="font-size:14px;color:var(--dim)">None</span></button><button class="tile" style="aspect-ratio:1" id="emojiOpen" ${pressed(ed.emblem==="emoji")} aria-label="Emoji stickers"><span class="em">${ed.emblem==="emoji"?ed.emoji:"😀"}</span></button>${EMBLEMS.map(e=>`<button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="${e}" ${pressed(ed.emblem===e)} aria-label="${nice(e)}" title="${nice(e)}"><img alt="" src="${tileImg({layout:"solid",cols:["#0B1228","#0B1228"],emblem:e,emblem_size:.46,emblem_colour:"#FFFFFF",ratio:"2:3"},110)}" style="height:100%"></button>`).join("")}</div>`;
   if(ed.emblem!=="none")h+=`<div class="opts" style="gap:6px 10px"><label class="opt">Size<input type="range" id="emSize" min=".04" max=".45" step=".01" value="${ed.emblem_size}"></label>
    <span class="opt">How Many<span class="stp"><button data-step="emblem_count" data-d="-1" aria-label="Fewer">−</button><b>${ed.emblem_count}</b><button data-step="emblem_count" data-d="1" aria-label="More">+</button></span></span>
    <button class="mini" id="centerEm">Centre It</button></div>
@@ -114,7 +115,7 @@ function renderTab(){
    ${ed.text?chipRow("textPos",["top","middle","bottom"],ed.textPos):""}`;
  }
  else if(etab==="shape"){
-  h=`<div class="tiles">${SHAPES.map(s=>`<button class="tile" data-set="shape" data-v="${s}" ${pressed(ed.shape===s)} aria-label="${nice(s)}" title="${nice(s)}"><img alt="" src="${tileImg({layout:"solid",cols:[c[0],c[0]],emblem:"none",shape:s,ratio:"2:3"},84)}"></button>`).join("")}</div>
+  h=`<div class="tiles">${SHAPES.map(s=>`<button class="tile" data-set="shape" data-v="${s}" ${pressed(ed.shape===s)} aria-label="${nice(s)}" title="${nice(s)}"><img alt="" src="${tileImg({layout:"solid",cols:[c[0],c[0]],emblem:"none",shape:s,ratio:"2:3"},150)}"></button>`).join("")}</div>
    <div class="crow"><p class="lbl">Length</p>${chipRow("ratio",Object.keys(RATIOS),ed.ratio,v=>({"2:3":"Normal","5:8":"Long","3:5":"Longer","10:19":"Extra","1:2":"Super","2:5":"Mega"}[v]))}</div>
    <div class="crow"><p class="lbl">Outlines</p>${chipRow("fimbriation",["none","white","black","gold"],ed.fimbriation)}</div>
    <div class="crow"><p class="lbl">Border</p>${chipRow("border",["none","thin","thick","dashed"],ed.border)}</div>
@@ -127,7 +128,19 @@ function renderTab(){
   h=`<div class="opts"><button class="btn" id="keep2" style="min-height:44px">★ Keep This Flag</button><button class="btn" id="blankBtn" style="min-height:44px">New Blank Flag</button></div>
    ${mine.length?`<p class="lbl">Your kept flags — tap one to open it</p><div class="mine">${mine.map((m,i)=>`<div class="k"><button class="tile" data-mine="${i}" aria-label="Open ${esc(m.spec.country)}"><img alt="" src="${m.th}"></button><button class="del" data-del="${i}" aria-label="Remove ${esc(m.spec.country)}">✕</button></div>`).join("")}</div>`:`<p class="empty">Tap ★ Keep to save the flag you are making here, then start a new one.</p>`}`;
  }
- b.innerHTML=h;b.scrollTop=0;wireTab(b);updateHint()}
+ b.innerHTML=h;b.scrollTop=0;wireTab(b);fitEditor();updateHint()}
+// make the main grid of the open tab as big as the free space allows
+function fitEditor(){const b=$("edBody");if(!b||$("editor").hidden)return;const g=b.querySelector(".tiles,.pal,.mine");if(!g)return;
+ const items=[...g.children],n=items.length;if(!n)return;g.style.gridTemplateColumns="";
+ const gap=parseFloat(getComputedStyle(g).rowGap)||6,W=g.clientWidth,first=items[0].querySelector(".tile")||items[0];
+ const aspect=g.classList.contains("pal")?1:(getComputedStyle(first).aspectRatio==="1 / 1"||first.style.aspectRatio==="1"?1:1.5);
+ let others=0;[...b.children].forEach(c=>{if(c!==g)others+=c.offsetHeight});const avail=b.clientHeight-others-gap*(b.children.length-1)-2;
+ const maxW=g.classList.contains("pal")?76:aspect===1?84:150;
+ let start=0;for(let c=2;c<=16;c++){const w=(W-gap*(c-1))/c;if(w>maxW)continue;const h=w/aspect,rows=Math.ceil(n/c);if(rows*h+(rows-1)*gap<=avail){start=c;break}}
+ if(!start)start=Math.max(2,Math.floor((W+gap)/(48+gap)));
+ // check the real layout and add columns until nothing spills over
+ for(let c=start;c<=18;c++){g.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;if(b.scrollHeight<=b.clientHeight+1)return}}
+new ResizeObserver(()=>fitEditor()).observe($("edBody"));
 
 function wireTab(b){
  b.querySelectorAll("[data-set]").forEach(x=>x.onclick=()=>{const k=x.dataset.set;let v=x.dataset.v;if(v==="true"||v==="false")v=v==="true";
@@ -243,3 +256,5 @@ setView(view);buildDials();
 showRandom(hs?+hs[1]:newSeed());
 window.__ff={randSpec,drawFlag,showRandom,get state(){return state},fixed,get dyn(){return dyn},fitCam,get ed(){return ed},setMode,set,get orbit(){return orbit}};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(mode==="make")edRender();else if(state&&!state.world)present(state)});
+
+addEventListener("scroll",()=>{if(scrollX||scrollY)scrollTo(0,0)});

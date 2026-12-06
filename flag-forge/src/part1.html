@@ -21,7 +21,7 @@
    LAYOUT: top bar with mode switch, stage, name strip, action bar; editor deck under the stage on phones, beside it on wide screens. */
 :root{color-scheme:dark;--bg:#0E1630;--panel:#16213F;--deep:#0B1228;--line:#2A3A66;--ink:#F4F1E8;--dim:#A9B3CF;--gold:#E8B923}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;overflow:clip;background:var(--bg);color:var(--ink);font:16px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 button,select,input{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;font-weight:900;line-height:1.05;margin:0;letter-spacing:.01em}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -170,6 +170,18 @@ input[type=range]{accent-color:var(--gold);width:min(200px,34vw);height:36px}
  #dialsBtn,#closeDials{display:none!important}
  .act{grid-template-columns:1.5fr repeat(3,1fr)}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:900px) and (min-height:800px) and (orientation:landscape){
+ .ed{padding:14px;gap:12px}.eb{gap:14px}
+ .ed .tabs button{min-height:58px;font-size:13px}.ed .tabs i{font-size:22px}
+ .chips{gap:8px}.chips button{min-height:48px;font-size:16px;padding:0 18px}
+ .stp button{width:50px;height:50px;font-size:24px}.stp b{font-size:18px;min-width:32px}
+ .crow>.lbl{flex-basis:80px;font-size:15px}.lbl{font-size:15px}
+ .sw{width:52px;height:52px;font-size:17px}.slot2{font-size:13px}
+ .mini{min-height:48px;font-size:15px;padding:0 18px}
+ .txt{height:52px;font-size:18px}.sel{height:50px;font-size:17px}
+ input[type=range]{width:220px;height:44px}
+ .tile .em{font-size:clamp(24px,2.6vw,40px)}
 }
 /* phones and tablets standing up: editor under the stage */
 @media not all and (min-width:900px) and (min-height:560px) and (orientation:landscape){

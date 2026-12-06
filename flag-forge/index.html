@@ -21,7 +21,7 @@
    LAYOUT: top bar with mode switch, stage, name strip, action bar; editor deck under the stage on phones, beside it on wide screens. */
 :root{color-scheme:dark;--bg:#0E1630;--panel:#16213F;--deep:#0B1228;--line:#2A3A66;--ink:#F4F1E8;--dim:#A9B3CF;--gold:#E8B923}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;overflow:clip;background:var(--bg);color:var(--ink);font:16px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 button,select,input{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;font-weight:900;line-height:1.05;margin:0;letter-spacing:.01em}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
@@ -171,6 +171,18 @@ input[type=range]{accent-color:var(--gold);width:min(200px,34vw);height:36px}
  .act{grid-template-columns:1.5fr repeat(3,1fr)}
  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (min-width:900px) and (min-height:800px) and (orientation:landscape){
+ .ed{padding:14px;gap:12px}.eb{gap:14px}
+ .ed .tabs button{min-height:58px;font-size:13px}.ed .tabs i{font-size:22px}
+ .chips{gap:8px}.chips button{min-height:48px;font-size:16px;padding:0 18px}
+ .stp button{width:50px;height:50px;font-size:24px}.stp b{font-size:18px;min-width:32px}
+ .crow>.lbl{flex-basis:80px;font-size:15px}.lbl{font-size:15px}
+ .sw{width:52px;height:52px;font-size:17px}.slot2{font-size:13px}
+ .mini{min-height:48px;font-size:15px;padding:0 18px}
+ .txt{height:52px;font-size:18px}.sel{height:50px;font-size:17px}
+ input[type=range]{width:220px;height:44px}
+ .tile .em{font-size:clamp(24px,2.6vw,40px)}
+}
 /* phones and tablets standing up: editor under the stage */
 @media not all and (min-width:900px) and (min-height:560px) and (orientation:landscape){
  .app.making{grid-template-rows:auto minmax(0,.72fr) minmax(0,1.28fr) auto;grid-template-areas:"top" "body" "edit" "act"}
@@ -251,7 +263,8 @@ royal:["#4B0082","#D4AF37","#800020","#FFFFFF","#000080","#C0C0C0","#0B0B0B","#B
 ice:["#FFFFFF","#DFF3FF","#9AD0EC","#1B6CA8","#0B2545","#C0C0C0","#7FDBFF"],
 fire:["#7F0000","#D00000","#FF4800","#FFAA00","#FFE066","#000000","#FFFFFF"],
 candy:["#FF6FB5","#FFFFFF","#6FD3FF","#FFE45C","#A36BFF","#5CFFB0","#FF8A5C"],
-mono:["#000000","#FFFFFF","#555555","#AAAAAA","#222222","#DDDDDD"],random:null};
+mono:["#000000","#FFFFFF","#555555","#AAAAAA","#222222","#DDDDDD"],
+metallic:["metal:gold","metal:silver","#0B1228","metal:bronze","#8D153A","metal:copper","#FFFFFF","metal:chrome"],random:null};
 const RATIOS={"2:3":2/3,"5:8":.625,"3:5":.6,"10:19":10/19,"1:2":.5,"2:5":.4};
 const rep=(a,n)=>Array(n).fill(a);
 const FLAGCATS={
@@ -265,10 +278,10 @@ const FLAGCATS={
  fimbriation:["none","none","white","black","gold"], border:["none","none","none","thin","thick","dashed"],
  shape:[...rep("rectangle",14),"swallowtail","pennant","burgee","rounded","triangle_tail"], ratio:Object.keys(RATIOS), mirror:[false,false,false,true]};
 const SCENECATS={time:["day","sunset","night","overcast","golden_hour","studio","dawn","storm"],wind:["calm","breeze","windy","gale"],
- fabric:["cotton","satin","nylon","worn","tattered","velvet"],pole:["steel","gold","wood","white","black"],finial:["ball","spear","star"],
+ fabric:["cotton","satin","nylon","worn","tattered","velvet","metallic"],pole:["steel","gold","wood","white","black"],finial:["ball","spear","star"],
  camera:["hero_low","eye_level","close_up","three_quarter","wide"],backdrop:["sky","clouds","plain","city_glow","field"]};
 const LABELS={layout:"Layout",palette:"Colours",colours:"How Many Colours",stripes:"Stripes",stripe_pattern:"Stripe Pattern",emblem:"Emblem",arrangement:"Emblem Layout",emblem_count:"How Many Emblems",emblem_size:"Emblem Size",position:"Emblem Spot",emblem_colour:"Emblem Colour",fimbriation:"Outlines",border:"Border",shape:"Flag Shape",ratio:"Size Ratio",mirror:"Mirror",time:"Time of Day",wind:"Wind",fabric:"Fabric",pole:"Pole",finial:"Pole Top",camera:"Camera",backdrop:"Backdrop"};
-const NAMEFIX={h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",hoist_bar:"Side Bar",diag_stripes:"Diagonal Stripes",pall:"Y Shape",star5:"5-Point Star",star6:"6-Point Star",star7:"7-Point Star",star8:"8-Point Star",greek_cross:"Small Cross",nordic_cross:"Nordic Cross",center_band:"Wide Middle Band",offset_hoist:"Left of Middle",hoist:"Left Side",fly:"Right Side",canton:"Top Corner",fimbriation:"Outlines",hero_low:"Hero (Low)",city_glow:"City Glow",triangle_tail:"Pointed Tail",true:"Yes",false:"No",mono:"Black and White"};
+const NAMEFIX={metallic:"Metallic",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",hoist_bar:"Side Bar",diag_stripes:"Diagonal Stripes",pall:"Y Shape",star5:"5-Point Star",star6:"6-Point Star",star7:"7-Point Star",star8:"8-Point Star",greek_cross:"Small Cross",nordic_cross:"Nordic Cross",center_band:"Wide Middle Band",offset_hoist:"Left of Middle",hoist:"Left Side",fly:"Right Side",canton:"Top Corner",fimbriation:"Outlines",hero_low:"Hero (Low)",city_glow:"City Glow",triangle_tail:"Pointed Tail",true:"Yes",false:"No",mono:"Black and White"};
 const nice=v=>NAMEFIX[v]||String(v).replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 const SYL=["vor","ka","lin","dar","mo","zen","tal","ri","an","bel","sor","gu","ny","el","pra","qua","vel","thor","is","ma","ko","ru"],END=["ia","land","stan","ora","eth","mark","ica","ova","ar","is","ana"];
 const FORMS=["Republic of {}","Kingdom of {}","United Isles of {}","{}","Free State of {}","Grand Duchy of {}","Federation of {}","{} Commonwealth","Principality of {}","People's Union of {}","Empire of {}"];
@@ -295,7 +308,12 @@ function randSpec(seed,fixed={}){
  return s}
 
 // ---------- flat flag drawing ----------
-const lum=h=>{const n=parseInt(h.slice(1),16);return(.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255};
+// metal colours: shiny bands of light and dark
+const METALS={gold:["#7A5A12","#F6E27A","#B8860B","#FFF3B0","#9A7414"],silver:["#6D6D6D","#F4F4F4","#9A9A9A","#FFFFFF","#7A7A7A"],bronze:["#5A3A1A","#E0A46A","#8C5A2B","#F0C090","#6B4423"],
+ copper:["#6B2E12","#F4A07A","#B4532A","#FFC4A8","#7A3418"],chrome:["#2A2F36","#E8EEF5","#5B6470","#FFFFFF","#3A414B"],rose_gold:["#8A4E4A","#F7C9C0","#B76E79","#FFE4DE","#9A5A58"]};
+const isMetal=c=>typeof c==="string"&&c.startsWith("metal:");
+function metalFill(ctx,c,x0,y0,x1,y1){const st=METALS[c.slice(6)]||METALS.gold,gr=ctx.createLinearGradient(x0,y0,x1,y1),n=st.length*3;for(let k=0;k<3;k++)st.forEach((s,i)=>gr.addColorStop((k*st.length+i)/(n-1),s));return gr}
+const lum=h=>{if(isMetal(h))h=(METALS[h.slice(6)]||METALS.gold)[2];const n=parseInt(h.slice(1),16);return(.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255};
 function starPts(cx,cy,r,n=5,inner=.38,rot=-90){const p=[];for(let i=0;i<n*2;i++){const a=(rot+i*180/n)*Math.PI/180,rr=i%2?r*inner:r;p.push([cx+rr*Math.cos(a),cy+rr*Math.sin(a)])}return p}
 function band([x0,y0],[x1,y1],w){const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,nx=-dy/L*w/2,ny=dx/L*w/2;return[[x0+nx,y0+ny],[x1+nx,y1+ny],[x1-nx,y1-ny],[x0-nx,y0-ny]]}
 function stripeSizes(n,p){if(p==="wide_center"&&n>=3){const s=Array(n).fill(1);s[n>>1]=2;return s}if(p==="graduated")return Array.from({length:n},(_,i)=>1+i*.35);if(p==="thin_edges"&&n>=3)return[.4,...Array(n-2).fill(1),.4];return Array(n).fill(1)}
@@ -304,12 +322,13 @@ function drawFlag(s,W){
  const H=Math.round(W*s.ratioV),cv=document.createElement("canvas");cv.width=W;cv.height=H;
  const g=cv.getContext("2d",{willReadFrequently:true}),rng=RNG(s.seed+"draw"),U=Math.min(W,H);
  const cols=s.cols,c0=cols[0],c1=cols[1%cols.length],c2=cols[2%cols.length],last=cols[cols.length-1],n=+s.stripes,pat=s.stripe_pattern;
- const fimb={white:"#FFFFFF",black:"#111111",gold:"#D4AF37"}[s.fimbriation],fw=U*.03;
+ let fimb={white:"#FFFFFF",black:"#111111",gold:"#D4AF37"}[s.fimbriation];const fw=U*.03;if(fimb&&s._mask)fimb="#000000";
+ const pc={},paint=c=>isMetal(c)?(pc[c]||(pc[c]=metalFill(g,c,0,0,W,H*.8))):c;
  if(s.mirror)g.setTransform(-1,0,0,1,W,0);
- const poly=(p,c)=>{g.fillStyle=c;g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()};
- const rect=(a,b,c,d,col)=>{g.fillStyle=col;g.fillRect(a,b,c-a,d-b)};
- const ell=(x,y,rx,ry,c)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
- const line=(p,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap="round";g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
+ const poly=(p,c)=>{g.fillStyle=paint(c);g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()};
+ const rect=(a,b,c,d,col)=>{g.fillStyle=paint(col);g.fillRect(a,b,c-a,d-b)};
+ const ell=(x,y,rx,ry,c)=>{g.fillStyle=paint(c);g.beginPath();g.ellipse(x,y,rx,ry,0,0,7);g.fill()};
+ const line=(p,c,w)=>{g.strokeStyle=paint(c);g.lineWidth=w;g.lineJoin=g.lineCap="round";g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke()};
  const outline=p=>{if(fimb)line([...p,p[0]],fimb,fw)};
  function stripes(hor=true,k=n,x0=0,y0=0,x1=W,y1=H){const sz=stripeSizes(k,pat),tot=sz.reduce((a,b)=>a+b);let acc=0;
   sz.forEach((v,i)=>{const col=pat==="alternating"?cols[i%2]:cols[i%cols.length];
@@ -368,9 +387,9 @@ function drawFlag(s,W){
   const m=U*.04;pts=pts.map(([a,b,q])=>[Math.max(m+q,Math.min(W-m-q,a)),Math.max(m+q,Math.min(H-m-q,b)),q]);
   const sx=Math.max(0,Math.min(W-1,Math.round(s.mirror&&!s.custom?W-cx:cx))),sy=Math.max(0,Math.min(H-1,Math.round(cy)));
   const px=g.getImageData(sx,sy,1,1).data,ul=(.2126*px[0]+.7152*px[1]+.0722*px[2])/255,under=`rgb(${px[0]},${px[1]},${px[2]})`;
-  let col;if(s.emblem_colour&&s.emblem_colour[0]==="#")col=s.emblem_colour;else if(s.emblem_colour==="white")col="#FFFFFF";else if(s.emblem_colour==="gold")col="#E8B923";else{const cand=s.emblem_colour==="palette"?cols:[...cols,"#FFFFFF","#E8B923","#111111"];col=cand.reduce((b,c)=>Math.abs(lum(c)-ul)+rng()*.05>Math.abs(lum(b)-ul)?c:b)}
+  let col;if(s.emblem_colour&&(s.emblem_colour[0]==="#"||isMetal(s.emblem_colour)))col=s.emblem_colour;else if(s.emblem_colour==="white")col="#FFFFFF";else if(s.emblem_colour==="gold")col="#E8B923";else{const cand=s.emblem_colour==="palette"?cols:[...cols,"#FFFFFF","#E8B923","#111111"];col=cand.reduce((b,c)=>Math.abs(lum(c)-ul)+rng()*.05>Math.abs(lum(b)-ul)?c:b)}
   s._used={x:(s.mirror&&!s.custom?W-cx:cx)/W,y:cy/H,r:r/U,col};
-  pts.forEach(([x,y,q])=>emblem(g,s.emblem,x,y,q,col,under,{poly,ell,line,rect},s));
+  pts.forEach(([x,y,q])=>emblem(g,s.emblem,x,y,q,col,under,{poly,ell,line,rect,paint},s));
  }
  // border
  const bw={thin:U*.03,thick:U*.08,dashed:U*.05}[s.border];
@@ -378,7 +397,7 @@ function drawFlag(s,W){
   else[[0,0,W,bw],[0,H-bw,W,H],[0,0,bw,H],[W-bw,0,W,H]].forEach(a=>rect(...a,last))}
  // words on the flag
  if(s.text){g.setTransform(1,0,0,1,0,0);let fs=H*.17;const fam='"Big Shoulders Display","Arial Black",Impact,sans-serif';g.font=`900 ${fs}px ${fam}`;const tw=g.measureText(s.text).width;if(tw>W*.88){fs*=W*.88/tw;g.font=`900 ${fs}px ${fam}`}
-  g.textAlign="center";g.textBaseline="middle";const ty=H*({top:.17,middle:.5,bottom:.83}[s.textPos]||.5);g.lineJoin="round";g.lineWidth=fs*.09;g.strokeStyle=lum(s.textColour||"#FFFFFF")>.5?"rgba(0,0,0,.45)":"rgba(255,255,255,.5)";g.strokeText(s.text,W/2,ty);g.fillStyle=s.textColour||"#FFFFFF";g.fillText(s.text,W/2,ty)}
+  g.textAlign="center";g.textBaseline="middle";const ty=H*({top:.17,middle:.5,bottom:.83}[s.textPos]||.5);g.lineJoin="round";g.lineWidth=fs*.09;g.strokeStyle=lum(s.textColour||"#FFFFFF")>.5?"rgba(0,0,0,.45)":"rgba(255,255,255,.5)";if(!s._mask)g.strokeText(s.text,W/2,ty);g.fillStyle=paint(s.textColour||"#FFFFFF");g.fillText(s.text,W/2,ty)}
  // shape cut
  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="destination-in";g.fillStyle="#000";g.beginPath();
  const sh=s.shape,P=p=>{p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()};
@@ -390,10 +409,10 @@ function drawFlag(s,W){
 
 function cutout(g,x,y,r,col,draw,cut){ // shape with holes, on its own small canvas
  const sz=Math.ceil(r*2.6),c=document.createElement("canvas");c.width=c.height=sz;const h=c.getContext("2d"),o=sz/2;
- h.fillStyle=col;h.beginPath();draw(h,o,o);h.fill();h.globalCompositeOperation="destination-out";h.beginPath();cut(h,o,o);h.fill();
- if(cut.after){h.globalCompositeOperation="source-over";h.fillStyle=col;h.beginPath();cut.after(h,o,o);h.fill()}
+ const fl=isMetal(col)?metalFill(h,col,0,0,sz,sz):col;h.fillStyle=fl;h.beginPath();draw(h,o,o);h.fill();h.globalCompositeOperation="destination-out";h.beginPath();cut(h,o,o);h.fill();
+ if(cut.after){h.globalCompositeOperation="source-over";h.fillStyle=fl;h.beginPath();cut.after(h,o,o);h.fill()}
  g.drawImage(c,x-o,y-o)}
-function emblem(g,em,x,y,r,col,under,{poly,ell,line,rect},s={}){
+function emblem(g,em,x,y,r,col,under,{poly,ell,line,rect,paint=c=>c},s={}){
  if(em==="emoji"){g.save();g.font=`${r*1.75}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(s.emoji||"⭐",x,y+r*.08);g.restore();return}
  const C=(h,cx,cy,rad)=>{h.moveTo(cx+rad,cy);h.arc(cx,cy,rad,0,Math.PI*2)};
  if(em.startsWith("star")){const k=+em[4];poly(starPts(x,y,r,k,{5:.38,6:.5,7:.45,8:.4}[k]),col)}
@@ -411,7 +430,7 @@ function emblem(g,em,x,y,r,col,under,{poly,ell,line,rect},s={}){
  else if(em==="mountain")poly([[x-r,y+r*.6],[x-r*.25,y-r*.7],[x+r*.15,y-r*.05],[x+r*.45,y-r*.45],[x+r,y+r*.6]],col);
  else if(em==="greek_cross"){const w=r*.38;rect(x-r,y-w,x+r,y+w,col);rect(x-w,y-r,x+w,y+r,col)}
  else if(em==="tree"){[[1,.35],[.8,-.15],[.55,-.6]].forEach(([wf,yf])=>poly([[x-r*wf*.8,y+r*yf+r*.25],[x,y+r*yf-r*.6],[x+r*wf*.8,y+r*yf+r*.25]],col));rect(x-r*.1,y+r*.55,x+r*.1,y+r,col)}
- else if(em==="wheel"){cutout(g,x,y,r,col,(h,a,b)=>C(h,a,b,r),(h,a,b)=>C(h,a,b,r*.85));g.strokeStyle=col;g.lineWidth=Math.max(1,r*.07);g.beginPath();for(let i=0;i<6;i++){const a=Math.PI*i/6;g.moveTo(x-r*Math.cos(a),y-r*Math.sin(a));g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}g.stroke();ell(x,y,r*.15,r*.15,col)}
+ else if(em==="wheel"){cutout(g,x,y,r,col,(h,a,b)=>C(h,a,b,r),(h,a,b)=>C(h,a,b,r*.85));g.strokeStyle=paint(col);g.lineWidth=Math.max(1,r*.07);g.beginPath();for(let i=0;i<6;i++){const a=Math.PI*i/6;g.moveTo(x-r*Math.cos(a),y-r*Math.sin(a));g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}g.stroke();ell(x,y,r*.15,r*.15,col)}
  else if(em==="triangle")poly([[x,y-r],[x+r*.9,y+r*.6],[x-r*.9,y+r*.6]],col);
  else if(em==="waves")for(let k=0;k<3;k++){const yy=y-r*.5+k*r*.5;line(Array.from({length:41},(_,i)=>[x-r+2*r*i/40,yy+r*.15*Math.sin(i/40*4*Math.PI)]),col,r*.16)}
  else if(em==="eye"){const cut=(h,a,b)=>C(h,a,b,r*.4);cut.after=(h,a,b)=>C(h,a,b,r*.2);cutout(g,x,y,r,col,(h,a,b)=>{for(let i=0;i<=30;i++)h.lineTo(a-r+2*r*i/30,b-r*.55*Math.sin(Math.PI*i/30));for(let i=0;i<=30;i++)h.lineTo(a+r-2*r*i/30,b+r*.55*Math.sin(Math.PI*i/30));h.closePath()},cut)}
@@ -460,26 +479,44 @@ function clothTexture(s,flag){
  const t=new THREE.CanvasTexture(c);if("colorSpace"in t)t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
 
 function std(o){return new THREE.MeshStandardMaterial(o)}
-let sceneKey="",lastCamKind="";
+let sceneKey="",lastCamKind="",pmrem=null;
+const hasMetal=s=>!s.world&&((s.cols||[]).some(isMetal)||(s.emblem!=="none"&&s._used&&isMetal(s._used.col))||(s.text&&isMetal(s.textColour)));
+// metal maps: white where the flag is metal, so only those parts shine
+function metalMaps(s,fabRough){const W=1024,H=Math.round(W*s.ratioV),m={...s,_mask:true,cols:s.cols.map(c=>isMetal(c)?"#FFFFFF":"#000000"),emblem:s.emblem==="emoji"?"none":s.emblem,
+  emblem_colour:s._used&&isMetal(s._used.col)?"#FFFFFF":"#000000",textColour:isMetal(s.textColour)?"#FFFFFF":"#000000"};
+ const mask=drawFlag(m,W),r=document.createElement("canvas");r.width=W;r.height=H;const rg=r.getContext("2d");rg.drawImage(mask,0,0);
+ const id=rg.getImageData(0,0,W,H),d=id.data,fr=Math.round(fabRough*255),mr=Math.round(.22*255);for(let i=0;i<d.length;i+=4){const v=d[i]>127?mr:fr;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}rg.putImageData(id,0,0);
+ const mc=document.createElement("canvas");mc.width=W;mc.height=H;const mg=mc.getContext("2d");mg.fillStyle="#000";mg.fillRect(0,0,W,H);mg.drawImage(mask,0,0);
+ return[new THREE.CanvasTexture(mc),new THREE.CanvasTexture(r)]}
+function applyMetal(mat,s,fab){[mat.metalnessMap,mat.roughnessMap].forEach(t=>t&&t.dispose());mat.metalnessMap=mat.roughnessMap=null;
+ if(s.fabric==="metallic"){mat.metalness=.85;mat.roughness=.3;mat.envMapIntensity=1}
+ else if(hasMetal(s)){const [mt,rt]=metalMaps(s,fab[0]);mat.metalnessMap=mt;mat.roughnessMap=rt;mat.metalness=1;mat.roughness=1;mat.envMapIntensity=1}
+ else{mat.metalness=0;mat.roughness=fab[0];mat.envMapIntensity=.3}mat.needsUpdate=true}
+function envMap(s){const L=LIGHT[s.time],c=document.createElement("canvas");c.width=512;c.height=256;const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);
+ gr.addColorStop(0,L[0]);gr.addColorStop(.48,L[1]);gr.addColorStop(.52,s.time==="studio"?"#1a1a1e":"#3a3a40");gr.addColorStop(1,"#101014");g.fillStyle=gr;g.fillRect(0,0,512,256);
+ if(s.time==="studio"){g.fillStyle="#fff";[[90,70],[260,60],[420,80]].forEach(([x,y])=>g.fillRect(x,y,60,24))}
+ else{const rg=g.createRadialGradient(150,70,0,150,70,60);rg.addColorStop(0,"rgba(255,250,235,1)");rg.addColorStop(1,"rgba(255,250,235,0)");g.fillStyle=rg;g.fillRect(90,10,120,120)}
+ const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;if("colorSpace"in t)t.colorSpace=THREE.SRGBColorSpace;
+ pmrem=pmrem||new THREE.PMREMGenerator(renderer);const e=pmrem.fromEquirectangular(t).texture;t.dispose();return e}
 function build3D(s,flag){
  if(!has3D)return;
  const key=[s.ratioV,s.time,s.wind,s.fabric,s.pole,s.finial,s.camera,s.backdrop,s.shape].join("|");
- if(scene&&dyn&&dyn.mat&&key===sceneKey){const old=dyn.mat.map;dyn.mat.map=clothTexture(s,flag);dyn.mat.needsUpdate=true;old&&old.dispose();return}
+ if(scene&&dyn&&dyn.mat&&key===sceneKey){const old=dyn.mat.map;dyn.mat.map=clothTexture(s,flag);dyn.mat.needsUpdate=true;old&&old.dispose();applyMetal(dyn.mat,s,dyn.fab);return}
  sceneKey=key;
  if(!renderer){renderer=new THREE.WebGLRenderer({canvas:c3d,antialias:true,preserveDrawingBuffer:true});
   const tmq=(location.search.match(/tm=(\w+)/)||[])[1];renderer.toneMapping=tmq==="agx"?THREE.AgXToneMapping:tmq==="aces"?THREE.ACESFilmicToneMapping:tmq==="lin"?THREE.LinearToneMapping:THREE.ACESFilmicToneMapping;if("outputColorSpace"in renderer)renderer.outputColorSpace=THREE.SRGBColorSpace;camera=new THREE.PerspectiveCamera(40,1,.05,800)}
- if(scene){scene.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{m.map&&m.map.dispose();m.dispose()})});scene.background&&scene.background.dispose()}
- scene=new THREE.Scene();scene.background=skyTexture(s);
+ if(scene){scene.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material)[].concat(o.material).forEach(m=>{m.map&&m.map.dispose();m.metalnessMap&&m.metalnessMap.dispose();m.roughnessMap&&m.roughnessMap.dispose();m.dispose()})});scene.background&&scene.background.dispose()}
+ if(scene&&scene.environment)scene.environment.dispose();scene=new THREE.Scene();scene.background=skyTexture(s);scene.environment=envMap(s);
  const L=LIGHT[s.time],Lw=3,Hh=Lw*s.ratioV,[A,F,sag,w]=WIND[s.wind],r=RNG(s.seed+"3d");
  renderer.toneMappingExposure={storm:1.35,night:1.15,overcast:1.35,sunset:1.3,dawn:1.2,golden_hour:1.15,studio:1.15}[s.time]||1.05;
  const nu=90,nv=Math.max(30,Math.round(90*s.ratioV)),pos=new Float32Array(nu*nv*3),uv=new Float32Array(nu*nv*2),idx=[];
  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const k=j*nu+i;uv[k*2]=i/(nu-1);uv[k*2+1]=1-j/(nv-1)}
  for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i;idx.push(a,a+nu,a+1,a+1,a+nu,a+nu+1)}
  flagGeo=new THREE.BufferGeometry();flagGeo.setAttribute("position",new THREE.BufferAttribute(pos,3));flagGeo.setAttribute("uv",new THREE.BufferAttribute(uv,2));flagGeo.setIndex(idx);
- const fab={cotton:[.8,.35],satin:[.35,.15],nylon:[.5,.15],worn:[.9,.25],tattered:[.9,.25],velvet:[.95,.8]}[s.fabric];
+ const fab={cotton:[.8,.35],satin:[.35,.15],nylon:[.5,.15],worn:[.9,.25],tattered:[.9,.25],velvet:[.95,.8],metallic:[.3,0]}[s.fabric];
  const mat=new THREE.MeshPhysicalMaterial({map:clothTexture(s,flag),side:THREE.DoubleSide,alphaTest:.5,roughness:fab[0],sheen:fab[1],sheenRoughness:.5,sheenColor:new THREE.Color("#ffffff")});
  scene.add(new THREE.Mesh(flagGeo,mat));
- dyn={mat,nu,nv,Lw,Hh,A,F,sag,w,ph:[r()*6.28,r()*6.28,r()*6.28]};animateCloth(0);
+ applyMetal(mat,s,fab);dyn={mat,fab,nu,nv,Lw,Hh,A,F,sag,w,ph:[r()*6.28,r()*6.28,r()*6.28]};animateCloth(0);
  // pole
  const pr=.045,pc={steel:["#c0c3c8",1,.25],gold:["#f2b84c",1,.2],wood:["#6a3c1c",0,.55],white:["#e6e6e6",0,.3],black:["#151515",.3,.3]}[s.pole];
  const pm=std({color:pc[0],metalness:pc[1],roughness:pc[2]}),gm=std({color:"#f2b84c",metalness:1,roughness:.2});
@@ -631,6 +668,7 @@ function set(patch,{ui=true,undoable=true}={}){if(undoable)pushUndo();Object.ass
 $("undoBtn").onclick=()=>{const u=undo.pop();if(!u)return;ed=JSON.parse(u);$("undoBtn").disabled=!undo.length;edRender();renderTab()};
 
 const tileImg=(spec,w=96)=>drawFlag(fixRatio({...blankFlag(),...spec}),w).toDataURL("image/png");
+const cssCol=v=>isMetal(v)?`linear-gradient(135deg,${(METALS[v.slice(6)]||METALS.gold).concat((METALS[v.slice(6)]||METALS.gold)).join(",")})`:v;
 const pressed=b=>`aria-pressed="${!!b}"`;
 const chipRow=(key,vals,cur,label=nice)=>`<div class="chips">${vals.map(v=>`<button data-set="${key}" data-v="${esc(v)}" ${pressed(String(v)===String(cur))}>${esc(label(v))}</button>`).join("")}</div>`;
 const LAYOUT_NAMES={solid:"Plain",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",nordic_cross:"Nordic Cross",cross:"Cross",saltire:"X Cross",union:"Union Cross",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",chevron:"Chevron",quartered:"Four Squares",canton:"Corner Box",pall:"Y Shape",serrated:"Zigzag Edge",checkered:"Checkers",sunburst:"Sunburst",hoist_bar:"Side Bar",rhombus:"Diamond Middle",diag_stripes:"Diagonal Stripes",pinwheel:"Pinwheel",nested:"Boxes in Boxes",center_band:"Wide Middle",bordered:"Frame"};
@@ -639,20 +677,20 @@ function renderTab(){
  const b=$("edBody");$("eTabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x.dataset.t===etab));
  const c=ed.cols;let h="";
  if(etab==="pattern"){
-  h=`<div class="tiles">${FLAGCATS.layout.map(l=>`<button class="tile" data-set="layout" data-v="${l}" ${pressed(ed.layout===l)} aria-label="${LAYOUT_NAMES[l]}" title="${LAYOUT_NAMES[l]}"><img alt="" src="${tileImg({layout:l,cols:c,stripes:ed.stripes,emblem:"none",stripe_pattern:ed.stripe_pattern},84)}"></button>`).join("")}</div>`;
+  h=`<div class="tiles">${FLAGCATS.layout.map(l=>`<button class="tile" data-set="layout" data-v="${l}" ${pressed(ed.layout===l)} aria-label="${LAYOUT_NAMES[l]}" title="${LAYOUT_NAMES[l]}"><img alt="" src="${tileImg({layout:l,cols:c,stripes:ed.stripes,emblem:"none",stripe_pattern:ed.stripe_pattern},150)}"></button>`).join("")}</div>`;
   if(STRIPEY.includes(ed.layout))h+=`<div class="crow"><span class="stp"><button data-step="stripes" data-d="-1" aria-label="Fewer stripes">−</button><b>${ed.stripes}</b><button data-step="stripes" data-d="1" aria-label="More stripes">+</button></span>${chipRow("stripe_pattern",FLAGCATS.stripe_pattern.filter(x=>x!=="graduated").concat("graduated"),ed.stripe_pattern,v=>({equal:"Even",wide_center:"Wide Middle",alternating:"Two-Colour",graduated:"Growing",thin_edges:"Thin Edges"}[v]))}</div>`;
  }
  else if(etab==="colours"){
-  const sl=i=>i==="emb"?(ed.emblem_colour[0]==="#"?ed.emblem_colour:"auto"):i==="txt"?ed.textColour:c[i];
-  const sw=(i,lab,txt)=>{const v=sl(i);return`<span class="slot2"><button class="sw" data-slot="${i}" ${pressed(slot===i)} style="background:${v==="auto"?"conic-gradient(#fff 0 25%,#E8B923 0 50%,#fff 0 75%,#E8B923 0)":v}" aria-label="${lab}">${txt}</button>${lab}</span>`};
+  const sl=i=>i==="emb"?(ed.emblem_colour[0]==="#"||isMetal(ed.emblem_colour)?ed.emblem_colour:"auto"):i==="txt"?ed.textColour:c[i];
+  const sw=(i,lab,txt)=>{const v=sl(i);return`<span class="slot2"><button class="sw" data-slot="${i}" ${pressed(slot===i)} style="background:${v==="auto"?"conic-gradient(#fff 0 25%,#E8B923 0 50%,#fff 0 75%,#E8B923 0)":cssCol(v)}" aria-label="${lab}">${txt}</button>${lab}</span>`};
   h=`<p class="lbl">1. Tap what to colour &nbsp; 2. Tap a colour</p><div class="slots">${c.map((_,i)=>sw(i,"Colour "+(i+1),i+1)).join("")}
    <span class="slot2"><span class="stp"><button data-cols="-1" aria-label="Fewer colours" ${c.length<=2?"disabled":""}>−</button><button data-cols="1" aria-label="More colours" ${c.length>=5?"disabled":""}>+</button></span>How many</span>
    ${sw("emb","Sticker","")}${sw("txt","Words","Aa")}<span class="slot2"><button class="mini" id="mixCols" style="min-height:42px" aria-label="Mix up the colour order">⇄ Mix</button>Order</span></div>
-   <div class="pal">${slot==="emb"?`<button class="sw" data-col="auto" style="background:conic-gradient(#fff 0 25%,#E8B923 0 50%,#fff 0 75%,#E8B923 0);color:#111;text-shadow:none;font-size:11px" aria-label="Automatic">Auto</button>`:""}${SWATCHES.map(s=>`<button class="sw" data-col="${s}" style="background:${s}" aria-label="Colour ${s}"></button>`).join("")}<label class="sw" title="Any colour" aria-label="Pick any colour">+<input type="color" id="anyCol" value="${sl(slot)==="auto"?"#ffffff":sl(slot)}"></label></div>`;
+   <div class="pal">${slot==="emb"?`<button class="sw" data-col="auto" style="background:conic-gradient(#fff 0 25%,#E8B923 0 50%,#fff 0 75%,#E8B923 0);color:#111;text-shadow:none;font-size:11px" aria-label="Automatic">Auto</button>`:""}${SWATCHES.map(s=>`<button class="sw" data-col="${s}" style="background:${s}" aria-label="Colour ${s}"></button>`).join("")}<label class="sw" title="Any colour" aria-label="Pick any colour">+<input type="color" id="anyCol" value="${sl(slot)==="auto"||isMetal(sl(slot))?"#ffffff":sl(slot)}"></label>${Object.keys(METALS).map(m=>`<button class="sw" data-col="metal:${m}" style="background:${cssCol("metal:"+m)};font-size:clamp(9px,1vw,12px);font-weight:700;color:#111;text-shadow:0 1px 0 rgba(255,255,255,.6);line-height:1.05" aria-label="${nice(m)}">${nice(m).replace(" ","<br>")}</button>`).join("")}</div><p class="lbl" style="font-weight:400;margin-top:-4px">The last six are shiny metals: gold, silver, bronze, copper, chrome and rose gold.</p>`;
  }
  else if(etab==="stickers"){
   if(emojiOpen)h=`<div class="opts"><button class="mini" id="emojiBack">◀ Shapes</button><span class="lbl">Pick an emoji sticker</span></div><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(44px,1fr))">${EMOJI.map(e=>`<button class="tile" style="aspect-ratio:1" data-emoji="${e}" ${pressed(ed.emblem==="emoji"&&ed.emoji===e)} aria-label="Emoji ${e}"><span class="em">${e}</span></button>`).join("")}</div>`;
-  else h=`<p class="lbl">Pick a sticker</p><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(38px,1fr))"><button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="none" ${pressed(ed.emblem==="none")} aria-label="No sticker"><span class="em" style="font-size:14px;color:var(--dim)">None</span></button><button class="tile" style="aspect-ratio:1" id="emojiOpen" ${pressed(ed.emblem==="emoji")} aria-label="Emoji stickers"><span class="em">${ed.emblem==="emoji"?ed.emoji:"😀"}</span></button>${EMBLEMS.map(e=>`<button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="${e}" ${pressed(ed.emblem===e)} aria-label="${nice(e)}" title="${nice(e)}"><img alt="" src="${tileImg({layout:"solid",cols:["#0B1228","#0B1228"],emblem:e,emblem_size:.46,emblem_colour:"#FFFFFF",ratio:"2:3"},60)}" style="height:100%"></button>`).join("")}</div>`;
+  else h=`<p class="lbl">Pick a sticker</p><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(38px,1fr))"><button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="none" ${pressed(ed.emblem==="none")} aria-label="No sticker"><span class="em" style="font-size:14px;color:var(--dim)">None</span></button><button class="tile" style="aspect-ratio:1" id="emojiOpen" ${pressed(ed.emblem==="emoji")} aria-label="Emoji stickers"><span class="em">${ed.emblem==="emoji"?ed.emoji:"😀"}</span></button>${EMBLEMS.map(e=>`<button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="${e}" ${pressed(ed.emblem===e)} aria-label="${nice(e)}" title="${nice(e)}"><img alt="" src="${tileImg({layout:"solid",cols:["#0B1228","#0B1228"],emblem:e,emblem_size:.46,emblem_colour:"#FFFFFF",ratio:"2:3"},110)}" style="height:100%"></button>`).join("")}</div>`;
   if(ed.emblem!=="none")h+=`<div class="opts" style="gap:6px 10px"><label class="opt">Size<input type="range" id="emSize" min=".04" max=".45" step=".01" value="${ed.emblem_size}"></label>
    <span class="opt">How Many<span class="stp"><button data-step="emblem_count" data-d="-1" aria-label="Fewer">−</button><b>${ed.emblem_count}</b><button data-step="emblem_count" data-d="1" aria-label="More">+</button></span></span>
    <button class="mini" id="centerEm">Centre It</button></div>
@@ -666,7 +704,7 @@ function renderTab(){
    ${ed.text?chipRow("textPos",["top","middle","bottom"],ed.textPos):""}`;
  }
  else if(etab==="shape"){
-  h=`<div class="tiles">${SHAPES.map(s=>`<button class="tile" data-set="shape" data-v="${s}" ${pressed(ed.shape===s)} aria-label="${nice(s)}" title="${nice(s)}"><img alt="" src="${tileImg({layout:"solid",cols:[c[0],c[0]],emblem:"none",shape:s,ratio:"2:3"},84)}"></button>`).join("")}</div>
+  h=`<div class="tiles">${SHAPES.map(s=>`<button class="tile" data-set="shape" data-v="${s}" ${pressed(ed.shape===s)} aria-label="${nice(s)}" title="${nice(s)}"><img alt="" src="${tileImg({layout:"solid",cols:[c[0],c[0]],emblem:"none",shape:s,ratio:"2:3"},150)}"></button>`).join("")}</div>
    <div class="crow"><p class="lbl">Length</p>${chipRow("ratio",Object.keys(RATIOS),ed.ratio,v=>({"2:3":"Normal","5:8":"Long","3:5":"Longer","10:19":"Extra","1:2":"Super","2:5":"Mega"}[v]))}</div>
    <div class="crow"><p class="lbl">Outlines</p>${chipRow("fimbriation",["none","white","black","gold"],ed.fimbriation)}</div>
    <div class="crow"><p class="lbl">Border</p>${chipRow("border",["none","thin","thick","dashed"],ed.border)}</div>
@@ -679,7 +717,19 @@ function renderTab(){
   h=`<div class="opts"><button class="btn" id="keep2" style="min-height:44px">★ Keep This Flag</button><button class="btn" id="blankBtn" style="min-height:44px">New Blank Flag</button></div>
    ${mine.length?`<p class="lbl">Your kept flags — tap one to open it</p><div class="mine">${mine.map((m,i)=>`<div class="k"><button class="tile" data-mine="${i}" aria-label="Open ${esc(m.spec.country)}"><img alt="" src="${m.th}"></button><button class="del" data-del="${i}" aria-label="Remove ${esc(m.spec.country)}">✕</button></div>`).join("")}</div>`:`<p class="empty">Tap ★ Keep to save the flag you are making here, then start a new one.</p>`}`;
  }
- b.innerHTML=h;b.scrollTop=0;wireTab(b);updateHint()}
+ b.innerHTML=h;b.scrollTop=0;wireTab(b);fitEditor();updateHint()}
+// make the main grid of the open tab as big as the free space allows
+function fitEditor(){const b=$("edBody");if(!b||$("editor").hidden)return;const g=b.querySelector(".tiles,.pal,.mine");if(!g)return;
+ const items=[...g.children],n=items.length;if(!n)return;g.style.gridTemplateColumns="";
+ const gap=parseFloat(getComputedStyle(g).rowGap)||6,W=g.clientWidth,first=items[0].querySelector(".tile")||items[0];
+ const aspect=g.classList.contains("pal")?1:(getComputedStyle(first).aspectRatio==="1 / 1"||first.style.aspectRatio==="1"?1:1.5);
+ let others=0;[...b.children].forEach(c=>{if(c!==g)others+=c.offsetHeight});const avail=b.clientHeight-others-gap*(b.children.length-1)-2;
+ const maxW=g.classList.contains("pal")?76:aspect===1?84:150;
+ let start=0;for(let c=2;c<=16;c++){const w=(W-gap*(c-1))/c;if(w>maxW)continue;const h=w/aspect,rows=Math.ceil(n/c);if(rows*h+(rows-1)*gap<=avail){start=c;break}}
+ if(!start)start=Math.max(2,Math.floor((W+gap)/(48+gap)));
+ // check the real layout and add columns until nothing spills over
+ for(let c=start;c<=18;c++){g.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;if(b.scrollHeight<=b.clientHeight+1)return}}
+new ResizeObserver(()=>fitEditor()).observe($("edBody"));
 
 function wireTab(b){
  b.querySelectorAll("[data-set]").forEach(x=>x.onclick=()=>{const k=x.dataset.set;let v=x.dataset.v;if(v==="true"||v==="false")v=v==="true";
@@ -795,6 +845,8 @@ setView(view);buildDials();
 showRandom(hs?+hs[1]:newSeed());
 window.__ff={randSpec,drawFlag,showRandom,get state(){return state},fixed,get dyn(){return dyn},fitCam,get ed(){return ed},setMode,set,get orbit(){return orbit}};
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(mode==="make")edRender();else if(state&&!state.world)present(state)});
+
+addEventListener("scroll",()=>{if(scrollX||scrollY)scrollTo(0,0)});
 }
 </script>
 </body>
