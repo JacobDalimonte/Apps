@@ -790,7 +790,7 @@ def build_details(sp, P, M, C):
 def plow_parts(P, M, scale=1.0):
     L = P['L']; W = P['W']; yb = P['yb']; out = []
     bm = bmesh.new()
-    xf = L + .2; w = W * 1.15 * scale; h = .55 * scale
+    xf = P.get('nose', L) + .08; w = W * .95 * min(scale, 1); h = .55 * scale
     vs = [bm.verts.new(p) for p in [(xf, -w, yb - .05), (xf + .5 * scale, 0, yb - .05), (xf, w, yb - .05),
                                     (xf, -w, yb + h), (xf + .5 * scale, 0, yb + h), (xf, w, yb + h)]]
     bm.faces.new((vs[0], vs[1], vs[4], vs[3])); bm.faces.new((vs[1], vs[2], vs[5], vs[4]))
@@ -802,7 +802,7 @@ def plow_parts(P, M, scale=1.0):
         f = 1 - abs(k) / 4
         out.append(rbox('pstripe', .03, .16, h * .85, (xf + .5 * scale * f + .04, k * w / 4.2, yb + h / 2), M['kitA'], .005, 1, rot=(0, 0, math.copysign(.79, -k))))
     for s in (-1, 1):
-        out.append(tube((xf, s * W * .5, yb + .2), (L - .1, s * W * .5, yb + .2), .05, M['trim']))
+        out.append(tube((xf + .04, s * W * .5, yb + .2), (P.get('nose', L) - .15, s * W * .5, yb + .2), .05, M['trim']))
     return out
 
 def cage_parts(C, M, m, over=False):

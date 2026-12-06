@@ -19,13 +19,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 #            base model, kind, length factor, width scale, base already has a rear wing
 BASE = {
     'Rustbucket': ('dz_fairlt', 'sedan', 1, 1, 0), 'Gnat': ('dz_compact', 'hatch', 1, 1, 0), 'Scoop': ('dz_shvan', 'van', 1, 1, 0),
-    'Stinger': ('dz_kiri86', 'coupe', 1, 1, 0), 'Soccer Mom': ('dz_fairsw', 'sedan', 1, 1, 0), 'Cabbie': ('dz_kiri94', 'sedan', 1, 1, 0),
+    'Stinger': ('dz_kiri86', 'coupe', 1, 1, 0), 'Soccer Mom': ('dz_kiri10', 'hatch', 1, 1, 0), 'Cabbie': ('dz_kiri94', 'sedan', 1, 1, 0),
     'Brick': ('dz_lct95', 'armored', 1, 1, 0), 'Mule': ('dz_lightbody', 'pickup', 1, 1, 0), 'Hook': ('dz_conquer', 'pickup', 1, 1, 0),
     'Bulldog': ('dz_urban', 'pickup', 1, 1, 0), 'Dune Bug': ('dz_asti', 'hatch', 1, 1, 0), 'Switchblade': ('dz_tiara', 'coupe', 1, 1, 0),
-    'Rattler': ('dz_duke', 'muscle', 1, 1, 0), 'Hearse': ('dz_illinois', 'sedan', 1, 1, 0), 'Fang': ('dz_thunder', 'coupe', 1, 1, 1),
+    'Rattler': ('dz_duke', 'muscle', 1, 1, 0), 'Hearse': ('dz_fairsw', 'sedan', 1.04, 1, 0), 'Fang': ('dz_thunder', 'coupe', 1, 1, 1),
     'Stretch': ('r_limo', 'sedan', 1.12, 1, 0), 'Juggernaut': ('r_monster', 'pickup', 1, .8, 0), 'Garbage King': ('dz_lct07', 'armored', 1, 1, 0),
     'Thunder Bus': ('r_bus', 'bus', 1.2, 1.1, 0), 'Hellfire': ('dz_cheetah', 'super', 1, 1, 0), 'Voidrunner': ('dz_saba', 'hyper', 1, 1, 0),
-    'Comet': ('dz_hazer', 'hyper', 1, 1, 0), 'Warhorse': ('r_fire', 'armored', 1.1, 1.05, 0), 'Rocket Sled': ('dz_phoenix', 'muscle', 1, 1, 0),
+    'Comet': ('dz_hazer', 'hyper', 1, 1, 0), 'Warhorse': ('dz_lct95', 'armored', 1.05, 1.05, 0), 'Rocket Sled': ('dz_phoenix', 'muscle', 1, 1, 0),
     'Phantom': ('m_goblin', 'super', 1, 1, 0),
 }
 # simple bodies borrow real wheels (tyre + rim) from a detailed model
@@ -231,7 +231,11 @@ def build_car(sp, out_path):
     def top(t):
         h = ms.down(max(-.995, min(.995, t)) * L, 0)
         return h[0].z if h else 0.5
-    xs = lin(c0, c1, 40); tops = [top(x / L) for x in xs]
+    xs = lin(c0, c1, 40)
+    def roof_pt(x):   # height of the solid roof at x: both sides must agree, so thin bars, poles and lamps are ignored
+        hs = [ms.down(x, y) for y in (-.3, .3)]
+        return min(h[0].z for h in hs) if all(hs) else 0
+    tops = [roof_pt(x) for x in xs]
     roofz = max(tops)
     roof_x = [x for x, z in zip(xs, tops) if z >= roofz - .05]
     f0, f1 = min(roof_x), max(roof_x)
@@ -266,10 +270,32 @@ def build_car(sp, out_path):
     G.side_y = side_y; G.top_at = top_at
     P = dict(L=L, W=W, yb=yb, H=H, width=width, top=top, boxy=boxy, low=low, sleek=sleek, ty=kind, wt=wt, T=T, aggr=aggr,
              wedge=sleek and (low or T >= .5), facet=boxy or aggr, sq=3, tumble=.1, st=st, roof=roofz)
-    C = dict(roof=(f0 + f1) / 2, roofz=roofz, c0=c0, c1=c1, f0=f0, f1=f1, cw=cw, rw=rw, yb=belt)
+    def surf(x, y=0.0):
+        h = ms.down(x, y); return h[0].z if h else roofz
+    xt_ = sp.get('xt')
+    roof_gear = xt_ in ('taxi', 'rack', 'cone', 'tow', 'bin') or base in ('dz_urban', 'dz_lightbody')
+    gear_x = f1 - min(.15, .2 * (f1 - f0)) if roof_gear else (f0 + f1) / 2
+    gun_x = f0 + min(.15, .2 * (f1 - f0)) if roof_gear else (f0 + f1) / 2
+    if xt_ == 'rack': gear_x = (f0 + f1) / 2
+    C = dict(roof=gear_x, roofz=roof_pt(gear_x) or surf(gear_x), c0=c0, c1=c1, f0=f0, f1=f1, cw=cw, rw=rw, yb=belt)
+    gunA = (gun_x, 0, roof_pt(gun_x) or surf(gun_x))
+    if kind in ('armored',) and base.startswith('dz_lct'):   # box trucks: the turret rides on the cargo box
+        bxm = (c0 - .3 - L + .3) / 2; gunA = (bxm, 0, surf(bxm))
+    GUN_ON_HOOD = xt_ == 'rack' or base == 'dz_urban'
+    GUN_ON_DECK = roof_gear and kind in ('sedan', 'hatch', 'van') and not GUN_ON_HOOD   # lights keep the roof, turret on the trunk
+    gun_post = None
+    if base == 'dz_urban':   # SUV: lightbar up front, turret at the back of the roof
+        gunA = (f0 + .1, 0, roof_pt(f0 + .1) or surf(f0 + .1))
+    elif roof_gear and kind == 'pickup':   # lights keep the cab roof, the turret rides in the bed on a post
+        bx = (c0 - .2 - L + .25) / 2; fl = surf(bx); gz_ = max(belt + .06, fl + .2)
+        gunA = (bx, 0, gz_); gun_post = (bx, fl, gz_)
     ta = wt[-1] + (wr + .14) / L; tz_ = wt[0] - (wr + .14) / L
     hd = ms.bbox_of('headlight'); tl = ms.bbox_of('taillight')
     out = []           # everything joined into the body
+    if gun_post:
+        bx, fl, gz_ = gun_post
+        out.append(cyl('gunpost', .09, gz_ - fl + .02, (bx, 0, (fl + gz_) / 2), M['gunmetal'], axis='Z', verts=16, bev=.01))
+        out.append(cyl('gunbase', .2, .05, (bx, 0, fl + .025), M['gunmetal'], axis='Z', verts=20, bev=.01))
     xt = sp.get('xt')
     def nose(y, z, strict=False):
         h = ms.front(y, z, 1)
@@ -421,7 +447,7 @@ def build_car(sp, out_path):
     # ------------------------------------------------------------ per-car extras and upgrade options (shared code)
     sp2 = dict(sp); sp2.pop('bed', None)
     if base == 'q_taxi' and xt == 'taxi': sp2['xt'] = None
-    if xt == 'cage': sp2['xt'] = None
+    if xt in ('cage', 'fins', 'hearse'): sp2['xt'] = None
     if xt == 'bin':
         sp2['xt'] = None
         e = c0 - .12; b0 = -L - .35; ln = e - b0; fl = top((c0 - .8) / L); bh = roofz - fl + .1
@@ -435,6 +461,33 @@ def build_car(sp, out_path):
     if xt == 'cage':
         out.append(cyl('spare', wr * .9, .24, (-L - .1, 0, yb + H * .75), M['rubber'], axis='X', verts=28, bev=.05))
         out.append(cyl('sparehub', wr * .45, .26, (-L - .1, 0, yb + H * .75), M['rim'], axis='X', verts=20))
+    if xt == 'hearse':
+        curtain = mat('curtain', (0.16, 0.03, 0.2), 0, .85); ghost = mat('ghostglow', (.3, 1, .4), 0, .4, emit=(.25, 1, .35))
+        xm = (c0 + c1) / 2
+        for s_ in (-1, 1):
+            out.append(side_band(s_, c0 + .12, xm - .25, belt + .07, roofz - .14, curtain, only=('glassX', 'glass'), lift=.012, nz=4))
+            # chrome landau bar on the rear pillar
+            y = side_hit(c0 + .05, (belt + roofz) / 2, s_) or cw
+            out.append(rbox('landau', .55, .025, .05, (c0 + .02, s_ * (y + .012), (belt + roofz) / 2 + .02), M['chrome'], .012, 2, rot=(0, .55, 0)))
+            out.append(side_band(s_, -L * .85, L * .85, yb + .04, yb + .065, ghost, only=None, lift=.014, nz=2))
+        for s_ in (-1, 1):   # little lanterns on the rear roof corners
+            lx = f0 + .1; lz = surf(lx, s_ * rw * .7)
+            out.append(cyl('lantern', .05, .14, (lx, s_ * rw * .7, lz + .07), ghost, axis='Z', verts=8, bev=.008))
+            out.append(cyl('lanterncap', .065, .03, (lx, s_ * rw * .7, lz + .155), M['trim'], axis='Z', verts=8))
+    if xt == 'plow':   # Warhorse: armour the cargo box
+        bx0 = -L + .15; bx1 = c0 - .25; zt = surf((bx0 + bx1) / 2) - .25
+        for s_ in (-1, 1):
+            y = side_hit((bx0 + bx1) / 2, (yb + zt) / 2, s_) or W
+            out.append(rbox('boxarmor', bx1 - bx0, .07, zt - yb - .15, ((bx0 + bx1) / 2, s_ * (y + .04), (yb + zt) / 2 + .05), M['kitP'], .03, 2))
+            out.append(rbox('boxtrim', bx1 - bx0 + .02, .075, .05, ((bx0 + bx1) / 2, s_ * (y + .045), zt - .08), M['hazard'], .01, 1))
+            for i in range(9):
+                for zz in (yb + .3, zt - .2):
+                    out.append(cyl('rivet', .028, .03, (bx0 + .2 + i * (bx1 - bx0 - .4) / 8, s_ * (y + .09), zz), M['steel'], axis='Y', verts=8, bev=.008))
+            for i in range(4):   # vision slits
+                out.append(rbox('slit', .3, .02, .05, (bx0 + .5 + i * (bx1 - bx0 - 1) / 3, s_ * (y + .08), zt - .45), M['well'], .01, 1))
+        out.append(rbox('roofarmor', bx1 - bx0, W * 1.8, .08, ((bx0 + bx1) / 2, 0, surf((bx0 + bx1) / 2) + .04), M['kitP'], .03, 2))
+    nh = [ms.front(0, z, 1) for z in (yb + .15, yb + .35, yb + .55)]
+    P['nose'] = max([h[0].x for h in nh if h] or [L])
     out += G.build_extras(sp2, P, M, C, wx, wr)
     opts = G.build_options(sp2, P, M, C, wx, wr)
 
@@ -477,6 +530,20 @@ def build_car(sp, out_path):
     # ------------------------------------------------------------ assemble
     car = join([body] + [o for o in out if o], 'car_body')
     donor = load_donor_wheel(DONOR[base]) if base in DONOR else None
+    wsx = WHEEL_UP.get(base, 1); lift = (wsx - 1) * wr * .75 if donor else 0
+    if donor and base in ('r_bus', 'r_limo'):
+        cuts, rims = [], []
+        for w in wl:
+            R = w['r'] * wsx; zc = R - lift; y0 = w['yout'] + .06
+            cuts.append(cyl('archcut', R + .07, .7, (w['x'], w['side'] * (y0 - .35 + .1), zc), M['well'], verts=40))
+            rims.append(cyl('archwell', R + .06, .5, (w['x'], w['side'] * (y0 - .25 - .02), zc), M['well'], verts=40))
+            out_arch = G.arch_flare(w['x'], zc, R + .1, w['side'] * (y0 - .03), w['side'], M['trim'])
+            rims.append(out_arch)
+        cut = join(cuts, 'archcuts')
+        bo = car.modifiers.new('arch', 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = cut; bo.solver = 'EXACT'
+        apply_mods(car); bpy.data.objects.remove(cut)
+        # the inner wheel tub: keep only the part inside the body, as a dark well behind the tyre
+        for r_ in rims: r_.name = 'archpart'
     for i, x in enumerate(axles):
         for w in [w for w in wl if round(w['x'], 2) == x]:
             ob = w['ob']
@@ -498,10 +565,11 @@ def build_car(sp, out_path):
     else:
         deckA = (f0 + .25, 0, top((f0 + .25) / L))
     rx_ = (lambda h: h[0].x if h else -L)(ms.front(0, yb + .25, -1))
-    A = dict(A_roof=((f0 + f1) / 2, 0, roofz), A_hood=hoodA, A_deck=deckA, A_front=(L, 0, fz + .14), A_rear=(rx_, 0, yb + .22),
+    if GUN_ON_HOOD: gunA = hoodA
+    if GUN_ON_DECK: gunA = deckA
+    A = dict(A_roof=gunA, A_hood=hoodA, A_deck=deckA, A_front=(L, 0, fz + .14), A_rear=(rx_, 0, yb + .22),
              A_sideL=(0, W, yb + H * .45), A_sideR=(0, -W, yb + H * .45))
     for k, v in A.items(): G.anchor(k, v)
-    lift = (WHEEL_UP.get(base, 1) - 1) * wr * .75 if donor else 0
     if lift:   # raise the body so the bigger wheels sit under the arches
         for o in bpy.data.objects:
             if not o.name.startswith('wheel_'): o.location.z += lift

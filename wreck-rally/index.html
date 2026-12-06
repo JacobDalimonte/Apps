@@ -284,11 +284,11 @@ function dress(src, o) {
     c.position.set(at.x + dx, at.y + dy, at.z + dz); c.scale.setScalar(s); c.rotation.set(rx, ry, 0, 'YXZ'); g.add(c); return 1;
   };
   let ok = 1;
-  const roofLift = meta.xt === 'cone' ? 0 : ['rack', 'bar', 'scoop'].includes(cs.roof) || ['rack', 'taxi', 'tow', 'bin'].includes(meta.xt) ? .18 : 0;
+  const roofLift = ['bar', 'scoop', 'rack'].includes(cs.roof) ? .12 : 0;   // the roof anchor already sits clear of built-in roof gear
   if (o.gun) {
     const gk = o.gun === 'mg' && (up.guns || 0) >= 2 ? 'gun_mg2' : 'gun_' + o.gun;
     const roofAt = meta.xt === 'cone' ? A.A_hood : A.A_roof;
-    ok &= add(gk, roofAt, meta.xt === 'cone' ? .1 : 0, roofLift - .02, 0, .95);
+    ok &= add(gk, A.A_roof, 0, roofLift - .02, 0, .95);
   }
   if (vis.rk) for (const s of [-1, 1]) ok &= add('rockets', A.A_roof, -.35, roofLift + .02, s * (meta.roofw + .05), .55);
   if (vis.tb) ok &= add('turbo', A.A_deck, .05, .02, 0, .8, Math.PI / 2);
