@@ -5,3 +5,5 @@
 - **3D**: three.js (MIT), see `lib/THREE-LICENSE.txt`.
 - **Fonts**: Big Shoulders Display and Atkinson Hyperlegible from Google Fonts (SIL Open Font License).
 - Random flags, names and mottos are made up by the app.
+- **Picture stickers** (Animals, Knights, Royal, Nature, Space, Travel, Symbols, Fun): icons by Lorc, Delapouite and other contributors at https://game-icons.net, licensed CC BY 3.0 (via the `@iconify-json/game-icons` package).
+- **Emoji stickers** are drawn with the device's own emoji font.

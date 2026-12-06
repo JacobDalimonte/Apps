@@ -15,20 +15,20 @@ metallic:["metal:gold","metal:silver","#0B1228","metal:bronze","#8D153A","metal:
 const RATIOS={"2:3":2/3,"5:8":.625,"3:5":.6,"10:19":10/19,"1:2":.5,"2:5":.4};
 const rep=(a,n)=>Array(n).fill(a);
 const FLAGCATS={
- layout:["center_disc","offset_disc","target","ring_field","pale","zigzag","waves","rising_sun","four_triangles","polka","star_field","steps","corner_triangles","fly_triangle","chevrons","greek","tee","harlequin","lightning","rainbow","mountains","bunting","tartan","quarter_circle","eclipse","framed_cross","solid","h_stripes","v_stripes","nordic_cross","cross","saltire","union","diag_band","diag_split","hoist_triangle","chevron","quartered","canton","pall","serrated","checkered","sunburst","hoist_bar","rhombus","diag_stripes","pinwheel","nested","center_band","bordered"],
+ layout:["thin_stripes","top_bottom_bands","double_band","vertical_waves","pinstripes","barcode","lorraine","swiss","cross_quarters","saltire_frame","cross_ring","hourglass","bowtie","triangle_center","pyramid","arrowheads","spikes","big_v","half_circle_hoist","three_discs","big_crescent","big_star","hexagon_center","diamond_frame","flower","honeycomb","scales","brick","gingham","confetti","hearts","chevron_rows","argyle","fade_h","fade_v","fade_diag","fade_radial","glow","center_disc","offset_disc","target","ring_field","pale","zigzag","waves","rising_sun","four_triangles","polka","star_field","steps","corner_triangles","fly_triangle","chevrons","greek","tee","harlequin","lightning","rainbow","mountains","bunting","tartan","quarter_circle","eclipse","framed_cross","solid","h_stripes","v_stripes","nordic_cross","cross","saltire","union","diag_band","diag_split","hoist_triangle","chevron","quartered","canton","pall","serrated","checkered","sunburst","hoist_bar","rhombus","diag_stripes","pinwheel","nested","center_band","bordered"],
  palette:Object.keys(PALETTES), colours:[2,3,4,5], stripes:[2,3,4,5,6,7,8,9,10,11,12,13],
  stripe_pattern:["equal","wide_center","alternating","graduated","thin_edges"],
- emblem:["none","star5","star6","star7","star8","disc","ring","diamond","crescent","crescent_star","sun","heart","shield","leaf","bolt","crown","mountain","greek_cross","tree","wheel","triangle","waves","eye"],
+ emblem:["none","star5","star6","star7","star8","disc","ring","diamond","crescent","crescent_star","sun","heart","shield","leaf","bolt","crown","mountain","greek_cross","tree","wheel","triangle","waves","eye","star4","star12","pentagon","hexagon","octagon","maltese","arrow","square",...rep("icon",10)],
  arrangement:[...rep("single",6),"row","column","arc","ring","grid","scatter","constellation"],
  emblem_count:[2,3,3,4,5,6,7,9,12,13], emblem_size:["small","medium","large","huge"],
  position:["center","hoist","canton","fly","top","bottom","offset_hoist"], emblem_colour:["auto","auto","white","gold","palette"],
  fimbriation:["none","none","white","black","gold"], border:["none","none","none","thin","thick","dashed"],
- shape:[...rep("rectangle",14),"swallowtail","pennant","burgee","rounded","triangle_tail"], ratio:Object.keys(RATIOS), mirror:[false,false,false,true]};
+ shape:[...rep("rectangle",14),"swallowtail","pennant","burgee","rounded","triangle_tail","wave_edge","zigzag_edge","scallop","tongue","nepal","split_tail","oval","shield","heart","star","diamond","hexagon","arrow"], ratio:Object.keys(RATIOS), mirror:[false,false,false,true]};
 const SCENECATS={time:["day","sunset","night","overcast","golden_hour","studio","dawn","storm"],wind:["calm","breeze","windy","gale"],
  fabric:["cotton","satin","nylon","worn","tattered","velvet","metallic"],pole:["steel","gold","wood","white","black"],finial:["ball","spear","star"],
  camera:["hero_low","eye_level","close_up","three_quarter","wide"],backdrop:["sky","clouds","plain","city_glow","field"]};
 const LABELS={layout:"Layout",palette:"Colours",colours:"How Many Colours",stripes:"Stripes",stripe_pattern:"Stripe Pattern",emblem:"Emblem",arrangement:"Emblem Layout",emblem_count:"How Many Emblems",emblem_size:"Emblem Size",position:"Emblem Spot",emblem_colour:"Emblem Colour",fimbriation:"Outlines",border:"Border",shape:"Flag Shape",ratio:"Size Ratio",mirror:"Mirror",time:"Time of Day",wind:"Wind",fabric:"Fabric",pole:"Pole",finial:"Pole Top",camera:"Camera",backdrop:"Backdrop"};
-const NAMEFIX={metallic:"Metallic",center_disc:"Big Circle",offset_disc:"Side Circle",ring_field:"Ring",pale:"Side Bands",rising_sun:"Rising Sun",four_triangles:"Four Triangles",polka:"Polka Dots",star_field:"Star Field",corner_triangles:"Corner Triangles",fly_triangle:"End Triangle",chevrons:"Many Chevrons",greek:"Stripes and Cross",tee:"T Split",harlequin:"Diamonds",bunting:"Party Flags",quarter_circle:"Corner Circle",framed_cross:"Framed Cross",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",hoist_bar:"Side Bar",diag_stripes:"Diagonal Stripes",pall:"Y Shape",star5:"5-Point Star",star6:"6-Point Star",star7:"7-Point Star",star8:"8-Point Star",greek_cross:"Small Cross",nordic_cross:"Nordic Cross",center_band:"Wide Middle Band",offset_hoist:"Left of Middle",hoist:"Left Side",fly:"Right Side",canton:"Top Corner",fimbriation:"Outlines",hero_low:"Hero (Low)",city_glow:"City Glow",triangle_tail:"Pointed Tail",true:"Yes",false:"No",mono:"Black and White"};
+const NAMEFIX={icon:"Picture",split_tail:"Split Tail",wave_edge:"Wavy End",zigzag_edge:"Zigzag End",star4:"4-Point Star",star12:"12-Point Star",metallic:"Metallic",center_disc:"Big Circle",offset_disc:"Side Circle",ring_field:"Ring",pale:"Side Bands",rising_sun:"Rising Sun",four_triangles:"Four Triangles",polka:"Polka Dots",star_field:"Star Field",corner_triangles:"Corner Triangles",fly_triangle:"End Triangle",chevrons:"Many Chevrons",greek:"Stripes and Cross",tee:"T Split",harlequin:"Diamonds",bunting:"Party Flags",quarter_circle:"Corner Circle",framed_cross:"Framed Cross",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",hoist_bar:"Side Bar",diag_stripes:"Diagonal Stripes",pall:"Y Shape",star5:"5-Point Star",star6:"6-Point Star",star7:"7-Point Star",star8:"8-Point Star",greek_cross:"Small Cross",nordic_cross:"Nordic Cross",center_band:"Wide Middle Band",offset_hoist:"Left of Middle",hoist:"Left Side",fly:"Right Side",canton:"Top Corner",fimbriation:"Outlines",hero_low:"Hero (Low)",city_glow:"City Glow",triangle_tail:"Pointed Tail",true:"Yes",false:"No",mono:"Black and White"};
 const nice=v=>NAMEFIX[v]||String(v).replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 const SYL=["vor","ka","lin","dar","mo","zen","tal","ri","an","bel","sor","gu","ny","el","pra","qua","vel","thor","is","ma","ko","ru"],END=["ia","land","stan","ora","eth","mark","ica","ova","ar","is","ana"];
 const FORMS=["Republic of {}","Kingdom of {}","United Isles of {}","{}","Free State of {}","Grand Duchy of {}","Federation of {}","{} Commonwealth","Principality of {}","People's Union of {}","Empire of {}"];
@@ -43,6 +43,7 @@ function randSpec(seed,fixed={}){
  const r=RNG(seed),s={seed};
  for(const k in FLAGCATS)s[k]=r.pick(FLAGCATS[k]);
  for(const k in SCENECATS)s[k]=r.pick(SCENECATS[k]);
+ s.icon=r.pick(ICON_NAMES);
  Object.assign(s,fixed);
  let list=s.palette==="random"?Array.from({length:6},()=>"#"+[0,0,0].map(()=>r.int(0,255).toString(16).padStart(2,"0")).join("")):PALETTES[s.palette].slice();
  for(let i=list.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
@@ -59,6 +60,7 @@ function randSpec(seed,fixed={}){
 const METALS={gold:["#7A5A12","#F6E27A","#B8860B","#FFF3B0","#9A7414"],silver:["#6D6D6D","#F4F4F4","#9A9A9A","#FFFFFF","#7A7A7A"],bronze:["#5A3A1A","#E0A46A","#8C5A2B","#F0C090","#6B4423"],
  copper:["#6B2E12","#F4A07A","#B4532A","#FFC4A8","#7A3418"],chrome:["#2A2F36","#E8EEF5","#5B6470","#FFFFFF","#3A414B"],rose_gold:["#8A4E4A","#F7C9C0","#B76E79","#FFE4DE","#9A5A58"]};
 const isMetal=c=>typeof c==="string"&&c.startsWith("metal:");
+const solid=c=>isMetal(c)?(METALS[c.slice(6)]||METALS.gold)[1]:c;
 function metalFill(ctx,c,x0,y0,x1,y1){const st=METALS[c.slice(6)]||METALS.gold,gr=ctx.createLinearGradient(x0,y0,x1,y1),n=st.length*3;for(let k=0;k<3;k++)st.forEach((s,i)=>gr.addColorStop((k*st.length+i)/(n-1),s));return gr}
 const lum=h=>{if(isMetal(h))h=(METALS[h.slice(6)]||METALS.gold)[2];const n=parseInt(h.slice(1),16);return(.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255};
 function starPts(cx,cy,r,n=5,inner=.38,rot=-90){const p=[];for(let i=0;i<n*2;i++){const a=(rot+i*180/n)*Math.PI/180,rr=i%2?r*inner:r;p.push([cx+rr*Math.cos(a),cy+rr*Math.sin(a)])}return p}
@@ -135,6 +137,42 @@ function drawFlag(s,W){
  case"tartan":{g.globalAlpha=.55;for(let x=W*.08;x<W;x+=W*.28)rect(x,0,x+W*.12,H,c1);for(let y=H*.1;y<H;y+=H*.42)rect(0,y,W,y+H*.18,c1);g.globalAlpha=.8;for(let x=W*.14;x<W;x+=W*.28)rect(x,0,x+W*.012,H,c2);for(let y=H*.19;y<H;y+=H*.42)rect(0,y,W,y+H*.012,c2);g.globalAlpha=1;break}
  case"quarter_circle":ell(0,0,H*.62,H*.62,c1);if(cols.length>2)ell(0,0,H*.4,H*.4,c2);anchor=[H*.2,H*.2,H*.1];break;
  case"eclipse":ell(W*.43,H/2,H*.32,H*.32,c1);ell(W*.57,H/2,H*.32,H*.32,cols.length>2?c2:last);break;
+ case"thin_stripes":for(let i=0;i<13;i++)rect(0,H*i/13,W,H*(i+1)/13+1,i%2?c1:c0);break;
+ case"top_bottom_bands":rect(0,0,W,H*.2,c1);rect(0,H*.8,W,H,c1);if(cols.length>2){rect(0,H*.2,W,H*.26,c2);rect(0,H*.74,W,H*.8,c2)}anchor=[W/2,H/2,H*.16];break;
+ case"double_band":rect(0,H*.3,W,H*.41,c1);rect(0,H*.59,W,H*.7,cols.length>2?c2:c1);break;
+ case"vertical_waves":{const k=Math.max(2,Math.min(n,8)),amp=W*.025;for(let i=1;i<k;i++){const x0=W*i/k,p=[];for(let j=0;j<=50;j++)p.push([x0+amp*Math.sin(j/50*Math.PI*3+i),H*j/50]);p.push([W,H],[W,0]);poly(p,cols[i%cols.length])}break}
+ case"pinstripes":for(let x=W/16;x<W;x+=W/8)rect(x-U*.012,0,x+U*.012,H,c1);break;
+ case"barcode":{let x=W*.05;while(x<W*.95){const w=W*rng.uni(.01,.05);rect(x,0,x+w,H,c1);x+=w+W*rng.uni(.015,.05)}break}
+ case"lorraine":rect(0,H*.24,W,H*.36,c1);rect(0,H*.6,W,H*.72,c1);rect(W*.33-U*.06,0,W*.33+U*.06,H,c1);break;
+ case"swiss":{const a=H*.32,w=H*.11;rect(W/2-a,H/2-w,W/2+a,H/2+w,c1);rect(W/2-w,H/2-a,W/2+w,H/2+a,c1);break}
+ case"cross_quarters":rect(0,0,W/2,H/2,c1);rect(W/2,H/2,W,H,c1);rect(W/2,0,W,H/2,cols.length>2?c2:c0);rect(0,H/2,W/2,H,cols.length>3?cols[3]:c0);crossbar(W/2,H/2,U*.13,cols.length>4?cols[4]:"#FFFFFF");anchor=[W/2,H/2,U*.07];break;
+ case"saltire_frame":{const m=U*.09;rect(0,0,W,H,c1);rect(m,m,W-m,H-m,c0);saltire(U*.14,c1);anchor=[W/2,H/2,U*.08];break}
+ case"cross_ring":crossbar(W/2,H/2,U*.11,c1);ell(W/2,H/2,H*.3,H*.3,c1);ell(W/2,H/2,H*.22,H*.22,c0);rect(W/2-U*.055,H/2-H*.22,W/2+U*.055,H/2+H*.22,c1);rect(W/2-H*.22,H/2-U*.055,W/2+H*.22,H/2+U*.055,c1);anchor=[W/2,H/2,U*.05];break;
+ case"hourglass":poly([[0,0],[W,0],[W/2,H/2]],c1);poly([[0,H],[W,H],[W/2,H/2]],cols.length>2?c2:c1);break;
+ case"bowtie":poly([[0,0],[W/2,H/2],[0,H]],c1);poly([[W,0],[W/2,H/2],[W,H]],c1);ell(W/2,H/2,H*.12,H*.12,cols.length>2?c2:c1);break;
+ case"triangle_center":poly([[W/2,H*.12],[W/2+H*.44,H*.88],[W/2-H*.44,H*.88]],c1);anchor=[W/2,H*.62,U*.1];break;
+ case"pyramid":poly([[W/2-H*.62,H],[W/2+H*.62,H],[W/2,H*.08]],c1);for(let i=1;i<4;i++){const y=H*.08+H*.92*i/4,hw=H*.62*i/4;rect(W/2-hw,y-H*.02,W/2+hw,y+H*.02,cols.length>2?c2:c0)}poly([[W/2-H*.12,H*.08+H*.92*.2],[W/2+H*.12,H*.08+H*.92*.2],[W/2,H*.08]],cols.length>2?c2:c0);break;
+ case"arrowheads":for(let i=0;i<3;i++){const x=W*(.08+.3*i),a=W*.14;poly([[x,0],[x+a,0],[x+a*2,H/2],[x+a,H],[x,H],[x+a,H/2]],cols[(i+1)%cols.length])}break;
+ case"spikes":{const k=12,pt=[[0,0]],pb=[[0,H]];for(let i=0;i<=k*2;i++){pt.push([W*i/(k*2),i%2?H*.22:0]);pb.push([W*i/(k*2),i%2?H*.78:H])}pt.push([W,0]);pb.push([W,H]);poly(pt,c1);poly(pb,c1);break}
+ case"big_v":poly([[0,0],[W*.22,0],[W/2,H*.72],[W*.78,0],[W,0],[W/2,H]],c1);break;
+ case"half_circle_hoist":ell(0,H/2,H*.48,H*.48,c1);anchor=[H*.18,H/2,H*.12];break;
+ case"three_discs":for(let i=0;i<3;i++)ell(W*(.25+.25*i),H/2,H*.16,H*.16,cols[(i+1)%cols.length]);break;
+ case"big_crescent":ell(W/2,H/2,H*.38,H*.38,c1);ell(W/2+H*.15,H/2-H*.03,H*.33,H*.33,c0);anchor=[W/2+H*.18,H/2,H*.07];break;
+ case"big_star":poly(starPts(W/2,H/2,H*.47),c1);break;
+ case"hexagon_center":poly(Array.from({length:6},(_,i)=>[W/2+H*.4*Math.cos(Math.PI/3*i),H/2+H*.4*Math.sin(Math.PI/3*i)]),c1);anchor=[W/2,H/2,H*.16];break;
+ case"diamond_frame":{const P=k=>[[W/2,H*(.5-k)],[W/2+W*k*1.1,H/2],[W/2,H*(.5+k)],[W/2-W*k*1.1,H/2]];poly(P(.42),c1);poly(P(.3),c0);anchor=[W/2,H/2,H*.14];break}
+ case"flower":for(let i=0;i<8;i++){const a=Math.PI/4*i;g.fillStyle=paint(c1);g.beginPath();g.ellipse(W/2+Math.cos(a)*H*.2,H/2+Math.sin(a)*H*.2,H*.17,H*.08,a,0,7);g.fill()}ell(W/2,H/2,H*.12,H*.12,cols.length>2?c2:c0);break;
+ case"honeycomb":{const s=U*.13,hx=s*Math.sqrt(3);for(let y=0,r=0;y<H+s;y+=s*1.5,r++)for(let x=(r%2?hx/2:0);x<W+hx;x+=hx){const p=Array.from({length:6},(_,i)=>[x+s*Math.cos(Math.PI/3*i+Math.PI/6),y+s*Math.sin(Math.PI/3*i+Math.PI/6)]);line([...p,p[0]],c1,U*.018)}break}
+ case"scales":{const s=U*.12;let row=0;for(let y=-s;y<H+s;y+=s*.62,row++)for(let x=(row%2?s:0);x<W+s;x+=s*2){ell(x,y,s,s,row%2?c1:(cols.length>2?c2:c0));line(Array.from({length:21},(_,j)=>[x+s*Math.cos(Math.PI*j/20),y+s*Math.sin(Math.PI*j/20)]),c0,U*.01)}break}
+ case"brick":{rect(0,0,W,H,c1);const bh=H/7,bw=bh*2.2;for(let j=0;j<=7;j++){rect(0,j*bh-U*.008,W,j*bh+U*.008,c0);for(let x=(j%2?bw/2:0);x<W;x+=bw)rect(x-U*.008,j*bh,x+U*.008,(j+1)*bh,c0)}break}
+ case"gingham":{g.globalAlpha=.5;const k=W/12;for(let x=0;x<W;x+=k*2)rect(x,0,x+k,H,c1);for(let y=0;y<H;y+=k*2)rect(0,y,W,y+k,c1);g.globalAlpha=1;break}
+ case"confetti":for(let i=0;i<90;i++){const x=rng()*W,y=rng()*H,sz=U*rng.uni(.015,.035);g.save();g.translate(x,y);g.rotate(rng()*6.28);g.fillStyle=paint(cols[1+Math.floor(rng()*(cols.length-1))]||c1);rng()<.5?g.fillRect(-sz,-sz/2,sz*2,sz):(g.beginPath(),g.arc(0,0,sz*.7,0,7),g.fill());g.restore()}break;
+ case"hearts":{const sp=U*.24;for(let y=sp/2,r=0;y<H+sp/2;y+=sp*.8,r++)for(let x=(r%2?sp/2:0)+sp/4;x<W;x+=sp){const q=sp*.28,p=[];for(let i=0;i<40;i++){const t=2*Math.PI*i/40;p.push([x+q*.06*16*Math.sin(t)**3,y-q*.06*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))])}poly(p,c1)}break}
+ case"chevron_rows":{const k=8,bh=H/k,tw=W/10;for(let j=0;j<k;j+=2){const p=[];for(let i=0;i<=10;i++)p.push([tw*i,j*bh+(i%2?bh*.6:0)]);for(let i=10;i>=0;i--)p.push([tw*i,(j+1)*bh+(i%2?bh*.6:0)]);poly(p,cols[(j/2+1)%cols.length])}break}
+ case"argyle":{const k=6,dw=W/k,dh=H/3;for(let j=0;j<=3;j++)for(let i=0;i<=k;i++)if((i+j)%2)poly([[i*dw,j*dh-dh/2],[i*dw+dw/2,j*dh],[i*dw,j*dh+dh/2],[i*dw-dw/2,j*dh]],c1);const lc=cols.length>2?c2:"#FFFFFF";g.setLineDash([U*.03,U*.03]);for(let i=-k;i<=k*2;i++){line([[i*dw/2*2-dw/2,-dh/2],[i*dw+dw*(H/dh)/2*2,H+dh]],lc,U*.008)}g.setLineDash([]);break}
+ case"fade_h":case"fade_v":case"fade_diag":{const gr=s.layout==="fade_h"?g.createLinearGradient(0,0,W,0):s.layout==="fade_v"?g.createLinearGradient(0,0,0,H):g.createLinearGradient(0,0,W,H);cols.forEach((c,i)=>gr.addColorStop(i/(cols.length-1),solid(c)));g.fillStyle=gr;g.fillRect(0,0,W,H);break}
+ case"fade_radial":{const gr=g.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.hypot(W,H)/2);cols.forEach((c,i)=>gr.addColorStop(i/(cols.length-1),solid(c)));g.fillStyle=gr;g.fillRect(0,0,W,H);anchor=[W/2,H/2,U*.14];break}
+ case"glow":{const gr=g.createRadialGradient(0,H,0,0,H,Math.hypot(W,H));cols.forEach((c,i)=>gr.addColorStop(i/(cols.length-1),solid(c)));g.fillStyle=gr;g.fillRect(0,0,W,H);break}
  case"framed_cross":{const m=U*.1;rect(m,m,W-m,H-m,c0);rect(0,0,W,m,c1);rect(0,H-m,W,H,c1);rect(0,0,m,H,c1);rect(W-m,0,W,H,c1);rect(m,H/2-U*.07,W-m,H/2+U*.07,c1);rect(W/2-U*.07,m,W/2+U*.07,H-m,c1);anchor=[W/2,H/2,U*.06];break}
  }
  // emblems
@@ -177,6 +215,19 @@ function drawFlag(s,W){
  const sh=s.shape,P=p=>{p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()};
  if(sh==="swallowtail")P([[0,0],[W,0],[W*.72,H/2],[W,H],[0,H]]);else if(sh==="pennant")P([[0,0],[W,H/2],[0,H]]);
  else if(sh==="burgee")P([[0,0],[W,H*.18],[W*.78,H/2],[W,H*.82],[0,H]]);else if(sh==="triangle_tail")P([[0,0],[W*.8,0],[W,H/2],[W*.8,H],[0,H]]);
+ else if(sh==="wave_edge"){g.moveTo(0,0);g.lineTo(W*.9,0);for(let i=0;i<=40;i++)g.lineTo(W*.9+W*.06*Math.sin(i/40*Math.PI*3),H*i/40);g.lineTo(0,H);g.closePath()}
+ else if(sh==="zigzag_edge"){g.moveTo(0,0);g.lineTo(W*.9,0);for(let i=0;i<=12;i++)g.lineTo(i%2?W:W*.9,H*i/12);g.lineTo(0,H);g.closePath()}
+ else if(sh==="scallop"){g.moveTo(0,0);g.lineTo(W*.92,0);const k=5;for(let i=0;i<k;i++)g.arc(W*.92,H*(i+.5)/k,H/k/2,-Math.PI/2,Math.PI/2);g.lineTo(0,H);g.closePath()}
+ else if(sh==="tongue"){g.moveTo(0,0);g.lineTo(W-H/2,0);g.arc(W-H/2,H/2,H/2,-Math.PI/2,Math.PI/2);g.lineTo(0,H);g.closePath()}
+ else if(sh==="nepal")P([[0,0],[W,H*.45],[W*.38,H*.45],[W,H],[0,H]]);
+ else if(sh==="split_tail")P([[0,0],[W,0],[W*.8,H*.25],[W,H*.5],[W*.8,H*.75],[W,H],[0,H]]);
+ else if(sh==="oval")g.ellipse(W/2,H/2,W/2,H/2,0,0,Math.PI*2);
+ else if(sh==="shield"){g.moveTo(0,0);g.lineTo(W,0);g.lineTo(W,H*.45);g.quadraticCurveTo(W,H*.85,W/2,H);g.quadraticCurveTo(0,H*.85,0,H*.45);g.closePath()}
+ else if(sh==="heart"){for(let i=0;i<=80;i++){const t=2*Math.PI*i/80,x=16*Math.sin(t)**3,y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));g.lineTo(W/2+x/16.5*W/2,H*.44+y/17*H*.56)}g.closePath()}
+ else if(sh==="star")P(starPts(0,0,1,5,.42).map(([x,y])=>[W/2+x*W*.52,H*.56+y*H*.58]));
+ else if(sh==="diamond")P([[W/2,0],[W,H/2],[W/2,H],[0,H/2]]);
+ else if(sh==="hexagon")P([[W*.18,0],[W*.82,0],[W,H/2],[W*.82,H],[W*.18,H],[0,H/2]]);
+ else if(sh==="arrow")P([[0,H*.22],[W*.68,H*.22],[W*.68,0],[W,H/2],[W*.68,H],[W*.68,H*.78],[0,H*.78]]);
  else if(sh==="rounded"&&g.roundRect)g.roundRect(0,0,W,H,U*.08);else g.rect(0,0,W,H);
  g.fill();g.globalCompositeOperation="source-over";
  return cv}
@@ -189,6 +240,13 @@ function cutout(g,x,y,r,col,draw,cut){ // shape with holes, on its own small can
 function emblem(g,em,x,y,r,col,under,{poly,ell,line,rect,paint=c=>c},s={}){
  if(em==="emoji"){g.save();g.font=`${r*1.75}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(s.emoji||"⭐",x,y+r*.08);g.restore();return}
  const C=(h,cx,cy,rad)=>{h.moveTo(cx+rad,cy);h.arc(cx,cy,rad,0,Math.PI*2)};
+ if(em==="icon"){g.save();g.translate(x-r,y-r);g.scale(r/256,r/256);g.fillStyle=typeof paint==="function"&&isMetal(col)?metalFill(g,col,0,0,512,512):col;g.fill(iconPath(s.icon));g.restore();return}
+ const reg=(k,rot=-90,rr=r)=>poly(Array.from({length:k},(_,i)=>{const a=(rot+360*i/k)*Math.PI/180;return[x+rr*Math.cos(a),y+rr*Math.sin(a)]}),col);
+ if(em==="star4")return poly(starPts(x,y,r,4,.35),col);
+ if(em==="star12")return poly(starPts(x,y,r,12,.72),col);
+ if(em==="pentagon")return reg(5);if(em==="hexagon")return reg(6,0);if(em==="octagon")return reg(8,22.5);if(em==="square")return reg(4,45,r*1.1);
+ if(em==="maltese"){for(let i=0;i<4;i++){const a=i*Math.PI/2,c=Math.cos(a),s2=Math.sin(a),pt=(u,v)=>[x+c*u-s2*v,y+s2*u+c*v];poly([pt(r*.08,0),pt(r,-r*.55),pt(r*.78,0),pt(r,r*.55)],col)}return}
+ if(em==="arrow")return poly([[x,y-r],[x+r*.75,y-r*.1],[x+r*.28,y-r*.1],[x+r*.28,y+r],[x-r*.28,y+r],[x-r*.28,y-r*.1],[x-r*.75,y-r*.1]],col);
  if(em.startsWith("star")){const k=+em[4];poly(starPts(x,y,r,k,{5:.38,6:.5,7:.45,8:.4}[k]),col)}
  else if(em==="disc")ell(x,y,r,r,col);
  else if(em==="ring")cutout(g,x,y,r,col,(h,a,b)=>C(h,a,b,r),(h,a,b)=>C(h,a,b,r*.72));

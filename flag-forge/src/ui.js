@@ -54,7 +54,7 @@ function goHist(i){const h=hist[i];if(!h)return;hi=i;for(const k in fixed)delete
 $("newBtn").onclick=()=>showRandom(newSeed());
 $("backBtn").onclick=()=>goHist(state&&state.world?hi:hi+1);
 $("editThis").onclick=()=>{if(!state||state.world)return;const s=state;drawFlag(s,300);const u=s._used||{x:.5,y:.5,r:.15};
- const e={...blankFlag(),...pick(s,["layout","stripes","stripe_pattern","emblem","arrangement","emblem_count","fimbriation","border","shape","ratio","mirror","country","motto",...Object.keys(SCENECATS)]),
+ const e={...blankFlag(),...pick(s,["layout","stripes","stripe_pattern","emblem","icon","arrangement","emblem_count","fimbriation","border","shape","ratio","mirror","country","motto",...Object.keys(SCENECATS)]),
   cols:s.cols.slice(),emblem_size:+u.r.toFixed(3),posXY:s.emblem!=="none"?[+u.x.toFixed(3),+u.y.toFixed(3)]:null,emblem_colour:u.col||"auto",seed:"c"+Date.now()};
  if(e.arrangement==="single")e.emblem_count=1;
  pushUndo();ed=fixRatio(e);setMode("make");etab="pattern";renderTab();edRender()};
@@ -62,23 +62,35 @@ const pick=(o,ks)=>Object.fromEntries(ks.filter(k=>o[k]!==undefined).map(k=>[k,o
 
 // ---------- make my own ----------
 const SWATCHES=["#C8102E","#8D153A","#FF8200","#FCD116","#FFE45C","#B6FF00","#52B788","#007A3D","#1B4332","#00B4D8","#75AADB","#0033A0","#012169","#6A0572","#A36BFF","#FF6FB5","#F7B7C8","#6B4226","#F5DEB3","#FFFFFF","#C0C0C0","#555555","#000000","#E8B923"];
-const EMOJI=["⭐","🌟","☀️","🌙","⚡","🔥","💧","❄️","🌈","🍁","🌲","🌸","🌻","🍀","🦁","🐯","🐻","🦅","🐉","🦈","🐺","🦊","🐸","🐢","🦄","🚗","🏎️","🚀","✈️","⚽","🏀","🏆","👑","💎","🗡️","🛡️","🏰","⚓","🎮","🎸","🍕","🍩","❤️","😎","🤖","👾"];
-const EMBLEMS=FLAGCATS.emblem.filter(e=>e!=="none");
-const SHAPES=["rectangle","swallowtail","pennant","burgee","rounded","triangle_tail"];
-const STRIPEY=["h_stripes","v_stripes","canton","diag_stripes","hoist_triangle","chevron","center_band","hoist_bar","waves","chevrons","rainbow","fly_triangle"];
-const PGROUPS={Stripes:["solid","h_stripes","v_stripes","center_band","pale","diag_stripes","waves","zigzag","tee","greek","canton","hoist_bar"],
- Crosses:["nordic_cross","cross","saltire","union","framed_cross","quartered","four_triangles","pinwheel","pall"],
- Triangles:["diag_band","diag_split","hoist_triangle","fly_triangle","chevron","chevrons","corner_triangles","serrated","lightning","steps","bunting","mountains"],
- Shapes:["center_disc","offset_disc","target","ring_field","eclipse","quarter_circle","rhombus","nested","bordered","sunburst","rising_sun","rainbow"],
- Patterns:["checkered","harlequin","polka","star_field","tartan"]};
+const EMOJI_GROUPS={Animals:"🦁 🐯 🐻 🐼 🐨 🦊 🐺 🐶 🐱 🐰 🐸 🐵 🦍 🐘 🦒 🦓 🦏 🐴 🦄 🐮 🐷 🐔 🦅 🦉 🦜 🐧 🐢 🐍 🦎 🐊 🦖 🦕 🐉 🦈 🐬 🐳 🐙 🦀 🐝 🦋".split(" "),
+ Nature:"🌳 🌲 🌴 🌵 🍁 🍀 🌸 🌻 🌹 🌷 🌺 🍄 🌾 🌿 🪨 🌋 🏔️ 🌊 💧 🔥 ❄️ ⚡ 🌈 ☁️".split(" "),
+ Space:"☀️ 🌙 ⭐ 🌟 ✨ 💫 ☄️ 🪐 🌍 🌎 🌏 🚀 🛸 👽 🛰️ 🌌".split(" "),
+ Food:"🍕 🍔 🌭 🍟 🌮 🍩 🍪 🍰 🧁 🍦 🍭 🍫 🍿 🍎 🍌 🍉 🍇 🍓 🍒 🍍 🥑 🥕 🌽 🧀".split(" "),
+ Travel:"🚗 🏎️ 🚓 🚒 🚑 🚕 🚌 🚜 🏍️ 🚲 🛹 🚂 🚁 ✈️ 🚀 ⛵ 🚢 ⚓ 🏰 🗼 🗽 🏟️ ⛺ 🏠".split(" "),
+ Sports:"⚽ 🏀 🏈 ⚾ 🎾 🏐 🏒 🏓 🥊 🏆 🥇 🎯 🎮 🕹️ 🎲 ♟️ 🎸 🥁 🎺 🎨 🎪 🎭 🎤 🎧".split(" "),
+ Things:"👑 💎 🗡️ ⚔️ 🛡️ 🏹 🔱 🔑 🔒 💡 🔦 ⏰ 💰 🎁 🎈 🎉 📚 ✏️ 🧲 🧭 🔭 🔬 ⚙️ 🤖".split(" "),
+ Faces:"😀 😎 🤩 😂 🥳 😺 🤠 🥸 🤓 😈 👻 💀 🎃 🤡 👾 🦸 🥷 🧙 🧛 🧜".split(" "),
+ Symbols:"❤️ 🧡 💛 💚 💙 💜 🖤 🤍 ⭕ ✅ ❌ ❗ ❓ 💯 ♻️ ☮️ ☯️ ♾️ 🔰 🌀".split(" ")};
+const EMOJI=Object.values(EMOJI_GROUPS).flat();
+const CODE_SHAPES=FLAGCATS.emblem.filter(e=>e!=="none"&&e!=="icon").filter((e,i,a)=>a.indexOf(e)===i);
+const SGROUPS=["Shapes",...Object.keys(ICON_GROUPS),"Emoji"];let sgroup=null,egroup="Animals";
+const EMBLEMS=CODE_SHAPES;
+const SHAPES=["rectangle","swallowtail","pennant","burgee","rounded","triangle_tail","split_tail","nepal","tongue","wave_edge","zigzag_edge","scallop","arrow","oval","shield","heart","star","diamond","hexagon"];
+const STRIPEY=["vertical_waves","h_stripes","v_stripes","canton","diag_stripes","hoist_triangle","chevron","center_band","hoist_bar","waves","chevrons","rainbow","fly_triangle"];
+const PGROUPS={Stripes:["solid","h_stripes","v_stripes","center_band","pale","thin_stripes","top_bottom_bands","double_band","diag_stripes","waves","vertical_waves","zigzag","pinstripes","barcode","tee","greek","canton","hoist_bar"],
+ Crosses:["nordic_cross","cross","swiss","saltire","union","lorraine","framed_cross","saltire_frame","cross_ring","cross_quarters","quartered","four_triangles","pinwheel","pall"],
+ Triangles:["diag_band","diag_split","hoist_triangle","fly_triangle","chevron","chevrons","arrowheads","corner_triangles","hourglass","bowtie","big_v","triangle_center","pyramid","serrated","spikes","lightning","steps","bunting","mountains"],
+ Shapes:["center_disc","offset_disc","half_circle_hoist","three_discs","target","ring_field","eclipse","big_crescent","big_star","hexagon_center","flower","quarter_circle","rhombus","diamond_frame","nested","bordered","sunburst","rising_sun","rainbow"],
+ Patterns:["checkered","harlequin","argyle","polka","star_field","hearts","confetti","honeycomb","scales","brick","gingham","tartan","chevron_rows"],
+ Fades:["fade_h","fade_v","fade_diag","fade_radial","glow"]};
 let pgroup=null;
-function blankFlag(){return{custom:true,seed:"c"+Date.now(),layout:"h_stripes",stripes:3,stripe_pattern:"equal",cols:["#C8102E","#FFFFFF","#0033A0"],emblem:"star5",emoji:"⭐",arrangement:"single",emblem_count:1,emblem_size:.16,posXY:null,emblem_colour:"auto",
+function blankFlag(){return{custom:true,seed:"c"+Date.now(),layout:"h_stripes",stripes:3,stripe_pattern:"equal",cols:["#C8102E","#FFFFFF","#0033A0"],emblem:"star5",emoji:"⭐",icon:"lion",arrangement:"single",emblem_count:1,emblem_size:.16,posXY:null,emblem_colour:"auto",
  fimbriation:"none",border:"none",shape:"rectangle",ratio:"2:3",mirror:false,text:"",textPos:"bottom",textColour:"#FFFFFF",country:"My Flag",motto:"",time:"day",wind:"breeze",fabric:"cotton",pole:"steel",finial:"ball",camera:"eye_level",backdrop:"clouds"}}
 const fixRatio=e=>{e.ratioV=RATIOS[e.ratio]||2/3;e.colours=e.cols.length;e.custom=true;return e};
 let ed=null;try{ed=JSON.parse(localStorage.getItem("ff-make")||"null")}catch(e){}
 if(!ed||!ed.cols)ed=blankFlag();fixRatio(ed);
 let mine=[];try{mine=JSON.parse(localStorage.getItem("ff-mine")||"[]")}catch(e){}
-let undo=[],etab="pattern",slot=0,emojiOpen=false,raf=0;
+let undo=[],etab="pattern",slot=0,raf=0;
 function pushUndo(){undo.push(JSON.stringify(ed));if(undo.length>60)undo.shift();$("undoBtn").disabled=false}
 function edRender(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;fixRatio(ed);present(ed);try{localStorage.setItem("ff-make",JSON.stringify(ed))}catch(e){}})}
 function set(patch,{ui=true,undoable=true}={}){if(undoable)pushUndo();Object.assign(ed,patch);edRender();if(ui)renderTab()}
@@ -88,14 +100,14 @@ const tileImg=(spec,w=96)=>drawFlag(fixRatio({...blankFlag(),...spec}),w).toData
 const cssCol=v=>isMetal(v)?`linear-gradient(135deg,${(METALS[v.slice(6)]||METALS.gold).concat((METALS[v.slice(6)]||METALS.gold)).join(",")})`:v;
 const pressed=b=>`aria-pressed="${!!b}"`;
 const chipRow=(key,vals,cur,label=nice)=>`<div class="chips">${vals.map(v=>`<button data-set="${key}" data-v="${esc(v)}" ${pressed(String(v)===String(cur))}>${esc(label(v))}</button>`).join("")}</div>`;
-const LAYOUT_NAMES={solid:"Plain",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",nordic_cross:"Nordic Cross",cross:"Cross",saltire:"X Cross",union:"Union Cross",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",chevron:"Chevron",quartered:"Four Squares",canton:"Corner Box",pall:"Y Shape",serrated:"Zigzag Edge",checkered:"Checkers",sunburst:"Sunburst",hoist_bar:"Side Bar",rhombus:"Diamond Middle",diag_stripes:"Diagonal Stripes",pinwheel:"Pinwheel",nested:"Boxes in Boxes",center_band:"Wide Middle",bordered:"Frame",center_disc:"Big Circle",offset_disc:"Side Circle",target:"Target",ring_field:"Ring",pale:"Side Bands",zigzag:"Zigzag",waves:"Waves",rising_sun:"Rising Sun",four_triangles:"Four Triangles",polka:"Polka Dots",star_field:"Star Field",steps:"Steps",corner_triangles:"Corner Triangles",fly_triangle:"End Triangle",chevrons:"Many Chevrons",greek:"Stripes and Cross",tee:"T Split",harlequin:"Diamonds",lightning:"Lightning Split",rainbow:"Rainbow",mountains:"Mountains",bunting:"Party Flags",tartan:"Tartan",quarter_circle:"Corner Circle",eclipse:"Eclipse",framed_cross:"Framed Cross"};
+const LAYOUT_NAMES={solid:"Plain",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",nordic_cross:"Nordic Cross",cross:"Cross",saltire:"X Cross",union:"Union Cross",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",chevron:"Chevron",quartered:"Four Squares",canton:"Corner Box",pall:"Y Shape",serrated:"Zigzag Edge",checkered:"Checkers",sunburst:"Sunburst",hoist_bar:"Side Bar",rhombus:"Diamond Middle",diag_stripes:"Diagonal Stripes",pinwheel:"Pinwheel",nested:"Boxes in Boxes",center_band:"Wide Middle",bordered:"Frame",center_disc:"Big Circle",offset_disc:"Side Circle",target:"Target",ring_field:"Ring",pale:"Side Bands",zigzag:"Zigzag",waves:"Waves",rising_sun:"Rising Sun",four_triangles:"Four Triangles",polka:"Polka Dots",star_field:"Star Field",steps:"Steps",corner_triangles:"Corner Triangles",fly_triangle:"End Triangle",chevrons:"Many Chevrons",greek:"Stripes and Cross",tee:"T Split",harlequin:"Diamonds",lightning:"Lightning Split",rainbow:"Rainbow",mountains:"Mountains",bunting:"Party Flags",tartan:"Tartan",quarter_circle:"Corner Circle",eclipse:"Eclipse",framed_cross:"Framed Cross",thin_stripes:"Thin Stripes",top_bottom_bands:"Top and Bottom",double_band:"Two Bands",vertical_waves:"Up and Down Waves",pinstripes:"Pinstripes",barcode:"Barcode",lorraine:"Double Bar Cross",swiss:"Plus",cross_quarters:"Cross Quarters",saltire_frame:"Framed X",cross_ring:"Cross and Ring",hourglass:"Hourglass",bowtie:"Bow Tie",triangle_center:"Middle Triangle",pyramid:"Pyramid",arrowheads:"Arrows",spikes:"Spikes",big_v:"Big V",half_circle_hoist:"Half Circle",three_discs:"Three Circles",big_crescent:"Big Moon",big_star:"Big Star",hexagon_center:"Hexagon",diamond_frame:"Diamond Frame",flower:"Flower",honeycomb:"Honeycomb",scales:"Fish Scales",brick:"Bricks",gingham:"Gingham",confetti:"Confetti",hearts:"Hearts",chevron_rows:"Zigzag Rows",argyle:"Argyle",fade_h:"Fade Across",fade_v:"Fade Down",fade_diag:"Fade Corner",fade_radial:"Glow Middle",glow:"Glow Corner"};
 
 function renderTab(){
  const b=$("edBody");$("eTabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x.dataset.t===etab));
  const c=ed.cols;let h="";
  if(etab==="pattern"){
   if(!pgroup||!PGROUPS[pgroup])pgroup=Object.keys(PGROUPS).find(k=>PGROUPS[k].includes(ed.layout))||"Stripes";
-  h=`<div class="chips" role="group" aria-label="Pattern groups">${Object.keys(PGROUPS).map(k=>`<button data-pg="${k}" ${pressed(k===pgroup)}>${k}</button>`).join("")}</div><div class="tiles">${PGROUPS[pgroup].map(l=>`<button class="tile" data-set="layout" data-v="${l}" ${pressed(ed.layout===l)} aria-label="${LAYOUT_NAMES[l]}" title="${LAYOUT_NAMES[l]}"><img alt="" src="${tileImg({layout:l,cols:c,stripes:ed.stripes,emblem:"none",stripe_pattern:ed.stripe_pattern},150)}"></button>`).join("")}</div>`;
+  h=`<div class="chips sc" role="group" aria-label="Pattern groups">${Object.keys(PGROUPS).map(k=>`<button data-pg="${k}" ${pressed(k===pgroup)}>${k}</button>`).join("")}</div><div class="tiles">${PGROUPS[pgroup].map(l=>`<button class="tile" data-set="layout" data-v="${l}" ${pressed(ed.layout===l)} aria-label="${LAYOUT_NAMES[l]}" title="${LAYOUT_NAMES[l]}"><img alt="" src="${tileImg({layout:l,cols:c,stripes:ed.stripes,emblem:"none",stripe_pattern:ed.stripe_pattern},150)}"></button>`).join("")}</div>`;
   if(STRIPEY.includes(ed.layout))h+=`<div class="crow"><span class="stp"><button data-step="stripes" data-d="-1" aria-label="Fewer stripes">−</button><b>${ed.stripes}</b><button data-step="stripes" data-d="1" aria-label="More stripes">+</button></span>${chipRow("stripe_pattern",FLAGCATS.stripe_pattern.filter(x=>x!=="graduated").concat("graduated"),ed.stripe_pattern,v=>({equal:"Even",wide_center:"Wide Middle",alternating:"Two-Colour",graduated:"Growing",thin_edges:"Thin Edges"}[v]))}</div>`;
  }
  else if(etab==="colours"){
@@ -107,8 +119,12 @@ function renderTab(){
    <div class="pal">${slot==="emb"?`<button class="sw" data-col="auto" style="background:conic-gradient(#fff 0 25%,#E8B923 0 50%,#fff 0 75%,#E8B923 0);color:#111;text-shadow:none;font-size:11px" aria-label="Automatic">Auto</button>`:""}${SWATCHES.map(s=>`<button class="sw" data-col="${s}" style="background:${s}" aria-label="Colour ${s}"></button>`).join("")}<label class="sw" title="Any colour" aria-label="Pick any colour">+<input type="color" id="anyCol" value="${sl(slot)==="auto"||isMetal(sl(slot))?"#ffffff":sl(slot)}"></label>${Object.keys(METALS).map(m=>`<button class="sw" data-col="metal:${m}" style="background:${cssCol("metal:"+m)};font-size:clamp(9px,1vw,12px);font-weight:700;color:#111;text-shadow:0 1px 0 rgba(255,255,255,.6);line-height:1.05" aria-label="${nice(m)}">${nice(m).replace(" ","<br>")}</button>`).join("")}</div><p class="lbl" style="font-weight:400;margin-top:-4px">The last six are shiny metals: gold, silver, bronze, copper, chrome and rose gold.</p>`;
  }
  else if(etab==="stickers"){
-  if(emojiOpen)h=`<div class="opts"><button class="mini" id="emojiBack">◀ Shapes</button><span class="lbl">Pick an emoji sticker</span></div><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(44px,1fr))">${EMOJI.map(e=>`<button class="tile" style="aspect-ratio:1" data-emoji="${e}" ${pressed(ed.emblem==="emoji"&&ed.emoji===e)} aria-label="Emoji ${e}"><span class="em">${e}</span></button>`).join("")}</div>`;
-  else h=`<p class="lbl">Pick a sticker</p><div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(38px,1fr))"><button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="none" ${pressed(ed.emblem==="none")} aria-label="No sticker"><span class="em" style="font-size:14px;color:var(--dim)">None</span></button><button class="tile" style="aspect-ratio:1" id="emojiOpen" ${pressed(ed.emblem==="emoji")} aria-label="Emoji stickers"><span class="em">${ed.emblem==="emoji"?ed.emoji:"😀"}</span></button>${EMBLEMS.map(e=>`<button class="tile" style="aspect-ratio:1" data-set="emblem" data-v="${e}" ${pressed(ed.emblem===e)} aria-label="${nice(e)}" title="${nice(e)}"><img alt="" src="${tileImg({layout:"solid",cols:["#0B1228","#0B1228"],emblem:e,emblem_size:.46,emblem_colour:"#FFFFFF",ratio:"2:3"},110)}" style="height:100%"></button>`).join("")}</div>`;
+  if(!sgroup)sgroup=ed.emblem==="icon"?(Object.keys(ICON_GROUPS).find(k=>ICON_GROUPS[k].includes(ed.icon))||"Animals"):ed.emblem==="emoji"?"Emoji":"Shapes";
+  const sq='class="tile" style="aspect-ratio:1"';
+  h=`<div class="chips sc" role="group" aria-label="Sticker groups"><button data-set="emblem" data-v="none" ${pressed(ed.emblem==="none")}>No Sticker</button>${SGROUPS.map(k=>`<button data-sg="${k}" ${pressed(k===sgroup)}>${k}</button>`).join("")}</div>`;
+  if(sgroup==="Emoji")h+=`<div class="chips sc">${Object.keys(EMOJI_GROUPS).map(k=>`<button data-eg="${k}" ${pressed(k===egroup)} style="min-height:32px;font-size:13px">${k}</button>`).join("")}</div><div class="tiles">${EMOJI_GROUPS[egroup].map(e=>`<button ${sq} data-emoji="${e}" ${pressed(ed.emblem==="emoji"&&ed.emoji===e)} aria-label="Emoji ${e}"><span class="em">${e}</span></button>`).join("")}</div>`;
+  else if(sgroup==="Shapes")h+=`<div class="tiles">${EMBLEMS.map(e=>`<button ${sq} data-set="emblem" data-v="${e}" ${pressed(ed.emblem===e)} aria-label="${nice(e)}" title="${nice(e)}"><img alt="" src="${tileImg({layout:"solid",cols:["#0B1228","#0B1228"],emblem:e,emblem_size:.46,emblem_colour:"#FFFFFF",ratio:"2:3"},110)}" style="height:100%"></button>`).join("")}</div>`;
+  else h+=`<div class="tiles">${ICON_GROUPS[sgroup].map(n=>`<button ${sq} data-icon="${n}" ${pressed(ed.emblem==="icon"&&ed.icon===n)} aria-label="${nice(n.replace(/-/g,"_"))}" title="${nice(n.replace(/-/g,"_"))}"><svg viewBox="0 0 512 512" style="width:78%;height:78%"><path fill="#fff" d="${ICONS[n]}"/></svg></button>`).join("")}</div>`;
   if(ed.emblem!=="none")h+=`<div class="opts" style="gap:6px 10px"><label class="opt">Size<input type="range" id="emSize" min=".04" max=".45" step=".01" value="${ed.emblem_size}"></label>
    <span class="opt">How Many<span class="stp"><button data-step="emblem_count" data-d="-1" aria-label="Fewer">−</button><b>${ed.emblem_count}</b><button data-step="emblem_count" data-d="1" aria-label="More">+</button></span></span>
    <button class="mini" id="centerEm">Centre It</button></div>
@@ -151,7 +167,7 @@ new ResizeObserver(()=>fitEditor()).observe($("edBody"));
 
 function wireTab(b){
  b.querySelectorAll("[data-set]").forEach(x=>x.onclick=()=>{const k=x.dataset.set;let v=x.dataset.v;if(v==="true"||v==="false")v=v==="true";
-  const p={[k]:v};if(k==="emblem"){emojiOpen=false;if(v!=="none"&&ed.emblem==="none")p.posXY=null;if(v!=="none"&&view==="3d")setView("flat")}set(p)});
+  const p={[k]:v};if(k==="emblem"){if(v!=="none"&&ed.emblem==="none")p.posXY=null;if(v!=="none"&&view==="3d")setView("flat")}set(p)});
  b.querySelectorAll("[data-pg]").forEach(x=>x.onclick=()=>{pgroup=x.dataset.pg;renderTab()});
  b.querySelectorAll("[data-step]").forEach(x=>x.onclick=()=>{const k=x.dataset.step,d=+x.dataset.d,lim={stripes:[2,13],emblem_count:[1,13]}[k];const v=Math.max(lim[0],Math.min(lim[1],ed[k]+d));
   const p={[k]:v};if(k==="emblem_count")p.arrangement=v===1?"single":(ed.arrangement==="single"?"row":ed.arrangement);set(p)});
@@ -162,8 +178,11 @@ function wireTab(b){
  const any=b.querySelector("#anyCol");if(any){any.oninput=()=>{const v=any.value.toUpperCase();if(slot==="emb")ed.emblem_colour=v;else if(slot==="txt")ed.textColour=v;else ed.cols[slot]=v;edRender()};any.onchange=()=>{pushUndo();renderTab()}}
  const on=(id,f)=>{const e=b.querySelector("#"+id);if(e)e.onclick=f};
  on("mixCols",()=>{const c=ed.cols.slice();c.push(c.shift());set({cols:c})});
- on("emojiOpen",()=>{emojiOpen=true;renderTab()});on("emojiBack",()=>{emojiOpen=false;renderTab()});
- b.querySelectorAll("[data-emoji]").forEach(x=>x.onclick=()=>set({emblem:"emoji",emoji:x.dataset.emoji}));
+ b.querySelectorAll("[data-sg]").forEach(x=>x.onclick=()=>{sgroup=x.dataset.sg;renderTab()});
+ b.querySelectorAll("[data-eg]").forEach(x=>x.onclick=()=>{egroup=x.dataset.eg;renderTab()});
+ const pickSticker=p=>{if(ed.emblem==="none")p.posXY=null;if(view==="3d"&&has3D)setView("flat");set(p)};
+ b.querySelectorAll("[data-icon]").forEach(x=>x.onclick=()=>pickSticker({emblem:"icon",icon:x.dataset.icon}));
+ b.querySelectorAll("[data-emoji]").forEach(x=>x.onclick=()=>pickSticker({emblem:"emoji",emoji:x.dataset.emoji}));
  const sz=b.querySelector("#emSize");if(sz){sz.onpointerdown=()=>pushUndo();sz.oninput=()=>{ed.emblem_size=+sz.value;edRender()}}
  on("centerEm",()=>set({posXY:[.5,.5]}));
  on("flipBtn",()=>set({mirror:!ed.mirror}));
@@ -181,13 +200,13 @@ function keep(){const spec=JSON.parse(JSON.stringify(ed)),th=drawFlag(fixRatio({
  if(i>=0)mine[i]={spec,th};else mine.unshift({spec,th});mine=mine.slice(0,40);saveMine();
  const k=$("keepBtn");k.textContent="★ Kept!";setTimeout(()=>k.textContent="★ Keep",1400);if(etab==="mine")renderTab()}
 $("keepBtn").onclick=keep;
-$("eTabs").querySelectorAll("button").forEach(x=>x.onclick=()=>{etab=x.dataset.t;emojiOpen=false;if(etab==="stickers"&&ed.emblem!=="none"&&has3D&&view==="3d")setView("flat");renderTab()});
+$("eTabs").querySelectorAll("button").forEach(x=>x.onclick=()=>{etab=x.dataset.t;sgroup=null;if(etab==="stickers"&&ed.emblem!=="none"&&has3D&&view==="3d")setView("flat");renderTab()});
 
 // surprise: re-roll only what the open tab controls
 $("surpriseBtn").onclick=()=>{const r=randSpec(newSeed()),R=x=>x[Math.floor(Math.random()*x.length)];
  const p={pattern:{layout:r.layout,stripes:r.stripes,stripe_pattern:r.stripe_pattern},
   colours:{cols:r.cols},
-  stickers:{emblem:Math.random()<.3?"emoji":R(EMBLEMS),emoji:R(EMOJI),emblem_count:r.arrangement==="single"?1:r.emblem_count,arrangement:r.arrangement,emblem_size:+(Math.random()*.2+.1).toFixed(2),posXY:null},
+  stickers:{emblem:R(["emoji","icon","icon","icon",R(EMBLEMS)]),emoji:R(EMOJI),icon:R(ICON_NAMES),emblem_count:r.arrangement==="single"?1:r.emblem_count,arrangement:r.arrangement,emblem_size:+(Math.random()*.2+.1).toFixed(2),posXY:null},
   words:{country:r.country,motto:r.motto},
   shape:{shape:R(SHAPES),ratio:R(Object.keys(RATIOS)),fimbriation:r.fimbriation,border:r.border},
   scene:pick(r,Object.keys(SCENECATS))}[etab]||{...pick(r,["layout","stripes","stripe_pattern","emblem","arrangement","emblem_count","fimbriation","border","shape","ratio","country","motto"]),cols:r.cols,posXY:null,emblem_size:.16,seed:"c"+Date.now()};

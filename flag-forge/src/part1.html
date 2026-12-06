@@ -118,6 +118,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .stp b{min-width:26px;text-align:center;color:var(--ink)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{border:1px solid var(--line);background:var(--deep);border-radius:999px;min-height:36px;padding:0 11px;cursor:pointer;font-size:14px;font-weight:700}
+@media (max-width:899px),(max-height:559px){.chips.sc{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px;flex:none}.chips.sc::-webkit-scrollbar{display:none}.chips.sc button{flex:none}}
 .crow{display:flex;align-items:center;gap:8px}.crow>.lbl{flex:0 0 66px}.crow .chips{gap:5px}
 .chips button[aria-pressed=true]{background:var(--gold);color:#1a1300;border-color:var(--gold)}
 input[type=range]{accent-color:var(--gold);width:min(200px,34vw);height:36px}
@@ -239,7 +240,7 @@ input[type=range]{accent-color:var(--gold);width:min(200px,34vw);height:36px}
   <div class="gtools" id="gTools"><input class="txt" id="gSearch" type="search" placeholder="Search a country, province or state" autocomplete="off" aria-label="Search flags"><div class="chips" id="gRegions"></div></div>
   <div class="wg" id="wGrid"></div>
   <div class="pager" id="gPager"><button class="mini" id="gPrev">◀ Back</button><span id="gPage"></span><button class="mini" id="gNext">Next ▶</button></div>
-  <p style="margin:0;text-align:center;font-size:11px;color:#6f7aa0">Flags from Wikimedia Commons (public domain) · Country names from mledoze/countries (ODbL)</p>
+  <p style="margin:0;text-align:center;font-size:11px;color:#6f7aa0">Flags from Wikimedia Commons (public domain) · Country names from mledoze/countries (ODbL) · Picture stickers by Lorc, Delapouite and others at game-icons.net (CC BY 3.0)</p>
 </section>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shTitle">
   <div class="box"><h3 id="shTitle">Save Your Flag</h3>
