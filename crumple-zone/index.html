@@ -233,6 +233,7 @@ p{margin:4px 0}
   <button class="btn" id="pResume">Resume</button>
   <button class="btn alt" id="pRestart">Restart</button>
   <button class="btn alt" id="pFix">Repair Car</button>
+  <button class="btn alt" id="pCar">Change Car</button>
   <div class="pm" style="margin:0 0 10px;justify-content:center"><button class="btn alt" id="pRad" style="flex:1">Radio: Off</button><button class="btn alt" id="pNext" aria-label="Next song">Next Song</button></div><div class="pm" style="margin:0 0 10px;justify-content:center"><button class="btn alt" id="pVdn" aria-label="Radio volume down">Vol −</button><span id="pVol" class="mut" style="min-width:64px;text-align:center"></span><button class="btn alt" id="pVup" aria-label="Radio volume up">Vol +</button></div>
   <button class="btn alt" id="pSet">Settings</button>
   <button class="btn alt" id="pQuit">Quit To Garage</button>
@@ -498,11 +499,13 @@ function engBuf(kind,rpm){const key=kind+rpm;if(EBUF[key])return EBUF[key];const
   for(let i=0;i<L;i++){const t=i/sr,v=a*(M.exp(-t/P.tl)*M.sin(TAU*P.fl*t)+.45*M.exp(-t/P.th)*M.sin(TAU*P.fh*t)+P.nz*M.exp(-t/.0012)*(rn()*2-1));D[(st+i)%N]+=v}}
  let mx=0;for(let i=0;i<N;i++)mx=M.max(mx,M.abs(D[i]));for(let i=0;i<N;i++)D[i]/=mx;return EBUF[key]=b}
 function engKind(d){return d.cyl>=10?'v10':d.cyl>=8?'v8':d.cyl>=6?'i6':'i4'}
-function engVoice(c){const d=c.d,V={car:c};const out=ac.createGain();out.gain.value=0;out.connect(mg);V.out=out;
+// engine sound goes through a 'cabin' bus: quieter and muffled, as if heard from inside the car
+let ENGB=null;function engBus(){if(ENGB)return ENGB;const g=ac.createGain();g.gain.value=.5;const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1300;lp.Q.value=.5;const ls=ac.createBiquadFilter();ls.type='lowshelf';ls.frequency.value=180;ls.gain.value=3;g.connect(lp);lp.connect(ls);ls.connect(mg);return ENGB=g}
+function engVoice(c){const d=c.d,V={car:c};const out=ac.createGain();out.gain.value=0;out.connect(engBus());V.out=out;
  if(d.ev){// motor whine at several orders of motor speed, a stepping inverter tone, gear mesh, and a soft low-speed warning hum
   const mk=(type,f0,q)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f0;g.gain.value=0;o.connect(g);if(q){const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=q;f.frequency.value=f0;g.connect(f);f.connect(out);o.start();return{o,g,f}}g.connect(out);o.start();return{o,g}};
   const ord=[[8,'sine',.05],[16,'sine',.022],[24,'triangle',.008],[2,'sine',.03]].map(([k,t,a])=>Object.assign(mk(t,100),{k,a}));const inv=mk('sawtooth',900,9),mesh=mk('triangle',300,3),avas=mk('sine',420),avas2=mk('sine',630);
-  const hp=ac.createBiquadFilter();hp.type='highshelf';hp.frequency.value=2500;hp.gain.value=-8;out.disconnect();out.connect(hp);hp.connect(mg);
+  const hp=ac.createBiquadFilter();hp.type='highshelf';hp.frequency.value=2500;hp.gain.value=-8;out.disconnect();out.connect(hp);hp.connect(engBus());
   Object.assign(V,{ev:1,ord,inv,mesh,avas,avas2});return V}
  const kind=engKind(d),mk=rpm=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=engBuf(kind,rpm);s.loop=true;g.gain.value=0;s.connect(g);s.start(0,M.random()*s.buffer.duration);return{s,g,base:rpm}};
  const lo=mk(1200),hi=mk(4400),ws=ac.createWaveShaper(),pre=ac.createGain(),lp=ac.createBiquadFilter(),pk=ac.createBiquadFilter(),cu=new Float32Array(512);for(let i=0;i<512;i++){const x=i/256-1;cu[i]=M.tanh(x*2.6)/M.tanh(2.6)}ws.curve=cu;ws.oversample='2x';
@@ -700,7 +703,7 @@ function finishMat(m,nm,hi){let n;
 const cam=new THREE.PerspectiveCamera(62,1,.1,3000);
 const fog=new THREE.Fog(0xb9d3ea,250,1300);scene.fog=fog;
 const hemi=new THREE.HemisphereLight(0xbcd8ff,0x6a5f48,1.2);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xfff6e8,2.6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc_=sun.shadow.camera;sc_.left=-70;sc_.right=70;sc_.top=70;sc_.bottom=-70;sc_.near=10;sc_.far=500;sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun);scene.add(sun.target);
+const sun=new THREE.DirectionalLight(0xfff6e8,2.6);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc_=sun.shadow.camera;sc_.left=-48;sc_.right=48;sc_.top=48;sc_.bottom=-48;sc_.near=10;sc_.far=500;sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun);scene.add(sun.target);
 const SUNDIR=new THREE.Vector3(.5,.8,.3).normalize();
 function cTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping}t.anisotropy=4;return t}
 function speckle(g,w,h,base,n,cols){g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){g.fillStyle=cols[i%cols.length];g.fillRect(M.random()*w,M.random()*h,rnd(1,3),rnd(1,3))}}
@@ -721,11 +724,13 @@ const QB=[],QP=[];let qStamp=0;
 function query(x,z,r){QB.length=0;QP.length=0;qStamp++;const x0=M.floor((x-r)/32),x1=M.floor((x+r)/32),z0=M.floor((z-r)/32),z1=M.floor((z+r)/32);
  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const a=SGRID.get(gkey(i,j));if(!a)continue;for(const b of a.b){if(b.q!==qStamp){b.q=qStamp;if(M.abs(b.x-x)<b.br+r&&M.abs(b.z-z)<b.br+r)QB.push(b)}}for(const p of a.p)if(M.abs(p.x-x)<r+1&&M.abs(p.z-z)<r+1)QP.push(p)}}
 
-const MAT={},BLD={},CITYM=[];
+const MAT={},BLD={},CITYM=[],BX=[];
 const MSIZE=nm=>{const b=new THREE.Box3().setFromObject(MODELS[nm].scene);return b.getSize(new THREE.Vector3())};
-function instModel(nm,mats,city){const root=MODELS[nm].scene;root.updateMatrixWorld(true);const tmp=new THREE.Matrix4();
+const OPQ=new Map();// leaves drawn as cut-outs instead of see-through blending: much cheaper on iPad
+function instModel(nm,mats,city,mOver){const root=MODELS[nm].scene;root.updateMatrixWorld(true);const tmp=new THREE.Matrix4(),made=[];
  root.traverse(o=>{if(!o.isMesh)return;let mat=o.material;if(city&&!mat.userData.cz){mat.userData.cz=1;mat.emissive=new THREE.Color(0xffd9a0);mat.emissiveMap=mat.map;mat.emissiveIntensity=0;CITYM.push(mat)}
-  const im=new THREE.InstancedMesh(o.geometry,mat,mats.length);mats.forEach((m,i)=>{tmp.multiplyMatrices(m,o.matrixWorld);im.setMatrixAt(i,tmp)});im.castShadow=true;im.receiveShadow=true;im.computeBoundingSphere();scene.add(im)})}
+  if(!city&&mat.transparent&&mat.map){let q=OPQ.get(mat);if(!q){q=mat.clone();q.transparent=false;q.alphaTest=.45;q.depthWrite=true;OPQ.set(mat,q)}mat=q}
+  if(mOver)mat=mOver(mat);const im=new THREE.InstancedMesh(o.geometry,mat,mats.length);mats.forEach((m,i)=>{tmp.multiplyMatrices(m,o.matrixWorld);im.setMatrixAt(i,tmp)});im.castShadow=true;im.receiveShadow=true;im.computeBoundingSphere();scene.add(im);made.push(im)});return made}
 function buildWorld(){
  // --- textures
  const asph=cTex(256,256,(g,w,h)=>speckle(g,w,h,'#3a3c40',5000,['#2e3034','#47494d','#34363a','#505257']),1);
@@ -797,7 +802,7 @@ function buildWorld(){
   // districts: downtown in the middle, houses on the north and west edges, industry to the south and east
   const dist=(M.abs(bx)===40&&M.abs(bz)===40)?'down':(bz===120||(bx===-120&&bz===40)||(bx===-120&&bz===-40))?'sub':(bz===-120||(bx===120&&bz===-40))?'ind':'down';
   const put=(nm,x,z,yaw,sc)=>{const sz=MSIZE(nm),hx=sz.x*sc/2,hz=sz.z*sc/2,hh=sz.y*sc,gy=M.min(ground(x-hx,z-hz),ground(x+hx,z-hz),ground(x-hx,z+hz),ground(x+hx,z+hz),ground(x,z))-.15;
-   (BLD[nm]=BLD[nm]||[]).push(new THREE.Matrix4().compose(new THREE.Vector3(x,gy,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw),new THREE.Vector3(sc,sc,sc)));const q=M.abs(M.sin(yaw))>.5;addStatic({x,y:gy+hh/2,z,hx:q?hz:hx,hy:hh/2,hz:q?hx:hz,kind:'bld'})};
+   {const ck=nm+'|'+M.floor(x/80)+','+M.floor(z/80);(BLD[ck]=BLD[ck]||[]).push(new THREE.Matrix4().compose(new THREE.Vector3(x,gy,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw),new THREE.Vector3(sc,sc,sc)));BX.push([x,gy,z,hx*2,hz*2,hh,yaw,nm])}const q=M.abs(M.sin(yaw))>.5;addStatic({x,y:gy+hh/2,z,hx:q?hz:hx,hy:hh/2,hz:q?hx:hz,kind:'bld'})};
   if(dist==='sub'){const HS='abcdefhkmnrt';for(const ox of[-21,0,21])for(const oz of[-21,0,21]){const x=bx+ox,z=bz+oz;if(!ox&&!oz){for(let i=0;i<5;i++)TREES.push([x+srnd(-7,7),z+srnd(-7,7),srnd(.8,1.2),1]);continue}
     const nm='building-type-'+HS[(srnd()*HS.length)|0],sz=MSIZE(nm),sc=srnd(12,14.5)/M.max(sz.x,sz.z),yaw=M.abs(oz)>=M.abs(ox)?(oz>0?0:M.PI):(ox>0?M.PI/2:-M.PI/2);put(nm,x,z,yaw,sc);
     for(let i=0;i<2;i++){const a=srnd(TAU);TREES.push([x+M.cos(a)*8.5,z+M.sin(a)*8.5,srnd(.8,1.2),srnd()<.6?2:1])}}continue}
@@ -805,9 +810,18 @@ function buildWorld(){
    const ex=pick2(['chimney-large','detail-tank']),esz=MSIZE(ex);put(ex,bx+srnd(-3,3),bz+srnd(-3,3),srnd()<.5?0:M.PI/2,(ex==='chimney-large'?srnd(14,20):srnd(6,8))/M.max(esz.y,esz.x));continue}
   for(const ox of[-15,15])for(const oz of[-15,15]){if(srnd()<.12)continue;const w=srnd(16,26),d=srnd(16,26),cen=1-M.hypot(bx,bz)/220,h=srnd(6,14)+cen*srnd(8,34),x=bx+ox,z=bz+oz;
    const tall=cen>.45&&srnd()<.65,nm=tall?'building-skyscraper-'+'abcde'[(srnd()*5)|0]:'building-'+'abcdefghi'[(srnd()*9)|0],sz=MSIZE(nm),yaw=((srnd()*4)|0)*M.PI/2,sc=M.min(M.min(w,d)*(tall?1:1.08),23.5)/M.max(sz.x,sz.z),hx=sz.x*sc/2,hz=sz.z*sc/2,hh=sz.y*sc,gy=M.min(ground(x-hx,z-hz),ground(x+hx,z-hz),ground(x-hx,z+hz),ground(x+hx,z+hz),ground(x,z))-.15;
-   (BLD[nm]=BLD[nm]||[]).push(new THREE.Matrix4().compose(new THREE.Vector3(x,gy,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw),new THREE.Vector3(sc,sc,sc)));
+   {const ck=nm+'|'+M.floor(x/80)+','+M.floor(z/80);(BLD[ck]=BLD[ck]||[]).push(new THREE.Matrix4().compose(new THREE.Vector3(x,gy,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw),new THREE.Vector3(sc,sc,sc)));BX.push([x,gy,z,hx*2,hz*2,hh,yaw,nm])}
    addStatic({x,y:gy+hh/2,z,hx:yaw%M.PI?hz:hx,hy:hh/2,hz:yaw%M.PI?hx:hz,kind:'bld'})}}
- for(const nm in BLD)instModel(nm,BLD[nm],1);
+ // far away, buildings are drawn as simple textured blocks instead of the detailed models
+ const facade=cTex(128,128,(g,w,h)=>{g.fillStyle='#e8e6e0';g.fillRect(0,0,w,h);for(let y=0;y<4;y++)for(let x=0;x<4;x++){g.fillStyle='#3a4552';g.fillRect(x*32+7,y*32+8,18,17);g.fillStyle='#6f8193';g.fillRect(x*32+7,y*32+8,18,5)}g.fillStyle='#bdb9b1';g.fillRect(0,124,w,4)},1);
+ const BCH={};for(const b of BX){const k=M.floor(b[0]/80)+','+M.floor(b[2]/80);(BCH[k]=BCH[k]||[]).push(b)}
+ const BLO={};for(const k in BCH){const pos=[],uv=[],col=[],idx=[];for(const[x,gy,z,w,d,h,yaw,nm]of BCH[k]){const c=M.cos(yaw),sn=M.sin(yaw),tone=nm.includes('skyscraper')?[.72,.78,.86]:nm.includes('ind')?[.78,.76,.72]:nm.includes('type')?[.92,.9,.86]:[.86,.84,.8];
+   const V=(lx,ly,lz)=>[x+lx*c+lz*sn,gy+ly,z-lx*sn+lz*c],F=[[[-w/2,0,d/2],[w/2,0,d/2],[w/2,h,d/2],[-w/2,h,d/2],w],[[w/2,0,-d/2],[-w/2,0,-d/2],[-w/2,h,-d/2],[w/2,h,-d/2],w],[[w/2,0,d/2],[w/2,0,-d/2],[w/2,h,-d/2],[w/2,h,d/2],d],[[-w/2,0,-d/2],[-w/2,0,d/2],[-w/2,h,d/2],[-w/2,h,-d/2],d],[[-w/2,h,d/2],[w/2,h,d/2],[w/2,h,-d/2],[-w/2,h,-d/2],0]];
+   for(const f of F){const o=pos.length/3;for(let q=0;q<4;q++){pos.push(...V(...f[q]));col.push(...(f[4]?tone:[.55,.56,.58]))}const uw=f[4]?f[4]/12:0,vh=f[4]?h/12:0;uv.push(0,0,uw,0,uw,vh,0,vh);if(!f[4]){uv.splice(uv.length-8,8,.02,.99,.03,.99,.03,.98,.02,.98)}idx.push(o,o+1,o+2,o,o+2,o+3)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:facade,vertexColors:true}));m.visible=false;m.receiveShadow=true;scene.add(m);BLO[k]=m}
+ const BHI={};for(const key in BLD){const[nm,ch]=key.split('|');(BHI[ch]=BHI[ch]||[]).push(...instModel(nm,BLD[key],1))}
+ for(const ch in BHI){const[gx,gz]=ch.split(',').map(Number);LODS.push({x:gx*80+40,z:gz*80+40,hi:BHI[ch],lo:BLO[ch]?[BLO[ch]]:[],kind:'bld'})}
  // grandstand, hangars
  addStatic({x:-80,y:3,z:274,hx:35,hy:3,hz:4,kind:'bld'});
  for(const hz of[-200,-120])addStatic({x:-445,y:6,z:hz,hx:13,hy:6,hz:16,kind:'bld'});
@@ -834,10 +848,18 @@ function buildWorld(){
  for(let i=0;i<900&&ROCKS<70;i++){const x=srnd(-600,600),z=srnd(-600,600),od=outD(x,z);if(od<40)continue;const y=baseH(x,z);if(y<1.5||pathDist(PATHS.hill,x,z,12)<10)continue;TREES.push([x,z,srnd(.7,1.6),3]);ROCKS++}
  const TM={},hi=S.set.gfx==='high',HT=hi?['Pine_1','Pine_2','Pine_1']:['tree_pineTallA','tree_pineDefaultA','tree_pineRoundC'],PT_=hi?['CommonTree_3','CommonTree_5','BirchTree_1','MapleTree_2','CommonTree_3']:['tree_oak','tree_default','tree_detailed','tree_fat'],GT=hi?['Bush_Common']:['tree_fat'];
  const HGT={0:[10,15],1:[7,11],2:[1.5,2.4],3:[1.4,3.4]};
- TREES.forEach(t=>{const y=baseH(t[0],t[1]),k=t[3],nm=k===3?'Rock_Medium_1':k===2?pick2(GT):k===1?pick2(PT_):pick2(HT),sz=MSIZE(nm),[h0,h1]=HGT[k],sc=lerp(h0,h1,(t[2]-.7)/.9)/sz.y,key=nm+'|'+M.floor(t[0]/160)+','+M.floor(t[1]/160);
+ TREES.forEach(t=>{const y=baseH(t[0],t[1]),k=t[3],nm=k===3?'Rock_Medium_1':k===2?pick2(GT):k===1?pick2(PT_):pick2(HT),sz=MSIZE(nm),[h0,h1]=HGT[k],sc=lerp(h0,h1,(t[2]-.7)/.9)/sz.y,key=nm+'|'+M.floor(t[0]/80)+','+M.floor(t[1]/80);
   (TM[key]=TM[key]||[]).push(new THREE.Matrix4().compose(new THREE.Vector3(t[0],y-(k===3?.3:0),t[1]),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),srnd(TAU)),new THREE.Vector3(sc*(k===3?srnd(.8,1.3):1),sc,sc)));
   if(k===3)addPole(t[0],t[1],M.max(sz.x,sz.z)*sc*.45,sz.y*sc,y);else if(k!==2)addPole(t[0],t[1],.3*t[2],8,y)});
- for(const key in TM)instModel(key.split('|')[0],TM[key],0);
+ // level of detail: near chunks draw the detailed trees, far chunks draw simple low-poly trees with no shadows,
+ // and bushes and rocks are hidden far away
+ const LOW={Pine_1:'tree_pineTallA',Pine_2:'tree_pineDefaultA',CommonTree_3:'tree_default',CommonTree_5:'tree_oak',BirchTree_1:'tree_detailed',MapleTree_2:'tree_fat'};
+ const lowM=new Map(),tint=m=>{if(lowM.has(m))return lowM.get(m);const n=m.clone();const nm=(m.name||'').toLowerCase();if(nm.includes('leafsdark'))n.color.setHex(0x2f5a2c);else if(nm.includes('leaf'))n.color.setHex(0x4c7a31);else if(nm.includes('bark')||nm.includes('wood'))n.color.setHex(0x5b4331);lowM.set(m,n);return n};
+
+ for(const key in TM){const[nm,ch]=key.split('|'),[gx,gz]=ch.split(',').map(Number),hiM=instModel(nm,TM[key],0),L={x:gx*80+40,z:gz*80+40,hi:hiM,lo:[],kind:nm==='Rock_Medium_1'||nm==='Bush_Common'?'small':'tree'};
+  if(hi&&LOW[nm]&&MODELS[LOW[nm]]){const ln=LOW[nm],hs=MSIZE(nm),ls=MSIZE(ln),k=hs.y/ls.y,mm=TM[key].map(m=>{const q=m.clone();q.multiply(new THREE.Matrix4().makeScale(k,k,k));return q});L.lo=instModel(ln,mm,0,tint);for(const im of L.lo){im.castShadow=false;im.visible=false}}
+  LODS.push(L)}
+ lodUpd(1);
  const o=new THREE.Object3D();
  // --- lamp posts
  const LP=[];for(let k=-2;k<=2;k++){const c=k*80;for(let t=-150;t<=150;t+=40){if(M.abs(((t%80)+80)%80-40)>30)continue;LP.push([c+7.5,t,1]);LP.push([t,c-7.5,0])}}
@@ -873,7 +895,11 @@ function buildHangars(){const corr=cTex(128,128,(g,w,h)=>{g.fillStyle='#b8bec6';
   const back=new THREE.Mesh(new THREE.BoxGeometry(70,9,.4),sm);back.position.set(0,4.5,4.6);back.castShadow=true;G.add(back);
   const roof=new THREE.Mesh(new THREE.BoxGeometry(72,.35,10),new THREE.MeshLambertMaterial({color:0x2b2f34}));roof.position.set(0,9.2,0);roof.rotation.x=-.08;roof.castShadow=true;G.add(roof);
   for(let i=-3;i<=3;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,9,8),new THREE.MeshLambertMaterial({color:0x2b2f34}));c.position.set(i*11,4.5,4.2);G.add(c)}}}
-const TREES=[];let ROCKS=0;
+const TREES=[];let ROCKS=0;const LODS=[];let lodT=0;
+function lodUpd(force){if(!force&&(lodT-=1/60)>0)return;lodT=.25;const px=cam.position.x,pz=cam.position.z;
+ for(const L of LODS){const d=M.hypot(L.x-px,L.z-pz);if(L.kind==='small'){const v=d<190;if(L.v!==v){L.v=v;for(const im of L.hi)im.visible=v}continue}
+  const near=d<(L.kind==='bld'?230:210)||!L.lo.length;if(L.v===near)continue;L.v=near;for(const im of L.hi)im.visible=near;for(const im of L.lo)im.visible=!near;
+  for(const im of L.hi)im.castShadow=d<150}}
 function pick2(a){return a[(srnd()*a.length)|0]}
 
 // ================= CAR MATERIALS =================
@@ -897,6 +923,7 @@ function tpl(name){if(TPL[name])return TPL[name];const root=MODELS[name].scene;r
  root.traverse(o=>{if(!o.isMesh)return;let n=o;while(n.parent&&!PARTRE.test(n.name))n=n.parent;const part=(n.name.match(PARTRE)||['Carroceria'])[1];if(part==='Sombra')return;
   const geo=o.geometry.clone();for(const k of Object.keys(geo.attributes)){const a=geo.attributes[k];if(a.isInterleavedBufferAttribute||a.normalized||!(a.array instanceof Float32Array)){const n=a.count,sz=a.itemSize,f=new Float32Array(n*sz);for(let i=0;i<n;i++)for(let c=0;c<sz;c++)f[i*sz+c]=a.getComponent?a.getComponent(i,c):[a.getX(i),a.getY(i),a.getZ(i),a.getW(i)][c];geo.setAttribute(k,new THREE.BufferAttribute(f,sz))}}if(geo.index&&!(geo.index.array instanceof Uint32Array||geo.index.array instanceof Uint16Array))geo.setIndex(new THREE.BufferAttribute(Uint32Array.from(geo.index.array),1));geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rot,o.matrixWorld));geo.computeBoundingBox();(parts[part]=parts[part]||[]).push({geo,mat:o.material})});
  {const pm=({m_cyber:'Base'})[name];if(pm)for(const p of parts.Carroceria||[])if(p.mat.name===pm){p.mat=p.mat.clone();p.mat.name='Pintura';p.mat.metalness=0;p.mat.roughness=.4}}
+ if(name.startsWith('m_'))deBadge(parts);
  const box=k=>{const b=new THREE.Box3();for(const p of parts[k]||[])b.union(p.geo.boundingBox);return b};
  const body=box('Carroceria'),T={name,parts,body};const glass=new THREE.Box3();for(const p of parts.Carroceria)if(p.mat.name==='Vidro')glass.union(p.geo.boundingBox);
  T.glass=glass.isEmpty()?body.clone():glass;T.farol=box('Farol');T.lant=box('Lanterna');
@@ -906,8 +933,22 @@ function tpl(name){if(TPL[name])return TPL[name];const root=MODELS[name].scene;r
  const wk=['Roda_DE','Roda_DD','Roda_TE','Roda_TD'].concat(T.kit?[]:Object.keys(parts).filter(k=>/^Roda_X/.test(k)).sort((a,b)=>+a.slice(6)-+b.slice(6)));
  T.wheels=wk.filter(k=>parts[k]).map(k=>{const b=box(k),c=b.getCenter(new THREE.Vector3());return{c,R:(b.max.y-b.min.y)/2,k}});
  return TPL[name]=T}
+// remove maker badges and decals: whole badge/decal materials, plus small flat pieces sitting on the centre line at the nose or tail
+const BADGE=/badge|decal|manufacturerplate|logo|emblem/i;
+function deBadge(parts){const C=parts.Carroceria;if(!C)return;parts.Carroceria=C.filter(p=>!BADGE.test(p.mat.name||''));
+ const B=new THREE.Box3();for(const p of parts.Carroceria)B.union(p.geo.boundingBox);const z0=B.min.z+.75,z1=B.max.z-.75;
+ for(const p of parts.Carroceria){const g=p.geo,nm=p.mat.name||'';if(nm==='Vidro'||!g.index)continue;const I=g.index.array,P=g.attributes.position.array,nv=P.length/3,par=new Int32Array(nv);for(let i=0;i<nv;i++)par[i]=i;
+  const f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};for(let t=0;t<I.length;t+=3){const a=f(I[t]),b=f(I[t+1]),c=f(I[t+2]);par[b]=a;par[c]=a}
+  // weld duplicate positions so a badge made of several pieces counts as one
+  const key=new Map();for(let i=0;i<nv;i++){const k=Math.round(P[i*3]*500)+','+Math.round(P[i*3+1]*500)+','+Math.round(P[i*3+2]*500);const o=key.get(k);if(o===undefined)key.set(k,i);else{const a=f(o),b=f(i);if(a!==b)par[b]=a}}
+  const bb=new Map();for(let i=0;i<nv;i++){const r0=f(i);let q=bb.get(r0);if(!q){q=[1e9,1e9,1e9,-1e9,-1e9,-1e9];bb.set(r0,q)}const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<q[0])q[0]=x;if(y<q[1])q[1]=y;if(z<q[2])q[2]=z;if(x>q[3])q[3]=x;if(y>q[4])q[4]=y;if(z>q[5])q[5]=z}
+  const kill=new Set();for(const[r0,q]of bb){const sx=q[3]-q[0],sy=q[4]-q[1],sz=q[5]-q[2],cx=(q[0]+q[3])/2,cz=(q[2]+q[5])/2,mx=M.max(sx,sy,sz),mn=M.min(sx,sy,sz);
+   if(mx<.3&&mx>.03&&mn<.06&&M.abs(cx)<.22&&(cz<z0||cz>z1))kill.add(r0)}
+  if(!kill.size)continue;const out=[];for(let t=0;t<I.length;t+=3)if(!kill.has(f(I[t])))out.push(I[t],I[t+1],I[t+2]);g.setIndex(out)}}
 const SHARED=new Set();
 // ---- custom wheels: smooth lathed tires and code-built rims, axis along X, rim face toward +X
+const LIBMC=new Map();function libMat(m){let n=LIBMC.get(m);if(!n){n=m.clone();if(n.isMeshStandardMaterial){n.envMap=ENVT;n.envMapIntensity=n.metalness>.5?1.3:.6}if(n.transmission)n.transmission=0;LIBMC.set(m,n)}return n}
+const LIBW=['m_civic','m_model3','m_rs6','m_hellcat','m_z06','m_mclgt','m_jesko','m_emira','m_raptor','m_ram','m_silverado'];
 const RIMS=[['stock','Stock'],['five','5-Spoke'],['multi','Multi-Spoke'],['mesh','Mesh'],['dish','Deep Dish'],['turbine','Turbine'],['steel','Steelie'],['beadlock','Off-Road']];
 const FINS=[['silver','Silver',0xc6cad0,.9,.22],['black','Gloss Black',0x16171a,.6,.25],['gun','Gunmetal',0x4a4f57,.85,.3],['chrome','Chrome',0xffffff,1,.06],['gold','Gold',0xc9a04a,.9,.28],['white','White',0xeeeeec,.15,.45],['red','Red',0xb3150f,.4,.35]];
 const TIRES=[['road','Road'],['sport','Low Profile'],['off','Off-Road'],['white','Whitewall']];
@@ -920,7 +961,7 @@ function wheelSet(spec,R,Wd,mats){const k=[spec.rim,spec.tire,R.toFixed(3),Wd.to
  for(const[x,y]of sec)pts.push(new THREE.Vector2(x,y));const tg=new THREE.LatheGeometry(pts,64);tg.rotateZ(-M.PI/2);SHARED.add(tg);
  const parts=[[tg,'tire']];
  if(tire==='white'){const wg=new THREE.RingGeometry(rr+(R-rr)*.18,rr+(R-rr)*.55,48);wg.rotateY(M.PI/2);wg.translate(w*.505,0,0);SHARED.add(wg);parts.push([wg,'wall'])}
- if(tire==='off'){const bl=[];for(let i=0;i<26;i++)for(const sd of[-1,1]){const b=new THREE.BoxGeometry(w*.36,R*.07,R*.16);b.translate(sd*w*.22,R+R*.02,0);b.rotateX(i/26*TAU+(sd>0?.12:0));bl.push(b)}const tb=mergeG(bl);SHARED.add(tb);parts.push([tb,'tire'])}
+ if(tire==='off'){const bl=[];for(let i=0;i<30;i++)for(const sd of[-1,1]){const b=new THREE.BoxGeometry(w*.34,R*.035,R*.13);b.translate(sd*w*.2,R+R*.005,0);b.rotateX(i/30*TAU+(sd>0?.1:0));bl.push(b)}const tb=mergeG(bl);SHARED.add(tb);parts.push([tb,'tire'])}
  // rim barrel and lip
  const bar=new THREE.CylinderGeometry(rr*.98,rr*.98,w*.86,40,1,true);bar.rotateZ(M.PI/2);SHARED.add(bar);parts.push([bar,'rimIn']);
  const lip=new THREE.TorusGeometry(rr*.97,rr*.035,10,64);lip.rotateY(M.PI/2);lip.translate(w*.43,0,0);SHARED.add(lip);parts.push([lip,'lip']);
@@ -1059,9 +1100,14 @@ function buildCar(di,opt){const base=CARS[di],T=tpl(opt.model||base.model),B=T.b
   const N=M.min(76,cand.length),dist=new Float32Array(cand.length).fill(1e9);let cur=0;for(let k=0;k<cand.length;k++)if(cand[k][4]<cand[cur][4])cur=k;
   for(let s=0;s<N;s++){const p=cand[cur];c.samp.push({g:p[0],i:p[1]});let bi=0,bd=-1;for(let k=0;k<cand.length;k++){const q=cand[k],dd=(q[2]-p[2])**2+(q[3]-p[3])**2+(q[4]-p[4])**2;if(dd<dist[k])dist[k]=dd;if(dist[k]>bd){bd=dist[k];bi=k}}cur=bi}}
  // wheels (shared geometry, they only spin and steer)
- const ws=opt.wh&&opt.wh.rim&&opt.wh.rim!=='stock'?opt.wh:null,wsz=1+((opt.wh&&opt.wh.size)||0)*.045;let WM=null;
+ const lib=opt.wh&&opt.wh.rim&&opt.wh.rim.startsWith('lib:')?opt.wh.rim.slice(4):null;if(lib&&!MODELS[lib])ensureModel(lib).then(()=>{THUMB[di]=0;BIGT[di]=0;needThumb(di);needThumb(di,1);pvDraw()}).catch(()=>{});
+ const ws=opt.wh&&opt.wh.rim&&opt.wh.rim!=='stock'&&!lib?opt.wh:null,wsz=1+((opt.wh&&opt.wh.size)||0)*.045;let WM=null;
  wh.forEach((w,i)=>{const pv=new THREE.Group(),sp=new THREE.Group();pv.add(sp);grp.add(pv);
-  if(ws||T.genW){const sp2=ws||T.genW;WM=WM||wheelMats(sp2,c);const b=new THREE.Box3();for(const p of T.parts[w.k]||[])b.union(p.geo.boundingBox);const wd=M.max(.18,M.min(.42,b.max.x-b.min.x));const side=w.c.x>0?1:-1;
+  if(lib&&MODELS[lib]){// real wheels taken from another detailed car, resized to fit this one
+   const DT=tpl(lib),dw=DT.wheels.find(x=>x.k===w.k)||DT.wheels.find(x=>M.sign(x.c.x)===M.sign(w.c.x))||DT.wheels[0],db=new THREE.Box3();for(const p of DT.parts[dw.k]||[])db.union(p.geo.boundingBox);
+   const b=new THREE.Box3();for(const p of T.parts[w.k]||[])b.union(p.geo.boundingBox);const wd=M.max(.18,M.min(.42,b.max.x-b.min.x)),k=w.R*wsz/dw.R,kx=clamp(wd/M.max(.1,db.max.x-db.min.x),.75,1.35)*k,flip=M.sign(dw.c.x)!==M.sign(w.c.x)?-1:1;
+   for(const p of DT.parts[dw.k]||[]){const g=p.geo.clone();g.translate(-dw.c.x,-dw.c.y,-dw.c.z);const m=new THREE.Mesh(g,libMat(p.mat));m.scale.set(kx*flip,k,k);m.castShadow=true;sp.add(m)}}
+  else if(ws||T.genW){const sp2=ws||T.genW;WM=WM||wheelMats(sp2,c);const b=new THREE.Box3();for(const p of T.parts[w.k]||[])b.union(p.geo.boundingBox);const wd=M.max(.18,M.min(.42,b.max.x-b.min.x));const side=w.c.x>0?1:-1;
    for(const[g,mk]of wheelSet(sp2,w.R*wsz,wd,WM)){const m=new THREE.Mesh(g,WM[mk]);m.castShadow=mk==='tire';m.scale.x=side;(mk==='cal'?pv:sp).add(m)}}
   else for(const p of T.parts[w.k]||[]){const g=p.geo.clone();g.translate(-w.c.x,-w.c.y,-w.c.z);const m=new THREE.Mesh(g,matFor(p.mat));m.castShadow=true;sp.add(m)}
   const sg=w.c.x>0?1:-1,st=opt.st||{};if(st.cam){pv.rotation.order='YZX';pv.rotation.z=sg*st.cam*M.PI/180}const mx2=w.c.x+sg*(st.trk||0)/100;
@@ -1193,11 +1239,11 @@ function deform(c,lx,ly,lz,nx,ny,nz,depth,rad){depth*=c.soft;if(depth<.003||c.de
   if(cx1<GR.x0||cx0>GR.x1||cy1<GR.y0||cy0>GR.y1||cz1<GR.z0||cz0>GR.z1)continue;
   for(let gx=M.max(cx0,GR.x0);gx<=M.min(cx1,GR.x1);gx++)for(let gy=M.max(cy0,GR.y0);gy<=M.min(cy1,GR.y1);gy++)for(let gz=M.max(cz0,GR.z0);gz<=M.min(cz1,GR.z1);gz++){const cell=GR.m.get((gx*1024+gy)*1024+gz);if(!cell)continue;for(let ci=0;ci<cell.length;ci++){const i=cell[ci];
    const dx=P[i]+qx-lx,dy=P[i+1]+qy-ly,dz=P[i+2]+qz-lz,d2=dx*dx+dy*dy+dz*dz;if(d2>r2)continue;
-   const f=.5+.5*M.cos(M.PI*M.sqrt(d2)/rad),a=depth*f,h=hash2((O[i]*97)|0,((O[i+1]*53)|0)*131+((O[i+2]*71)|0))-.5,j=a*h*.8;
+   const f=.5+.5*M.cos(M.PI*M.sqrt(d2)/rad),a=depth*f,h=hash2((O[i]*97)|0,((O[i+1]*53)|0)*131+((O[i+2]*71)|0))-.5,j=a*h*.4;
    let bx=O[i]+qx,by=O[i+1]+qy-c.cy,bz=(O[i+2]+qz)*.15;const dd=bx*nx+by*ny+bz*nz;bx-=nx*dd;by-=ny*dd;bz-=nz*dd;const bl=M.hypot(bx,by,bz)||1,bu=depth*f*(1-f)*1.1*(.6+h);
    const h2=hash2((O[i+2]*83)|0,(O[i]*61)|0)-.5,h3=hash2((O[i+1]*91)|0,(O[i+2]*47)|0)-.5;
-   let x=P[i]+nx*a+j*(1-M.abs(nx))+bx/bl*bu,y=P[i+1]+ny*a+a*h2*.8*(1-M.abs(ny))+by/bl*bu,z=P[i+2]+nz*a+a*h3*.8*(1-M.abs(nz))+bz/bl*bu;const ox=x-O[i],oy=y-O[i+1],oz=z-O[i+2],od=M.hypot(ox,oy,oz);if(od>md){const k=md/od;x=O[i]+ox*k;y=O[i+1]+oy*k;z=O[i+2]+oz*k}
-   if(!(isFinite(x)&&isFinite(y)&&isFinite(z)))continue;P[i]=x;P[i+1]=y;P[i+2]=z;hit=1}}
+   let x=P[i]+nx*a+j*(1-M.abs(nx))+bx/bl*bu,y=P[i+1]+ny*a+a*h2*.4*(1-M.abs(ny))+by/bl*bu,z=P[i+2]+nz*a+a*h3*.4*(1-M.abs(nz))+bz/bl*bu;const ox=x-O[i],oy=y-O[i+1],oz=z-O[i+2],od=M.hypot(ox,oy,oz);if(od>md){const k=md/od;x=O[i]+ox*k;y=O[i+1]+oy*k;z=O[i+2]+oz*k}
+   if(!(isFinite(x)&&isFinite(y)&&isFinite(z)))continue;if(y<O[i+1]-.04&&O[i+1]+qy<c.cy)y=O[i+1]-.04;P[i]=x;P[i+1]=y;P[i+2]=z;hit=1}}
   if(hit)gd.dirty=1}
  c.dmg+=depth*rad*rad*1700*(1+CARS[c.di].price/30000)}
 function defGrid(O){const cs=.45,m=new Map(),tmp=new Map();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
@@ -1490,7 +1536,7 @@ function aiOpt(i,tier,skill){return{model:AIM[i%AIM.length],col:AIC[i%AIC.length
 function mkAI(c,P,o){c.ai={P,lane:o.lane||0,skill:o.skill||.85,vmax:o.vmax||99,traffic:!!o.traffic,stuck:0,flip:0,react:o.react||0,back:0};c.ridx=nearIdx(P,c.p.x,c.p.z,80);if(c.ridx<0)c.ridx=0}
 function pathPose(P,i,lat){i=P.closed?((i%P.n)+P.n)%P.n:clamp(i,0,P.n-1);const nx=-P.tz[i],nz=P.tx[i];return[P.x[i]+nx*lat,P.z[i]+nz*lat,P.tx[i],P.tz[i]]}
 const MLOAD={};function ensureModel(k){if(MODELS[k])return Promise.resolve(MODELS[k]);if(k.startsWith('cb_')){applyDesign(+k.slice(3));return MODELS[k]?Promise.resolve(MODELS[k]):Promise.reject(new Error('no design'))}return MLOAD[k]=MLOAD[k]||loadModel('cars/'+k+'.json').then(g=>MODELS[k]=g).catch(e=>{delete MLOAD[k];throw e})}
-function startSession(o){const m=CARS[S.car].model,need=o.mode==='demo'?[]:[m].concat(o.mode==='race'||o.mode==='drag'?AIM:[],S.set.traffic&&o.mode==='free'?TRM.slice(0,4):[]).filter(k=>!MODELS[k]);if(need.length){say('Loading '+(MODELS[m]?'cars':CARS[S.car].name),6);Promise.all(need.map(k=>ensureModel(k).catch(e=>{if(k===m)throw e}))).then(()=>{if(!paused){startSession0(o);show(null);applyCtl()}}).catch(()=>say('Could not load that car',2));return}startSession0(o)}
+function startSession(o){const m=CARS[S.car].model,lw=(()=>{const v=S.vars&&S.vars[S.car]&&curVar(S.car);return v&&v.wh&&v.wh.rim&&v.wh.rim.startsWith('lib:')?[v.wh.rim.slice(4)]:[]})(),need=o.mode==='demo'?[]:[m].concat(lw,o.mode==='race'||o.mode==='drag'?AIM:[],S.set.traffic&&o.mode==='free'?TRM.slice(0,4):[]).filter(k=>!MODELS[k]);if(need.length){say('Loading '+(MODELS[m]?'cars':CARS[S.car].name),6);Promise.all(need.map(k=>ensureModel(k).catch(e=>{if(k===m)throw e}))).then(()=>{if(!paused){startSession0(o);show(null);applyCtl()}}).catch(()=>say('Could not load that car',2));return}startSession0(o)}
 function startSession0(o){clearSession();resetProps();clearSkids();for(const k in PS)PS[k].n=0;
  SES={o,t:0,rt:0,cars:[],player:null,state:'run',cd:0,wet:!!o.wet,track:null,best:0,lapN:0,crashes:0,big:0,top:0};
  setEnv(o.tod||'day',o.wet);
@@ -1515,7 +1561,10 @@ function rebuild(c){const i=SES.cars.indexOf(c),n=buildCar(c.di,c.opt);for(const
 function recover(c){if(!SES)return c;const P=SES.track||(c.ai&&c.ai.P);let pose;
  if(P&&(SES.o.mode!=='free'||c.ai)){const i=c.ridx>=0?c.ridx:nearIdx(P,c.p.x,c.p.z,200);pose=pathPose(P,M.max(0,i),c.ai?c.ai.lane:0)}
  else if((c.water||c.p.y<-.3)&&c.safe)pose=c.safe;else{const[fx,fz]=heading(c);pose=[c.p.x,c.p.z,fx,fz]}
- const n=rebuild(c);placeCar(n,pose[0],pose[1],pose[2],pose[3],.3);n.e.g=1;return n}
+ const n=rebuild(c);const cl=clearSpot(pose[0],pose[1],M.max(n.d.L,n.d.W)*.55+.4);placeCar(n,cl[0],cl[1],pose[2],pose[3],.3);n.e.g=1;return n}
+// move a point out of any building or wall it overlaps, so a recovered car is never wedged into one
+function clearSpot(x,z,r){for(let it=0;it<8;it++){query(x,z,r+2);let moved=0;for(const b of QB){const dx=x-b.x,dz=z-b.z,lx=dx*b.c+dz*b.s,lz=-dx*b.s+dz*b.c,ex=b.hx+r-M.abs(lx),ez=b.hz+r-M.abs(lz);if(ex<=0||ez<=0||b.y-b.hy>2)continue;
+  if(ex<ez){const s=lx<0?-1:1,m=ex+.05;x+=b.c*s*m;z+=b.s*s*m}else{const s=lz<0?-1:1,m=ez+.05;x+=-b.s*s*m;z+=b.c*s*m}moved=1}if(!moved)break}return[x,z]}
 function repairPlayer(){if(!SES||!SES.player)return;const o=SES.player,[fx,fz]=heading(o),x=o.p.x,z=o.p.z,n=rebuild(o);placeCar(n,x,z,fx,fz,.4)}
 function trackIdx(c,P){const n=P.n,i0=c.ridx>=0?c.ridx:0;let best=-1,bd=1e12;
  for(let k=-8;k<=18;k++){let i=i0+k;if(P.closed)i=(i+n)%n;else if(i<0||i>=n)continue;const d=(P.x[i]-c.p.x)**2+(P.z[i]-c.p.z)**2;if(d<bd){bd=d;best=i}}
@@ -1700,7 +1749,7 @@ function show(id){SCR.forEach(s=>$(s).classList.toggle('hide',s!==id));const g=i
 function applyCtl(){const w=S.set.ctl==='wheel',man=S.set.gear==='manual';$('wheel').classList.toggle('hide',!w);$('steer').classList.toggle('hide',w);$('bUp').classList.toggle('hide',!man);$('bDn').classList.toggle('hide',!man);if(SES&&SES.player)SES.player.auto=!man}
 function toTitle(){paused=false;closed=false;startSession({mode:'demo',tod:pick(['day','day','sunset'])});music(0);show('sTitle')}
 function closeGame(){clearSession();paused=false;engAudio(null,0);music(0);closed=true;show('sClosed');try{if(ac)ac.suspend()}catch(e){}}
-function pause(){if(!SES||!SES.player||SES.shown||paused)return;paused=true;engAudio(null,0);$('pFix').classList.toggle('hide',SES.o.mode!=='free');show('sPause')}
+function pause(){if(!SES||!SES.player||SES.shown||paused)return;paused=true;engAudio(null,0);$('pFix').classList.toggle('hide',SES.o.mode!=='free');$('pCar').classList.toggle('hide',SES.o.mode!=='free');show('sPause')}
 function resume(){paused=false;show(null);for(const k in hc)delete hc[k]}
 let tab='drive',offers=null;
 function mkOffers(){offers=TIERS.map((T,t)=>({tier:t,rivals:DRV.map((_,i)=>i).sort(()=>M.random()-.5).slice(0,T.ai)}));offers.drag=(M.random()*DRV.length)|0}
@@ -1732,7 +1781,7 @@ function garage(t){if(t)tab=t;clearSession();paused=false;engAudio(null,0);music
    <h4>${lv.fin==='chroma'?'Colour Shift':'Second Colour'}</h4><div class="sw">${PAINTS.map(c=>`<button data-a="lc2" data-c="${c}" class="${c===lv.c2?'on':''}" style="background:${c}" aria-label="Second colour ${c}"></button>`).join('')}</div>
    <h4>Finish</h4><div class="chips">${PFINS.map(([k,n])=>`<button class="${(lv.fin||'gloss')===k?'on':''}" data-a="lfin" data-c="${k}">${n}</button>`).join('')}</div>
    ${lv.t==='number'?`<label class="sl mini"><h3>Number</h3><output>${lv.num||7}</output><input type="range" id="lNum" min="1" max="99" step="1" value="${lv.num||7}"></label>`:''}`}
-  else if(styleSub==='wheels')side+=`<h4>Rims</h4><div class="chips">${RIMS.map(([k,n])=>`<button class="${wh.rim===k?'on':''}" data-a="wrim" data-c="${k}">${n}</button>`).join('')}</div>
+  else if(styleSub==='wheels')side+=`<h4>Real Wheels</h4><div class="chips">${LIBW.map(m=>{const c=CARS.find(x=>x.model===m&&!x.legacy);return c?`<button class="${wh.rim==='lib:'+m?'on':''}" data-a="wrim" data-c="lib:${m}">${esc(c.name)}</button>`:''}).join('')}</div><h4>Custom Rims</h4><div class="chips">${RIMS.map(([k,n])=>`<button class="${wh.rim===k?'on':''}" data-a="wrim" data-c="${k}">${n}</button>`).join('')}</div>
    <h4>Finish</h4><div class="sw">${FINS.map(([k,n,col])=>`<button data-a="wfin" data-c="${k}" class="${wh.fin===k?'on':''}" style="background:#${new THREE.Color(col).getHexString()}" aria-label="${n}" title="${n}"></button>`).join('')}</div>
    <h4>Tires</h4><div class="chips">${TIRES.map(([k,n])=>`<button class="${wh.tire===k?'on':''}" data-a="wtire" data-c="${k}">${n}</button>`).join('')}</div>
    <label class="sl mini"><h3>Wheel Size</h3><output>${wh.size>0?'+':''}${wh.size||0}</output><input type="range" id="wSize" min="-2" max="4" step="1" value="${wh.size||0}"></label>${wh.rim==='stock'?'<p class="mut">Pick a rim style to fit custom wheels.</p>':''}
@@ -1828,6 +1877,13 @@ function results(){const o=SES.o,p=SES.player,m=o.mode,bon=TOD[o.tod||'day'].b+(
  engAudio(null,0);show('sRes');$('resGo').onclick=()=>{audio();garage('drive')};$('resAgain').onclick=()=>{audio();if(m==='race'||m==='drag'){mkOffers();o.rivals=o.mode==='race'?offers[o.tier].rivals:o.rivals}startSession(o);show(null);applyCtl()};
  if(win)[523,659,784,1047].forEach((f,i)=>tone(f,.3,'square',.04,0,i*.13));else if(prize)sfx.cash()}
 function modal(html){$('mBody').innerHTML=html;$('sModal').classList.remove('hide')}
+// swap cars mid-drive in Free Roam: the new car appears right where the old one was
+function carPicker(){const L=CARS.map((c,i)=>[c,i]).filter(([c])=>!c.legacy).sort((a,b)=>a[0].vmax-b[0].vmax);for(const[,i]of L)needThumb(i);
+ modal(`<h2>Change Car</h2><div class="pick">${L.map(([c,i])=>`<button class="sc${i===S.car?' on':''}" data-pick="${i}"><img data-th="${i}" src="${THUMB[i]||''}" alt=""><span>${esc(c.name)}</span></button>`).join('')}</div>`);
+ $('mBody').querySelector('.pick').onclick=e=>{const b=e.target.closest('[data-pick]');if(!b)return;swapCar(+b.dataset.pick)}}
+async function swapCar(i){if(!SES||!SES.player)return;const p=SES.player,pose=[p.p.x,p.p.z,...heading(p)],o=SES.o;$('sModal').classList.add('hide');show(null);paused=false;
+ if(!MODELS[CARS[i].model]){say('Loading '+CARS[i].name,8);try{await ensureModel(CARS[i].model)}catch(e){say('Could not load',2);return}}
+ S.car=i;save();startSession(o);if(SES&&SES.player){placeCar(SES.player,pose[0],pose[1],pose[2],pose[3]);snapCam=1}applyCtl();say(CARS[i].name,1.6)}
 $('mClose').onclick=()=>{$('sModal').classList.add('hide');applyCtl()};
 function settings(){const s=S.set;modal(`<h2>Settings</h2><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='wheel'?'Wheel':'Arrows'}</button><button class="btn alt" data-s="assist">Driving Assists: ${s.assist==='off'?'Off':s.assist==='light'?'Light':'Full'}</button><button class="btn alt" data-s="gear">Gearbox: ${s.gear==='manual'?'Manual':'Automatic'}</button><button class="btn alt" data-s="units">Speed: ${s.units==='mph'?'mph':'km/h'}</button><button class="btn alt" data-s="gfx">Graphics: ${s.gfx==='high'?'High':'Fast'}</button><button class="btn alt" data-s="traffic">Free Roam Traffic: ${s.traffic?'On':'Off'}</button><p class="mut">Wheel steering: drag the wheel left and right. Assists help with grip, braking and slides: Full is easiest, Off is pure. Manual gearbox adds shift buttons. Fast graphics turns off shadows for older devices.</p><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
 let wipe=0;
@@ -1838,7 +1894,7 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
 function applyGfx(){const hi=S.set.gfx==='high';renderer.shadowMap.enabled=hi;dprCap=hi?1.6:1;scene.traverse(o=>{if(o.material){for(const m of[].concat(o.material))m.needsUpdate=true}});resize()}
 const HOW=`<h2>How To Play</h2><ul><li><b>Gas</b> and <b>Brake</b> are on the right. Hold Brake when stopped to back up.</li><li>Steer with the arrows, or switch to a steering wheel in Settings.</li><li><b>E-Brake</b> locks the back wheels for slides and hairpins.</li><li><b>Camera</b> cycles chase, far chase, hood, dashboard and orbit. Drag on the screen to look around.</li><li><b>Recover</b> repairs the car and puts it back on its wheels.</li><li><b>Horn</b> honks while held. <b>Radio</b> changes station; hold it for the next song. <b>Lights</b> changes the cabin light colour.</li><li>Every car bends where it gets hit. Big hits break glass and lights, knock off bumpers, mirrors and wheels, bend the suspension and can kill the engine.</li><li>Every car is free. Make variations of each one with their own paint, parts, tuning and a gas or electric powertrain. A roll cage makes the body dent less.</li><li>Keyboard: arrows or WASD, Space for the E-Brake, C camera, R recover, H horn, M radio station, N next song, Q and E to shift, P to pause.</li></ul><p class="mut" style="margin-top:10px;font-size:13px">Radio music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Cars by kayquer (Scitizia Rally Fleet), Quaternius, Rgsdev and Kenney, all CC0. City, nature and impact sounds by Kenney (CC0).</p><p class="mut" style="margin-top:8px;font-size:12px">Car models from Sketchfab, licensed CC BY 4.0 (converted, resized and renamed for this game): Asti Stradale '89, Compact '07, Conquer '89 Pickup, Coupe '33 Hotrod #1, Duke '69, Fairheaven LT '80, Fairheaven SW '84, Hazer Turbo '81, Illinois '90, Kiri '10, Kiri '86, LCT 3000 '95, Lightbody Lifted '85, Milano '95, Phoenix 455 '71, Saba V12 '95, Sigil '07, Tiara GT '83 Tuned, Kiri '94, Cheetah '84, Thunderbolt '96, Urban '10 Cop Enforcer, LCT 3000 '07, Shvan '92 by Daniel Zhabotinsky; 2015 Audi TT Convertible, 2015 Hyundai Tucson by razor24; 2015 Dodge Challenger SRT Hellcat by ChoochooLi; 2017 Audi S5 by supercarmodels; 2018 chevrolet silverado centennial edition, dodge ram 1500 rebel, tesla model s by amogusstrikesback2; 2018 Ford F-150 Raptor, 2020 Audi RS 6 Avant, 2023 Chevrolet Corvette C8 Z06 Z07 Perf Pack by Galaxy Car Showroom; 2019 Porsche 911 GT2 RS Clubsport (991.2) by DisneyCars; 2020 Koenigsegg Jesko, 2020 McLaren GT by Ddiaz Design; 2022 | Koenigsegg CC850 by kevin (ケビン); 2022 Lotus Emira GT4 by Kaleemullah; Calgary Police Ford Explorer by valvetin; Dodge Charger Police NYPD, Tesla Model 3 by David_Holiday; Mercedes Benz G-class W263, Nissan Z Proto by Lexyc16; Hyundai Ioniq 5 - Lowpoly by andikapratamaw; Rettungswagen / Krankenwagen /  Ambulance by GRIP420; Tesla Cybertruck by PolyDucky; Honda Civic 2022 (Free Download) by Ricy; Range Rover Evoque by minghauLoh; Toyota Camry 2020 by ItsDiyor; GMC SIERRA HD2500 by 01; Fictional supercar - V12 Goblin by ollitei; Generic Sedan Car by Márcio Meireles. Electric pickup: 2024 Silverado EV RST by Ddiaz Design (CC BY 4.0). Names, logos and badges are the property of their owners; this game is not affiliated with any car maker.</p>`;
 $('tPlay').onclick=()=>{audio();sfx.click();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}garage('drive')};$('tHow').onclick=()=>{audio();modal(HOW)};$('tSet').onclick=()=>{audio();settings()};$('tClose').onclick=closeGame;
-$('gMenu').onclick=toTitle;$('pauseB').onclick=pause;$('pResume').onclick=()=>{audio();resume()};$('pRestart').onclick=()=>{audio();paused=false;startSession(SES.o);show(null);applyCtl()};$('pFix').onclick=()=>{audio();repairPlayer();resume()};$('pSet').onclick=settings;$('pQuit').onclick=()=>garage('drive');$('pClose').onclick=closeGame;
+$('gMenu').onclick=toTitle;$('pauseB').onclick=pause;$('pResume').onclick=()=>{audio();resume()};$('pRestart').onclick=()=>{audio();paused=false;startSession(SES.o);show(null);applyCtl()};$('pFix').onclick=()=>{audio();repairPlayer();resume()};$('pCar').onclick=()=>{audio();carPicker()};$('pSet').onclick=settings;$('pQuit').onclick=()=>garage('drive');$('pClose').onclick=closeGame;
 $('cAgain').onclick=()=>{audio();toTitle()};
 
 // ================= INPUT =================
@@ -1912,7 +1968,7 @@ function frame(now){requestAnimationFrame(frame);const raw=M.min(.25,(now-last)/
  slowAvg+=(raw-slowAvg)*.02;if(slowAvg>.036&&DPR>1){dprCap=M.max(1,DPR-.25);slowAvg=0;resize()}
 {const p=SES&&SES.player;if(p&&p.mirRT&&camModeCur===3&&((MIRN=(MIRN+1)%3)===0)){toW(p,p.mirPos[0],p.mirPos[1],p.mirPos[2],WP);p.mirCam.position.set(WP[0],WP[1],WP[2]);toW(p,p.mirPos[0],p.mirPos[1]-.6,p.mirPos[2]+30,WP);p.mirCam.lookAt(WP[0],WP[1],WP[2]);
   p.root.visible=false;renderer.setRenderTarget(p.mirRT);renderer.render(scene,p.mirCam);renderer.setRenderTarget(null);p.root.visible=true}}
- sky.position.copy(cam.position);renderer.setClearColor(fog.color,1);renderer.render(scene,cam)}
+ lodUpd(0);sky.position.copy(cam.position);renderer.setClearColor(fog.color,1);renderer.render(scene,cam)}
 let MIRN=0;
 const LOADER=new GLTFLoader(),THUMB=[];try{LOADER.setMeshoptDecoder(MeshoptDecoder)}catch(e){}
 const LAZY=m=>m!=='m_civic';const ASSETS=[...new Set(CARS.map(c=>c.model).filter(m=>!LAZY(m)))].map(n=>['cars/'+n+'.json',n]).concat('abcdefghi'.split('').map(k=>'city/building-'+k+'.json'),'abcde'.split('').map(k=>'city/building-skyscraper-'+k+'.json'),['roads/light-square.json'],['tree_pineTallA','tree_pineDefaultA','tree_pineRoundC','tree_oak','tree_default','tree_detailed','tree_fat'].map(k=>'nature/'+k+'.json'),['CommonTree_3','CommonTree_5','BirchTree_1','MapleTree_2','Pine_1','Pine_2','Bush_Common','Rock_Medium_1'].map(k=>'nature2/'+k+'.json'),'abcdefhkmnrt'.split('').map(k=>'houses/building-type-'+k+'.json'),'abcefhijklmn'.split('').map(k=>'industry/ind-building-'+k+'.json'),['industry/chimney-large.json','industry/detail-tank.json']);
@@ -1943,7 +1999,7 @@ function thumbOne(i,big){if(big&&tab==='paint'&&i===S.car&&document.querySelecto
  const url=cvs.toDataURL('image/jpeg',.9);if(big)BIGT[i]=url;else THUMB[i]=url;ts.remove(c.root);disposeCar(c);renderer.setClearColor(0x000000,1);renderer.setPixelRatio(pr);renderer.setSize(sz.x,sz.y,false)}
 // live turntable for the Style tab: the car is built once per look and only re-rendered while you spin it
 const PVW={key:'',c:null,rot:-2.3,el:.62,raf:0};
-function pvKey(i){const v=curVar(i);return i+'|'+JSON.stringify([v.col,v.pt,v.wh,v.acc,v.liv,v.st,S.set.gfx])}
+function pvKey(i){const v=curVar(i),lb=v.wh&&v.wh.rim&&v.wh.rim.startsWith('lib:')?!!MODELS[v.wh.rim.slice(4)]:0;return i+'|'+JSON.stringify([v.col,v.pt,v.wh,v.acc,v.liv,v.st,S.set.gfx,lb])}
 function pvFree(){if(PVW.c&&TS){TS.ts.remove(PVW.c.root);disposeCar(PVW.c)}PVW.c=null;PVW.key=''}
 function pvDraw(){if(PVW.raf)return;PVW.raf=requestAnimationFrame(()=>{PVW.raf=0;pvNow()})}
 function pvNow(){const cv=document.querySelector('canvas.pvc');if(!cv)return;const i=+cv.dataset.pv,m=CARS[i].model;
@@ -1969,9 +2025,11 @@ function boot(){$('load').textContent='Loading cars and buildings… 0%';
  loadAll(f=>{$('load').textContent='Loading cars and buildings… '+M.round(f*100)+'%'}).then(()=>{$('load').textContent='Building the island…';return new Promise(r=>setTimeout(r,30))}).then(()=>{
   buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);prefetchCars();$('tPlay').disabled=false;$('tPlay').textContent='Play';$('load').textContent='';requestAnimationFrame(frame)}).catch(e=>{$('load').textContent='Error: '+e.message;console.error(e)})}
 boot();
-window.__cz={probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
+window.__cz={lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
 </script>
 <style id="polish">
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:min(60vh,calc(var(--vh)*60));overflow-y:auto;touch-action:pan-y;padding:2px}
+#sModal .panel{width:min(100%,760px)}
 /* ---- polish layer: one consistent look for buttons, tabs, cards, panels and the driving HUD ---- */
 .btn{background:linear-gradient(180deg,#f2392d,#c41a10);box-shadow:0 4px 0 #7d0f08,0 8px 18px #0006,inset 0 1px 0 #ffffff40;border-radius:14px;letter-spacing:.04em;text-transform:uppercase;font-size:17px;transition:transform .08s,box-shadow .08s,filter .15s}
 .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7d0f08,0 3px 8px #0006,inset 0 1px 0 #ffffff30;filter:brightness(1.08)}
