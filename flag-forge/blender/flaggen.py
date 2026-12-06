@@ -24,8 +24,8 @@ EMBLEMS = ["none", "star5", "star6", "star7", "star8", "disc", "ring", "diamond"
            "heart", "shield", "leaf", "bolt", "crown", "mountain", "greek_cross", "tree", "wheel", "triangle", "waves", "eye"]
 ARRANGE = ["single"] * 6 + ["row", "column", "arc", "ring", "grid", "scatter", "constellation"]
 POSITIONS = ["center", "hoist", "canton", "fly", "top", "bottom", "offset_hoist"]
-SHAPES = ["rectangle"] * 14 + ["swallowtail", "pennant", "burgee", "square", "rounded", "triangle_tail"]
-RATIOS = {"1:2": 0.5, "2:3": 2 / 3, "3:5": 0.6, "10:19": 10 / 19, "4:5": 0.8, "1:1": 1.0, "5:8": 0.625}
+SHAPES = ["rectangle"] * 14 + ["swallowtail", "pennant", "burgee", "rounded", "triangle_tail"]
+RATIOS = {"2:3": 2 / 3, "5:8": 0.625, "3:5": 0.6, "10:19": 10 / 19, "1:2": 0.5, "2:5": 0.4}
 STRIPE_PATTERNS = ["equal", "wide_center", "alternating", "graduated", "thin_edges"]
 FIMB = ["none", "none", "white", "black", "gold"]
 BORDERS = ["none", "none", "none", "thin", "thick", "dashed"]

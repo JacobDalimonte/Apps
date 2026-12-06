@@ -11,7 +11,7 @@ ice:["#FFFFFF","#DFF3FF","#9AD0EC","#1B6CA8","#0B2545","#C0C0C0","#7FDBFF"],
 fire:["#7F0000","#D00000","#FF4800","#FFAA00","#FFE066","#000000","#FFFFFF"],
 candy:["#FF6FB5","#FFFFFF","#6FD3FF","#FFE45C","#A36BFF","#5CFFB0","#FF8A5C"],
 mono:["#000000","#FFFFFF","#555555","#AAAAAA","#222222","#DDDDDD"],random:null};
-const RATIOS={"1:2":.5,"2:3":2/3,"3:5":.6,"10:19":10/19,"4:5":.8,"1:1":1,"5:8":.625};
+const RATIOS={"2:3":2/3,"5:8":.625,"3:5":.6,"10:19":10/19,"1:2":.5,"2:5":.4};
 const rep=(a,n)=>Array(n).fill(a);
 const FLAGCATS={
  layout:["solid","h_stripes","v_stripes","nordic_cross","cross","saltire","union","diag_band","diag_split","hoist_triangle","chevron","quartered","canton","pall","serrated","checkered","sunburst","hoist_bar","rhombus","diag_stripes","pinwheel","nested","center_band","bordered"],
@@ -22,7 +22,7 @@ const FLAGCATS={
  emblem_count:[2,3,3,4,5,6,7,9,12,13], emblem_size:["small","medium","large","huge"],
  position:["center","hoist","canton","fly","top","bottom","offset_hoist"], emblem_colour:["auto","auto","white","gold","palette"],
  fimbriation:["none","none","white","black","gold"], border:["none","none","none","thin","thick","dashed"],
- shape:[...rep("rectangle",14),"swallowtail","pennant","burgee","square","rounded","triangle_tail"], ratio:Object.keys(RATIOS), mirror:[false,false,false,true]};
+ shape:[...rep("rectangle",14),"swallowtail","pennant","burgee","rounded","triangle_tail"], ratio:Object.keys(RATIOS), mirror:[false,false,false,true]};
 const SCENECATS={time:["day","sunset","night","overcast","golden_hour","studio","dawn","storm"],wind:["calm","breeze","windy","gale"],
  fabric:["cotton","satin","nylon","worn","tattered","velvet"],pole:["steel","gold","wood","white","black"],finial:["ball","spear","star"],
  camera:["hero_low","eye_level","close_up","three_quarter","wide"],backdrop:["sky","clouds","plain","city_glow","field"]};
@@ -47,7 +47,7 @@ function randSpec(seed,fixed={}){
  for(let i=list.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
  s.cols=list.slice(0,Math.max(+s.colours,2));
  if(s.arrangement==="single")s.emblem_count=1;
- s.ratioV=s.shape==="square"?1:RATIOS[s.ratio];
+ s.ratioV=RATIOS[s.ratio]||2/3;
  const nm=Array.from({length:r.int(1,2)},()=>r.pick(SYL)).join("")+r.pick(END);
  s.country=r.pick(FORMS).replace("{}",nm[0].toUpperCase()+nm.slice(1));
  s.motto=r.pick(MW1)+" "+r.pick(MW2);
@@ -105,11 +105,13 @@ function drawFlag(s,W){
  }
  // emblems
  if(s.emblem!=="none"){
-  const sf={small:.09,medium:.15,large:.24,huge:.34}[s.emblem_size];
+  const sf=typeof s.emblem_size==="number"?s.emblem_size:{small:.09,medium:.15,large:.24,huge:.34}[s.emblem_size];
   const A={center:[W/2,H/2],hoist:[W*.25,H/2],canton:[W*.2,H*.27],fly:[W*.75,H/2],top:[W/2,H*.28],bottom:[W/2,H*.72],offset_hoist:[W*.45,H/2]};
-  let [cx,cy]=A[s.position],r=U*sf;
-  if(["pennant","triangle_tail","burgee","swallowtail"].includes(s.shape)){cx=Math.min(cx,W*(s.shape==="pennant"?.3:.45));r=Math.min(r,H*(s.shape==="pennant"?.2:.3))}
-  if(anchor&&rng()<.7){[cx,cy,r]=anchor;r*={small:.8,medium:1,large:1.3,huge:1.6}[s.emblem_size]}
+  let [cx,cy]=A[s.position]||A.center,r=U*sf;
+  if(s.custom){g.setTransform(1,0,0,1,0,0);if(anchor&&s.mirror)anchor[0]=W-anchor[0];
+   if(s.posXY){cx=s.posXY[0]*W;cy=s.posXY[1]*H}else if(anchor){cx=anchor[0];cy=anchor[1]}else{cx=W/2;cy=H/2}}
+  else if(["pennant","triangle_tail","burgee","swallowtail"].includes(s.shape)){cx=Math.min(cx,W*(s.shape==="pennant"?.3:.45));r=Math.min(r,H*(s.shape==="pennant"?.2:.3))}
+  if(!s.custom&&anchor&&rng()<.7){[cx,cy,r]=anchor;r*={small:.8,medium:1,large:1.3,huge:1.6}[s.emblem_size]}
   let cnt=+s.emblem_count;const arr=s.arrangement;if(arr==="single")cnt=1;
   let pts=[];
   if(cnt===1)pts=[[cx,cy,r]];else{
@@ -123,15 +125,19 @@ function drawFlag(s,W){
   }
   if(pts.length>1){let d=1e9;for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++)d=Math.min(d,Math.hypot(pts[i][0]-pts[j][0],pts[i][1]-pts[j][1]));pts=pts.map(([a,b,q])=>[a,b,Math.min(q,d*.46)])}
   const m=U*.04;pts=pts.map(([a,b,q])=>[Math.max(m+q,Math.min(W-m-q,a)),Math.max(m+q,Math.min(H-m-q,b)),q]);
-  const sx=Math.max(0,Math.min(W-1,Math.round(s.mirror?W-cx:cx))),sy=Math.max(0,Math.min(H-1,Math.round(cy)));
+  const sx=Math.max(0,Math.min(W-1,Math.round(s.mirror&&!s.custom?W-cx:cx))),sy=Math.max(0,Math.min(H-1,Math.round(cy)));
   const px=g.getImageData(sx,sy,1,1).data,ul=(.2126*px[0]+.7152*px[1]+.0722*px[2])/255,under=`rgb(${px[0]},${px[1]},${px[2]})`;
-  let col;if(s.emblem_colour==="white")col="#FFFFFF";else if(s.emblem_colour==="gold")col="#E8B923";else{const cand=s.emblem_colour==="palette"?cols:[...cols,"#FFFFFF","#E8B923","#111111"];col=cand.reduce((b,c)=>Math.abs(lum(c)-ul)+rng()*.05>Math.abs(lum(b)-ul)?c:b)}
-  pts.forEach(([x,y,q])=>emblem(g,s.emblem,x,y,q,col,under,{poly,ell,line,rect}));
+  let col;if(s.emblem_colour&&s.emblem_colour[0]==="#")col=s.emblem_colour;else if(s.emblem_colour==="white")col="#FFFFFF";else if(s.emblem_colour==="gold")col="#E8B923";else{const cand=s.emblem_colour==="palette"?cols:[...cols,"#FFFFFF","#E8B923","#111111"];col=cand.reduce((b,c)=>Math.abs(lum(c)-ul)+rng()*.05>Math.abs(lum(b)-ul)?c:b)}
+  s._used={x:(s.mirror&&!s.custom?W-cx:cx)/W,y:cy/H,r:r/U,col};
+  pts.forEach(([x,y,q])=>emblem(g,s.emblem,x,y,q,col,under,{poly,ell,line,rect},s));
  }
  // border
  const bw={thin:U*.03,thick:U*.08,dashed:U*.05}[s.border];
  if(bw){if(s.border==="dashed"){const sg=bw*2;for(let x=0;x<W;x+=sg*2){rect(x,0,x+sg,bw,last);rect(x,H-bw,x+sg,H,last)}for(let y=0;y<H;y+=sg*2){rect(0,y,bw,y+sg,last);rect(W-bw,y,W,y+sg,last)}}
   else[[0,0,W,bw],[0,H-bw,W,H],[0,0,bw,H],[W-bw,0,W,H]].forEach(a=>rect(...a,last))}
+ // words on the flag
+ if(s.text){g.setTransform(1,0,0,1,0,0);let fs=H*.17;const fam='"Big Shoulders Display","Arial Black",Impact,sans-serif';g.font=`900 ${fs}px ${fam}`;const tw=g.measureText(s.text).width;if(tw>W*.88){fs*=W*.88/tw;g.font=`900 ${fs}px ${fam}`}
+  g.textAlign="center";g.textBaseline="middle";const ty=H*({top:.17,middle:.5,bottom:.83}[s.textPos]||.5);g.lineJoin="round";g.lineWidth=fs*.09;g.strokeStyle=lum(s.textColour||"#FFFFFF")>.5?"rgba(0,0,0,.45)":"rgba(255,255,255,.5)";g.strokeText(s.text,W/2,ty);g.fillStyle=s.textColour||"#FFFFFF";g.fillText(s.text,W/2,ty)}
  // shape cut
  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="destination-in";g.fillStyle="#000";g.beginPath();
  const sh=s.shape,P=p=>{p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()};
@@ -146,7 +152,8 @@ function cutout(g,x,y,r,col,draw,cut){ // shape with holes, on its own small can
  h.fillStyle=col;h.beginPath();draw(h,o,o);h.fill();h.globalCompositeOperation="destination-out";h.beginPath();cut(h,o,o);h.fill();
  if(cut.after){h.globalCompositeOperation="source-over";h.fillStyle=col;h.beginPath();cut.after(h,o,o);h.fill()}
  g.drawImage(c,x-o,y-o)}
-function emblem(g,em,x,y,r,col,under,{poly,ell,line,rect}){
+function emblem(g,em,x,y,r,col,under,{poly,ell,line,rect},s={}){
+ if(em==="emoji"){g.save();g.font=`${r*1.75}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(s.emoji||"⭐",x,y+r*.08);g.restore();return}
  const C=(h,cx,cy,rad)=>{h.moveTo(cx+rad,cy);h.arc(cx,cy,rad,0,Math.PI*2)};
  if(em.startsWith("star")){const k=+em[4];poly(starPts(x,y,r,k,{5:.38,6:.5,7:.45,8:.4}[k]),col)}
  else if(em==="disc")ell(x,y,r,r,col);
