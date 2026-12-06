@@ -1487,7 +1487,7 @@ function render(){const T=R.T,z=cam.z,sx=rnd(-1,1)*cam.sh,sy=rnd(-1,1)*cam.sh,o=
  const LT=[],CN=[];if(T.city){pedsDraw(vis);stashDraw(vis,LT)}trainDraw();driftDraw();
  for(const c of R.cars){if(!vis(c.x,c.y))continue;const ca=M.cos(c.a),sa=M.sin(c.a),hx=c.x+ca*c.l*.5,hy=c.y+sa*c.l*.5,bx=c.x-ca*c.l*.55,by=c.y-sa*c.l*.55;
   if(c.cop&&c.alive)LT.push([c.x,c.y,56,M.sin(R.t*11)>0?'#ff2a2a':'#2f7bff',.8]);
-  if(c.alive){if(c.dent[0]<.5)CN.push([hx,hy,c.a]);if(c.brk)LT.push([bx,by,30,'#ff2a1a',.7]);if(c.tbOn)LT.push([bx,by,44,'#7fc8ff',.7]);if(c.ft>.045)LT.push([hx,hy,46,'#ffd27a',.45]);if(c.hp<c.maxHp*.2)LT.push([c.x,c.y,60,'#ff8a2a',.5])}
+  if(c.alive){if(c.dent[0]<.5&&!c.parked)CN.push([hx,hy,c.a]);if(c.brk)LT.push([bx,by,30,'#ff2a1a',.7]);if(c.tbOn)LT.push([bx,by,44,'#7fc8ff',.7]);if(c.ft>.045)LT.push([hx,hy,46,'#ffd27a',.45]);if(c.hp<c.maxHp*.2)LT.push([c.x,c.y,60,'#ff8a2a',.5])}
   else if(c.burn>0)LT.push([c.x,c.y,90,'#ff8a2a',.5+rnd(.2)])}
  for(const e of R.fx)LT.push([e.x,e.y,280*e.pw,'#ffb060',1-e.t/e.d]);
  for(const r of R.rk)LT.push([r.x,r.y,46,'#ffb020',.8]);
