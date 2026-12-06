@@ -205,13 +205,13 @@ function drawFlag(s,W){
  }
  // border
  const bw={thin:U*.03,thick:U*.08,dashed:U*.05}[s.border];
- if(bw){if(s.border==="dashed"){const sg=bw*2;for(let x=0;x<W;x+=sg*2){rect(x,0,x+sg,bw,last);rect(x,H-bw,x+sg,H,last)}for(let y=0;y<H;y+=sg*2){rect(0,y,bw,y+sg,last);rect(W-bw,y,W,y+sg,last)}}
-  else[[0,0,W,bw],[0,H-bw,W,H],[0,0,bw,H],[W-bw,0,W,H]].forEach(a=>rect(...a,last))}
+
+
  // words on the flag
  if(s.text){g.setTransform(1,0,0,1,0,0);let fs=H*.17;const fam='"Big Shoulders Display","Arial Black",Impact,sans-serif';g.font=`900 ${fs}px ${fam}`;const tw=g.measureText(s.text).width;if(tw>W*.88){fs*=W*.88/tw;g.font=`900 ${fs}px ${fam}`}
   g.textAlign="center";g.textBaseline="middle";const ty=H*({top:.17,middle:.5,bottom:.83}[s.textPos]||.5);g.lineJoin="round";g.lineWidth=fs*.09;g.strokeStyle=lum(s.textColour||"#FFFFFF")>.5?"rgba(0,0,0,.45)":"rgba(255,255,255,.5)";if(!s._mask)g.strokeText(s.text,W/2,ty);g.fillStyle=paint(s.textColour||"#FFFFFF");g.fillText(s.text,W/2,ty)}
  // shape cut
- g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation="destination-in";g.fillStyle="#000";g.beginPath();
+ g.setTransform(1,0,0,1,0,0);const shapePath=()=>{g.beginPath();
  const sh=s.shape,P=p=>{p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath()};
  if(sh==="swallowtail")P([[0,0],[W,0],[W*.72,H/2],[W,H],[0,H]]);else if(sh==="pennant")P([[0,0],[W,H/2],[0,H]]);
  else if(sh==="burgee")P([[0,0],[W,H*.18],[W*.78,H/2],[W,H*.82],[0,H]]);else if(sh==="triangle_tail")P([[0,0],[W*.8,0],[W,H/2],[W*.8,H],[0,H]]);
@@ -229,7 +229,10 @@ function drawFlag(s,W){
  else if(sh==="hexagon")P([[W*.18,0],[W*.82,0],[W,H/2],[W*.82,H],[W*.18,H],[0,H/2]]);
  else if(sh==="arrow")P([[0,H*.22],[W*.68,H*.22],[W*.68,0],[W,H/2],[W*.68,H],[W*.68,H*.78],[0,H*.78]]);
  else if(sh==="rounded"&&g.roundRect)g.roundRect(0,0,W,H,U*.08);else g.rect(0,0,W,H);
- g.fill();g.globalCompositeOperation="source-over";
+ };
+ g.globalCompositeOperation="destination-in";g.fillStyle="#000";shapePath();g.fill();g.globalCompositeOperation="source-over";
+ // border follows the flag's own outline
+ if(bw){g.save();shapePath();g.clip();shapePath();g.lineWidth=bw*2;g.lineJoin="miter";g.strokeStyle=paint(last);if(s.border==="dashed")g.setLineDash([bw*2,bw*2]);g.stroke();g.restore()}
  return cv}
 
 function cutout(g,x,y,r,col,draw,cut){ // shape with holes, on its own small canvas
