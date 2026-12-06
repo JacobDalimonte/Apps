@@ -208,15 +208,19 @@ p{margin:4px 0}
 .short #pos{font-size:24px}.short .gh h2{font-size:26px}.short #spd{font-size:32px}.short #dmg{height:70px;width:46px}
 </style>
 
-<div class="scr glass" id="sTitle"><div class="mid"><div class="stack">
-  <h1 class="logo">CRUMPLE<br> ZONE</h1>
-  <p class="sub">A 3D driving sandbox. Race it, jump it, crash it, then fix it in the garage.</p>
-  <button class="btn" id="tPlay" disabled>Loading…</button>
-  <button class="btn alt" id="tHow">How To Play</button>
-  <button class="btn alt" id="tSet">Settings</button>
-  <button class="btn alt" id="tClose">Close Game</button>
-  <p id="load"></p>
-</div></div></div>
+<div class="scr ttl" id="sTitle"><div class="tside">
+  <div class="tlogo"><span class="t1">CRUMPLE</span><span class="t2">ZONE</span><i></i></div>
+  <nav class="tmenu">
+   <button id="tPlay" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><b>Loading…</b><small>Races, time trials, drag, crash lab and jumps</small></button>
+   <button id="tFree"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z" fill="currentColor"/></svg><b>Free Roam</b><small>Town, hills, airfield and track</small></button>
+   <button id="tGarage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-6 9 6v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 20v-6h10v6" fill="none" stroke="currentColor" stroke-width="2"/></svg><b>Garage</b><small>Cars, configs, paint and wheels</small></button>
+   <div class="tsep"></div>
+   <button id="tSet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><b>Settings</b></button>
+   <button id="tHow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></svg><b>How To Play</b></button>
+   <button id="tClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><b>Quit</b></button>
+  </nav>
+  <p id="load"></p><div class="tver">Soft-body driving sandbox</div>
+</div></div>
 
 <div class="scr hide" id="sGar">
   <header class="gh"><h2>Garage</h2><span class="chip" id="gCar"></span><button class="btn alt" id="gMenu">Menu</button></header>
@@ -2012,7 +2016,7 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
  save();applyCtl();if(k==='sound'){if(s.sound)audio();else engAudio(null,0)}if(k==='music'||k==='sound')music(SES&&SES.player&&!SES.shown);settings()});
 function applyGfx(){const hi=S.set.gfx==='high';renderer.shadowMap.enabled=hi;dprCap=hi?1.6:1;scene.traverse(o=>{if(o.material){for(const m of[].concat(o.material))m.needsUpdate=true}});resize()}
 const HOW=`<h2>How To Play</h2><ul><li><b>Gas</b> and <b>Brake</b> are on the right. Hold Brake when stopped to back up.</li><li>Steer with the arrows, or switch to a steering wheel in Settings.</li><li><b>E-Brake</b> locks the back wheels for slides and hairpins.</li><li><b>Camera</b> cycles chase, far chase, hood, dashboard and orbit. Drag on the screen to look around.</li><li><b>Recover</b> repairs the car and puts it back on its wheels.</li><li><b>Horn</b> honks while held. <b>Radio</b> changes station; hold it for the next song. <b>Lights</b> changes the cabin light colour.</li><li>Every car bends where it gets hit. Big hits break glass and lights, knock off bumpers, mirrors and wheels, bend the suspension and can kill the engine.</li><li>Every car is free. Make variations of each one with their own paint, parts, tuning and a gas or electric powertrain. A roll cage makes the body dent less.</li><li>Keyboard: arrows or WASD, Space for the E-Brake, C camera, R recover, H horn, M radio station, N next song, Q and E to shift, P to pause.</li></ul><p class="mut" style="margin-top:10px;font-size:13px">Radio music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Cars by kayquer (Scitizia Rally Fleet), Quaternius, Rgsdev and Kenney, all CC0. City, nature and impact sounds by Kenney (CC0).</p><p class="mut" style="margin-top:8px;font-size:12px">Car models from Sketchfab, licensed CC BY 4.0 (converted, resized and renamed for this game): Asti Stradale '89, Compact '07, Conquer '89 Pickup, Coupe '33 Hotrod #1, Duke '69, Fairheaven LT '80, Fairheaven SW '84, Hazer Turbo '81, Illinois '90, Kiri '10, Kiri '86, LCT 3000 '95, Lightbody Lifted '85, Milano '95, Phoenix 455 '71, Saba V12 '95, Sigil '07, Tiara GT '83 Tuned, Kiri '94, Cheetah '84, Thunderbolt '96, Urban '10 Cop Enforcer, LCT 3000 '07, Shvan '92 by Daniel Zhabotinsky; 2015 Audi TT Convertible, 2015 Hyundai Tucson by razor24; 2015 Dodge Challenger SRT Hellcat by ChoochooLi; 2017 Audi S5 by supercarmodels; 2018 chevrolet silverado centennial edition, dodge ram 1500 rebel, tesla model s by amogusstrikesback2; 2018 Ford F-150 Raptor, 2020 Audi RS 6 Avant, 2023 Chevrolet Corvette C8 Z06 Z07 Perf Pack by Galaxy Car Showroom; 2019 Porsche 911 GT2 RS Clubsport (991.2) by DisneyCars; 2020 Koenigsegg Jesko, 2020 McLaren GT by Ddiaz Design; 2022 | Koenigsegg CC850 by kevin (ケビン); 2022 Lotus Emira GT4 by Kaleemullah; Calgary Police Ford Explorer by valvetin; Dodge Charger Police NYPD, Tesla Model 3 by David_Holiday; Mercedes Benz G-class W263, Nissan Z Proto by Lexyc16; Hyundai Ioniq 5 - Lowpoly by andikapratamaw; Rettungswagen / Krankenwagen /  Ambulance by GRIP420; Tesla Cybertruck by PolyDucky; Honda Civic 2022 (Free Download) by Ricy; Range Rover Evoque by minghauLoh; Toyota Camry 2020 by ItsDiyor; GMC SIERRA HD2500 by 01; Fictional supercar - V12 Goblin by ollitei; Generic Sedan Car by Márcio Meireles. Electric pickup: 2024 Silverado EV RST by Ddiaz Design (CC BY 4.0). Names, logos and badges are the property of their owners; this game is not affiliated with any car maker.</p>`;
-$('tPlay').onclick=()=>{audio();sfx.click();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}garage(S.gtab||'drive')};$('tHow').onclick=()=>{audio();modal(HOW)};$('tSet').onclick=()=>{audio();settings()};$('tClose').onclick=closeGame;
+$('tPlay').onclick=()=>{audio();sfx.click();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}garage(S.gtab||'drive')};$('tFree').onclick=()=>{audio();sfx.click();preRace({mode:'free',spot:S.spot||0})};$('tGarage').onclick=()=>{audio();sfx.click();garage('cars')};$('tHow').onclick=()=>{audio();modal(HOW)};$('tSet').onclick=()=>{audio();settings()};$('tClose').onclick=closeGame;
 $('gMenu').onclick=toTitle;$('pauseB').onclick=pause;$('pResume').onclick=()=>{audio();resume()};$('pRestart').onclick=()=>{audio();paused=false;startSession(SES.o);show(null);applyCtl()};$('pFix').onclick=()=>{audio();repairPlayer();resume()};$('pCar').onclick=()=>{audio();carPicker()};$('pSet').onclick=settings;$('pQuit').onclick=()=>garage('drive');$('pClose').onclick=closeGame;
 $('cAgain').onclick=()=>{audio();toTitle()};
 
@@ -2140,17 +2144,43 @@ function pvHook(){const cv=document.querySelector('canvas.pvc');if(!cv){pvFree()
  cv.addEventListener('pointermove',e=>{if(!dn)return;PVW.rot=dn[2]+(e.clientX-dn[0])*.012;PVW.el=clamp(dn[3]-(e.clientY-dn[1])*.004,.12,1.3);pvDraw()});
  const up=()=>{dn=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up)}
 const TQ=[];let tqRun=0;
-function needThumb(i,big){if(big?BIGT[i]:THUMB[i])return;if(!TQ.some(q=>q[0]===i&&q[1]===!!big))big?TQ.unshift([i,!!big]):TQ.push([i,!!big]);if(!tqRun){tqRun=1;requestAnimationFrame(tqStep)}}
+// pre-rendered pictures of every car in its starting look: the garage shows these instantly instead of loading
+// and rendering each model; anything you customise is still rendered live
+const BAKE={"w": 500, "h": 220, "cols": 4, "cars": ["m_civic", "m_camry", "m_mmc", "m_model3", "m_models", "m_ioniq", "m_tucson", "m_evoque", "m_gclass", "m_explorer", "m_charger", "m_ambul", "m_raptor", "m_silverado", "m_ram", "m_cyber", "m_s5", "m_rs6", "m_ttc", "m_hellcat", "m_z", "m_z06", "m_mclgt", "m_emira", "m_gt2", "m_goblin", "m_cc850", "m_jesko", "dz_kiri94", "dz_kiri86", "dz_kiri10", "dz_milano", "dz_compact", "dz_sigil", "dz_asti", "dz_fairlt", "dz_fairsw", "dz_illinois", "dz_tiara", "dz_hazer", "dz_thunder", "dz_phoenix", "dz_duke", "dz_hotrod", "dz_cheetah", "dz_saba", "dz_conquer", "dz_lightbody", "dz_urban", "dz_shvan", "dz_lct95", "dz_lct07"]},BAKED={};
+function isDefVar(i){const v=curVar(i);return v&&v.col===startCol(i)&&!v.liv&&(!v.wh||v.wh.rim==='stock')&&!(v.acc&&Object.keys(v.acc).some(k=>v.acc[k]&&v.acc[k]!=='none'))&&!(v.st&&(v.st.cam||v.st.trk))&&(!v.cfg||v.cfg==='stock')&&(v.pt||'gas')===(CARS[i].pt||'gas')}
+async function loadBaked(){try{const r=await fetch('assets/thumbs.jpg');if(!r.ok)return;const bm=await createImageBitmap(await r.blob()),cv2=document.createElement('canvas');cv2.width=BAKE.w;cv2.height=BAKE.h;const g=cv2.getContext('2d');
+ BAKE.cars.forEach((m,k)=>{g.drawImage(bm,(k%BAKE.cols)*BAKE.w,((k/BAKE.cols)|0)*BAKE.h,BAKE.w,BAKE.h,0,0,BAKE.w,BAKE.h);BAKED[m]=cv2.toDataURL('image/jpeg',.88)});
+ CARS.forEach((c,i)=>{if(BAKED[c.model]&&isDefVar(i)){if(!THUMB[i])THUMB[i]=BAKED[c.model];if(!BIGT[i])BIGT[i]=BAKED[c.model]}});refreshThumbs()}catch(e){}}
+function needThumb(i,big){if(big?BIGT[i]:THUMB[i])return;{const bk=BAKED[CARS[i].model];if(bk&&isDefVar(i)){THUMB[i]=THUMB[i]||bk;if(big)BIGT[i]=bk;return}}if(!TQ.some(q=>q[0]===i&&q[1]===!!big))big?TQ.unshift([i,!!big]):TQ.push([i,!!big]);if(!tqRun){tqRun=1;requestAnimationFrame(tqStep)}}
 function tqStep(){const q=TQ.shift();if(!q){tqRun=0;return}const[i,big]=q;if(!(big?BIGT[i]:THUMB[i])){thumbOne(i,big);refreshThumbs()}requestAnimationFrame(tqStep)}
 function refreshThumbs(){for(const im of document.querySelectorAll('img[data-th]')){const i=+im.dataset.th,big=im.dataset.big==='1',u=big?BIGT[i]:THUMB[i];if(u&&im.src!==u)im.src=u}}
 function thumbs(){CARS.forEach((cd,i)=>{if(!cd.legacy&&MODELS[cd.model])thumbOne(i)})}
 function boot(){$('load').textContent='Loading cars and buildings… 0%';
  loadAll(f=>{$('load').textContent='Loading cars and buildings… '+M.round(f*100)+'%'}).then(()=>{$('load').textContent='Building the island…';return new Promise(r=>setTimeout(r,30))}).then(()=>{
-  buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);warmGPU();prefetchCars();$('tPlay').disabled=false;$('tPlay').textContent='Play';$('load').textContent='';requestAnimationFrame(frame)}).catch(e=>{$('load').textContent='Error: '+e.message;console.error(e)})}
+  buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);warmGPU();loadBaked();prefetchCars();$('tPlay').disabled=false;$('tPlay').querySelector('b').textContent='Play';$('load').textContent='';requestAnimationFrame(frame)}).catch(e=>{$('load').textContent='Error: '+e.message;console.error(e)})}
 boot();
 window.__cz={lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
 </script>
 <style id="polish">
+/* title: BeamNG-style left menu over the live scene */
+.ttl{background:linear-gradient(90deg,#08090bf2 0,#08090bd9 30%,#08090b55 52%,#0000 70%);padding:0;overflow:hidden}
+.tside{height:100%;width:min(440px,46%);display:flex;flex-direction:column;justify-content:center;gap:max(10px,calc(var(--vh)*2));padding:max(20px,var(--st)) 24px max(16px,var(--sb)) max(30px,calc(var(--sl) + 24px))}
+.tlogo{display:flex;flex-direction:column;line-height:.86;position:relative;padding-bottom:12px;margin-bottom:4px}
+.tlogo .t1{font:400 clamp(34px,calc(var(--vh)*10),66px) "Russo One",sans-serif;color:#fff;letter-spacing:.02em;font-style:italic}
+.tlogo .t2{font:400 clamp(34px,calc(var(--vh)*10),66px) "Russo One",sans-serif;color:var(--red);letter-spacing:.24em;font-style:italic}
+.tlogo i{position:absolute;left:0;bottom:0;width:62%;height:4px;background:linear-gradient(90deg,var(--red),#e3261b00)}
+.tmenu{display:flex;flex-direction:column;gap:2px}
+.tmenu button{display:grid;grid-template-columns:30px 1fr;align-items:center;column-gap:12px;text-align:left;background:transparent;border:0;border-left:3px solid transparent;color:#e9e6df;padding:clamp(6px,calc(var(--vh)*1.4),12px) 14px;border-radius:0 10px 10px 0;transition:background .15s,border-color .15s,transform .15s}
+.tmenu button svg{width:26px;height:26px;grid-row:1/3;color:#cfd3d9}
+.tmenu button b{font:400 clamp(17px,calc(var(--vh)*3.6),24px) "Russo One",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.tmenu button small{font-size:13px;color:#9aa3ad;grid-column:2}
+.tmenu button:hover,.tmenu button:focus-visible{background:linear-gradient(90deg,#e3261b2a,#e3261b00);border-left-color:var(--red);transform:translateX(4px)}
+.tmenu button:hover svg{color:var(--red)}
+.tmenu #tPlay{background:linear-gradient(90deg,#e3261b38,#e3261b00);border-left-color:var(--red)}.tmenu #tPlay svg{color:var(--red)}
+.tmenu button:disabled{opacity:.6}
+.tsep{height:1px;background:linear-gradient(90deg,#ffffff26,#fff0);margin:6px 0 6px 14px}
+.tver{font-size:12px;color:#7d8590;letter-spacing:.14em;text-transform:uppercase;padding-left:17px}
+.short .tmenu button small,.short .tver{display:none}.short .tside{gap:6px}.short .tlogo .t1,.short .tlogo .t2{font-size:clamp(26px,calc(var(--vh)*9),44px)}
 .cfgl{display:grid;gap:6px}
 .cfgr{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;text-align:left;background:linear-gradient(160deg,#2a2e35,#1d2025);border:1px solid #ffffff14;border-radius:12px;padding:7px 10px;color:#fff}
 .cfgr.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
