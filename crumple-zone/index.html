@@ -35,8 +35,9 @@ p{margin:4px 0}
 .btn:disabled{opacity:.4}
 .cash{color:var(--cash)}.mut{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-#ctl.ctst #peds,#ctl.ctst #bRec,#ctl.ctst #slide,#ctl.ctst #bHand,#ctl.ctst #bGas,#ctl.ctst #bBrake{display:none!important}
-.seg.ns{flex-wrap:nowrap}.seg.ns .btn{flex:1;min-width:0;padding-left:4px;padding-right:4px}
+#bSt{pointer-events:auto;margin-top:6px;padding:7px 16px;border-radius:20px;border:2px solid #fff6;background:#000a;color:#fff;font:600 14px var(--f,inherit);letter-spacing:.04em;text-transform:uppercase}
+#sModal .panel>#mBody,#sModal .panel>#mClose,#mBody>.stg{grid-column:1/-1}#sModal .panel:has(.stg){width:min(100%,720px)}.stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;justify-self:stretch}.stc{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0d;color:#fff;min-height:84px}.stc b{font-size:15px}.stc span{font-size:12px;color:var(--mut);line-height:1.25}.stc i{font-style:normal;font-size:12px;color:#ffd257;margin-top:auto}.stc:active{background:#ffffff22}
+@media (max-height:520px){.stc span{display:none}.stc{min-height:58px}}
 </style>
 </head>
 <body>
@@ -114,7 +115,7 @@ p{margin:4px 0}
 <div id="hud" class="hide">
   <div id="hl"><div class="box"><div id="pos" class="rz">Free Roam</div><div id="lap" class="rz"></div></div>
   <div><svg id="dmg" viewBox="0 0 48 76" aria-label="Car damage"><rect id="z0" x="10" y="2" width="28" height="15" rx="6" fill="#5fbf4a"/><rect id="z2" x="4" y="19" width="9" height="38" rx="3" fill="#5fbf4a"/><rect id="z4" x="15" y="25" width="18" height="24" rx="3" fill="#5fbf4a"/><rect id="z3" x="35" y="19" width="9" height="38" rx="3" fill="#5fbf4a"/><rect id="z1" x="10" y="59" width="28" height="15" rx="6" fill="#5fbf4a"/><circle id="zw0" cx="6" cy="14" r="3" fill="#ddd"/><circle id="zw1" cx="42" cy="14" r="3" fill="#ddd"/><circle id="zw2" cx="6" cy="62" r="3" fill="#ddd"/><circle id="zw3" cx="42" cy="62" r="3" fill="#ddd"/></svg><div id="dmgT" class="rz">$0</div></div></div>
-  <div class="hc"><div id="info" class="rz"></div><div id="info2"></div></div>
+  <div class="hc"><div id="info" class="rz"></div><div id="info2"></div><button id="bSt" class="hide">Stations</button></div>
   <div class="hr"><button id="pauseB" aria-label="Pause"><svg width="26" height="26" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="#fff"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="#fff"/></svg></button><canvas id="mini" width="132" height="132" aria-label="Map"></canvas><div id="dmgPop" class="rz"></div></div>
 </div>
 <div id="msg" class="rz"></div>
@@ -240,7 +241,7 @@ p{margin:4px 0}
 <div class="scr ttl" id="sTitle"><div class="tside">
   <div class="tlogo"><span class="t1">CRUMPLE</span><span class="t2">ZONE</span><i></i></div>
   <nav class="tmenu">
-   <button id="tPlay" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><b>Loading…</b><small>Derby, Crash Test Centre, Crash Lab and Big Air</small></button>
+   <button id="tPlay" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><b>Loading…</b><small>Crash Lab, Derby and Big Air</small></button>
    <button id="tFree"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2.2 4.8-4.8 2.2 2.2-4.8z" fill="currentColor"/></svg><b>Free Roam</b><small>Downtown, highway, docks, suburbs and Hill Park</small></button>
    <button id="tGarage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-6 9 6v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 20v-6h10v6" fill="none" stroke="currentColor" stroke-width="2"/></svg><b>Garage</b><small>Cars, configs, paint and wheels</small></button>
    <div class="tsep"></div>
@@ -265,6 +266,7 @@ p{margin:4px 0}
   <h2>Paused</h2>
   <button class="btn" id="pResume">Resume</button>
   <button class="btn alt" id="pRestart">Restart</button>
+  <button class="btn alt hide" id="pSt">Stations</button>
   <button class="btn alt" id="pFix">Repair Car</button>
   <button class="btn alt" id="pCar">Change Car</button>
   <div class="pm" style="margin:0 0 10px;justify-content:center"><button class="btn alt" id="pRad" style="flex:1">Radio: Off</button><button class="btn alt" id="pNext" aria-label="Next song">Next Song</button></div><div class="pm" style="margin:0 0 10px;justify-content:center"><button class="btn alt" id="pVdn" aria-label="Radio volume down">Vol −</button><span id="pVol" class="mut" style="min-width:64px;text-align:center"></span><button class="btn alt" id="pVup" aria-label="Radio volume up">Vol +</button></div>
@@ -692,8 +694,8 @@ function genCity(seed){let sd=seed;const sr=()=>(sd=(sd*16807)%2147483647)/21474
 const CITY=genCity(20261206);
 // demolition derby arena: a walled dirt bowl just south of the city, reached by a short road off the south avenue
 const ARENA={x0:40,x1:200,z0:528,z1:618,rx:120};
-// crash test centre: four parallel test lanes (full frontal, small overlap, side pole, side impact) on a concrete pad
-const CTC={x0:225,x1:440,z0:525,z1:612,rx:330,bx:420,lanes:{front:540,overlap:561,pole:582,side:602},poleX:400,sideX:395};
+// Crash Lab yard, south of the lab block: car pile-up lane, mega ramp, barrel bowling, hydraulic press and drop tower
+const CTC={x0:225,x1:440,z0:525,z1:612,rx:330,pile:{x:404,z:538},mega:{x:282,z:562},bowl:{x:398,z:587},press:{x:300,z:603},drop:{x:376,z:603},back:436};
 const FLAT2=[[ARENA.x0,ARENA.z0,ARENA.x1,ARENA.z1],[ARENA.rx-9,0,ARENA.rx+9,ARENA.z0],[CTC.x0,CTC.z0,CTC.x1,CTC.z1],[CTC.rx-9,0,CTC.rx+9,CTC.z0]];
 const flatD=(x,z)=>{let d=1e9;for(const r of FLAT2){const q=M.hypot(M.max(r[0]-x,0,x-r[2]),M.max(r[1]-z,0,z-r[3]));if(q<d)d=q}return d};const inArena=(x,z,p=0)=>x>ARENA.x0-p&&x<ARENA.x1+p&&z>ARENA.z0-p&&z<ARENA.z1+p;
 CITY.lab=CITY.blocks.find(b=>b.kind==='lab');CITY.hills=CITY.blocks.find(b=>b.kind==='hills');
@@ -726,6 +728,7 @@ function outD(x,z){const C=CITY;return M.hypot(M.max(C.X0-x,0,x-C.X1),M.max(C.Z0
 const RAMPS=[];{const L=CITY.lab,H=CITY.hills;
  if(L)RAMPS.push({x:L.x0+40,z:L.z1-80,a:-M.PI/2,w:8,len:16,h:3.2,bk:4.5},{x:L.x0+18,z:(L.z0+L.z1)/2,a:0,w:6,len:8,h:1.4,bk:2.5});
  if(H)RAMPS.push({x:H.x0+30,z:H.z0+24,a:0,w:6,len:9,h:1.8,bk:3},{x:H.x1-34,z:H.z1-30,a:M.PI,w:5,len:7,h:1.3,bk:2.5})}
+RAMPS.push({x:CTC.mega.x,z:CTC.mega.z,a:0,w:9,len:24,h:5.5,bk:6,mega:1});
 for(const r of RAMPS){r.fx=M.cos(r.a);r.fz=M.sin(r.a);r.rx=-r.fz;r.rz=r.fx;const L=r.len+r.bk;r.cx=r.x+r.fx*L/2;r.cz=r.z+r.fz*L/2;r.R2=(L/2+r.w)**2;r.base=baseH(r.x,r.z)}
 function rampH(x,z){let best=0;for(const r of RAMPS){const qx=x-r.cx,qz=z-r.cz;if(qx*qx+qz*qz>r.R2)continue;const dx=x-r.x,dz=z-r.z,u=dx*r.fx+dz*r.fz,v=dx*r.rx+dz*r.rz;if(v<-r.w/2||v>r.w/2||u<0)continue;let y=0;if(u<=r.len)y=r.h*u/r.len;else if(u<r.len+r.bk)y=r.h*(1-(u-r.len)/r.bk);if(y>best)best=y}return best}
 // ground height. y (optional) is the height of whatever is asking: anything near deck height over the
@@ -1079,16 +1082,20 @@ function buildWorld(){
     // floodlights at the corners
     for(const[x,z]of[[A.x0-4,A.z0-4],[A.x1+4,A.z0-4],[A.x0-4,A.z1+4],[A.x1+4,A.z1+4]]){tower(B,x,0,z,.6,.6,16,'metal',{tint:[.8,.8,.82],noRoof:1});tower(D,x,16,z,3.4,.6,1.6,'metal',{tint:[.95,.95,.95],roof:'metal'});addPole(x,z,.4,16,0)}
     flat(A.rx-6,C.Z1,A.rx+6,A.z0,.03,MAT.road,1,(A.z0-C.Z1)/16,1)}
-   // crash test centre
+   // Crash Lab yard
    {const T=CTC,B=bucket('ctest','b'),D=bucket('ctest','d');flat(T.x0,T.z0,T.x1,T.z1,.04,MAT.conc,(T.x1-T.x0)/8,(T.z1-T.z0)/8,1);flat(T.rx-6,C.Z1,T.rx+6,T.z0,.03,MAT.road,1,(T.z0-C.Z1)/16,1);
-    const yl=new THREE.MeshBasicMaterial({color:0xe7c22c,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
-    for(const k in T.lanes){const z=T.lanes[k];for(const dz of[-1.6,1.6])flat(T.x0+8,z+dz-.08,T.bx-2,z+dz+.08,.05,yl,1,1,0);flat(T.x0+8,z-.04,T.bx-2,z+.04,.052,yl,1,1,0)}
-    const blk=(x0,z0,x1,z1,h)=>{const x=(x0+x1)/2,z=(z0+z1)/2;tower(B,x,0,z,x1-x0,z1-z0,h,'jersey',{tint:[1,1,1],roof:'conc'});addStatic({x,y:h/2,z,hx:(x1-x0)/2,hy:h/2,hz:(z1-z0)/2,kind:'wall'})};
-    blk(T.bx,T.lanes.front-4,T.bx+3,T.lanes.front+4,2.2);           // full-width rigid wall
-    blk(T.bx,T.lanes.overlap-5,T.bx+3,T.lanes.overlap-.48,2.2);     // small-overlap block: catches the outer quarter of the nose
-    tower(B,T.poleX,0,T.lanes.pole,.26,.26,6,'metal',{tint:[.75,.75,.78]});addPole(T.poleX,T.lanes.pole,.13,6,0);   // side-impact pole
-    blk(T.bx+6,T.z0+2,T.bx+9,T.z1-2,3);                             // backstop
-    for(const k in T.lanes){const z=T.lanes[k],cx=k==='pole'?T.poleX:k==='side'?T.sideX:T.bx;tower(B,cx-2,0,z+9,.5,.5,5,'metal',{tint:[.3,.3,.32],noRoof:1});tower(D,cx-2,5,z+9,.9,.6,.6,'metal',{tint:[.15,.15,.16],roof:'metal'});addPole(cx-2,z+9,.3,5,0)}
+    const pm=(c)=>new THREE.MeshBasicMaterial({color:c,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),yl=pm(0xe7c22c),rd=pm(0xb8281c),dk=pm(0x2a2c30);
+    const lane=(z,x1)=>{for(const dz of[-4.5,4.5])flat(T.x0+6,z+dz-.1,x1,z+dz+.1,.05,yl,1,1,0)};lane(T.pile.z,T.pile.x-5);lane(T.bowl.z,T.bowl.x-3);
+    const pad=(P,m)=>{flat(P.x-3.8,P.z-3.8,P.x+3.8,P.z+3.8,.05,yl,1,1,0);flat(P.x-3.4,P.z-3.4,P.x+3.4,P.z+3.4,.055,m,1,1,0)};pad(T.press,dk);pad(T.drop,rd);
+    const blk=(x0,z0,x1,z1,h)=>{const x=(x0+x1)/2,z=(z0+z1)/2;tower(B,x,0,z,x1-x0,z1-z0,h,'jersey',{tint:[1,1,1],roof:'conc'});addStatic({x,y:h/2,z,hx:(x1-x0)/2,hy:h/2,hz:(z1-z0)/2,kind:'bld'})};
+    blk(T.back,T.z0+3,T.back+3,T.z1-3,2.2);
+    // hydraulic press: four yellow columns, a crown beam, and the plate (animated in labDraw)
+    const P=T.press,yel=[.92,.68,.12];for(const sx of[-4.4,4.4])for(const sz of[-4.4,4.4]){tower(B,P.x+sx,0,P.z+sz,.9,.9,10,'metal',{tint:yel,noRoof:1});addPole(P.x+sx,P.z+sz,.5,10,0)}
+    tower(D,P.x,10,P.z,10.2,10.2,1.8,'metal',{tint:yel,roof:'metal'});
+    // drop tower: two red lattice legs and a crossbeam 42 m up
+    const Q=T.drop,red=[.78,.14,.12];for(const sx of[-5.2,5.2]){tower(B,Q.x+sx,0,Q.z,1.1,1.1,43,'metal',{tint:red,noRoof:1});addPole(Q.x+sx,Q.z,.6,43,0)}tower(D,Q.x,42,Q.z,11.6,1.6,1.6,'metal',{tint:red,roof:'metal'});
+    // two rows of parked cars across the pile-up lane
+    for(const dx of[0,6])for(const dz of[-7.8,-2.6,2.6,7.8])PKL.push([T.pile.x+dx,T.pile.z+dz,1,1]);
     for(const[x,z]of[[T.x0+4,T.z0+4],[T.x1-4,T.z0+4],[T.x0+4,T.z1-4],[T.x1-4,T.z1-4]]){tower(B,x,0,z,.6,.6,14,'metal',{tint:[.8,.8,.82],noRoof:1});tower(D,x,14,z,3.4,.6,1.6,'metal',{tint:[.95,.95,.95],roof:'metal'});addPole(x,z,.4,14,0)}}
    for(const L of LOT)addStatic({x:L[0],y:L[1],z:L[2],hx:L[3],hy:L[4],hz:L[5],kind:'bld'});
    // ---------------- streets ----------------
@@ -1832,6 +1839,8 @@ function propSpots(){const L=[],C=CITY;const add=(t,x,y,z)=>L.push([t,x,y,z]);se
  const B=C.lab;if(B){const cx=B.x0+60,cz=(B.z0+B.z1)/2;for(let i=0;i<12;i++)add('cone',cx+(i%2?-4:4),.27,cz-50+i*8);
   for(let row=0;row<4;row++)for(let i=0;i<4-row;i++)for(let dd=0;dd<2;dd++)add('barrel',cx+40+(i-(3-row)/2)*.88,.43+row*.84,cz+20+dd*.9);
   for(let i=0;i<6;i++)for(let r=0;r<3;r++)add('crate',cx+70,.46+r*.92,cz-30+i*.94+(r%2)*.45)}
+ {const T=CTC;for(let r=0;r<4;r++)for(let i=0;i<=r;i++)add('barrel',T.bowl.x+r*1.25,.43,T.bowl.z+(i-r/2)*1.12);
+  for(let i=0;i<11;i++)for(let r=0;r<3;r++)add('crate',T.mega.x+82,.46+r*.92,T.mega.z-5+i*.94+(r%2)*.45)}
  // Hill Park: tyre walls on the bends of the trail
  const H=PATHS.hill;if(H)for(let k=0;k<H.n;k+=6){if(H.va[k]<9){const nx=-H.tz[k],nz=H.tx[k],a=H.x[(k+3)%H.n]-H.x[k],b=H.z[(k+3)%H.n]-H.z[k],cr=nx*a+nz*b,s=-M.sign(cr||1),x=H.x[k]+nx*s*8,z=H.z[k]+nz*s*8;add('tires',x,.46,z)}}
  // derby arena: tyre stacks along the walls
@@ -1945,7 +1954,7 @@ const DT=1/120;
 const inp={l:0,r:0,gas:0,brake:0,hb:0,wheel:0,wheelHeld:0},kb={};
 // where Free Roam can start: on a street in each district, on the highway deck, on the Hill Park trail
 const SPOTS=(()=>{const C=CITY,seg=(tx,tz)=>{let best=null,bd=1e9;C.VX.forEach((L,i)=>{if(L.hw||i===0||i===C.NX)return;for(let j=0;j<C.NZ;j++){if(!C.v[i][j])continue;const z=(C.HZ[j].c+C.HZ[j+1].c)/2,d=M.hypot(L.c-tx,z-tz);if(d<bd){bd=d;best={x:L.c+L.w/4,z,fx:0,fz:-1}}}});return best};
- return[Object.assign({n:'Downtown'},seg(20,0)),Object.assign({n:'Midtown'},seg(-200,330)),Object.assign({n:'Suburbs'},seg(-520,40)),{n:'Docks',x:C.X1+22,z:-20,fx:0,fz:1},{n:'Highway',deck:1},{n:'Hill Park',hill:1},{n:'Crash Lab',x:C.lab.x0+40,z:C.lab.z1-12,fx:0,fz:-1},{n:'Derby Arena',x:ARENA.rx,z:ARENA.z0-30,fx:0,fz:1},{n:'Test Centre',x:CTC.rx,z:CTC.z0-30,fx:0,fz:1}]})();
+ return[Object.assign({n:'Downtown'},seg(20,0)),Object.assign({n:'Midtown'},seg(-200,330)),Object.assign({n:'Suburbs'},seg(-520,40)),{n:'Docks',x:C.X1+22,z:-20,fx:0,fz:1},{n:'Highway',deck:1},{n:'Hill Park',hill:1},{n:'Crash Lab',x:C.lab.x0+40,z:C.lab.z1-12,fx:0,fz:-1},{n:'Derby Arena',x:ARENA.rx,z:ARENA.z0-30,fx:0,fz:1},{n:'Crash Lab Yard',x:CTC.rx,z:CTC.z0-12,fx:0,fz:1}]})();
 function say(s,d=1.4){const m=$('msg');m.textContent=s;m.classList.remove('pop','out');void m.offsetWidth;m.classList.add('pop');msgT=d}
 function setEnv(tod,wet){const E={day:{s:[.5,.8,.3],si:2.6,sc:0xfff6e8,hs:0xbcd8ff,hg:0x6a5f48,hi:1.2,fog:0xb9d3ea,fn:220,ff:950,top:0x3d7fd6,bot:0xcfe4f5,l:0,w:0x2f6f9a},
  sunset:{s:[-.75,.22,.4],si:2.1,sc:0xffb070,hs:0xffc9a0,hg:0x4a3a3a,hi:.95,fog:0xe0a27a,fn:190,ff:850,top:0x3b4a8a,bot:0xffb27a,l:.5,w:0x3a4f6a},
@@ -1963,8 +1972,8 @@ function aiOpt(i,tier,skill){return{model:AIM[i%AIM.length],col:AIC[i%AIC.length
 function mkAI(c,P,o){c.ai={P,lane:o.lane||0,skill:o.skill||.85,vmax:o.vmax||99,traffic:!!o.traffic,stuck:0,flip:0,react:o.react||0,back:0};c.ridx=nearIdx(P,c.p.x,c.p.z,80);if(c.ridx<0)c.ridx=0}
 function pathPose(P,i,lat){i=P.closed?((i%P.n)+P.n)%P.n:clamp(i,0,P.n-1);const nx=-P.tz[i],nz=P.tx[i];return[P.x[i]+nx*lat,P.z[i]+nz*lat,P.tx[i],P.tz[i]]}
 const MLOAD={};function ensureModel(k){if(MODELS[k])return Promise.resolve(MODELS[k]);if(k.startsWith('cb_')){applyDesign(+k.slice(3));return MODELS[k]?Promise.resolve(MODELS[k]):Promise.reject(new Error('no design'))}return MLOAD[k]=MLOAD[k]||loadModel('cars/'+k+'.json').then(g=>MODELS[k]=g).catch(e=>{delete MLOAD[k];throw e})}
-function startSession(o){if(o.mode==='demo'){const dm=MODELS[CARS[S.car].model]?CARS[S.car].model:CARS[LEG0].model;if(!MODELS[dm]){ensureModel(dm).then(()=>{if(!SES||SES.o.mode==='demo')startSession0(o)}).catch(()=>{});return}}if(o.mode!=='demo'&&(CARS[S.car].retired||CARS[S.car].legacy))S.car=CARS.findIndex(c=>!c.legacy&&!c.retired);const m=CARS[S.car].model,lw=(()=>{const v=S.vars&&S.vars[S.car]&&curVar(S.car);return v&&v.wh&&v.wh.rim&&v.wh.rim.startsWith('lib:')?[v.wh.rim.slice(4)]:[]})(),need=o.mode==='demo'?[]:[m].concat(lw,o.mode==='race'||o.mode==='drag'||o.mode==='derby'||(o.mode==='ctest'&&o.test==='side')?AIM:[],S.set.traffic&&o.mode==='free'?TRM.slice(0,4):[]).filter(k=>!MODELS[k]);if(need.length){say('Loading '+(MODELS[m]?'cars':CARS[S.car].name),6);Promise.all(need.map(k=>ensureModel(k).catch(e=>{if(k===m)throw e}))).then(()=>{if(!paused){startSession0(o);show(null);applyCtl()}}).catch(()=>say('Could not load that car',2));return}startSession0(o)}
-function startSession0(o){document.getElementById('ctl').classList.toggle('ctst',o.mode==='ctest');clearSession();resetProps();resetParked();clearSkids();for(const k in PS)PS[k].n=0;
+function startSession(o){if(o.mode==='demo'){const dm=MODELS[CARS[S.car].model]?CARS[S.car].model:CARS[LEG0].model;if(!MODELS[dm]){ensureModel(dm).then(()=>{if(!SES||SES.o.mode==='demo')startSession0(o)}).catch(()=>{});return}}if(o.mode!=='demo'&&(CARS[S.car].retired||CARS[S.car].legacy))S.car=CARS.findIndex(c=>!c.legacy&&!c.retired);const m=CARS[S.car].model,lw=(()=>{const v=S.vars&&S.vars[S.car]&&curVar(S.car);return v&&v.wh&&v.wh.rim&&v.wh.rim.startsWith('lib:')?[v.wh.rim.slice(4)]:[]})(),need=o.mode==='demo'?[]:[m].concat(lw,o.mode==='race'||o.mode==='drag'||o.mode==='derby'?AIM:[],S.set.traffic&&o.mode==='free'?TRM.slice(0,4):[]).filter(k=>!MODELS[k]);if(need.length){say('Loading '+(MODELS[m]?'cars':CARS[S.car].name),6);Promise.all(need.map(k=>ensureModel(k).catch(e=>{if(k===m)throw e}))).then(()=>{if(!paused){startSession0(o);show(null);applyCtl()}}).catch(()=>say('Could not load that car',2));return}startSession0(o)}
+function startSession0(o){$('bSt').classList.toggle('hide',o.mode!=='crash');clearSession();resetProps();resetParked();clearSkids();for(const k in PS)PS[k].n=0;
  SES={o,t:0,rt:0,cars:[],player:null,state:'run',cd:0,wet:!!o.wet,track:null,best:0,lapN:0,crashes:0,big:0,top:0};
  setEnv(o.tod||'day',o.wet);
  const pOpt=()=>({wh:curVar().wh,acc:curVar().acc,liv:curVar().liv,st:curVar().st,pt:curVar().pt||'gas',paint:curVar().col,player:1,up:S.up[S.car],tune:S.tune[S.car]});
@@ -1980,14 +1989,7 @@ function startSession0(o){document.getElementById('ctl').classList.toggle('ctst'
    SES.state='count';SES.cd=3.6}
   else if(o.mode==='trial'){const H=PATHS.hill,[x,z,fx,fz]=pathPose(H,0,0);placeCar(p,x,z,fx,fz);SES.track=H;p.ridx=0;SES.state='count';SES.cd=3.6;SES.len=(H.n-5)*H.step;const vg=12.5+S.car*1.6;SES.med=[SES.len/vg,SES.len/(vg*.82),SES.len/(vg*.68)]}
   else if(o.mode==='drag'){placeCar(p,-396,-153,0,1);const c=newCar(S.car,Object.assign(aiOpt(o.rival,1,.95),{model:CARS[S.car].model}));c.name=DRV[o.rival][0];placeCar(c,-384,-153,0,1);c.ai={drag:1,react:rnd(.2,.45),x:-384};SES.state='count';SES.cd=3.6}
-  else if(o.mode==='crash'){placeCar(p,CITY.wall.x,CITY.wall.z+130,0,-1);say('Hit The Wall',2)}
-  else if(o.mode==='ctest'){const T=CTC,tt=o.test||'front',v=(o.kmh||56)/3.6,z=T.lanes[tt];let mover=p,dir=[1,0];
-   const ix=tt==='pole'?T.poleX:tt==='side'?T.sideX:T.bx,sx=M.max(T.x0+8,ix-M.max(36,v*v/14+v*1.6+8));
-   if(tt==='front'||tt==='overlap')placeCar(p,sx,z,1,0);
-   else if(tt==='pole')placeCar(p,sx,z,0,-1);   // sideways: the driver's side leads into the pole
-   else{placeCar(p,T.sideX,z,0,-1);let bi=CARS.findIndex(q=>q.model==='r_suv'&&!q.legacy&&MODELS[q.model]);if(bi<0)bi=CARS.findIndex(q=>!q.legacy&&!q.retired&&MODELS[q.model]);mover=newCar(bi<0?S.car:bi,{col:'#e7c22c',name:'Barrier'});mover.name='Barrier';placeCar(mover,sx-4,z,1,0)}
-   SES.ct={tt,v,z,mover,q0:mover.q.clone(),phase:'tow',peakG:0,hist:[],t0:SES.t+2.6,rel:0,impX:tt==='pole'?T.poleX:tt==='side'?T.sideX:T.bx};
-   p.rest=snapRest(p);SES.state='count';SES.cd=2.6;say(CTN[tt]+' · '+(o.kmh||56)+' km/h',2.4)}
+  else if(o.mode==='crash'){const[x,z,fx,fz]=stnStart(o.st||'wall');placeCar(p,x,z,fx,fz);SES.lab=labNew(o.st||'wall');say('Tap Stations to pick an activity',2.8)}
   else if(o.mode==='derby'){const A=ARENA,cx=(A.x0+A.x1)/2,cz=(A.z0+A.z1)/2,rx=(A.x1-A.x0)/2-14,rz=(A.z1-A.z0)/2-12,N=6,pick=[...Array(DRV.length).keys()].sort(()=>M.random()-.5);
    SES.derby={order:[],place:0};p.dhp=1;
    for(let k=0;k<N;k++){const a=k/N*TAU+M.PI/2,x=cx+M.cos(a)*rx,z=cz+M.sin(a)*rz;let c=p;if(k){const di=pick[k],op=aiOpt(di,1,.9),ci=M.max(0,CARS.findIndex(q=>q.model===op.model&&!q.legacy));c=newCar(ci,op);c.name=DRV[di][0];c.ai={derby:1,tgt:null,tT:0,rev:0,stuck:0,flip:0,skill:rnd(.8,1)};c.dhp=1}placeCar(c,x,z,cx-x,cz-z)}
@@ -2041,7 +2043,7 @@ function aiDrive(c,dt){const A=c.ai,sp=M.hypot(c.v.x,c.v.z);if(A.derby){derbyAI(
  if(c.R[4]<.35)A.flip+=dt;else A.flip=0;if(sp<1.2&&!c.dead&&(vt>3))A.stuck+=dt;else A.stuck=0;
  if(c.dead&&SES.o.mode==='race'){c.dnf=1;c.thr=0;c.brk=1;return}
  if(A.flip>2.5||A.stuck>4||c.water>1.5||c.offD>45){recover(c);A.flip=A.stuck=0}}
-function playerCtl(c,dt){if(SES.ct){c.thr=0;c.brk=SES.ct.phase==='done'?.6:0;c.hb=0;c.sIn=0;return}const k=kb,wheelMode=S.set.ctl==='wheel'||S.set.ctl==='tilt'||S.set.ctl==='slide';
+function playerCtl(c,dt){if(SES.lab&&SES.lab.lock){c.thr=0;c.brk=0;c.hb=0;c.sIn=0;return}const k=kb,wheelMode=S.set.ctl==='wheel'||S.set.ctl==='tilt'||S.set.ctl==='slide';
  if(S.set.ctl==='tilt'&&TILT.got){if(TILT.needC){TILT.c=TILT.raw;TILT.needC=0}const a=TILT.raw-TILT.c,dz=.035,mx=.44/(S.set.steerK||1),v=M.abs(a)<dz?0:(a-M.sign(a)*dz)/mx;TILT.f+=(clamp(v,-1,1)-TILT.f)*M.min(1,dt*16);inp.wheel=TILT.f;inp.wheelHeld=1}
  const dig=((inp.r||k.arrowright||k.d)?1:0)-((inp.l||k.arrowleft||k.a)?1:0);
  if(!dig&&(wheelMode||inp.wheelHeld||M.abs(inp.wheel)>.002)){c.sIn+=clamp(inp.wheel-c.sIn,-7*(S.set.steerK||1)*dt,7*(S.set.steerK||1)*dt)}else{const sp0=c.preSpd||0,sk=S.set.steerK||1,rate=(dig===0?9:(M.sign(dig)!==M.sign(c.sIn)&&c.sIn!==0?11:4.6/(1+sp0/70)))*sk;c.sIn+=clamp(dig-c.sIn,-rate*dt,rate*dt)}
@@ -2063,7 +2065,7 @@ function assists(c,dt,vF){const lv=S.set.assist===undefined?'full':S.set.assist;
 function shift(dir){const c=SES&&SES.player;if(!c||c.auto)return;const e=c.e,n=c.d.gears.length,sp=c.v.length();
  if(dir>0){if(e.g<0)e.g=1;else if(e.g<n)e.g++}else{if(e.g>1)e.g--;else if(e.g===1&&sp<2)e.g=-1}e.shift=.12;sfx.shift()}
 
-function simStep(dt){const cars=SES.cars,run=SES.state!=='count';SES.t+=dt;if(SES.ct)ctestStep(dt);if(SES.state==='run'||(SES.state==='done'&&(SES.o.mode==='free'||SES.o.mode==='drag')))SES.rt+=dt;
+function simStep(dt){const cars=SES.cars,run=SES.state!=='count';SES.t+=dt;if(SES.state==='run'||(SES.state==='done'&&(SES.o.mode==='free'||SES.o.mode==='drag')))SES.rt+=dt;
  for(const c of cars){qMat(c);c.preSpd=M.hypot(c.v.x,c.v.y,c.v.z);c.defN=0;c.gTouch=0;
   if(SES.track&&(c.player||c.ai)&&SES.o.mode!=='free'){const prev=trackIdx(c,SES.track);if(SES.o.mode==='race')updLap(c,prev)}
   if(c.player)playerCtl(c,dt);else if(c.ai)aiDrive(c,dt);
@@ -2077,7 +2079,7 @@ function simStep(dt){const cars=SES.cars,run=SES.state!=='count';SES.t+=dt;if(SE
   const sp=c.v.length();if(c.player){c.top=M.max(c.top,sp);c.odo+=sp*dt}
   c.safeT+=dt;if(c.safeT>1&&c.grounded===4&&c.R[4]>.8&&!c.water&&sp>2){c.safeT=0;c.safe=[c.p.x,c.p.z,...heading(c)]}
   if(c.water>2.5&&c.player){recover(c);say('Splash',1.4)}}
- stepProps(dt);if(PKA.size)stepParked(dt)}
+ stepProps(dt);if(PKA.size)stepParked(dt);if(SES.lab)labStep(dt)}
 
 // if the physics ever produces an invalid number, put the car back where it last was valid instead of losing it
 function carSane(c){const ok=isFinite(c.p.x+c.p.y+c.p.z+c.v.x+c.v.y+c.v.z+c.w.x+c.w.y+c.w.z+c.q.x+c.q.y+c.q.z+c.q.w)&&c.v.lengthSq()<1e5&&c.w.lengthSq()<2500;
@@ -2097,7 +2099,7 @@ function camClip(ax,ay,az,bx,by,bz){const mx=(ax+bx)/2,mz=(az+bz)/2,L=M.hypot(bx
   for(const[p,d,h]of[[lx0,dx,b.hx],[lz0,dz,b.hz]]){if(M.abs(d)<1e-6){if(p<-h||p>h){t0=2;break}continue}let a=(-h-p)/d,c2=(h-p)/d;if(a>c2){const q=a;a=c2;c2=q}t0=M.max(t0,a);t1=M.min(t1,c2);if(t0>t1){t0=2;break}}
   if(t0<best){const y=ay+(by-ay)*t0;if(y<top+.3&&y>b.y-b.hy-.3)best=t0}}
  return best}
-function updCam(dt){const c=SES&&SES.focus;if(!c)return;if(SES.ct&&camModeCur!==4){const C=SES.ct,sd=C.tt==='pole'||C.tt==='side',ix=C.impX-(sd?0:2.5);if(sd)cam.position.set(ix-7.5,2.4,C.z+7.5);else cam.position.set(ix-1,1.5,C.z+11);cam.lookAt(M.min(SES.player.p.x,ix+1),.8,C.z);if(cam.fov!==34){cam.fov=34;cam.near=.1;cam.updateProjectionMatrix();setPSScale()}if(SHK>.01)SHK*=.9;return}const d=c.d;const zm=look.zoom||1;$('bCamR').classList.toggle('hide',!(M.abs(look.yaw)>.02||M.abs(look.pitch)>.02||M.abs(zm-1)>.02));
+function updCam(dt){const c=SES&&SES.focus;if(!c)return;if(SES.lab&&SES.lab.cam&&camModeCur!==4){const k=SES.lab.cam;cam.position.set(k[0],k[1],k[2]);cam.lookAt(k[3],k[4],k[5]);if(SHK>.01)SHK*=.9;return}const d=c.d;const zm=look.zoom||1;$('bCamR').classList.toggle('hide',!(M.abs(look.yaw)>.02||M.abs(look.pitch)>.02||M.abs(zm-1)>.02));
  const[fx,fz]=heading(c),h=M.atan2(fx,fz);let dh=h-cyaw;dh=((dh+M.PI)%TAU+TAU)%TAU-M.PI;cyaw=snapCam?h:cyaw+dh*(1-M.exp(-dt*4.5));
  const mode=camModeCur,spd=c.v.length();let fov=62,near=.1;$('app').classList.toggle('dash',mode===3&&!!SES.player);
  if(c.interior)c.interior.visible=mode>=2&&mode<=3||mode===0;if(c.liners)for(const m of c.liners)m.visible=mode!==3;if(c.cockpit)c.cockpit.visible=mode===3;if(c.glassM&&!c.glass&&c.isPlayer!==0){const go=mode===3?.28:.97;if(c.glassM.opacity!==go){c.glassM.opacity=go;c.glassM.color.setHex(mode===3?0x6f8796:0x0c1015)}}
@@ -2144,7 +2146,7 @@ function frameUpd(dt){const o=SES.o,p=SES.player;
  if(p){
   if(o.mode==='trial'&&SES.state==='run'){if(p.ridx>=PATHS.hill.n-3&&p.offD<14){SES.state='done';SES.fin=SES.rt;SES.endT=SES.t+2.5;const m=SES.fin<=SES.med[0]?'Gold':SES.fin<=SES.med[1]?'Silver':SES.fin<=SES.med[2]?'Bronze':'Finished';say(m,2.5)}}
   if(o.mode==='drag'&&SES.state!=='count'){for(const c of SES.cars)if(!c.fin&&c.p.z>=51){c.fin=SES.rt;if(c.player&&SES.state==='run'){SES.state='done';SES.endT=SES.t+3;const other=SES.cars.find(x=>x!==p);say(other.fin?'Lost':'Win',2)}}}
-  if(o.mode==='crash'&&SES.hitV&&SES.state==='run'){SES.state='done';SES.endT=SES.t+3.5;say(M.round(SES.hitV*kmh())+' '+unitN(),2.5)}
+  
   if(o.mode==='jump')jumpLogic(dt);
   if(o.mode==='derby')derbyLogic(dt);
   if(SES.state==='done'&&SES.endT&&SES.t>SES.endT&&!SES.shown){SES.shown=1;results()}
@@ -2157,19 +2159,80 @@ function frameUpd(dt){const o=SES.o,p=SES.player;
   else for(const h of HL)h.intensity=0}
  if(RAIN.m.visible){RAIN.m.position.copy(cam.position);const a=RAIN.m.geometry.attributes.position.array;for(let i=0;i<a.length;i+=6){a[i+1]-=24*dt;a[i+4]-=24*dt;if(a[i+1]<-6){a[i+1]+=26;a[i+4]+=26}}RAIN.m.geometry.attributes.position.needsUpdate=true;RAIN.m.position.y-=8}
  if(msgT>0){msgT-=dt;if(msgT<=0){const m=$('msg');m.classList.remove('pop');m.classList.add('out');setTimeout(()=>{if(m.classList.contains('out')){m.textContent='';m.classList.remove('out')}},260)}}}
-// ---- crash test centre
-const CTD={front:'Full width into a rigid concrete wall.',overlap:'The driver-side quarter of the nose hits the edge of the wall.',pole:'Sliding sideways into a steel pole, door first.',side:'A barrier car is towed into the driver side.'};const CTN={front:'Full Frontal',overlap:'Small Overlap',pole:'Side Pole',side:'Side Impact'};
-function snapRest(c){let mnz=1e9,mxz=-1e9,mxx=0;for(const gd of c.geos){if(!gd.body||gd.o)continue;const O=gd.orig;for(let i=0;i<O.length;i+=3){if(O[i+2]<mnz)mnz=O[i+2];if(O[i+2]>mxz)mxz=O[i+2];if(M.abs(O[i])>mxx)mxx=M.abs(O[i])}}return{mnz,mxz,mxx}}
-// deformation: biggest move of any body point, and biggest move of points around the cabin (between firewall and rear seats)
-function intrusion(c){const fz=M.min(...c.wh.map(W=>W.mz)),rz=M.max(...c.wh.map(W=>W.mz)),z0=fz+.45,z1=rz-.45,yl=c.cy-c.hy*.55;let all=0,cab=0;
- for(const gd of c.geos){if(!gd.body||gd.o)continue;const P=gd.pos,O=gd.orig;for(let i=0;i<P.length;i+=3){const dx=P[i]-O[i],dy=P[i+1]-O[i+1],dz=P[i+2]-O[i+2],d=M.sqrt(dx*dx+dy*dy+dz*dz);if(d>all)all=d;if(O[i+2]>z0&&O[i+2]<z1&&O[i+1]>yl&&d>cab)cab=d}}return{all,cab}}
-function ctestStep(dt){const C=SES.ct,m=C.mover;if(SES.state==='count')return;
- if(C.phase==='tow'){const sp=M.min(C.v,M.max(0,SES.t-C.t0)*7);m.v.set(sp,0,0);m.w.set(0,0,0);m.q.copy(C.q0);m.p.z+=(C.z-m.p.z)*.2;m.thr=0;m.brk=0;
-  const front=m.p.x+(C.tt==='pole'?(m.d.W||1.9)/2:(m.d.L||4.6)/2);if(sp>=C.v-.01&&front>C.impX-1.2){C.phase='free';C.relT=SES.t;SES.slow=.22}}
- // deceleration of the tested car, averaged over 20 ms
- const p=SES.player;C.hist.push(p.v.x);if(C.hist.length>3){const a=M.abs(C.hist[C.hist.length-1]-C.hist[C.hist.length-4])/(3*dt)/9.81;if(C.phase==='free'&&a>C.peakG&&a<120)C.peakG=a}if(C.hist.length>8)C.hist.shift();
- if(C.phase==='free'&&SES.t-C.relT>1.4&&SES.state==='run'){C.phase='done';SES.slow=1;const I=intrusion(p);C.crush=I.all;C.cab=I.cab;
-  const cm=C.cab*100+M.max(0,C.crush*100-30)*.35+M.max(0,C.peakG-45)*.3,side=C.tt==='pole'||C.tt==='side',lim=side?[8,16,26,38]:[6,14,25,40];C.stars=cm<lim[0]?5:cm<lim[1]?4:cm<lim[2]?3:cm<lim[3]?2:1;SES.state='done';SES.endT=SES.t+2.2;say('★'.repeat(C.stars)+'☆'.repeat(5-C.stars),2.2)}}
+// ---- Crash Lab: destruction stations
+const LST=[['wall','Wall Smash','Hit the concrete wall as fast as you dare.'],['press','Hydraulic Press','Stop on the plate under the press and it comes down.'],['drop','Drop Tower','Stop on the red pad: hoisted 36 m, then dropped nose first.'],['pile','Car Pile-Up','Plough through two rows of parked cars.'],['mega','Mega Ramp','Launch off the giant ramp into the crate wall.'],['bowl','Barrel Bowling','Ten barrels at the end of the lane. Go for a strike.'],['air','Big Air','The lab kicker. How far can you fly?']];
+const STNN=Object.fromEntries(LST.map(s=>[s[0],s[1]]));
+function stnStart(k){const T=CTC;switch(k){case 'air':return[RAMPS[0].x,CITY.lab.z1-10,0,-1];case 'press':return[T.press.x-26,T.press.z,1,0];case 'drop':return[T.drop.x-24,T.drop.z,1,0];
+ case 'pile':return[T.x0+12,T.pile.z,1,0];case 'mega':return[T.x0+6,T.mega.z,1,0];case 'bowl':return[T.x0+12,T.bowl.z,1,0];default:return[CITY.wall.x,CITY.wall.z+130,0,-1]}}
+function recLab(k){const r=S.rec['lab_'+k];if(r===undefined)return'No record';return k==='wall'?'Best '+M.round(r*kmh())+' '+unitN():k==='pile'?'Best '+r+' cars':k==='bowl'?'Best '+r+' pins':k==='mega'||k==='air'?'Best '+r.toFixed(1)+' m':'Best '+M.round(r)+'% wrecked'}
+let LABM=null;
+function labMeshes(){if(LABM)return LABM;const T=CTC,steel=new THREE.MeshStandardMaterial({color:0x6c7178,metalness:.7,roughness:.4}),dark=new THREE.MeshStandardMaterial({color:0x2b2e33,metalness:.6,roughness:.5}),chrome=new THREE.MeshStandardMaterial({color:0xd8dde2,metalness:.9,roughness:.2});
+ const plate=new THREE.Mesh(new THREE.BoxGeometry(7.4,.7,7.4),steel),rod=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,1,20),chrome),hook=new THREE.Mesh(new THREE.BoxGeometry(2.2,.6,1.2),dark),cable=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1,6),dark);
+ for(const m of[plate,hook]){m.castShadow=true;m.receiveShadow=true}for(const m of[plate,rod,hook,cable])scene.add(m);
+ LABM={plate,rod,hook,cable,py0:8.6};labPose(T.press.y0=ground(T.press.x,T.press.z)+LABM.py0,ground(T.drop.x,T.drop.z)+40);return LABM}
+function labPose(py,hy,hx,hz){const T=CTC,L=LABM,P=T.press,Q=T.drop,gp=ground(P.x,P.z);L.plate.position.set(P.x,py,P.z);const top=gp+10;L.rod.position.set(P.x,(py+top)/2,P.z);L.rod.scale.y=M.max(.1,top-py);
+ const gx=hx??Q.x,gz=hz??Q.z,beam=ground(Q.x,Q.z)+42;L.hook.position.set(gx,hy,gz);L.cable.position.set(gx,(hy+beam)/2,gz);L.cable.scale.y=M.max(.1,beam-hy)}
+function labNew(k){labMeshes();const T=CTC,inBox=(x,z,cx,cz,hx,hz)=>M.abs(x-cx)<hx&&M.abs(z-cz)<hz;
+ const L={cur:k,at:'',hint:LST.find(s=>s[0]===k)[2],lock:0,cam:null,
+  press:{st:'idle',t:0,y:ground(T.press.x,T.press.z)+LABM.py0},drop:{st:'idle',t:0},
+  pile:{pk:PK.filter(q=>inBox(q.home[0],q.home[1],T.pile.x+3,T.pile.z,7,12)),on:0,done:0,t:0},
+  bowl:{pins:PR.filter(p=>p.t==='barrel'&&inBox(p.home[0],p.home[2],T.bowl.x+2,T.bowl.z,4,4)),on:0,done:0,t:0},
+  crates:PR.filter(p=>p.t==='crate'&&inBox(p.home[0],p.home[2],T.mega.x+82,T.mega.z,3,6)),
+  ramps:RAMPS.map(r=>({r,ja:0})).filter(o=>o.r===RAMPS[0]||o.r.mega),wallOK:1};
+ labPose(L.press.y,ground(T.drop.x,T.drop.z)+40);SES.slow=1;SES.hitV=0;return L}
+function labAward(k,score,txt,pay){const L=SES.lab,R=S.rec,key='lab_'+k;let rec='';if(R[key]===undefined||score>R[key]){R[key]=score;rec=' · New record'}pay=M.max(0,M.round(pay));if(pay){S.money+=pay;S.earned+=pay;try{sfx.cash()}catch(e){}}save();L.hint=txt+(pay?' · +$'+pay.toLocaleString():'');say(txt+rec,3)}
+// squash every vertex of the car that sits above a horizontal plane (the press plate), bulging the sides out a little
+const _lq=new THREE.Quaternion(),_lu=new THREE.Vector3();
+function crushTop(c,yW){_lq.copy(c.q).invert();_lu.set(0,1,0).applyQuaternion(_lq);const ux=_lu.x,uy=_lu.y,uz=_lu.z,h=yW-c.p.y;let any=0;
+ for(const gd of c.geos){if(gd.dead)continue;const P=gd.pos,qx=gd.o?gd.o.x:0,qy=gd.o?gd.o.y:0,qz=gd.o?gd.o.z:0;let hit=0;
+  for(let i=0;i<P.length;i+=3){const lx=P[i]+qx,ly=P[i+1]+qy,lz=P[i+2]+qz,d=lx*ux+ly*uy+lz*uz-h;if(d<=0)continue;const w=hash2((P[i]*41)|0,(P[i+2]*37)|0)-.5;
+   P[i]-=ux*d-M.sign(lx)*d*(.18+w*.1);P[i+1]-=uy*d+w*.03;P[i+2]-=uz*d-w*d*.08;hit=1}
+  if(hit){gd.dirty=1;any=1}}return any}
+function labHeight(c){let top=-9;_lq.copy(c.q).invert();_lu.set(0,1,0).applyQuaternion(_lq);for(const gd of c.geos){if(gd.dead)continue;const P=gd.pos,qx=gd.o?gd.o.x:0,qy=gd.o?gd.o.y:0,qz=gd.o?gd.o.z:0;for(let i=0;i<P.length;i+=9){const d=(P[i]+qx)*_lu.x+(P[i+1]+qy)*_lu.y+(P[i+2]+qz)*_lu.z;if(d>top)top=d}}return c.p.y+top}
+function labRamp(o,dt,p){const r=o.r,dx=p.p.x-r.x,dz=p.p.z-r.z,u=dx*r.fx+dz*r.fz,v=dx*r.rx+dz*r.rz;
+ if(!o.ja&&u>r.len-2&&u<r.len+8&&M.abs(v)<r.w&&p.grounded===0){o.ja=1;o.lip=[r.x+r.fx*r.len,r.z+r.fz*r.len];o.t=0;o.v=p.preSpd}
+ if(o.ja===1){o.t+=dt;if(o.t>.3&&(p.grounded>0||p.gTouch)){o.ja=2;o.d=M.hypot(p.p.x-o.lip[0],p.p.z-o.lip[1]);o.t=0;if(!r.mega){labAward('air',o.d,'Big Air · '+o.d.toFixed(1)+' m',o.d*40)}}}
+ if(o.ja===2){o.t+=dt;if(r.mega&&o.t>3){o.ja=3;const n=SES.lab.crates.filter(q=>q.p.distanceTo(_v.set(...q.home))>.8).length;labAward('mega',o.d,'Mega Ramp · '+o.d.toFixed(1)+' m · '+n+' crates',o.d*25+n*25)}else if(!r.mega)o.ja=3}
+ if(o.ja===3&&M.hypot(p.p.x-r.x,p.p.z-r.z)>r.len+60)o.ja=0}
+function labStep(dt){const L=SES.lab,p=SES.player;if(!p||SES.state==='count')return;const T=CTC,sp=M.hypot(p.v.x,p.v.z),W=CITY.wall;
+ // where the car is, for the HUD
+ const near=(x,z,r)=>M.hypot(p.p.x-x,p.p.z-z)<r,inY=p.p.x>T.x0&&p.p.x<T.x1&&p.p.z>T.z0&&p.p.z<T.z1;
+ L.at=near(T.press.x,T.press.z,9)?STNN.press:near(T.drop.x,T.drop.z,9)?STNN.drop:inY&&M.abs(p.p.z-T.pile.z)<11?STNN.pile:inY&&M.abs(p.p.z-T.mega.z)<11?STNN.mega:inY&&M.abs(p.p.z-T.bowl.z)<8?STNN.bowl:
+  M.abs(p.p.x-W.x)<22&&p.p.z>W.z&&p.p.z<W.z+150?STNN.wall:near(RAMPS[0].x,RAMPS[0].z-10,40)?STNN.air:inY?'Crash Lab Yard':'';
+ // wall smash: the speed going into the lab wall
+ if(SES.hitV&&L.wallOK&&near(W.x,W.z,24)){L.wallOK=0;const v=SES.hitV;labAward('wall',v,'Wall Smash · '+M.round(v*kmh())+' '+unitN(),v*3.6>30?v*3.6*15:0)}
+ if(SES.hitV&&!L.wallOK&&!near(W.x,W.z,40)){SES.hitV=0;L.wallOK=1}
+ for(const o of L.ramps)labRamp(o,dt,p);
+ // car pile-up: count the parked cars that got shoved
+ const PL=L.pile;if(!PL.done){const moved=PL.pk.filter(q=>M.hypot(q.x-q.home[0],q.z-q.home[1])>.6||M.abs(q.yaw)>.15).length;
+  if(!PL.on&&moved){PL.on=1;PL.t=0;PL.v=p.preSpd}if(PL.on){PL.t+=dt;if(PL.t>6||(PL.t>1.5&&sp<.8)){PL.done=1;labAward('pile',moved,'Pile-Up · '+moved+' of '+PL.pk.length+' cars · '+M.round(PL.v*kmh())+' '+unitN(),moved*120+PL.v*3.6*4)}}}
+ // barrel bowling
+ const BW=L.bowl;if(!BW.done){const down=BW.pins.filter(q=>q.p.distanceTo(_v.set(...q.home))>.7).length;
+  if(!BW.on&&down){BW.on=1;BW.t=0}if(BW.on){BW.t+=dt;if(BW.t>4){BW.done=1;labAward('bowl',down,down===10?'Strike! 10 pins':'Barrel Bowling · '+down+' pins',down*60+(down===10?600:0))}}}
+ // hydraulic press
+ const PR_=L.press,P=T.press,gp=ground(P.x,P.z),onP=M.abs(p.p.x-P.x)<3.3&&M.abs(p.p.z-P.z)<3.3;
+ if(PR_.st==='idle'){if(!onP)PR_.arm=1;PR_.t=onP&&PR_.arm&&sp<1.5&&p.grounded>=3?PR_.t+dt:0;if(PR_.t>.6){PR_.st='down';PR_.arm=0;PR_.h0=labHeight(p)-gp;PR_.d0=p.dmg;PR_.k=0;L.lock=1;say('Stand clear',1.4);tone(70,2.6,'sawtooth',.05,40)}}
+ if(PR_.st!=='idle'){L.cam=[P.x+1,gp+2.1,P.z+12.5,P.x,gp+1,P.z]}
+ if(PR_.st==='down'){const lo=gp+.92;PR_.y=M.max(lo+.35,PR_.y-dt*(PR_.y-.35>labHeight(p)+.3?3.2:.9));if(onP){p.v.x*=.5;p.v.z*=.5;p.w.multiplyScalar(.5)}
+  if((PR_.k++&3)===0&&crushTop(p,PR_.y-.35)){p.dmg+=40;if(M.random()<.5){PS.spark.add(P.x+rnd(-3,3),PR_.y-.4,P.z+rnd(-3,3),rnd(-3,3),rnd(0,2),rnd(-3,3),rnd(.2,.5),.12);if(M.random()<.3)try{sfx.crunch()}catch(e){}}SHK=M.max(SHK,.15)}
+  if(PR_.y<=lo+.36){crushTop(p,lo);PR_.st='hold';PR_.t=0;p.health=0;p.dead=1;try{sfx.clang()}catch(e){};SHK=.6;buzz(3);PS.dust.add(P.x,gp+.5,P.z,0,2,0,3,2,[.6,.6,.6])}}
+ else if(PR_.st==='hold'){PR_.t+=dt;if(PR_.t>1.2)PR_.st='up'}
+ else if(PR_.st==='up'){PR_.y=M.min(gp+LABM.py0,PR_.y+dt*3);if(PR_.y>=gp+LABM.py0){PR_.st='idle';L.lock=0;L.cam=null;const h1=labHeight(p)-gp,pc=clamp((1-h1/M.max(.5,PR_.h0))*100,0,100);labAward('press',pc,'Hydraulic Press · '+M.round(PR_.h0*100)+' cm down to '+M.round(h1*100)+' cm',300+pc*8)}}
+ // drop tower
+ const DR=L.drop,Q=T.drop,gd=ground(Q.x,Q.z),onD=M.abs(p.p.x-Q.x)<3.3&&M.abs(p.p.z-Q.z)<3.3;let hy=gd+40,hx,hz;
+ if(DR.st==='idle'){if(!onD)DR.arm=1;DR.t=onD&&DR.arm&&sp<1.5&&p.grounded>=3?DR.t+dt:0;if(DR.t>.6){DR.st='lift';DR.arm=0;DR.q0=p.q.clone();const[fx,fz]=heading(p);DR.q1=new THREE.Quaternion().setFromAxisAngle(_v.set(-fz,0,fx).normalize(),-1.15).multiply(DR.q0);DR.y0=p.p.y;DR.x0=p.p.x;DR.z0=p.p.z;DR.d0=p.dmg;L.lock=1;say('Going up',1.4)}}
+ else if(DR.st==='lift'||DR.st==='hang'){const top=gd+36;if(DR.st==='lift'){DR.y=M.min(top,(DR.y||DR.y0)+dt*M.min(7,1+(DR.t2=(DR.t2||0)+dt)*4));if(DR.y>=top){DR.st='hang';DR.t=0}}else{DR.t+=dt;if(DR.t>1.3){DR.st='fall';DR.t=0;say('Drop',1)}}
+  const k=clamp((DR.y-DR.y0)/10,0,1),e=k*k*(3-2*k),sw=DR.st==='hang'?M.sin(DR.t*5)*.04:0;p.p.set(lerp(DR.x0,Q.x,e)+sw,DR.y,lerp(DR.z0,Q.z,e));p.q.slerpQuaternions(DR.q0,DR.q1,e);p.v.set(0,0,0);p.w.set(0,0,0);qMat(p);hy=p.p.y+2.9;hx=p.p.x;hz=p.p.z}
+ if(DR.st==='fall'){DR.t+=dt;hy=gd+38.5;if(p.p.y<gd+7&&!DR.land)SES.slow=.3;if(!DR.land&&(p.grounded>0||p.dmg>DR.d0+300||(DR.t>1.5&&p.p.y<gd+3))){DR.land=1;DR.t=0}if(DR.land&&DR.t>.9)SES.slow=1;if(DR.land&&DR.t>2.6){DR.st='done';SES.slow=1;L.lock=0;const pc=clamp((p.dmg-DR.d0)/70,0,100);labAward('drop',pc,'Drop Tower · 36 m · '+M.round(pc)+'% wrecked',400+pc*6)}}
+ if(DR.st==='done'&&!onD&&M.hypot(p.p.x-Q.x,p.p.z-Q.z)>9){DR.st='idle';DR.y=0;DR.t2=0;DR.land=0}
+ if(DR.st!=='idle'&&DR.st!=='done')L.cam=[Q.x-16,gd+M.max(3,M.min(p.p.y-gd,30)*.55+2),Q.z+16,p.p.x,p.p.y,p.p.z];else if(PR_.st==='idle')L.cam=null;
+ labPose(PR_.y,hy,hx,hz)}
+function stationPicker(){if(!SES||!SES.lab)return;if(!paused){paused=true;engAudio(null,0)}SES.stM=1;
+ modal(`<h2>Crash Lab Stations</h2><div class="stg">${LST.map(s=>`<button class="stc" data-st="${s[0]}"><b>${s[1]}</b><span>${s[2]}</span><i>${recLab(s[0])}</i></button>`).join('')}</div>`);
+ $('mBody').querySelector('.stg').onclick=e=>{const b=e.target.closest('[data-st]');if(b){audio();stationGo(b.dataset.st)}}}
+function stationGo(k){if(!SES||!SES.player)return;$('sModal').classList.add('hide');show(null);paused=false;SES.stM=0;for(const q in hc)delete hc[q];
+ resetProps();resetParked();const n=rebuild(SES.player);n.dmg=0;const[x,z,fx,fz]=stnStart(k);placeCar(n,x,z,fx,fz);qMat(n);n.safe=[n.p.x,n.p.z,fx,fz];for(const gd of n.geos)if(!gd.grid)gd.grid=defGrid(gd.orig);
+ SES.lab=labNew(k);snapCam=1;applyCtl();say(STNN[k],1.8)}
 function derbyLogic(dt){const D=SES.derby,A=ARENA;if(!D||SES.state==='count')return;
  for(const c of SES.cars){if(c.out)continue;c.flipT=c.R[4]<.3?(c.flipT||0)+dt:0;c.outT=!inArena(c.p.x,c.p.z,2)?(c.outT||0)+dt:0;
   const why=c.dead||c.dhp<=0?'Wrecked':c.flipT>4?'Rolled':c.outT>3?'Left the arena':'';if(!why)continue;
@@ -2209,8 +2272,7 @@ function hud(){const c=SES.player,o=SES.o,sp=c.v.length();{const mw=$('mwRot');i
  else if(o.mode==='race'){const pl=place(c);set('pos',ordinal(pl));set('lap','Lap '+clamp(c.lap+1,1,SES.laps)+'/'+SES.laps);set('info',tfmt(SES.rt));set('info2',SES.best?'Best Lap '+tfmt(SES.best):'')}
  else if(o.mode==='trial'){set('pos','Summit');set('lap',M.round(100*clamp(c.ridx/(PATHS.hill.n-3),0,1))+'%');set('info',tfmt(SES.fin||SES.rt));set('info2','Gold '+tfmt(SES.med[0]))}
  else if(o.mode==='drag'){set('pos','Drag');set('lap','1/8 Mile');set('info',tfmt(c.fin||SES.rt));set('info2',M.round(clamp((c.p.z+150)/201,0,1)*100)+'%')}
- else if(o.mode==='crash'){set('pos','Crash Lab');set('lap','');set('info',SES.hitV?'Impact '+M.round(SES.hitV*kmh())+' '+unitN():M.round(sp*kmh())+' '+unitN());set('info2','Hit the wall as fast as you dare')}
- else if(o.mode==='ctest'){const C=SES.ct;set('pos','Crash Test');set('lap',CTN[C.tt]);set('info',M.round(C.v*kmh())+' '+unitN()+' test');set('info2',C.phase==='tow'?'Towing to speed':C.phase==='free'?'Impact · high-speed camera':'Measuring')}
+ else if(o.mode==='crash'){const L=SES.lab;set('pos','Crash Lab');set('lap',L&&L.at||'');set('info',M.round(sp*kmh())+' '+unitN());set('info2',L&&L.hint||'')}
  else if(o.mode==='derby'){const left=SES.cars.filter(q=>!q.out).length;set('pos','Derby');set('lap',left+' Left');set('info','Health '+M.max(0,M.round((c.dhp??1)*100))+'%');set('info2',SES.state==='count'?'Get ready':'Last car running wins')}
  else if(o.mode==='jump'){set('pos','Big Air');set('lap','');set('info',SES.jd?SES.jd.toFixed(1)+' m':SES.ja?'Airborne':'');set('info2',S.rec.jump?'Record '+S.rec.jump.toFixed(1)+' m':'')}}
 let gT=0;
@@ -2248,12 +2310,12 @@ function show(id){SCR.forEach(s=>$(s).classList.toggle('hide',s!==id));const g=i
 function applyCtl(){const ct=$('ctl');ct.style.setProperty('--cs',S.set.csz||1);ct.classList.toggle('swap',!!S.set.swap);if(S.set.ctl==='tilt'&&!tiltOK())S.set.ctl='arrows';const w=S.set.ctl==='wheel',tl=S.set.ctl==='tilt',sl=S.set.ctl==='slide',man=S.set.gear==='manual';$('wheel').classList.toggle('hide',!w);$('steer').classList.toggle('hide',w||tl||sl);$('slide').classList.toggle('hide',!sl);ct.classList.toggle('slideM',sl);if(tl&&TILT){TILT.needC=1;tiltStart()}else if(TILT&&TILT.on){inp.wheelHeld=0;inp.wheel=0}$('bUp').classList.toggle('hide',!man);$('bDn').classList.toggle('hide',!man);if(SES&&SES.player)SES.player.auto=!man}
 function toTitle(){paused=false;closed=false;startSession({mode:'demo',tod:pick(['day','day','sunset'])});music(0);show('sTitle')}
 function closeGame(){clearSession();paused=false;engAudio(null,0);music(0);closed=true;show('sClosed');try{if(ac)ac.suspend()}catch(e){}}
-function pause(){if(!SES||!SES.player||SES.shown||paused)return;paused=true;engAudio(null,0);$('pFix').classList.toggle('hide',SES.o.mode!=='free');$('pCar').classList.toggle('hide',SES.o.mode!=='free');show('sPause')}
+function pause(){if(!SES||!SES.player||SES.shown||paused)return;paused=true;engAudio(null,0);$('pFix').classList.toggle('hide',SES.o.mode!=='free'&&SES.o.mode!=='crash');$('pSt').classList.toggle('hide',SES.o.mode!=='crash');$('pCar').classList.toggle('hide',SES.o.mode!=='free');show('sPause')}
 function resume(){paused=false;show(null);for(const k in hc)delete hc[k]}
 let tab='drive',offers=null;
 function mkOffers(){offers=TIERS.map((T,t)=>({tier:t,rivals:DRV.map((_,i)=>i).sort(()=>M.random()-.5).slice(0,T.ai)}));offers.drag=(M.random()*DRV.length)|0}
-const EVD={trial:{name:'Summit Sprint',tag:'Time Trial',t:'t1',desc:'A dirt hill climb from town to the snowy peak. Beat the gold time.'},drag:{name:'Eighth Mile',tag:'Drag Race',t:'t2',desc:'One on one down the runway. Launch hard, watch the wheelspin.'},ctest:{name:'Crash Test Centre',tag:'Safety Test',t:'t3',desc:'Real crash tests: pick the test and the speed. The car is towed in on a guide, filmed by a high-speed camera, then measured and rated.'},derby:{name:'Demolition Derby',tag:'Derby',t:'t2',desc:'Six cars, one walled dirt bowl. Ram the others and protect your engine: last car running wins.'},crash:{name:'Crash Lab',tag:'Crash Test',t:'t3',desc:'Drive into the concrete wall as fast as you dare and watch it fold.'},jump:{name:'Big Air',tag:'Stunt',t:'t4',desc:'Launch off the big ramp in the Crash Lab and fly as far as you can.'}};
-function recLine(k){if(k==='ctest'){const b=['front','overlap','pole','side'].map(t=>S.rec['ct_'+t]).filter(Boolean);return b.length?'Best ratings: '+b.map(v=>v+'★').join(' · '):'No tests yet'}const r=S.rec[k];if(!r)return k==='derby'?'No wins yet':'No record yet';if(k==='derby')return'Wins: '+r;return k==='jump'?'Record '+r.toFixed(1)+' m':k==='crash'?'Record '+M.round(k==='crash'?r*kmh()/3.6:r)+' '+unitN():'Record '+tfmt(r)}
+const EVD={trial:{name:'Summit Sprint',tag:'Time Trial',t:'t1',desc:'A dirt hill climb from town to the snowy peak. Beat the gold time.'},drag:{name:'Eighth Mile',tag:'Drag Race',t:'t2',desc:'One on one down the runway. Launch hard, watch the wheelspin.'},derby:{name:'Demolition Derby',tag:'Derby',t:'t2',desc:'Six cars, one walled dirt bowl. Ram the others and protect your engine: last car running wins.'},crash:{name:'Crash Lab',tag:'Destruction',t:'t3',desc:'Seven destruction stations: wall smash, hydraulic press, drop tower, car pile-up, mega ramp, barrel bowling and Big Air. Drive between them, or tap Stations to jump straight to one with a fresh car.'},jump:{name:'Big Air',tag:'Stunt',t:'t4',desc:'Launch off the big ramp in the Crash Lab and fly as far as you can.'}};
+function recLine(k){if(k==='crash'){const n=LST.filter(s=>S.rec['lab_'+s[0]]!==undefined).length;return n?n+' of '+LST.length+' stations done':'No records yet'}const r=S.rec[k];if(!r)return k==='derby'?'No wins yet':'No record yet';if(k==='derby')return'Wins: '+r;return k==='jump'?'Record '+r.toFixed(1)+' m':k==='crash'?'Record '+M.round(k==='crash'?r*kmh()/3.6:r)+' '+unitN():'Record '+tfmt(r)}
 // car list for the garage belt and swipes: filter (class or favourites) and the chosen sort
 const SORTS=[['speed','Speed'],['power','Power'],['name','Name']];
 function carList(){const fav=S.fav||[],k=S.vsort||'speed';return CARS.map((c,i)=>[c,i]).filter(([c])=>!c.legacy).filter(([c])=>vFilt==='all'||(vFilt==='fav'?fav.includes(c.model):vcls(c)===vFilt))
@@ -2268,7 +2330,7 @@ function garage(t){if(t){tab=t;if(S.gtab!==t){S.gtab=t;save()}}if(CARS[S.car].re
  let h='';const big=i=>{needThumb(i,1);return `<img class="hero" data-th="${i}" data-big="1" src="${BIGT[i]||THUMB[i]||''}" alt="${esc(CARS[i].name)}">`};
  if(tab==='drive'){
   h+=`<div class="evg"><article class="ev"><span class="tag">Sandbox</span><h3>Free Roam</h3><p>One city: downtown, the highway loop, docks, suburbs, Hill Park and the Crash Lab. Damage is free.</p><button class="btn" data-a="free">Drive</button></article>`;
-  for(const k of['derby','ctest','crash','jump']){const E=EVD[k];h+=`<article class="ev"><span class="tag ${E.t}">${E.tag}</span><h3>${E.name}</h3><p>${k==='drag'?'vs '+DRV[offers.drag][0]+'. ':''}${recLine(k==='trial'?'hill':k)}</p><button class="btn" data-a="${k}">Enter</button></article>`}
+  for(const k of['crash','derby','jump']){const E=EVD[k];h+=`<article class="ev"><span class="tag ${E.t}">${E.tag}</span><h3>${E.name}</h3><p>${k==='drag'?'vs '+DRV[offers.drag][0]+'. ':''}${recLine(k==='trial'?'hill':k)}</p><button class="btn" data-a="${k}">Enter</button></article>`}
   h+='</div>'}
  else if(tab==='cars'){const L=carList(),c=CARS[S.car],sp=specs(S.car);
   h+=`<div class="vgw"><div class="vgrid" id="vGrid">${L.map(([cc,i])=>{needThumb(i);const s2=specs(i);return `<button class="vt${i===S.car?' on':''}" data-a="sel" data-i="${i}"><img data-th="${i}" src="${THUMB[i]||''}" alt=""><span class="vn">${cc.name}</span><b class="vb">${s2.hp}</b>${(S.fav||[]).includes(cc.model)?'<i class="vfav">★</i>':''}</button>`}).join('')}</div>
@@ -2341,7 +2403,7 @@ let bT=0;$('gBody').addEventListener('input',e=>{const el=e.target;
 $('gBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;audio();const a=b.dataset.a,i=+b.dataset.i;
  if(a==='free')preRace({mode:'free',spot:S.spot||0});
  else if(a==='race')preRace({mode:'race',tier:i,rivals:offers[i].rivals});
- else if(a==='trial'||a==='crash'||a==='jump'||a==='derby'||a==='ctest')preRace(a==='ctest'?{mode:a,test:S.ctT||'front',kmh:S.ctV||56}:{mode:a});
+ else if(a==='trial'||a==='crash'||a==='jump'||a==='derby')preRace({mode:a});
  else if(a==='drag')preRace({mode:'drag',rival:offers.drag});
  else{const vs=S.vars[S.car];if(a==='up'){const u=UPG[i],o=S.up[S.car];if(o[u.k]<u.max)o[u.k]++}
   else if(a==='dn'){const u=UPG[i],o=S.up[S.car];if(o[u.k]>0)o[u.k]--}
@@ -2379,14 +2441,13 @@ function drawPre(){const o=pre,m=o.mode,bon=(TOD[o.tod].b+(o.wet?.15:0));
  if(m==='race'){h+='<h3 class="sec">Starting Grid</h3>'+o.rivals.map((d,i)=>`<div class="drv">${faceImg(d)}<div><b>${i+1}. ${DRV[d][0]}</b><p class="mut">${CARS[TIERS[o.tier].cars[i%TIERS[o.tier].cars.length]].name}</p></div></div>`).join('')+`<div class="drv me">${faceImg('me')}<div><b>${o.rivals.length+1}. Jacob</b><p class="mut">${CARS[S.car].name} · Starting Last</p></div></div>`}
  else if(m==='drag'){h+=`<h3 class="sec">Opponent</h3><div class="drv">${faceImg(o.rival)}<div><b>${DRV[o.rival][0]}</b><p class="mut">Same car as you, no upgrades</p></div></div><div class="drv me">${faceImg('me')}<div><b>Jacob</b><p class="mut">${CARS[S.car].name}</p></div></div>`}
  else if(m==='free'){h+='<h3 class="sec">Start At</h3><div class="seg">'+SPOTS.map((s,i)=>`<button class="btn ${(o.spot||0)===i?'sel':'alt'}" data-p="spot" data-i="${i}">${s.n}</button>`).join('')+'</div>'}
- else if(m==='ctest'){h+='<h3 class="sec">Test</h3><div class="seg">'+Object.keys(CTN).map(k=>`<button class="btn ${o.test===k?'sel':'alt'}" data-p="ctt" data-k="${k}">${CTN[k]}</button>`).join('')+'</div><h3 class="sec">Impact Speed</h3><div class="seg ns">'+[40,56,64,80,100].map(v=>`<button class="btn ${o.kmh===v?'sel':'alt'}" data-p="ctv" data-i="${v}">${v} km/h</button>`).join('')+'</div><p>'+CTD[o.test||'front']+'</p><p class="mut">'+recLine('ctest')+'</p>'}
  else h+=`<h3 class="sec">The Job</h3><p>${EVD[m].desc}</p><p class="mut">${recLine(m==='trial'?'hill':m)}</p>`;
  h+='</div><div><h3 class="sec">Time Of Day</h3><div class="seg">'+Object.keys(TOD).map(k=>`<button class="btn ${o.tod===k?'sel':'alt'}" data-p="tod" data-k="${k}">${TOD[k].n}</button>`).join('')+'</div>';
  h+='<h3 class="sec">Weather</h3><div class="seg">'+['Dry','Rain'].map((n,i)=>`<button class="btn ${(o.wet|0)===i?'sel':'alt'}" data-p="wet" data-i="${i}">${n}</button>`).join('')+'</div>';
  
  h+=`</div></div><div class="foot"><button class="btn alt" data-p="back">Back</button><button class="btn" data-p="go">${m==='free'?'Drive':'Start'}</button></div>`;$('preBody').innerHTML=h}
 $('preBody').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;audio();sfx.click();const k=b.dataset.p;
- if(k==='back')garage('drive');else if(k==='tod'){pre.tod=b.dataset.k;S.tod=pre.tod;drawPre()}else if(k==='ctt'){pre.test=b.dataset.k;S.ctT=pre.test;save();drawPre()}else if(k==='ctv'){pre.kmh=+b.dataset.i;S.ctV=pre.kmh;save();drawPre()}else if(k==='wet'){pre.wet=+b.dataset.i;S.wet=pre.wet;drawPre()}else if(k==='spot'){pre.spot=+b.dataset.i;S.spot=pre.spot;drawPre()}
+ if(k==='back')garage('drive');else if(k==='tod'){pre.tod=b.dataset.k;S.tod=pre.tod;drawPre()}else if(k==='wet'){pre.wet=+b.dataset.i;S.wet=pre.wet;drawPre()}else if(k==='spot'){pre.spot=+b.dataset.i;S.spot=pre.spot;drawPre()}
  else{save();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}startSession(pre);show(null);applyCtl()}});
 function results(){const o=SES.o,p=SES.player,m=o.mode,bon=TOD[o.tod||'day'].b+(o.wet?.15:0),dmg=M.round(p.dmg);let prize=0,head='',list='',note='',win=0;const R=S.rec;
  if(m==='race'){const st=standings(),pl=st.indexOf(p)+1;prize=TIERS[o.tier].prize[pl-1]||0;head=ordinal(pl)+' Place';win=pl===1;
@@ -2395,9 +2456,6 @@ function results(){const o=SES.o,p=SES.player,m=o.mode,bon=TOD[o.tod||'day'].b+(
  else if(m==='trial'){const t=SES.fin,md=t<=SES.med[0]?0:t<=SES.med[1]?1:t<=SES.med[2]?2:3;prize=[3000,1500,700,0][md];head=['Gold','Silver','Bronze','No Medal'][md];win=md===0;list=`<p>Time ${tfmt(t)} · Gold ${tfmt(SES.med[0])}</p>`;if(!R.hill||t<R.hill){R.hill=t;note='New record'}}
  else if(m==='drag'){const ai=SES.cars.find(c=>c!==p);win=!ai.fin||p.fin<ai.fin;prize=win?2000:0;head=win?'You Win':'You Lose';list=`<p>Jacob ${tfmt(p.fin)} · ${ai.name} ${ai.fin?tfmt(ai.fin):'-'}</p>`;if(!R.drag||p.fin<R.drag){R.drag=p.fin;note='New record'}}
  else if(m==='crash'){const v=SES.hitV||0,k=v*3.6;prize=k>40?M.round(k*20):0;head=prize?'Crash Tested':'Too Slow';list=`<p>Impact speed ${M.round(v*kmh())} ${unitN()}</p>`;if(!R.crash||v>R.crash){R.crash=v;note='New record'}}
- else if(m==='ctest'){const C=SES.ct,st=C.stars||1,key='ct_'+C.tt;prize=st*250;head='★'.repeat(st)+'☆'.repeat(5-st);win=st>=4;
-  list=`<table class="tbl"><tr><td>Test</td><td>${CTN[C.tt]}</td></tr><tr><td>Speed</td><td>${M.round(C.v*kmh())} ${unitN()}</td></tr><tr><td>Crush Depth</td><td>${M.round((C.crush||0)*100)} cm</td></tr><tr><td>Cabin Intrusion</td><td>${M.round((C.cab||0)*100)} cm</td></tr><tr><td>Peak Deceleration</td><td>${M.round(C.peakG)} g</td></tr></table>`;
-  if(!R[key]||st>R[key]){R[key]=st;note='Best for this test'}}
  else if(m==='derby'){const D=SES.derby,pl=D.place||SES.cars.filter(q=>!q.out).length;prize=[6000,3000,1500,700,300,0][pl-1]||0;head=pl===1?'Winner':ordinal(pl)+' Place';win=pl===1;
   list=`<ol class="lad">${D.order.slice().reverse().map(([c,w])=>`<li${c.player?' class="me"':''}><b></b><span>${c.player?'Jacob':c.name}</span><span>${w}</span></li>`).join('')}</ol>`;if(win){R.derby=(R.derby||0)+1;note='Derby wins: '+R.derby}}
  else if(m==='jump'){const j=SES.jd||0;prize=M.round(j*40);head=j.toFixed(1)+' m';list='<p>Measured from the lip of the ramp to where you landed.</p>';if(!R.jump||j>R.jump){R.jump=j;note='New record'}}
@@ -2416,7 +2474,7 @@ function carPicker(){const L=CARS.map((c,i)=>[c,i]).filter(([c])=>!c.legacy).sor
 async function swapCar(i){if(!SES||!SES.player)return;const p=SES.player,pose=[p.p.x,p.p.z,...heading(p)],o=SES.o;$('sModal').classList.add('hide');show(null);paused=false;
  if(!MODELS[CARS[i].model]){say('Loading '+CARS[i].name,8);try{await ensureModel(CARS[i].model)}catch(e){say('Could not load',2);return}}
  S.car=i;save();startSession(o);if(SES&&SES.player){placeCar(SES.player,pose[0],pose[1],pose[2],pose[3]);snapCam=1}applyCtl();say(CARS[i].name,1.6)}
-$('mClose').onclick=()=>{$('sModal').classList.add('hide');applyCtl()};
+$('mClose').onclick=()=>{$('sModal').classList.add('hide');if(SES&&SES.stM){SES.stM=0;paused=false;show(null);for(const k in hc)delete hc[k]}applyCtl()};
 function settings(){const s=S.set;modal(`<h2>Settings</h2><label class="sl mini"><h3>Steering Speed</h3><output>${M.round((s.steerK||1)*100)}%</output><input type="range" data-r="steerK" min="0.6" max="1.6" step="0.1" value="${s.steerK||1}"></label><label class="sl mini"><h3>Control Size</h3><output>${M.round((s.csz||1)*100)}%</output><input type="range" data-r="csz" min="0.8" max="1.3" step="0.05" value="${s.csz||1}"></label><button class="btn alt" data-s="swap">Controls: ${s.swap?'Pedals Left':'Pedals Right'}</button><button class="btn alt" data-s="tick">Button Clicks: ${s.tick?'On':'Off'}</button><button class="btn alt" data-s="haptic">Haptics: ${s.haptic===0?'Off':'On'}</button><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='slide'?'Slide':s.ctl==='wheel'?'Big Wheel':s.ctl==='tilt'?'Tilt':'Touch Wheel'}</button>${s.ctl==='tilt'?`<button class="btn alt" data-s="tiltRev">Tilt Direction: ${s.tiltRev?'Reversed':'Normal'}</button>`:''}<button class="btn alt" data-s="autoGas">Auto Gas: ${s.autoGas?'On':'Off'}</button><button class="btn alt" data-s="assist">Driving Assists: ${s.assist==='off'?'Off':s.assist==='light'?'Light':'Full'}</button><button class="btn alt" data-s="gear">Gearbox: ${s.gear==='manual'?'Manual':'Automatic'}</button><button class="btn alt" data-s="units">Speed: ${s.units==='mph'?'mph':'km/h'}</button><button class="btn alt" data-s="gfx">Graphics: ${s.gfx==='high'?'High':'Fast'}</button><button class="btn alt" data-s="traffic">Free Roam Traffic: ${s.traffic?'On':'Off'}</button><p class="mut">Touch Wheel: drag the wheel, or press anywhere left or right of it. Big Wheel: one large wheel to drag. Tilt: turn the iPad like a steering wheel; it centres itself each time you start or resume (Home Screen version only). Auto Gas keeps the throttle down so you only steer and brake. Assists help with grip, braking and slides: Full is easiest, Off is pure. Manual gearbox adds shift buttons. Fast graphics turns off shadows for older devices.</p><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
 let wipe=0;
 $('mBody').addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.r)return;S.set[el.dataset.r]=+el.value;el.previousElementSibling.textContent=M.round(el.value*100)+'%';save();applyCtl()});
@@ -2427,7 +2485,7 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
 function applyGfx(){const hi=S.set.gfx==='high';renderer.shadowMap.enabled=hi;dprCap=hi?1.6:1;scene.traverse(o=>{if(o.material){for(const m of[].concat(o.material))m.needsUpdate=true}});resize()}
 const HOW=`<h2>How To Play</h2><ul><li><b>Gas</b> and <b>Brake</b> are on the right. Hold Brake when stopped to back up.</li><li>Steer with the arrows, or switch to a steering wheel in Settings.</li><li><b>E-Brake</b> locks the back wheels for slides and hairpins.</li><li><b>Camera</b> cycles chase, far chase, hood, dashboard and orbit. Drag on the screen to look around.</li><li><b>Recover</b> repairs the car and puts it back on its wheels.</li><li><b>Horn</b> honks while held. <b>Radio</b> changes station; hold it for the next song. <b>Lights</b> changes the cabin light colour.</li><li>Every car bends where it gets hit. Big hits break glass and lights, knock off bumpers, mirrors and wheels, bend the suspension and can kill the engine.</li><li>Every car is free. Make variations of each one with their own paint, parts, tuning and a gas or electric powertrain. A roll cage makes the body dent less.</li><li>Keyboard: arrows or WASD, Space for the E-Brake, C camera, R recover, H horn, M radio station, N next song, Q and E to shift, P to pause.</li></ul><p class="mut" style="margin-top:10px;font-size:13px">Radio music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Cars by kayquer (Scitizia Rally Fleet), Quaternius, Rgsdev and Kenney, all CC0. Road, ground and wall surface photos: Poly Haven (CC0). City, nature and impact sounds by Kenney (CC0).</p><p class="mut" style="margin-top:8px;font-size:12px">Car models from Sketchfab, licensed CC BY 4.0 (converted, resized and renamed for this game): Asti Stradale '89, Compact '07, Conquer '89 Pickup, Coupe '33 Hotrod #1, Duke '69, Fairheaven LT '80, Fairheaven SW '84, Hazer Turbo '81, Illinois '90, Kiri '10, Kiri '86, LCT 3000 '95, Lightbody Lifted '85, Milano '95, Phoenix 455 '71, Saba V12 '95, Sigil '07, Tiara GT '83 Tuned, Kiri '94, Cheetah '84, Thunderbolt '96, Urban '10 Cop Enforcer, LCT 3000 '07, Shvan '92 by Daniel Zhabotinsky; 2015 Audi TT Convertible, 2015 Hyundai Tucson by razor24; 2015 Dodge Challenger SRT Hellcat by ChoochooLi; 2017 Audi S5 by supercarmodels; 2018 chevrolet silverado centennial edition, dodge ram 1500 rebel, tesla model s by amogusstrikesback2; 2018 Ford F-150 Raptor, 2020 Audi RS 6 Avant, 2023 Chevrolet Corvette C8 Z06 Z07 Perf Pack by Galaxy Car Showroom; 2019 Porsche 911 GT2 RS Clubsport (991.2) by DisneyCars; 2020 Koenigsegg Jesko, 2020 McLaren GT by Ddiaz Design; 2022 | Koenigsegg CC850 by kevin (ケビン); 2022 Lotus Emira GT4 by Kaleemullah; Calgary Police Ford Explorer by valvetin; Dodge Charger Police NYPD, Tesla Model 3 by David_Holiday; Mercedes Benz G-class W263, Nissan Z Proto by Lexyc16; Hyundai Ioniq 5 - Lowpoly by andikapratamaw; Rettungswagen / Krankenwagen /  Ambulance by GRIP420; Tesla Cybertruck by PolyDucky; Honda Civic 2022 (Free Download) by Ricy; Range Rover Evoque by minghauLoh; Toyota Camry 2020 by ItsDiyor; GMC SIERRA HD2500 by 01; Fictional supercar - V12 Goblin by ollitei; Generic Sedan Car by Márcio Meireles. Electric pickup: 2024 Silverado EV RST by Ddiaz Design (CC BY 4.0). Names, logos and badges are the property of their owners; this game is not affiliated with any car maker.</p>`;
 $('tPlay').onclick=()=>{audio();sfx.click();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}garage(S.gtab||'drive')};$('tFree').onclick=()=>{audio();sfx.click();preRace({mode:'free',spot:S.spot||0})};$('tGarage').onclick=()=>{audio();sfx.click();garage('cars')};$('tHow').onclick=()=>{audio();modal(HOW)};$('tSet').onclick=()=>{audio();settings()};$('tClose').onclick=closeGame;
-$('gMenu').onclick=toTitle;$('pauseB').onclick=pause;$('pResume').onclick=()=>{audio();resume()};$('pRestart').onclick=()=>{audio();paused=false;startSession(SES.o);show(null);applyCtl()};$('pFix').onclick=()=>{audio();repairPlayer();resume()};$('pCar').onclick=()=>{audio();carPicker()};$('pSet').onclick=settings;$('pQuit').onclick=()=>garage('drive');$('pClose').onclick=closeGame;
+$('gMenu').onclick=toTitle;$('pauseB').onclick=pause;$('pResume').onclick=()=>{audio();resume()};$('pRestart').onclick=()=>{audio();paused=false;startSession(SES.o);show(null);applyCtl()};$('pSt').onclick=()=>{audio();stationPicker()};$('bSt').onclick=()=>{audio();stationPicker()};$('pFix').onclick=()=>{audio();repairPlayer();resume()};$('pCar').onclick=()=>{audio();carPicker()};$('pSet').onclick=settings;$('pQuit').onclick=()=>garage('drive');$('pClose').onclick=closeGame;
 $('cAgain').onclick=()=>{audio();toTitle()};
 
 // ================= INPUT =================
