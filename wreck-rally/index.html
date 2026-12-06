@@ -226,7 +226,7 @@ function paintMat(col, fin) {
 }
 function dress(src, o) {
   const g = src.clone(true), lk = o.look, cs = lk.cos || {}, u0 = o.up || {}, vis = o.vis || {};
-  const up = {engine: u0.engine ?? u0.e ?? 0, tires: u0.tires ?? u0.t ?? 0, armor: u0.armor ?? u0.a ?? 0, exhaust: u0.exhaust ?? u0.x ?? 0, guns: u0.guns ?? u0.g ?? 0};
+  const up = {engine: u0.engine ?? u0.e ?? 0, tires: u0.tires ?? u0.t ?? 0, armor: u0.armor ?? u0.a ?? 0, exhaust: u0.exhaust ?? u0.x ?? 0, guns: u0.guns ?? u0.g ?? 0, susp: u0.susp ?? u0.s ?? 0};
   const pm = paintMat(lk.col, cs.fin || ''), sc = cs.sc || '#f4f4f4';
   const p2 = pm.clone(); p2.color = new THREE.Color(lk.col).multiplyScalar(cs.fin === 'chrome' ? .7 : .38);
   const stripe = (on) => { if (!on) return pm; const m = paintMat(sc, cs.fin === 'chrome' ? '' : cs.fin || ''); return m };
@@ -264,32 +264,42 @@ function dress(src, o) {
   // keep lamps and neon saturated instead of blowing out to white
   const EI = {headlight: 1.5, taillight: 1.0, accent: 1.25, led: 1.3, glowfire: 1.15, amber: 1.1, glowcyan: 1.2, glowpurple: 1.2, taxisign: 1.1};
   g.traverse(m => { if (m.isMesh) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt && EI[mt.name] && !mt.userData.ei) { mt.emissiveIntensity = EI[mt.name]; mt.userData.ei = 1 } });
-  // optional parts
+  // ---------- upgrades: every level adds its own visible part, each one bigger than the last ----------
   const show = new Set();
   const roof = {wing: 'opt_wing', bar: 'opt_bar', rack: 'opt_rack', scoop: 'opt_rscoop', jet: 'opt_jet'}[cs.roof]; if (roof) show.add(roof);
   const front = {bull: 'opt_bull', plow: 'opt_plow', jaw: 'opt_jaw'}[cs.front]; if (front && meta.xt !== 'plow') show.add(front);
   if (glow) show.add('opt_glow');
-  const e = up.engine || 0; if (e === 1 || e === 2) show.add('opt_scoop');
-  const a = up.armor || 0; if (a >= 1) { show.add('opt_armorL'); show.add('opt_armorR') } if (a >= 3) show.add('opt_cage'); if (a >= 4) show.add('opt_rubber');
-  if ((up.exhaust || 0) >= 2) { show.add('opt_pipeL'); show.add('opt_pipeR') }
+  const e = up.engine || 0, a = up.armor || 0, xl = up.exhaust || 0, tl = up.tires || 0, sl = up.susp || 0;
+  const rkl = +vis.rk || 0, mnl = +vis.mn || 0, tbl = +vis.tb || 0, spl = +vis.spk || 0;
+  if (e === 1 || e === 2) show.add('opt_scoop');
+  if (a >= 1) { show.add('opt_armorL'); show.add('opt_armorR') } if (a >= 2) show.add('opt_cage'); if (a >= 3) show.add('opt_rubber');
+  if (xl >= 2) { show.add('opt_pipeL'); show.add('opt_pipeR') }
+  if (front === 'opt_bull' && a >= 3) show.delete('opt_bull');
   g.traverse(n => { if (n.name.startsWith('opt_')) n.visible = show.has(n.name) });
-  // tires grow with the tire upgrade, suspension lifts the body a touch
-  const tl = up.tires || 0;
-  g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * (1 + tl * .025), s0.y * (1 + tl * .025), s0.z * (1 + tl * .07)) } });
-  // bolt-on parts
+  // tires: bigger and wider every level, the body rides up on them
+  const TK = [1, 1.12, 1.25, 1.4, 1.55][tl] || 1, TW = [1, 1.15, 1.3, 1.45, 1.6][tl] || 1;
+  g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * TK, s0.y * TK, s0.z * TW) } });
+  const lift = (meta.wr || .35) * (TK - 1) + [0, .06, .12, .2][sl];
+  // part builders
   const A = {}; g.traverse(n => { if (n.name.startsWith('A_')) A[n.name] = n.position.clone() });
   const add = (name, at, dx = 0, dy = 0, dz = 0, s = 1, ry = 0, rx = 0) => {
     const p = have('p_' + name + '.json'); if (!p || !at) return 0;
     const c = p.clone(true); c.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.material && m.material.name === 'armor') m.material = kp } });
     c.position.set(at.x + dx, at.y + dy, at.z + dz); c.scale.setScalar(s); c.rotation.set(rx, ry, 0, 'YXZ'); g.add(c); return 1;
   };
+  const mesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, par = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; par.add(m); return m };
+  const cylX = (r, len, mat, x, y, z, r2) => mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, 18), mat, x, y, z, 0, 0, Math.PI / 2);
+  const cylY = (r, len, mat, x, y, z, r2) => mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, 18), mat, x, y, z);
+  const boxM = (w, h, d, mat, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+  const glowM = (c, k = 2.4) => UPM['g' + c + k] || (UPM['g' + c + k] = new THREE.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: k}));
+  const CH = upMat('chrome'), GM = upMat('gun'), BL = upMat('nos'), RD = upMat('coilR'), YL = upMat('coilY'), HZ = upMat('hz');
   let ok = 1;
-  // slots: twin guns on the hood corners (or front bumper), rockets on the roof, blower and turbo centre line, mines in the rear bumper
   const low = P => P && P.y < (meta.gz || 9) - .3;
   const hoodOK = low(A.A_hood), deckFree = low(A.A_deck);
   const roofBusy = !!roof && roof !== 'opt_wing';
-  const W = meta.W || .9;
-  let hoodMid = e >= 1;   // scoop or blower already sits mid-hood
+  const W = meta.W || .9, L = meta.L || 2.4, yb = meta.yb || .4, wr = meta.wr || .35, ww = meta.ww || .25;
+  const R0 = A.A_rear || new THREE.Vector3(-L, yb + .2, 0);
+  // main guns: a pair on the hood corners (or the front bumper on cab-over shapes)
   if (o.gun) {
     const gk = o.gun === 'mg' && (up.guns || 0) >= 2 ? 'gun_mg2' : 'gun_' + o.gun, glv = up.guns || 0;
     const base = hoodOK ? A.A_hood : A.A_front, hx = hoodOK ? base.x - .05 : base.x - .3, hy = hoodOK ? base.y - .04 : base.y + .12;
@@ -300,11 +310,50 @@ function dress(src, o) {
       if (gun) gunLayers(gun, glv, sd, o.gun);
     }
   }
-  if (vis.rk) for (const sd of [-1, 1]) ok &= add('rockets', A.A_roof, roofBusy ? -.3 : 0, -.02, sd * (meta.roofw || .6) * .5, .62);
-  if (e >= 3 && hoodOK) ok &= add('blower', A.A_hood, .02, -.03, 0, e >= 4 ? 1.05 : .9);
-  if (vis.tb) ok &= add('turbo', A.A_rear, -.06, .2, 0, .55, Math.PI / 2);
-  if (vis.mn) ok &= add('mines', A.A_rear, .02, -.14, 0, .65, Math.PI / 2, -Math.PI / 2);
-  if (vis.spk) g.traverse(n => { if (n.name.startsWith('wheel_')) { const side = n.position.z < 0 ? -1 : 1; ok &= add('hub_spike', n.position, 0, 0, side * (meta.ww * .5), .7, side < 0 ? 0 : Math.PI) } });
+  // engine: 1 hood scoop, 2 big chrome ram-air scoop, 3 supercharger, 4 twin-stack blower with glowing stacks
+  if (e === 2) { let sb = null; g.traverse(n => { if (n.name === 'opt_scoop') { n.updateMatrixWorld(true); sb = new THREE.Box3().setFromObject(n) } });
+    if (sb && !sb.isEmpty()) { const c = sb.getCenter(new THREE.Vector3()); for (const sz of [-1, 1]) { cylX(.07, .14, CH, sb.max.x + .02, c.y + .02, sz * .13, .08); mesh(new THREE.CircleGeometry(.06, 16), upMat('gun'), sb.max.x + .095, c.y + .02, sz * .13, 0, Math.PI / 2) } } }
+  if (e >= 3) {
+    const at = hoodOK ? A.A_hood : deckFree ? A.A_deck : null;
+    if (at) { ok &= add('blower', at, .02, -.03, 0, e >= 4 ? 1.1 : .9);
+      if (e >= 4) for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cylY(.045, .22, CH, at.x + sx * .1, at.y + .42, sz * .1); cylY(.035, .02, glowM('#ff8a2a'), at.x + sx * .1, at.y + .535, sz * .1) } }
+  }
+  // exhaust: 1 chrome tail tips, 2 side pipes, 3 afterburner tips with glowing rings and heat shields
+  if (xl >= 1) for (const sz of [-1, 1]) {
+    const r = xl >= 3 ? .085 : .06; cylX(r, .2, CH, R0.x + .02, yb + .12, sz * W * .45, r * .9);
+    if (xl >= 3) { mesh(new THREE.TorusGeometry(r * .8, .018, 8, 20), glowM('#ff6a1a'), R0.x - .085, yb + .12, sz * W * .45, 0, Math.PI / 2); boxM(.5, .015, .09, CH, -L * .25, yb + .02, sz * (W * 1.03 + .08)) }
+  }
+  // armour 4: armoured roof plate with glowing seams
+  if (a >= 4) { const rz = (meta.gz || 1.4) + .02, rw = (meta.roofw || .6); boxM(.9, .04, rw * 1.5, GM, meta.gx || 0, rz, 0); for (const sz of [-1, 1]) boxM(.9, .02, .025, glowM('#19c7d4'), meta.gx || 0, rz + .025, sz * rw * .7) }
+  // suspension: coilovers inside each wheel, red then yellow then glowing cyan
+  if (sl >= 1) g.traverse(n => { if (!n.name.startsWith('wheel_') || n.userData.coil) return; n.userData.coil = 1;
+    const side = n.position.z < 0 ? -1 : 1, mat = sl >= 3 ? glowM('#19c7d4') : sl >= 2 ? YL : RD;
+    const zo = n.position.z + side * (ww * TW * .5 + .05), h = wr * TK * .9 + [0, .06, .12, .2][sl], cm = sl >= 3 ? glowM('#19c7d4', 1.1) : mat;
+    cylY(.022, h, CH, n.position.x, n.position.y + h / 2, zo);
+    for (let k = 0; k < 6; k++) mesh(new THREE.TorusGeometry(.045, .012, 6, 14), cm, n.position.x, n.position.y + h * (.25 + k * .1), zo, Math.PI / 2, 0, 0);
+    cylY(.04, .05, GM, n.position.x, n.position.y + h, zo) });
+  // tires 3+: glowing rim rings; 4: neon tread lines
+  if (tl >= 3) g.traverse(n => { if (!n.name.startsWith('wheel_')) return; const s0 = n.userData.s0 || n.scale;
+    for (const f of [-1, 1]) { const t = mesh(new THREE.TorusGeometry(wr * .55 / s0.x, .02 / s0.x, 8, 28), glowM(tl >= 4 ? '#ff2fd0' : '#19c7d4', 1.2), 0, 0, f * ww * .5 / s0.z, 0, 0, 0, n); t.castShadow = false }
+    if (tl >= 4) for (const f of [-1, 1]) { const t = mesh(new THREE.TorusGeometry(wr * .98 / s0.x, .012 / s0.x, 6, 36), glowM('#19c7d4', .9), 0, 0, f * ww * .3 / s0.z, 0, 0, 0, n); t.castShadow = false } });
+  // rockets: 1 one pod a side, 2 bigger pods, 3 double-stacked pods with glowing warheads
+  if (rkl) { const s = rkl >= 2 ? .66 : .5; for (const sd of [-1, 1]) { ok &= add('rockets', A.A_roof, roofBusy ? -.3 : 0, -.02, sd * (meta.roofw || .6) * .5, s);
+    if (rkl >= 3) { ok &= add('rockets', A.A_roof, roofBusy ? -.3 : 0, .17, sd * (meta.roofw || .6) * .5, s); boxM(.06, .06, .06, glowM('#ff3b2f'), (A.A_roof.x + (roofBusy ? -.3 : 0)) + .32, A.A_roof.y + .3, sd * (meta.roofw || .6) * .5) } } }
+  // nitro: 1 one bottle, 2 twin bottles, 3 twin with chrome feed lines and glowing caps, 4 quad rack
+  if (tbl) { const at = deckFree ? A.A_deck : R0, top = deckFree, n = tbl >= 4 ? 4 : tbl >= 2 ? 2 : 1, y = top ? at.y + .1 : yb + .42, x = top ? at.x - .05 : R0.x + .1;
+    for (let k = 0; k < n; k++) { const z = (k - (n - 1) / 2) * .19; cylX(.075, .55, BL, x, y, z); cylX(.05, .07, CH, x + .3, y, z); if (tbl >= 3) cylX(.06, .03, glowM('#2f9bff'), x + .345, y, z);
+      if (tbl >= 3) mesh(new THREE.TorusGeometry(.078, .012, 6, 18), CH, x - .15, y, z, 0, Math.PI / 2) }
+    if (tbl >= 2) boxM(.5, .03, n * .19 + .05, GM, x, y - .08, 0) }
+  // mines: 1 small dispenser, 2 bigger, 3 twin dispensers, 4 twin with hazard beacon
+  if (mnl) { const s = mnl >= 2 ? .72 : .58; if (mnl >= 3) for (const sz of [-1, 1]) ok &= add('mines', R0, -.02, -.12, sz * W * .4, s, Math.PI / 2, 0); else ok &= add('mines', R0, -.02, -.12, 0, s, Math.PI / 2, 0);
+    if (mnl >= 4) { cylY(.05, .08, HZ, R0.x - .05, yb + .55, 0); cylY(.04, .05, glowM('#ffb020'), R0.x - .05, yb + .62, 0) } }
+  // spikes: 1 hub spikes, 2 bigger hub spikes and bumper spikes, 3 plus sill blades
+  if (spl) { g.traverse(n => { if (n.name.startsWith('wheel_') && !n.userData.spk) { n.userData.spk = 1; const side = n.position.z < 0 ? -1 : 1; ok &= add('hub_spike', n.position, 0, 0, side * (ww * TW * .5), spl >= 2 ? .85 : .6, side < 0 ? 0 : Math.PI) } });
+    const F = A.A_front || new THREE.Vector3(L, yb + .2, 0);
+    if (spl >= 2) for (let k = -2; k <= 2; k++) mesh(new THREE.ConeGeometry(.05, .22, 10), CH, F.x + .12, F.y - .05, k * W * .3, 0, 0, -Math.PI / 2);
+    if (spl >= 3) for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) mesh(new THREE.ConeGeometry(.04, .16, 8), CH, -L * .45 + k * L * .22, yb + .02, sd * (W + .1), sd * Math.PI / 2, 0, 0) }
+  // the body rides up on bigger tires and lifted suspension
+  if (lift) for (const ch of g.children) ch.position.y += lift;
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
 }
@@ -332,6 +381,9 @@ function gunLayers(gun, lv, sd, gk) {
   // 5: glowing muzzle ring
   if (lv >= 5) { const col = GUNCOL[gk] || '#ffae20'; const r = new THREE.Mesh(new THREE.TorusGeometry(H * .11, H * .035, 8, 18), new THREE.MeshStandardMaterial({color: col, emissive: col, emissiveIntensity: 2.2})); r.rotation.y = Math.PI / 2; r.position.set(x1 + L * .01, y0 + H * .55, cz); gun.add(r) }
 }
+
+const UPM = {};
+function upMat(k) { if (UPM[k]) return UPM[k]; const d = {chrome: ['#e8ebef', 1, .18], gun: ['#2a2d33', .8, .4], nos: ['#1f6fe0', .4, .3], coilR: ['#d8261b', .3, .4], coilY: ['#f2c230', .3, .4], hz: ['#f2c230', .1, .5]}[k]; return UPM[k] = new THREE.MeshStandardMaterial({color: d[0], metalness: d[1], roughness: d[2]}) }
 const glassC = {};
 function glassFor(hex, seen) { hex = hex || '#0a1626'; const k = hex + (seen ? 's' : ''); return glassC[k] || (glassC[k] = new THREE.MeshPhysicalMaterial({color: hex, metalness: .55, roughness: .05, clearcoat: 1,  name: 'glassT'})) }
 function glows(m) { return m && m.emissive && m.emissiveIntensity > .2 && (m.emissive.r + m.emissive.g + m.emissive.b) > .15 }
@@ -860,16 +912,16 @@ const cos0=i=>({paint:CARS[i].col,fin:'',stripe:CARS[i].stripe?1:0,glow:'',rim:'
 const CK=['paint','fin','stripe','glow','rim','roof','front','decal','flame','kit'],ROOF=[['','None'],['wing','Wing'],['bar','Lights'],['rack','Rack'],['scoop','Scoop'],['jet','Jet Wing',1]],FRONT=[['','None'],['bull','Bull Bar'],['plow','Ram Plate'],['jaw','Shark Jaw',1]],DECAL=[['','None'],['num','Number'],['flames','Flames'],['check','Checker'],['bolt','Lightning',1]],FLAME=[['','Fire'],['#7fc8ff','Blue'],['#7dff7a','Green'],['#c084ff','Purple'],['rainbow','Rainbow',1]],FLP={rainbow:['#ff3b3b','#ffb020','#ffe14a','#3dff7a','#2fb8ff','#c04bff','#ffffff'],'#7fc8ff':['#9fd8ff','#ffffff','#5aa8ff'],'#7dff7a':['#7dff7a','#ffffff','#2fd04a','#c8ffb0'],'#c084ff':['#c084ff','#ffffff','#8e44d9','#e0b8ff']};
 function look(i,cs){const h=cs.paint,lum=parseInt(h.slice(1,3),16)*.3+parseInt(h.slice(3,5),16)*.6+parseInt(h.slice(5,7),16)*.1;return{col:h,cos:{stripe:cs.stripe,sc:lum>150?'#16181b':'#f4f4f4',glow:cs.glow,rim:cs.rim,fin:cs.fin||'',roof:cs.roof||'',front:cs.front||'',decal:cs.decal||'',flame:cs.flame||'',kit:cs.kit||''}}}
 const UPG=[
- {k:'engine',name:'Engine',desc:'More top speed and pull. Adds a hood scoop, then a supercharger blower',max:4,base:700,car:1},
- {k:'tires',name:'Tires',desc:'More grip, sharper turns. Bigger, wider tires with white letters and more smoke',max:4,base:500,car:1},
- {k:'armor',name:'Armor',desc:'Take more punishment. Adds side plates, rivets, a window cage and rubber bumpers',max:4,base:600,car:1},
- {k:'exhaust',name:'Exhaust',desc:'Quicker pull off the line, bigger chrome pipes and backfire flames',max:3,base:600,car:1},
- {k:'susp',name:'Suspension',desc:'Keeps speed and grip over curbs, grass and dirt',max:3,base:550,car:1},
+ {k:'engine',name:'Engine',desc:'More top speed and pull. Level 1 hood scoop, 2 twin chrome ram-air intakes, 3 supercharger, 4 twin-stack blower with glowing stacks',max:4,base:700,car:1},
+ {k:'tires',name:'Tires',desc:'More grip, sharper turns. Every level is bigger and wider and lifts the car. Level 3 adds glowing rims, level 4 neon tread rings',max:4,base:500,car:1},
+ {k:'armor',name:'Armor',desc:'Take more punishment. Level 1 riveted side plates, 2 window cage, 3 steel bush guard and step bumper, 4 armoured roof with glowing seams',max:4,base:600,car:1},
+ {k:'exhaust',name:'Exhaust',desc:'Quicker pull off the line. Level 1 chrome tail pipes, 2 side pipes, 3 afterburner tips that glow',max:3,base:600,car:1},
+ {k:'susp',name:'Suspension',desc:'Keeps speed and grip over curbs, grass and dirt. Lifts the car with coilovers you can see: red, then yellow, then glowing cyan',max:3,base:550,car:1},
  {k:'guns',name:'Gun Damage',desc:'Each level adds 30% damage to the gun you have fitted, on this car only. Every gun levels up on its own. Adds an ammo box, then a shield, cooling fins, a barrel shroud and glowing muzzles',max:5,base:900},
- {k:'rockets',name:'Rockets',desc:'Two more homing rockets each race',max:3,base:2500},
- {k:'mines',name:'Mines',desc:'Two more mines each race',max:4,base:800},
- {k:'turbo',name:'Turbo',desc:'Longer boost',max:4,base:700},
- {k:'spikes',name:'Spiked Bumper',desc:'Ramming hurts them more and you less',max:3,base:1200}
+ {k:'rockets',name:'Rockets',desc:'Two more homing rockets each race. Level 1 roof pods, 2 bigger pods, 3 double-stacked pods with red warheads',max:3,base:2500},
+ {k:'mines',name:'Mines',desc:'Two more mines each race. Level 1 dispenser, 2 bigger dispenser, 3 twin dispensers, 4 twin with a hazard beacon',max:4,base:800},
+ {k:'turbo',name:'Turbo',desc:'Longer boost. Level 1 nitro bottle, 2 twin bottles, 3 chrome feed lines and glowing caps, 4 four-bottle rack',max:4,base:700},
+ {k:'spikes',name:'Spiked Bumper',desc:'Ramming hurts them more and you less. Level 1 hub spikes, 2 bigger hub spikes and bumper spikes, 3 blades along the sills',max:3,base:1200}
 ];
 const DRV=[['Greasy Pete',8,'#7a8b3c'],['Skid Vicious',20,'#8e5bd0'],['Mad Mabel',36,'#e08a1e'],['Scrap Jack',56,'#4d8fd6'],['Nitro Nina',80,'#e85fa8'],['Diesel Dee',110,'#3fae9a'],['Iron Ivan',145,'#9aa3ad'],['Lady Havoc',185,'#c9b037'],['Crusher Kowalski',230,'#5b6ee0'],['Baron Blitz',280,'#2fb84f'],['Hot Rod Hank',340,'#f2f2f2'],['Vera Venom',400,'#19c7d4']];
 const TIERS=[{name:'Backyard Brawl',tag:'Easy',n:3,prize:[1200,600,300,0],rep:[5,3,1,0]},{name:'Street Wars',tag:'Medium',n:4,prize:[3500,1800,800,0],rep:[12,7,3,0]},{name:'Death Circuit',tag:'Hard',n:5,prize:[10000,5000,2400,0],rep:[25,14,6,0]},{name:'Legend Circuit',tag:'Legend',n:5,prize:[22000,11000,5000,0],rep:[40,22,10,0]}];
