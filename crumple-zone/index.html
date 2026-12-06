@@ -1675,8 +1675,10 @@ function sbStep(c){const sb=c.sb;if(!sb||sb.act<=0)return;sb.act--;const P=sb.po
  if(br){sb.brk+=br;c.dmg+=br*40}
  // remove the drift the springs drag in: points that never bent stay where they started
  let n0=0;SBT[0]=SBT[1]=SBT[2]=0;for(let n=0;n<sb.N;n++)if(!sb.plas[n]){SBT[0]+=P[n*3]-Rs[n*3];SBT[1]+=P[n*3+1]-Rs[n*3+1];SBT[2]+=P[n*3+2]-Rs[n*3+2];n0++}
- if(n0>3){const tx=SBT[0]/n0,ty=SBT[1]/n0,tz=SBT[2]/n0;for(let n=0;n<sb.N;n++){P[n*3]-=tx;P[n*3+1]-=ty;P[n*3+2]-=tz}}
- if((sb.skin++&1)===0||sb.act===0){sbSkin(c);for(const W of c.wh){if(W.mx0===undefined){W.mx0=W.mx;W.mz0=W.mz}sbDispV(sb,W.mx0,W.my,W.mz0,SBT);W.mx=W.mx0+clamp(SBT[0],-.4,.4)*.85;W.mz=W.mz0+clamp(SBT[2],-.5,.5)*.85}}
+ if(n0>3){const tx=SBT[0]/n0,ty=SBT[1]/n0,tz=SBT[2]/n0;for(let n=0;n<sb.N;n++){P[n*3]-=tx;P[n*3+1]-=ty;P[n*3+2]-=tz}
+  let wx=0,wy=0,wz=0,rr=0;for(let n=0;n<sb.N;n++){if(sb.plas[n])continue;const rx=Rs[n*3],ry=Rs[n*3+1]-(sb.y0+sb.y1)/2,rz=Rs[n*3+2],dx=P[n*3]-Rs[n*3],dy=P[n*3+1]-Rs[n*3+1],dz=P[n*3+2]-Rs[n*3+2];wx+=ry*dz-rz*dy;wy+=rz*dx-rx*dz;wz+=rx*dy-ry*dx;rr+=rx*rx+ry*ry+rz*rz}
+  if(rr>0){wx/=rr;wy/=rr;wz/=rr;for(let n=0;n<sb.N;n++){const rx=Rs[n*3],ry=Rs[n*3+1]-(sb.y0+sb.y1)/2,rz=Rs[n*3+2];P[n*3]-=wy*rz-wz*ry;P[n*3+1]-=wz*rx-wx*rz;P[n*3+2]-=wx*ry-wy*rx}}}
+ if((sb.skin++&1)===0||sb.act===0)sbSkin(c);
  // parts with nothing left holding them fall off
  if(br)for(const A2 of c.att){if(A2.off)continue;const p=A2.m.position,d=sbDisp(sb,p.x,p.y,p.z);if(d>.32&&M.random()<.5)detachAtt(c,A2)}}
 function sbDisp(sb,x,y,z){const NX=sb.NX,NY=sb.NY,NZ=sb.NZ,fx=clamp((x-sb.x0)*(NX-1)/(sb.x1-sb.x0),0,NX-1),fy=clamp((y-sb.y0)*(NY-1)/(sb.y1-sb.y0),0,NY-1),fz=clamp((z-sb.z0)*(NZ-1)/(sb.z1-sb.z0),0,NZ-1),n=((M.round(fz)*NY+M.round(fy))*NX+M.round(fx))*3;
@@ -1688,7 +1690,7 @@ function sbSkin(c){const sb=c.sb,P=sb.pos,Rs=sb.rest,d1=3,d2=sb.NX*3,d3=sb.NX*sb
   for(let v=0;v<n;v++){const b=I[v]*3,u=W[v*3],w=W[v*3+1],t=W[v*3+2],u1=1-u,w1=1-w,t1=1-t,c0=u1*w1*t1,c1=u*w1*t1,c2=u1*w*t1,c3=u*w*t1,c4=u1*w1*t,c5=u*w1*t,c6=u1*w*t,c7=u*w*t;
    for(let ax=0;ax<3;ax++){const o=b+ax,dd=(P[o]-Rs[o])*c0+(P[o+d1]-Rs[o+d1])*c1+(P[o+d2]-Rs[o+d2])*c2+(P[o+d1+d2]-Rs[o+d1+d2])*c3+(P[o+d3]-Rs[o+d3])*c4+(P[o+d1+d3]-Rs[o+d1+d3])*c5+(P[o+d2+d3]-Rs[o+d2+d3])*c6+(P[o+d1+d2+d3]-Rs[o+d1+d2+d3])*c7;V[v*3+ax]=D[v*3+ax]+dd}}
   gd.dirty=1}}
-function deform(c,lx,ly,lz,nx,ny,nz,depth,rad){depth*=c.soft;if(depth<.003||c.defN>=10)return;c.defN++;if(ly>c.cy+c.hy*.3)depth*=c.roof;const dFull=depth;if(SBON){sbPush(c,lx,ly,lz,nx,ny,nz,depth*1.05,rad);depth*=.45}
+function deform(c,lx,ly,lz,nx,ny,nz,depth,rad){depth*=c.soft;if(depth<.003||c.defN>=10)return;c.defN++;if(ly>c.cy+c.hy*.3)depth*=c.roof;if(SBON&&depth>.03)sbPush(c,lx,ly,lz,nx,ny,nz,(depth-.03)*.55,rad);
  const r2=rad*rad,md=c.maxDef;
  for(const gd of c.geos){if(gd.dead)continue;const P=gd.pos,O=gd.orig,qx=gd.o?gd.o.x:0,qy=gd.o?gd.o.y:0,qz=gd.o?gd.o.z:0;let hit=0;
   // only visit vertices in grid cells near the impact (detailed bodies have tens of thousands of vertices)
@@ -1702,7 +1704,7 @@ function deform(c,lx,ly,lz,nx,ny,nz,depth,rad){depth*=c.soft;if(depth<.003||c.de
    let x=P[i]+nx*a+j*(1-M.abs(nx))+bx/bl*bu,y=P[i+1]+ny*a+a*h2*.4*(1-M.abs(ny))+by/bl*bu,z=P[i+2]+nz*a+a*h3*.4*(1-M.abs(nz))+bz/bl*bu;if(!gd.dpos){const ox=x-O[i],oy=y-O[i+1],oz=z-O[i+2],od=M.hypot(ox,oy,oz);if(od>md){const k=md/od;x=O[i]+ox*k;y=O[i+1]+oy*k;z=O[i+2]+oz*k}}
    if(!(isFinite(x)&&isFinite(y)&&isFinite(z)))continue;if(y<O[i+1]-.04&&O[i+1]+qy<c.cy)y=O[i+1]-.04;if(gd.dpos){const D=gd.dpos,lx2=P[i]-D[i],ly2=P[i+1]-D[i+1],lz2=P[i+2]-D[i+2];D[i]=x-lx2;D[i+1]=y-ly2;D[i+2]=z-lz2;const ex=D[i]-O[i],ey=D[i+1]-O[i+1],ez=D[i+2]-O[i+2],el=M.hypot(ex,ey,ez);if(el>md){const k=md/el;D[i]=O[i]+ex*k;D[i+1]=O[i+1]+ey*k;D[i+2]=O[i+2]+ez*k}x=D[i]+lx2;y=D[i+1]+ly2;z=D[i+2]+lz2}P[i]=x;P[i+1]=y;P[i+2]=z;hit=1}}
   if(hit)gd.dirty=1}
- c.dmg+=(SBON?dFull*.8:depth)*rad*rad*1700*(1+CARS[c.di].price/30000)}
+ c.dmg+=depth*rad*rad*1700*(1+CARS[c.di].price/30000)}
 function defGrid(O){const cs=.45,m=new Map(),tmp=new Map();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
  for(let i=0;i<O.length;i+=3){const gx=M.floor(O[i]/cs),gy=M.floor(O[i+1]/cs),gz=M.floor(O[i+2]/cs),k=(gx*1024+gy)*1024+gz;let a=tmp.get(k);if(!a)tmp.set(k,a=[]);a.push(i);if(gx<x0)x0=gx;if(gx>x1)x1=gx;if(gy<y0)y0=gy;if(gy>y1)y1=gy;if(gz<z0)z0=gz;if(gz>z1)z1=gz}
  for(const[k,a]of tmp)m.set(k,Int32Array.from(a));return{cs,m,x0,x1,y0,y1,z0,z1}}
