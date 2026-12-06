@@ -860,9 +860,12 @@ def build_extras(sp, P, M, C, wx, wr):
             out.append(ob)
         out.append(rbox('neonbar', L * 1.2, .05, .03, (0, 0, rz + .015), M['purple'], .01, 1))
     elif x == 'twin':
+        # twin thruster nozzles tucked into the tail, inside the body width
+        rx = P.get('tail', -L) if False else -L
         for s in (-1, 1):
-            out.append(cyl('pod', .2, L * .7, (-L * .6, s * W * 1.02, yb + H * .55), M['chrome'], axis='X', verts=24, bev=.05))
-            out.append(cyl('podglow', .14, .05, (-L * .6 - L * .35 - .02, s * W * 1.02, yb + H * .55), M['fire'], axis='X', verts=20))
+            out.append(cyl('pod', .13, .4, (rx + .12, s * W * .42, yb + H * .45), M['gunmetal'], axis='X', verts=24, bev=.02, r2=.11))
+            out.append(cyl('podring', .14, .05, (rx - .06, s * W * .42, yb + H * .45), M['chrome'], axis='X', verts=24))
+            out.append(cyl('podglow', .1, .03, (rx - .09, s * W * .42, yb + H * .45), M['fire'], axis='X', verts=20))
     elif x == 'rocket':
         rx = -L - .35
         out.append(cyl('rkt', .32, .9, (rx + .2, 0, yb + H * .6), M['steel'], axis='X', verts=28, bev=.04))
