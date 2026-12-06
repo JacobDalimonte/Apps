@@ -504,10 +504,10 @@ function playBuf(b,v,rate=1){if(!b||!ac||!S.set.sound)return;try{const s=ac.crea
 function samp(pre,v,rate=1){if(!ac||!S.set.sound)return 0;const L=SNDF.filter(f=>f.startsWith(pre)&&SND[f]);if(!L.length)return 0;try{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SND[pick(L)];s.playbackRate.value=rate*rnd(.85,1.1);g.gain.value=v;s.connect(g);g.connect(mg);s.start();return 1}catch(e){return 0}}
 const sfx={
  crunch:v=>{v=clamp(v,0,1);const L=CRB[v>.55?'heavy':'medium'];if(L.length){playBuf(pick(L),.55+v*.6,rnd(.88,1.08));samp(v>.45?'impactMetal_heavy':'impactMetal_medium',.25+v*.35,.7+v*.15)}else{samp(v>.45?'impactMetal_heavy':'impactMetal_medium',.5+v*.7,.75+v*.2);noise(.25+v*.5,.18+.35*v,1400,'lowpass',90);tone(70+rnd(40),.35,'sine',.22*v,-30)}},
- thud:v=>{v=clamp(v,0,1);const L=CRB.light;if(L.length){playBuf(pick(L),.25+v*.45,rnd(.9,1.15));samp('impactMetal_light',v*.3,.8)}else{samp('impactMetal_light',v*.6,.8);noise(.12,.12*v,500,'lowpass',80);tone(60,.12,'sine',.15*v,-20)}},
+ thud:v=>{v=clamp(v,0,1);const L=CRB.light;if(L.length){playBuf(pick(L),.25+v*.45,rnd(.78,.95))}else{samp('impactMetal_light',v*.6,.8);noise(.12,.12*v,500,'lowpass',80);tone(60,.12,'sine',.15*v,-20)}},
  glass:()=>{samp('impactGlass',.8);noise(.35,.2,5000,'highpass',2500);for(let i=0;i<6;i++)tone(rnd(2200,5200),.08,'sine',.03,0,rnd(.25))},
  pop:()=>{noise(.08,.15,2500,'bandpass');tone(110,.1,'square',.05,-60)},
- clang:()=>{tone(rnd(300,420),.4,'triangle',.06,-40);tone(rnd(800,1100),.25,'sine',.03)},
+ clang:()=>{const L=CRB.medium;if(L.length)playBuf(pick(L),.45,rnd(.62,.75));noise(.18,.16,380,'lowpass',70);tone(rnd(55,75),.22,'sine',.16,-25)},
  beep:()=>tone(440,.16,'square',.05),go:()=>tone(880,.45,'square',.06),
  cash:()=>{tone(1200,.07,'square',.035);tone(1600,.12,'square',.03,0,.07)},click:()=>tone(520,.05,'sine',.04),
  shift:()=>noise(.06,.05,800,'bandpass'),splash:()=>noise(.9,.3,900,'lowpass',200)
@@ -955,8 +955,8 @@ function warmGPU(){try{const rt=new THREE.WebGLRenderTarget(64,64),st=[],c2=new 
  renderer.setRenderTarget(rt);renderer.render(scene,c2);renderer.setRenderTarget(null);for(const[o,v,f]of st){o.visible=v;o.frustumCulled=f}rt.dispose();for(const L of LODS)L.v=undefined;lodUpd(1)}catch(e){}}
 function lodUpd(force){if(!force&&(lodT-=1/60)>0)return;lodT=.25;const px=cam.position.x,pz=cam.position.z;
  for(const L of LODS){const d=M.hypot(L.x-px,L.z-pz);if(L.kind==='small'){const v=d<190;if(L.v!==v){L.v=v;for(const im of L.hi)im.visible=v}continue}
-  const near=d<(L.kind==='bld'?230:210)||!L.lo.length;if(L.v===near)continue;L.v=near;for(const im of L.hi)im.visible=near;for(const im of L.lo)im.visible=!near;
-  for(const im of L.hi)im.castShadow=d<150}}
+  const near=d<(L.kind==='bld'?230:S.set.gfx==='low'?85:120)||!L.lo.length;if(L.v===near)continue;L.v=near;for(const im of L.hi)im.visible=near;for(const im of L.lo)im.visible=!near;
+  for(const im of L.hi)im.castShadow=d<100}}
 function pick2(a){return a[(srnd()*a.length)|0]}
 
 // ================= CAR MATERIALS =================
@@ -1012,7 +1012,7 @@ function wheelGrab(parts){const C=parts.Carroceria;if(!C)return;const W=Object.k
   const f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};for(let t=0;t<I.length;t+=3){const a=f(I[t]),b=f(I[t+1]),c=f(I[t+2]);par[b]=a;par[c]=a}
   const bb=new Map();for(let i=0;i<nv;i++){const r0=f(i);let q=bb.get(r0);if(!q){q=[1e9,1e9,1e9,-1e9,-1e9,-1e9];bb.set(r0,q)}const x=P[i*3],y=P[i*3+1],z=P[i*3+2];if(x<q[0])q[0]=x;if(y<q[1])q[1]=y;if(z<q[2])q[2]=z;if(x>q[3])q[3]=x;if(y>q[4])q[4]=y;if(z>q[5])q[5]=z}
   const own=new Map();for(const[r0,q]of bb){const cy=(q[1]+q[4])/2,cz=(q[2]+q[5])/2,cx=(q[0]+q[3])/2,dy=q[4]-q[1],dz=q[5]-q[2];if(dy<R*1.2||dy>R*2.6||dz>R*2.6)continue;
-   for(const w of W){const wc=w.b.getCenter(new THREE.Vector3());if(M.abs(cx-wc.x)<.35&&M.abs(cz-wc.z)<R*.6&&M.abs(cy-wc.y)<R*.6&&M.sign(cx)===M.sign(wc.x)){own.set(r0,w.k);break}}}
+   for(const w of W){const wc=w.b.getCenter(new THREE.Vector3());if(M.abs(cx-wc.x)<.35&&M.abs(cz-wc.z)<R*.2&&M.abs(cy-wc.y)<R*.16&&dz/dy>.85&&dz/dy<1.2&&M.sign(cx)===M.sign(wc.x)){own.set(r0,w.k);break}}}
   if(!own.size){out.push(p);continue}const keep=[],give=new Map();for(let t=0;t<I.length/3;t++){const k=own.get(f(I[t*3]));if(k){if(!give.has(k))give.set(k,[]);give.get(k).push(t)}else keep.push(t)}
   if(keep.length)out.push({geo:subGeo(g,keep),mat:p.mat});for(const[k,ts]of give)parts[k].push({geo:subGeo(g,ts),mat:p.mat})}
  parts.Carroceria=out}
@@ -2159,7 +2159,7 @@ function boot(){$('load').textContent='Loading cars and buildings… 0%';
  loadAll(f=>{$('load').textContent='Loading cars and buildings… '+M.round(f*100)+'%'}).then(()=>{$('load').textContent='Building the island…';return new Promise(r=>setTimeout(r,30))}).then(()=>{
   buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);warmGPU();loadBaked();prefetchCars();$('tPlay').disabled=false;$('tPlay').querySelector('b').textContent='Play';$('load').textContent='';requestAnimationFrame(frame)}).catch(e=>{$('load').textContent='Error: '+e.message;console.error(e)})}
 boot();
-window.__cz={lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
+window.__cz={applyCfg,lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
 </script>
 <style id="polish">
 /* title: BeamNG-style left menu over the live scene */
