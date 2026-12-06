@@ -79,6 +79,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 #app.ambOff{--ambsoft:transparent}
 .chip.sq{width:clamp(44px,6.2vh,54px);height:clamp(44px,6.2vh,54px);min-height:0;padding:0;justify-content:center;flex:none}.chip.sq span{display:none}.chip.sq svg{width:58%;height:58%}
 @media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:560px){#snd{width:44px;height:44px;min-height:0;padding:0;justify-content:center}#sndTxt{display:none}.top{gap:8px}}
+#season{position:relative}#season.auto::after{content:"AUTO";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font-size:9px;font-weight:900;letter-spacing:.5px;background:#3fb6ff;color:#fff;border-radius:6px;padding:1px 4px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 #night{color:#3d4f8a}#night.on{background:rgba(29,42,77,.92);color:#ffd84d}
 #app.ambOff .radio.on{color:#f4f6f8;border-color:#e8ecf0;box-shadow:0 0 12px rgba(255,255,255,.35);text-shadow:0 0 6px rgba(255,255,255,.45)}
 #app.ambOff .vbar i.on{background:#f4f6f8;box-shadow:0 0 6px rgba(255,255,255,.4)}
@@ -245,6 +246,15 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
   .lcd .vol{display:flex;gap:4px}.lcd .vbar{display:flex;height:16px}.lcd .vol button{width:34px;height:26px;font-size:18px;order:0}
   .srow{gap:10px;padding-left:4px}.start{width:clamp(64px,calc(var(--w)*.52),88px)}.knob{width:clamp(40px,calc(var(--w)*.32),54px)}
   .ctrl .letters{display:flex;grid-template-columns:none;padding:4px;gap:3px;border-radius:10px}.dash .ctrl .letters button{width:32px;height:clamp(24px,calc(var(--w)*.2),30px);font-size:15px}}
+
+/* PRND beside the knob, screen full width */
+.ctrl{grid-template-columns:minmax(0,1fr);grid-template-areas:"lcd" "srow"}
+.srow{justify-content:space-between;padding:0 4px 0 10px}
+.ctrl .letters{display:grid;grid-template-columns:repeat(2,auto);gap:clamp(4px,calc(var(--w)*.025),8px);align-self:center;margin-left:auto}
+.ctrl .letters button{width:clamp(40px,calc(var(--w)*.16),54px);height:clamp(38px,calc(var(--w)*.15),50px)}
+@media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:560px){
+  .ctrl{grid-template-columns:minmax(0,1fr)}.srow{padding:0 2px 0 4px;gap:8px}
+  .ctrl .letters{display:grid;grid-template-columns:repeat(2,auto);padding:3px;gap:3px}.dash .ctrl .letters button{width:30px;height:clamp(24px,calc(var(--w)*.2),30px);font-size:15px}}
 </style>
 <section class="dash mix" id="dash">
   <div class="side">
@@ -302,8 +312,8 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
     <div class="srow">
       <button class="start" id="start" aria-label="Start the car"><small>ENGINE</small><b id="startTxt">START</b><i></i></button>
       <button class="knob" id="knob" aria-label="Turn the gear dial"></button>
+      <div class="letters" id="letters"></div>
     </div>
-    <div class="letters" id="letters"></div>
   </div>
 </section>
 </div>
@@ -334,7 +344,7 @@ const ro=new ResizeObserver(size);ro.observe(cv);size();
 let laneFrom=0,laneT0=-10,carVel=0,flyers=[];
 let engine='off',startT=0,speed=0,dist=0,lane=0,carX=0,count=0,items=[],spawnT=1,parts=[],cheer=0,lastLane=9,clock=0,gear='P';
 const CRUISE=3.64,FAR=46,GEARS=['P','R','N','D'];
-const SEASONS=['summer','fall','winter','spring'];let season=SEASONS[[2,2,3,3,3,0,0,0,1,1,1,2][new Date().getMonth()]];try{const s=localStorage.getItem('nickyCarSeason');if(SEASONS.includes(s))season=s;}catch(e){}
+const SEASONS=['summer','fall','winter','spring'];let season=SEASONS[[2,2,3,3,3,0,0,0,1,1,1,2][new Date().getMonth()]];let autoSeason=false,seasonT=0;try{const s=localStorage.getItem('nickyCarSeason');if(SEASONS.includes(s))season=s;if(s==='auto')autoSeason=true;}catch(e){}
 let fuelLv=8,wph=0,drops=[],flakes=[],fdt=0,fuelFill=false;
 try{const q=new URLSearchParams(location.search).get('d');if(q)dist=+q;}catch(e){}
 let soundOn=true;try{soundOn=localStorage.getItem('nickyCarSound')!=='off'}catch(e){}
@@ -473,7 +483,7 @@ for(const b of document.querySelectorAll('.lt'))b.addEventListener('click',()=>{
 
 /* ---------- gear dial ---------- */
 $('letters').innerHTML=GEARS.map(g=>`<button data-g="${g}" aria-label="Gear ${g}">${g}</button>`).join('');
-function setGear(g,quiet){if(engine!=='on'&&g!=='P'){if(engine==='off')nudge();return;}gear=g;for(const b of document.querySelectorAll('.letters button'))b.classList.toggle('sel',b.dataset.g===g);$('knob').style.transform=`rotate(${45+GEARS.indexOf(g)*30}deg)`;$('gearTxt').textContent=g;if(!quiet)sfx('switch-hard-on',0.36);}
+function setGear(g,quiet){if(engine!=='on'&&g!=='P'){if(engine==='off')nudge();return;}gear=g;for(const b of document.querySelectorAll('.letters button'))b.classList.toggle('sel',b.dataset.g===g);$('knob').style.transform=`rotate(${({P:-45,R:45,N:-135,D:135})[g]}deg)`;$('gearTxt').textContent=g;if(!quiet)sfx('switch-hard-on',0.36);}
 for(const b of document.querySelectorAll('.letters button'))b.addEventListener('click',()=>{audio();setGear(b.dataset.g);});
 $('knob').addEventListener('click',()=>{audio();setGear(GEARS[(GEARS.indexOf(gear)+1)%4]);});
 setGear('P',true);
@@ -698,7 +708,7 @@ function init3D(){
         lamp(B,s,-18);}}
     for(const s of[-1,1])B.s.add(G.box,M(s*1.5,0.012,-4.4,0.15,0.02,8.8),C('#f6f3ea'));
     for(const[key,mat]of[['s',solidMat],['w',winMat],['b',bulbMat],['x',xmasMat],['g',glowMat],['sh',shadowMat]]){const m=B[key].mesh(mat);if(m){if(key==='g'||key==='sh')m.renderOrder=1;grp.add(m);}}
-    scene.add(grp);return{grp,dancers};}
+    scene.add(grp);return{grp,dancers,sea:season};}
   function drop(c){scene.remove(c.grp);c.grp.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
   /* sky painted to fit the screen, horizon at 40% */
   const skyC=document.createElement('canvas'),skyT=new T.CanvasTexture(skyC);skyT.colorSpace=T.SRGBColorSpace;scene.background=skyT;
@@ -735,6 +745,8 @@ function init3D(){
     const n0=Math.floor(dist/5)-1,n1=Math.floor((dist+FAR+12)/5);
     for(const[n,c]of chunks)if(n<n0||n>n1){drop(c);chunks.delete(n);}
     let made=0;for(let n=n0;n<=n1;n++){if(!chunks.has(n)){if(made>0&&chunks.size>6)continue;chunks.set(n,build(n));made++;}chunks.get(n).grp.position.z=-((n*5-dist)*U+3);}
+    if(clock-(swapT||0)>0.3){let far=null;for(const[n,c]of chunks)if(c.sea!==season&&(far===null||n>far))far=n;if(far!==null){swapT=clock;const z=chunks.get(far).grp.position.z;drop(chunks.get(far));const c=build(far);c.grp.position.z=z;chunks.set(far,c);}}
+    base.material.color.lerp(_bc.set(SEAS[season].base),0.03);
     xmasMat.color.setScalar(N?0.86+0.14*Math.sin(clock*1.3):0.85);
     R.render(scene,cam);
     /* fruit friends and roadside dancers, drawn crisp on top */
@@ -751,6 +763,7 @@ function init3D(){
     ctx.globalAlpha=1;}
   const lost=()=>{G3=null;glc.style.display='none';};glc.addEventListener('webglcontextlost',e=>{e.preventDefault();lost();});
   try{resize();setMode(night);modeK=night?'n':'d';R.render(scene,cam);}catch(e){console.warn('3D off',e);return null;}
+  let swapT=0;const _bc=new T.Color();
   function rebuild(){for(const[n,c]of chunks)drop(c);chunks.clear();skyK='';base.material.color.set(SEAS[season].base);}
   return{draw,resize,rebuild};
 }
@@ -764,9 +777,13 @@ const SICO={summer:'<circle cx="12" cy="12" r="4.5" fill="#ffb020"/><g stroke="#
  winter:'<g stroke="#3fa0e0" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.5 4l2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/></g>',
  spring:'<g fill="#ff7ab6"><circle cx="12" cy="7" r="3.3"/><circle cx="16.8" cy="10.5" r="3.3"/><circle cx="15" cy="16" r="3.3"/><circle cx="9" cy="16" r="3.3"/><circle cx="7.2" cy="10.5" r="3.3"/></g><circle cx="12" cy="12" r="2.6" fill="#ffd84d"/>'};
 const SNAME={summer:'Summer',fall:'Fall',winter:'Winter',spring:'Spring'};
-function showSeason(){$('seasonIco').innerHTML=SICO[season];$('seasonTxt').textContent=SNAME[season];flakes=[];}
+function showSeason(keep){$('seasonIco').innerHTML=SICO[season];$('seasonTxt').textContent=autoSeason?'Auto':SNAME[season];$('season').classList.toggle('auto',autoSeason);$('season').setAttribute('aria-label',autoSeason?'Seasons change by themselves. Tap for summer.':'Change the season');if(!keep)flakes=[];}
 showSeason();
-$('season').addEventListener('click',()=>{audio();season=SEASONS[(SEASONS.indexOf(season)+1)%4];try{localStorage.setItem('nickyCarSeason',season)}catch(e){}showSeason();sfx('select-item',0.3);if(G3)G3.rebuild();});
+$('season').addEventListener('click',()=>{audio();
+  if(autoSeason){autoSeason=false;season='summer';}else if(season==='spring'){autoSeason=true;seasonT=clock;}else season=SEASONS[(SEASONS.indexOf(season)+1)%4];
+  try{localStorage.setItem('nickyCarSeason',autoSeason?'auto':season)}catch(e){}showSeason(autoSeason);sfx('select-item',0.3);if(G3&&!autoSeason)G3.rebuild();});
+/* Auto: a new season every 10 seconds, rolling in gently from the horizon */
+function autoSeasonTick(){if(!autoSeason)return;if(!seasonT)seasonT=clock;if(clock-seasonT>=10){seasonT=clock;season=SEASONS[(SEASONS.indexOf(season)+1)%4];showSeason(true);}}
 {const fs=$('fuel').ownerSVGElement;fs.style.cursor='pointer';fs.style.pointerEvents='auto';fs.setAttribute('aria-label','Fill up the gas');
  fs.addEventListener('click',()=>{audio();if(engine==='off'||fuelFill)return;let n=Math.ceil(fuelLv);if(n>=FUEL){sfx('tap-light',0.5);return;}fuelFill=true;
   const step=()=>{if(engine==='off'){fuelFill=false;return;}n++;fuel(n);tick();if(n<FUEL)setTimeout(step,280);else{fuelLv=FUEL;fuelFill=false;setTimeout(()=>sfx('notification-gentle-bell',0.35),250);}};setTimeout(step,150);});}
@@ -913,7 +930,7 @@ const bannerY=()=>{const m=mirrorRect();return m.my+m.mh+16;};
 let last=performance.now();
 function frame(now){
   if(now-last<15.5){requestAnimationFrame(frame);return;}
-  const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;fdt=dt;if(camMsg>0)camMsg-=dt;
+  const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;fdt=dt;autoSeasonTick();if(camMsg>0)camMsg-=dt;
   if(AMB[ambI]==='rainbow'){hue=(hue+dt*25)%360;ambCol=`hsl(${hue|0},95%,60%)`;app.style.setProperty('--amb',ambCol);}
   if(engine==='starting'&&clock-startT>1.2){engine='on';humOn();later(()=>{if(engine==='on'&&gear==='P')setGear('D');},500);}
   const target=engine!=='on'?0:gear==='D'?CRUISE:gear==='R'?-1.8:0;
