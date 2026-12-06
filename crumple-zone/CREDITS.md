@@ -7,3 +7,6 @@ Cars: Quaternius LowPoly Cars (CC0), Free Low Poly Vehicles Pack by Rgsdev (CC0)
 
 Fonts: Barlow and Russo One from Fontsource, SIL Open Font License 1.1.
 three.js, MIT licence (lib/THREE-LICENSE.txt).
+
+## Surface Textures
+Asphalt, concrete, grass, ground, rock, sand, brick, concrete wall and corrugated iron photos from Poly Haven (polyhaven.com), CC0.
