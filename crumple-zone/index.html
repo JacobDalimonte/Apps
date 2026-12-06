@@ -437,7 +437,9 @@ const def0=()=>({noBuild:1,money:1000,car:LEG0,owned:[1,0,0,0,0,0,0],up:CARS.map
 let S=def0();
 const PAINTS=['#d9221a','#ff6a00','#f2c200','#2f9e44','#1d7a8c','#1f5fd1','#0b2a6b','#6a3fc7','#e05aa6','#f4f4f2','#9aa0a8','#4a4f57','#111214','#7a1d12','#c9a66b','#5c7a3a'];
 const mkVar=(n,col,pt='gas')=>({n,col,pt,up:{engine:0,tires:0,brakes:0,susp:0,weight:0,cage:0},tune:{h:0,st:0,bias:60,fd:0}});
-function linkVars(){if(!S.vars)S.vars=[];if(!S.vsel)S.vsel=[];for(let i=0;i<CARS.length;i++){if(!S.vars[i]||!S.vars[i].length){const v=mkVar('Stock','#d9221a',CARS[i].pt||'gas');if(S.up[i])v.up=S.up[i];if(S.tune[i])v.tune=S.tune[i];S.vars[i]=[v]}
+// each car starts in its own gloss colour so the garage looks varied
+const STARTC=['#d9221a','#ff6a00','#f2c200','#2f9e44','#1d7a8c','#1f5fd1','#0b2a6b','#6a3fc7','#e05aa6','#f4f4f2','#9aa0a8','#4a4f57','#111214','#7a1d12','#c9a66b','#5c7a3a'],startCol=i=>STARTC[(M.imul(i+7,2654435761)>>>8)%STARTC.length];
+function linkVars(){if(!S.vars)S.vars=[];if(!S.vsel)S.vsel=[];if(!S.mix){S.mix=1;S.vars.forEach((vs,i)=>{const v=vs&&vs[0];if(v&&v.n==='Stock'&&v.col==='#d9221a'&&!v.liv)v.col=startCol(i)})}for(let i=0;i<CARS.length;i++){if(!S.vars[i]||!S.vars[i].length){const v=mkVar('Stock',startCol(i),CARS[i].pt||'gas');if(S.up[i])v.up=S.up[i];if(S.tune[i])v.tune=S.tune[i];S.vars[i]=[v]}
   if(!(S.vsel[i]<S.vars[i].length))S.vsel[i]=0;const v=S.vars[i][S.vsel[i]];S.up[i]=v.up;S.tune[i]=v.tune}if(!(S.car<CARS.length)||CARS[S.car].legacy)S.car=LEG0}
 const curVar=(i=S.car)=>S.vars[i][S.vsel[i]];
 // electric drivetrain: flat torque to base speed then constant power, one gear, battery weight, regen
@@ -928,6 +930,10 @@ function buildHangars(){const corr=cTex(128,128,(g,w,h)=>{g.fillStyle='#b8bec6';
   const roof=new THREE.Mesh(new THREE.BoxGeometry(72,.35,10),new THREE.MeshLambertMaterial({color:0x2b2f34}));roof.position.set(0,9.2,0);roof.rotation.x=-.08;roof.castShadow=true;G.add(roof);
   for(let i=-3;i<=3;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,9,8),new THREE.MeshLambertMaterial({color:0x2b2f34}));c.position.set(i*11,4.5,4.2);G.add(c)}}}
 const TREES=[];let ROCKS=0;const LODS=[];let lodT=0;
+// upload every far/near version once at start, so switching detail while driving never stalls on a first-time upload
+function warmGPU(){try{const rt=new THREE.WebGLRenderTarget(64,64),st=[],c2=new THREE.PerspectiveCamera(90,1,1,3000);c2.position.set(0,400,0);c2.lookAt(0,0,0);
+ scene.traverse(o=>{if(o.isMesh||o.isInstancedMesh){st.push([o,o.visible,o.frustumCulled]);o.visible=true;o.frustumCulled=false}});
+ renderer.setRenderTarget(rt);renderer.render(scene,c2);renderer.setRenderTarget(null);for(const[o,v,f]of st){o.visible=v;o.frustumCulled=f}rt.dispose();for(const L of LODS)L.v=undefined;lodUpd(1)}catch(e){}}
 function lodUpd(force){if(!force&&(lodT-=1/60)>0)return;lodT=.25;const px=cam.position.x,pz=cam.position.z;
  for(const L of LODS){const d=M.hypot(L.x-px,L.z-pz);if(L.kind==='small'){const v=d<190;if(L.v!==v){L.v=v;for(const im of L.hi)im.visible=v}continue}
   const near=d<(L.kind==='bld'?230:210)||!L.lo.length;if(L.v===near)continue;L.v=near;for(const im of L.hi)im.visible=near;for(const im of L.lo)im.visible=!near;
@@ -1628,7 +1634,7 @@ function aiDrive(c,dt){const A=c.ai,sp=M.hypot(c.v.x,c.v.z);
  if(A.flip>2.5||A.stuck>4||c.water>1.5||c.offD>45){recover(c);A.flip=A.stuck=0}}
 function playerCtl(c,dt){const k=kb,wheelMode=S.set.ctl==='wheel';
  const dig=((inp.r||k.arrowright||k.d)?1:0)-((inp.l||k.arrowleft||k.a)?1:0);
- if(!dig&&(wheelMode||inp.wheelHeld||M.abs(inp.wheel)>.002)){c.sIn=inp.wheel}else{const sp0=c.preSpd||0,rate=dig===0?9:(M.sign(dig)!==M.sign(c.sIn)&&c.sIn!==0?11:4.6/(1+sp0/70));c.sIn+=clamp(dig-c.sIn,-rate*dt,rate*dt)}
+ if(!dig&&(wheelMode||inp.wheelHeld||M.abs(inp.wheel)>.002)){c.sIn+=clamp(inp.wheel-c.sIn,-7*dt,7*dt)}else{const sp0=c.preSpd||0,rate=dig===0?9:(M.sign(dig)!==M.sign(c.sIn)&&c.sIn!==0?11:4.6/(1+sp0/70));c.sIn+=clamp(dig-c.sIn,-rate*dt,rate*dt)}
  const gas=(inp.gas||k.arrowup||k.w)?1:0,brk=(inp.brake||k.arrowdown||k.s)?1:0;c.hb=(inp.hb||k[' '])?1:0;
  const vF=-(c.v.x*c.R[2]+c.v.y*c.R[5]+c.v.z*c.R[8]),e=c.e;
  if(SES.state==='count'){c.thrA=gas;c.thr=0;c.brk=1;return}
@@ -1643,7 +1649,7 @@ function assists(c,dt,vF){const lv=S.set.assist===undefined?'full':S.set.assist;
  if(sp<4||vF<2)return;const vR=v.x*R[0]+v.y*R[3]+v.z*R[6],beta=M.atan2(vR,vF);c.beta=beta;
  const ux=R[1],uy=R[4],uz=R[7],yaw=c.w.x*ux+c.w.y*uy+c.w.z*uz,exp=-vF*M.tan(c.steerA||0)/c.d.wb,ex=yaw-exp;
  if(M.abs(beta)>.06&&!c.hb){const k=(full?3.2:1.6)*clamp((M.abs(beta)-.06)*6,0,1)*dt;c.w.x-=ux*ex*k;c.w.y-=uy*ex*k;c.w.z-=uz*ex*k;
-  if(!c.hb)c.sIn=clamp(c.sIn+clamp(beta*(full?1.1:.55),-.5,.5)*clamp((M.abs(beta)-.08)*5,0,1),-1,1)}}
+  if(!c.hb&&!inp.wheelHeld&&!(c.player&&(inp.l||inp.r||kb.arrowleft||kb.arrowright||kb.a||kb.d)))c.sIn=clamp(c.sIn+clamp(beta*(full?.7:.4),-.35,.35)*clamp((M.abs(beta)-.1)*4,0,1)*dt*12,-1,1)}}
 function shift(dir){const c=SES&&SES.player;if(!c||c.auto)return;const e=c.e,n=c.d.gears.length,sp=c.v.length();
  if(dir>0){if(e.g<0)e.g=1;else if(e.g<n)e.g++}else{if(e.g>1)e.g--;else if(e.g===1&&sp<2)e.g=-1}e.shift=.12;sfx.shift()}
 
@@ -1651,7 +1657,7 @@ function simStep(dt){const cars=SES.cars,run=SES.state!=='count';SES.t+=dt;if(SE
  for(const c of cars){qMat(c);c.preSpd=M.hypot(c.v.x,c.v.y,c.v.z);c.defN=0;c.gTouch=0;
   if(SES.track&&(c.player||c.ai)&&SES.o.mode!=='free'){const prev=trackIdx(c,SES.track);if(SES.o.mode==='race')updLap(c,prev)}
   if(c.player)playerCtl(c,dt);else if(c.ai)aiDrive(c,dt);
-  const sp=c.preSpd;c.steerA=c.sIn*c.d.lock/(1+sp/(c.player?(S.set.ctl==='wheel'?30:16):10))}
+  const sp=c.preSpd;c.steerA=c.sIn*c.d.lock/(1+sp/(c.player?(S.set.ctl==='wheel'?24:13):10))}
  for(const c of cars)stepCar(c,dt);
  for(const c of cars){bodyGround(c,dt);statics(c,dt)}
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)carCar(cars[i],cars[j],dt);
@@ -2060,7 +2066,7 @@ function refreshThumbs(){for(const im of document.querySelectorAll('img[data-th]
 function thumbs(){CARS.forEach((cd,i)=>{if(!cd.legacy&&MODELS[cd.model])thumbOne(i)})}
 function boot(){$('load').textContent='Loading cars and buildings… 0%';
  loadAll(f=>{$('load').textContent='Loading cars and buildings… '+M.round(f*100)+'%'}).then(()=>{$('load').textContent='Building the island…';return new Promise(r=>setTimeout(r,30))}).then(()=>{
-  buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);prefetchCars();$('tPlay').disabled=false;$('tPlay').textContent='Play';$('load').textContent='';requestAnimationFrame(frame)}).catch(e=>{$('load').textContent='Error: '+e.message;console.error(e)})}
+  buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);warmGPU();prefetchCars();$('tPlay').disabled=false;$('tPlay').textContent='Play';$('load').textContent='';requestAnimationFrame(frame)}).catch(e=>{$('load').textContent='Error: '+e.message;console.error(e)})}
 boot();
 window.__cz={lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
 </script>
