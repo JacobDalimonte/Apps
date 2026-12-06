@@ -292,7 +292,7 @@ def build_car(sp, out_path):
     ta = wt[-1] + (wr + .14) / L; tz_ = wt[0] - (wr + .14) / L
     hd = ms.bbox_of('headlight'); tl = ms.bbox_of('taillight')
     out = []           # everything joined into the body
-    if gun_post:
+    if gun_post and False:   # guns now ride on the hood
         bx, fl, gz_ = gun_post
         out.append(cyl('gunpost', .09, gz_ - fl + .02, (bx, 0, (fl + gz_) / 2), M['gunmetal'], axis='Z', verts=16, bev=.01))
         out.append(cyl('gunbase', .2, .05, (bx, 0, fl + .025), M['gunmetal'], axis='Z', verts=20, bev=.01))
@@ -451,8 +451,8 @@ def build_car(sp, out_path):
     if xt == 'bin':
         sp2['xt'] = None
         e = c0 - .12; b0 = -L - .35; ln = e - b0; fl = top((c0 - .8) / L); bh = roofz - fl + .1
-        out.append(rbox('binbox', ln, W * 1.9, bh, ((b0 + e) / 2, 0, fl + bh / 2), M['green'], .1, 3))
-        for k in range(6):
+        if not base.startswith('dz_lct'): out.append(rbox('binbox', ln, W * 1.9, bh, ((b0 + e) / 2, 0, fl + bh / 2), M['green'], .1, 3))
+        for k in range(6 if not base.startswith('dz_lct') else 0):
             out.append(rbox('rib', .07, W * 1.94, bh * .96, (b0 + .2 + k * (ln - .4) / 5, 0, fl + bh / 2), M['green'], .02, 1))
         for s in (-1, 1):
             out.append(rbox('binstripe', ln * .95, .03, .1, ((b0 + e) / 2, s * W * .97, fl + bh * .2), M['hazard'], .01, 1))

@@ -817,9 +817,9 @@ def cage_parts(C, M, m, over=False):
     return out
 
 def lightbar_parts(C, M, light):
-    rz = C['roofz']; out = [rbox('lbbase', .25, C['rw'] * 1.4, .07, (C['roof'] + .2, 0, rz + .05), M['trim'], .03, 2)]
+    rz = C['roofz']; bx = max(C['f0'] + .2, C['f1'] - .12); out = [rbox('lbbase', .25, C['rw'] * 1.4, .07, (bx, 0, rz + .05), M['trim'], .03, 2)]
     for k in range(4):
-        out.append(rbox('lblamp', .18, C['rw'] * .3, .1, (C['roof'] + .2, (k - 1.5) * C['rw'] * .34, rz + .13), light, .03, 2))
+        out.append(rbox('lblamp', .18, C['rw'] * .3, .1, (bx, (k - 1.5) * C['rw'] * .34, rz + .13), light, .03, 2))
     return out
 
 def build_extras(sp, P, M, C, wx, wr):
@@ -928,8 +928,18 @@ def build_options(sp, P, M, C, wx, wr):
             bars.append(tube((xx, s * C['cw'] * 1.0, C['yb'] + .08), (xt, s * C['rw'] * 1.03, C['roofz'] - .08), .022, M['kitR']))
     opt['opt_cage'] = bars
     fx = L * .985; bx = -L * .985; wf = P['width'](.95) * .95; wb = P['width'](-.95) * .95
-    opt['opt_rubber'] = [rbox('rubf', .3, wf * 2.1, .26, (fx + .1, 0, yb + .08), M['rubber'], .1, 3),
-                         rbox('rubr', .3, wb * 2.1, .26, (bx - .1, 0, yb + .08), M['rubber'], .1, 3)]
+    # armour level 4: tubular bush guard up front, steel step bumper with tow hooks at the back
+    nx = P.get('nose', fx) + .05; hz = min(P['top'](.9), yb + .55); bw = wf * .92; gm = M['gunmetal']; ch = M['chrome']
+    bar = [tube((nx, s_ * bw, yb - .05), (nx + .04, s_ * bw, hz), .045, gm) for s_ in (-1, 1)]
+    bar += [tube((nx + .04, -bw, hz), (nx + .04, bw, hz), .045, gm), tube((nx + .02, -bw, yb + .3), (nx + .02, bw, yb + .3), .04, gm)]
+    bar += [tube((nx + .03, s_ * bw * .35, yb - .04), (nx + .05, s_ * bw * .35, hz - .05), .035, ch) for s_ in (-1, 1)]
+    bar += [tube((nx, s_ * bw, yb + .3), (nx - .35, s_ * bw * 1.02, yb + .3), .035, gm) for s_ in (-1, 1)]
+    bar.append(rbox('skid', .3, bw * 1.7, .04, (nx - .05, 0, yb - .07), M['trim'], .01, 1, rot=(0, .35, 0)))
+    for s_ in (-1, 1): bar.append(rbox('lamp', .08, .16, .12, (nx + .06, s_ * bw * .6, hz + .09), M['head'], .03, 2))
+    rx = bx - .03; rw2 = wb * .95
+    rear = [rbox('stepb', .22, rw2 * 2, .16, (rx, 0, yb + .02), gm, .03, 2), rbox('steptop', .24, rw2 * 1.9, .025, (rx, 0, yb + .11), M['trim'], .01, 1)]
+    for s_ in (-1, 1): rear += [rbox('hookb', .1, .06, .1, (rx - .14, s_ * rw2 * .55, yb + .02), gm, .02, 1), tube((rx - .19, s_ * rw2 * .55, yb - .02), (rx - .19, s_ * rw2 * .55, yb + .08), .025, M['hazard'] if 'hazard' in M else ch)]
+    opt['opt_rubber'] = bar + rear
     opt['opt_wing'] = wing_parts(P, M, M['paint'], 1.0)
     opt['opt_jet'] = wing_parts(P, M, M['trim'], 1.25, big=True)
     opt['opt_bar'] = lightbar_parts(C, M, M['head'])

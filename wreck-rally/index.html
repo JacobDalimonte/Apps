@@ -68,7 +68,7 @@
 .bpbar{position:relative;height:12px;background:#2a2d33;margin-top:6px;overflow:hidden}.bpbar u,.bpbar s{position:absolute;left:0;top:0;bottom:0;text-decoration:none}.bpbar s{background:#fff6;transition:width .45s ease-out}.bpbar u{background:linear-gradient(90deg,#ffb020,#ffd23f);transition:width .9s cubic-bezier(.2,.8,.2,1)}.bpbox.done{border-color:#8fdc6a;box-shadow:0 0 18px #8fdc6a55}.bpd{margin:.4em 0 0;color:#8fdc6a;font-family:'Russo One',sans-serif;font-size:.85em}
 
 .evd{overflow:hidden;min-height:0}.evi{min-height:0;overflow:hidden}
-.evi p{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evi p{display:block!important;white-space:normal;overflow:visible;text-wrap:pretty;line-height:1.2}
 .evi p:nth-of-type(4){white-space:normal;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .evr{min-height:0}
 .geo{height:clamp(70px,19vh,210px)}
@@ -284,19 +284,53 @@ function dress(src, o) {
     c.position.set(at.x + dx, at.y + dy, at.z + dz); c.scale.setScalar(s); c.rotation.set(rx, ry, 0, 'YXZ'); g.add(c); return 1;
   };
   let ok = 1;
-  const roofLift = ['bar', 'scoop', 'rack'].includes(cs.roof) ? .12 : 0;   // the roof anchor already sits clear of built-in roof gear
+  // slots: twin guns on the hood corners (or front bumper), rockets on the roof, blower and turbo centre line, mines in the rear bumper
+  const low = P => P && P.y < (meta.gz || 9) - .3;
+  const hoodOK = low(A.A_hood), deckFree = low(A.A_deck);
+  const roofBusy = !!roof && roof !== 'opt_wing';
+  const W = meta.W || .9;
+  let hoodMid = e >= 1;   // scoop or blower already sits mid-hood
   if (o.gun) {
-    const gk = o.gun === 'mg' && (up.guns || 0) >= 2 ? 'gun_mg2' : 'gun_' + o.gun;
-    const roofAt = meta.xt === 'cone' ? A.A_hood : A.A_roof;
-    ok &= add(gk, A.A_roof, 0, roofLift - .02, 0, .95);
+    const gk = o.gun === 'mg' && (up.guns || 0) >= 2 ? 'gun_mg2' : 'gun_' + o.gun, glv = up.guns || 0;
+    const base = hoodOK ? A.A_hood : A.A_front, hx = hoodOK ? base.x - .05 : base.x - .3, hy = hoodOK ? base.y - .04 : base.y + .12;
+    for (const sd of [-1, 1]) {
+      const at = new THREE.Vector3(hx, hy, sd * W * (hoodOK ? .52 : .62));
+      const n0 = g.children.length; ok &= add(gk, at, 0, 0, 0, .62);
+      const gun = g.children.length > n0 ? g.children[g.children.length - 1] : null;
+      if (gun) gunLayers(gun, glv, sd, o.gun);
+    }
   }
-  if (vis.rk) for (const s of [-1, 1]) ok &= add('rockets', A.A_roof, -.35, roofLift + .02, s * (meta.roofw + .05), .55);
-  if (vis.tb) ok &= add('turbo', A.A_deck, .05, .02, 0, .8, Math.PI / 2);
-  if (vis.mn) ok &= add('mines', A.A_rear, -.12, .02, 0, .85, Math.PI / 2, -Math.PI / 2);
-  if (e >= 3) ok &= add('blower', A.A_hood, .02, -.03, 0, e >= 4 ? 1.05 : .9);
-  if (vis.spk) g.traverse(n => { if (n.name.startsWith('wheel_')) { const side = n.position.z < 0 ? -1 : 1; ok &= add('hub_spike', n.position, 0, 0, side * (meta.ww * .55), 1, side < 0 ? 0 : Math.PI) } });
+  if (vis.rk) for (const sd of [-1, 1]) ok &= add('rockets', A.A_roof, roofBusy ? -.3 : 0, -.02, sd * (meta.roofw || .6) * .5, .62);
+  if (e >= 3 && hoodOK) ok &= add('blower', A.A_hood, .02, -.03, 0, e >= 4 ? 1.05 : .9);
+  if (vis.tb) ok &= add('turbo', A.A_rear, -.06, .2, 0, .55, Math.PI / 2);
+  if (vis.mn) ok &= add('mines', A.A_rear, .02, -.14, 0, .65, Math.PI / 2, -Math.PI / 2);
+  if (vis.spk) g.traverse(n => { if (n.name.startsWith('wheel_')) { const side = n.position.z < 0 ? -1 : 1; ok &= add('hub_spike', n.position, 0, 0, side * (meta.ww * .5), .7, side < 0 ? 0 : Math.PI) } });
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
+}
+
+// visible gun damage levels, stacked onto each hood gun: ammo box, shield, cooling fins, barrel shroud, glowing muzzle
+const GUNCOL = {mg: '#ffae20', mini: '#ffd24a', hmg: '#ff6a2a', shred: '#ffe58a', laser: '#2fd0ff', beam: '#ff2e4e'};
+const LM = {};
+function lmat(k) { if (LM[k]) return LM[k]; const d = {ammo: ['#4d5a2c', .2, .7], plate: ['#3a3f46', .8, .4], fin: ['#9aa3ad', .9, .25], shroud: ['#24272c', .7, .35], hz: ['#f2c230', .1, .5]}[k]; return LM[k] = new THREE.MeshStandardMaterial({color: d[0], metalness: d[1], roughness: d[2]}) }
+function gunLayers(gun, lv, sd, gk) {
+  if (!lv) return;
+  gun.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gun), inv = gun.matrixWorld.clone().invert();
+  const lo = bb.min.clone().applyMatrix4(inv), hi = bb.max.clone().applyMatrix4(inv);
+  const x0 = Math.min(lo.x, hi.x), x1 = Math.max(lo.x, hi.x), y0 = Math.min(lo.y, hi.y), y1 = Math.max(lo.y, hi.y), z0 = Math.min(lo.z, hi.z), z1 = Math.max(lo.z, hi.z);
+  const L = x1 - x0, H = y1 - y0, Wd = z1 - z0, cz = (z0 + z1) / 2, out = sd > 0 ? z1 : z0;
+  const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; gun.add(b); return b };
+  // 1: ammo box on the outer side
+  box(L * .16, H * .22, Wd * .22, x0 + L * .32, y0 + H * .55, out + sd * Wd * .1, lmat('ammo'));
+  box(L * .165, H * .04, Wd * .225, x0 + L * .32, y0 + H * .67, out + sd * Wd * .1, lmat('hz'));
+  // 2: armour shield in front of the gunner box
+  if (lv >= 2) { box(L * .03, H * .38, Wd * .75, x0 + L * .6, y0 + H * .62, cz, lmat('plate')); box(L * .035, H * .05, Wd * .76, x0 + L * .6, y0 + H * .82, cz, lmat('hz')) }
+  // 3: cooling fins on top
+  if (lv >= 3) for (let k = 0; k < 3; k++) box(L * .02, H * .12, Wd * .4, x0 + L * (.3 + k * .06), y1 + H * .04, cz, lmat('fin'));
+  // 4: barrel shroud
+  if (lv >= 4) { const c = new THREE.Mesh(new THREE.CylinderGeometry(H * .11, H * .12, L * .3, 14), lmat('shroud')); c.rotation.z = Math.PI / 2; c.position.set(x1 - L * .22, y0 + H * .55, cz); c.castShadow = true; gun.add(c) }
+  // 5: glowing muzzle ring
+  if (lv >= 5) { const col = GUNCOL[gk] || '#ffae20'; const r = new THREE.Mesh(new THREE.TorusGeometry(H * .11, H * .035, 8, 18), new THREE.MeshStandardMaterial({color: col, emissive: col, emissiveIntensity: 2.2})); r.rotation.y = Math.PI / 2; r.position.set(x1 + L * .01, y0 + H * .55, cz); gun.add(r) }
 }
 const glassC = {};
 function glassFor(hex, seen) { hex = hex || '#0a1626'; const k = hex + (seen ? 's' : ''); return glassC[k] || (glassC[k] = new THREE.MeshPhysicalMaterial({color: hex, metalness: .55, roughness: .05, clearcoat: 1,  name: 'glassT'})) }
@@ -366,7 +400,7 @@ W3.top = (o, ppu) => {
   const k = keyOf(o) + '|' + ppu; let t = tops[k];
   if (t) { t.used = performance.now(); return t }
   if (!boot()) return null;
-  const now = performance.now(); if (now - lastTop < 34) return null;   // at most one new sprite per frame
+  const now = performance.now(); if (now - lastTop < (W3.gap || 34)) return null;   // at most one new sprite per frame
   const c = carFor(o); if (!c || !c.userData.ok) return null;
   lastTop = now;
   turn.clear(); turn.add(c); turn.rotation.y = 0; turn.updateMatrixWorld(true);
@@ -384,7 +418,8 @@ W3.top = (o, ppu) => {
   R.toneMappingExposure = ex0; scene.environmentIntensity = ei0; key.intensity = ki0; key.position.set(4, 8, 5);
   shadowPlane.visible = true;
   const m = c.userData.meta || {};
-  t = tops[k] = {cv, w: ex * 20, h: ez * 20, mx: ((m.gx || 0) + 1.05) * 10, used: now, dark: null};
+  const wp = []; c.traverse(n => { if (n.name.startsWith('wheel_')) { const q = n.getWorldPosition(new THREE.Vector3()); wp.push({x: q.x * 10, y: q.z * 10}) } });
+  t = tops[k] = {cv, w: ex * 20, h: ez * 20, mx: ((m.gx || 0) + 1.05) * 10, used: now, dark: null, wp, wr: (m.wr || .35) * 10, ww: (m.ww || .25) * 10};
   const ks = Object.keys(tops); if (ks.length > 90) { ks.sort((a, b) => tops[a].used - tops[b].used); for (const q of ks.slice(0, 20)) delete tops[q] }
   return t;
 };
@@ -702,7 +737,7 @@ h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
 .clsb.kC{background:#2f8f4a}.clsb.kB{background:#2f6fd0}.clsb.kA{background:#8e44d9}.clsb.kS{background:linear-gradient(135deg,#ffd23f,#ff8a1a);color:#1a1205}
 .ptag{position:absolute;left:0;bottom:14px;z-index:1;font:italic 400 1.15em 'Russo One',sans-serif;color:#fff;background:var(--red);padding:.28em 1.1em .28em .8em;clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
 .ptag.own{background:#2a2e35;color:#8fdc6a}
-.carp.hero .cari{padding:1em 1.1em .9em;display:flex;flex-direction:column;gap:.15em;overflow-y:auto;background:linear-gradient(180deg,#1b1e23,#15171b)}
+.carp.hero .cari{padding:1em 1.1em .9em;display:flex;flex-direction:column;gap:.15em;overflow-y:auto;scrollbar-width:none;background:linear-gradient(180deg,#1b1e23,#15171b)}
 .carp.hero .cari h3{font:italic 400 2.3em 'Russo One',sans-serif;color:#fff;letter-spacing:.01em;margin:0;line-height:1;text-shadow:3px 3px 0 #8a1a12}
 .trait{display:inline-block;font:italic 400 .8em 'Russo One',sans-serif;color:#1a1205;background:#ffd23f;padding:.08em .55em;margin-right:.35em;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);vertical-align:.08em}
 .carp.hero .cari p.mut{color:#aab1ba;line-height:1.3}
@@ -829,7 +864,7 @@ const UPG=[
  {k:'armor',name:'Armor',desc:'Take more punishment. Adds side plates, rivets, a window cage and rubber bumpers',max:4,base:600,car:1},
  {k:'exhaust',name:'Exhaust',desc:'Quicker pull off the line, bigger chrome pipes and backfire flames',max:3,base:600,car:1},
  {k:'susp',name:'Suspension',desc:'Keeps speed and grip over curbs, grass and dirt',max:3,base:550,car:1},
- {k:'guns',name:'Gun Upgrades',desc:'Harder hits, faster fire and bigger barrels. Level 2 adds twin barrels and a sweeping spray, level 4 fires both sides at once',max:4,base:900},
+ {k:'guns',name:'Gun Damage',desc:'Each level adds 30% damage to the gun you have fitted, on this car only. Every gun levels up on its own. Adds an ammo box, then a shield, cooling fins, a barrel shroud and glowing muzzles',max:5,base:900},
  {k:'rockets',name:'Rockets',desc:'Two more homing rockets each race',max:3,base:2500},
  {k:'mines',name:'Mines',desc:'Two more mines each race',max:4,base:800},
  {k:'turbo',name:'Turbo',desc:'Longer boost',max:4,base:700},
@@ -889,11 +924,13 @@ const TRACKS=[
 const KEY='wreckrally1';
 const def0=()=>({money:600,car:0,owned:CARS.map((_,i)=>i?0:1),up:CARS.map(()=>({engine:0,tires:0,armor:0})),dm:CARS.map(()=>0),cos:CARS.map((_,i)=>cos0(i)),w:{guns:0,rockets:0,mines:0,turbo:0,spikes:0},rep:0,races:0,wins:0,wrecks:0,earned:0,boss:0,sk:{grip:0,nitro:0,gun:0,tough:0,cash:0,mech:0},xp:0,lvl:1,pts:0,sp:{shot:0,flame:0,emp:0,oil:0},spSel:'',loan:{owe:0,due:0},grudge:{},wd:{cur:0,open:0,rep:[0,0,0,0,0,0],beat:[0,0,0,0,0,0]},pit:0,sbx:{ar:0,cars:2,ai:1,guns:0,size:1},set:{sound:1,music:1,voice:1,autoGas:0,v2:1,ctl:'arrows',retro:0,speed:1}});
 let S=def0();
-function gunFill(){if(!S.gunOwn)return;const top=M.max(...GUNS.filter(q=>S.gunOwn.includes(q.k)).map(q=>q.p));for(const q of GUNS)if(q.p<=top&&!S.gunOwn.includes(q.k))S.gunOwn.push(q.k)}
+function gunFill(){return;if(!S.gunOwn)return;const top=M.max(...GUNS.filter(q=>S.gunOwn.includes(q.k)).map(q=>q.p));for(const q of GUNS)if(q.p<=top&&!S.gunOwn.includes(q.k))S.gunOwn.push(q.k)}
 function load(){try{if(!localStorage.getItem('wr_reset_1206')){const o=JSON.parse(localStorage.getItem(KEY)||'null'),d=def0();if(o&&o.set)d.set=Object.assign(d.set,o.set);localStorage.setItem(KEY,JSON.stringify(d));localStorage.setItem('wr_reset_1206','1')}}catch(e){}
  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.owned){const d=def0();S=Object.assign(d,j);S.set=Object.assign(def0().set,j.set||{});S.w=Object.assign(def0().w,j.w||{});S.sk=Object.assign(def0().sk,j.sk||{});S.set.autoGas=0;if(!S.set.v2){S.set.autoGas=0;S.set.v2=1}for(let i=0;i<CARS.length;i++){if(S.owned[i]===undefined)S.owned[i]=0;if(!S.up[i])S.up[i]={engine:0,tires:0,armor:0};if(S.dm[i]===undefined)S.dm[i]=0;if(!S.cos[i])S.cos[i]=cos0(i);for(const k of['roof','front','decal','flame','kit'])if(S.cos[i][k]===undefined)S.cos[i][k]=''}}}catch(e){}}
 function stkMig(){if(S&&S.set&&!S.set.stk1){S.set.ctl='stick';S.set.stk1=1}if(S&&S.set&&!S.set.sharp1){S.set.retro=0;S.set.sharp1=1}}
 const W0=()=>({guns:0,rockets:0,mines:0,turbo:0,spikes:0});
+// each car keeps a damage level for every gun: the live 'guns' field is the selected gun's level, the rest wait in gl
+function setGunSel(k){const o0=S.gunSel||'mg';if(k===o0)return;S.wc=S.wc||{};for(const i in S.wc){const o=S.wc[i];o.gl=o.gl||{};o.gl[o0]=o.guns||0;o.guns=o.gl[k]||0}S.gunSel=k}
 function wOf(i){S.wc=S.wc||{};return S.wc[i]||(S.wc[i]=W0())}
 function wFix(){if(!S)return;const dsc=Object.getOwnPropertyDescriptor(S,'w');if(dsc&&dsc.get)return;const lw=S.w;delete S.w;S.wc=S.wc||{};if(lw&&!S.wc[S.car]&&Object.values(lw).some(v=>v>0))S.wc[S.car]=Object.assign(W0(),lw);Object.defineProperty(S,'w',{configurable:true,enumerable:false,get(){return wOf(S.car)},set(v){S.wc=S.wc||{};S.wc[S.car]=v}})}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -1040,8 +1077,9 @@ function mkAI0(di,t,o){const A=AIT[t],d=o.boss?['The Reaper',0,'#0d0d10']:DRV[di
 function mkPlayer(o){const c=mkPlayer0(o);if(!o.demo)applyPerks(c,o);c.vis={rk:S.w.rockets,mn:S.w.mines,tb:S.w.turbo,spk:S.w.spikes};if(!o.demo&&!(o.derby&&!o.guns))c.rk+=M.max(0,bl('lab')-1);return c}
 function mkPlayer0(o){const sp=CARS[S.car],s=pStats(S.car);
  const lk=look(S.car,S.cos[S.car]);
- return mkCar({player:1,trait:o.demo?'':sp.tr,name:'Jacob',col:lk.col,cos:lk.cos,sp,l:sp.l,w:sp.w,spd:s.spd,acc:s.acc,grip:s.grip,turn:s.turn,maxHp:s.hp*1.5,hp:o.demo?s.hp*1.5:M.max(1,s.hp*1.5*(o.pit!==undefined?M.max(.75,1-S.dm[S.car]):1-S.dm[S.car])),ammo:o.derby&&!o.guns?0:Infinity,gd:2.4*(1+.35*S.w.guns)*(1+.06*S.sk.gun),mines:2*S.w.mines,rk:o.derby&&!o.guns?0:2*S.w.rockets,tmax:(1.5+.9*S.w.turbo)*(1+.1*S.sk.nitro),turbo:(1.5+.9*S.w.turbo)*(1+.1*S.sk.nitro),spk:S.w.spikes,ai:mkBrain(),up:upOf(S.car),gun:o.derby&&!o.guns?GUNS[0]:gunOf(S.gunSel),susp:S.up[S.car].susp||0})}
-function mkCiv(small){const vt=small?1:M.random(),bus=vt<.09,trk=!bus&&vt<.18,ci=bus?6:trk?2:pick([0,0,5,6,1,2]),sp0=CARS[ci],sp=Object.assign({},sp0,{stripe:bus?'#14100c':0,spoiler:0},bus?{cab:[.6,.9],bed:0,nose:.06,tail:.04}:{}),c=mkCar({name:'',civ:1,col:bus?pick(['#f2c230','#2f6fb8','#e8e2d4']):trk?pick(['#e8e2d4','#3f7a4a','#b8452f','#55595f']):pick(['#9aa3ad','#c9c2a8','#6f8fb0','#b08a6f','#7fa37a','#d8d8d8']),sp,l:bus?82:trk?70:sp.l,w:bus?30:trk?29:sp.w,spd:bus?rnd(115,145):trk?rnd(125,160):rnd(150,210),acc:bus||trk?110:160,grip:8,turn:bus?2.4:3,maxHp:bus?75:trk?60:24,ai:mkBrain()});if(bus||trk)c.cir=[-.34,0,.34];c.ai.peace=1e9;c.ai.care=1.3;c.ci=ci;return c}
+ return mkCar({player:1,trait:o.demo?'':sp.tr,name:'Jacob',col:lk.col,cos:lk.cos,sp,l:sp.l,w:sp.w,spd:s.spd,acc:s.acc,grip:s.grip,turn:s.turn,maxHp:s.hp*1.5,hp:o.demo?s.hp*1.5:M.max(1,s.hp*1.5*(o.pit!==undefined?M.max(.75,1-S.dm[S.car]):1-S.dm[S.car])),ammo:o.derby&&!o.guns?0:Infinity,gd:2.4*(1+GDMG*S.w.guns)*(1+.06*S.sk.gun),mines:2*S.w.mines,rk:o.derby&&!o.guns?0:2*S.w.rockets,tmax:(1.5+.9*S.w.turbo)*(1+.1*S.sk.nitro),turbo:(1.5+.9*S.w.turbo)*(1+.1*S.sk.nitro),spk:S.w.spikes,ai:mkBrain(),up:upOf(S.car),gun:o.derby&&!o.guns?GUNS[0]:gunOf(S.gunSel),susp:S.up[S.car].susp||0})}
+const CIVCOL=['#9aa3ad','#c9c2a8','#6f8fb0','#b08a6f','#7fa37a','#d8d8d8'];
+function mkCiv(small,ci0,col0){const vt=small?1:M.random(),bus=vt<.09,trk=!bus&&vt<.18,ci=ci0!=null?ci0:bus?6:trk?2:pick([0,0,5,6,1,2]),sp0=CARS[ci],sp=Object.assign({},sp0,{stripe:bus?'#14100c':0,spoiler:0},bus?{cab:[.6,.9],bed:0,nose:.06,tail:.04}:{}),c=mkCar({name:'',civ:1,col:bus?pick(['#f2c230','#2f6fb8','#e8e2d4']):trk?pick(['#e8e2d4','#3f7a4a','#b8452f','#55595f']):(col0||pick(CIVCOL)),sp,l:bus?82:trk?70:sp.l,w:bus?30:trk?29:sp.w,spd:bus?rnd(115,145):trk?rnd(125,160):rnd(150,210),acc:bus||trk?110:160,grip:8,turn:bus?2.4:3,maxHp:bus?75:trk?60:24,ai:mkBrain()});if(bus||trk)c.cir=[-.34,0,.34];c.ai.peace=1e9;c.ai.care=1.3;c.ci=ci;return c}
 const SPC={fix:'#3b8fe6',ammo:'#e0a51e',spray:'#e85fa8',bribe:'#3fbf5f',hide:'#8a5cf0',plates:'#ff8a2a'},SPL={fix:'REPAIR',ammo:'AMMO',spray:'SPRAY',bribe:'DONUTS',hide:'HIDEOUT',plates:'PLATES'};
 const SW=30,DIST=['Rustworks','Downtown','Maple Heights','The Docks','Old Town','Neon Strip','Dust Devils','Whiteout','Neon 2099','Inferno','The Void'];let CL=null;
 function sRand(seed){let s=(M.imul(seed|0,2654435761)>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
@@ -1964,12 +2002,14 @@ function wzHud(k){const Z=R.wz;if(!Z)return;const w=M.min(W*.6,380*k),x=W/2-w/2,
 function breakCrate(p){if(p.dead)return;p.dead=1;wzHit(p.x,p.y,10);if(R.o.city&&!R.o.demo)(R.resp=R.resp||[]).push({p:Object.assign({},p,{x:p.ox??p.x,y:p.oy??p.y,vx:0,vy:0,av:0,fuse:-1,hp:2,dead:0,src:null}),t:R.t+rnd(20,30)});debris(p.x,p.y,7,'#a9793f',p.vx,p.vy);if(vol(p.x,p.y)>.2)sfx.wood();if(M.random()<.3&&!R.o.demo)R.pk.push({x:p.x,y:p.y,ty:'cash',rt:0,once:1,v:100*(R.o.tier+1)})}
 function aim(c){c._tg=null;if(!c.player)return c.a;let best=0,bd=.15;for(const o of R.cars){if(o===c||!o.alive||o.civ)continue;const dx=o.x-c.x,dy=o.y-c.y,d=M.hypot(dx,dy);if(d>900||d<20)continue;const t=d/1100,an=angN(M.atan2(dy+o.vy*t,dx+o.vx*t)-c.a);if(M.abs(an)<bd){bd=M.abs(an);best=an;c._tg=o}}if(!c._tg)for(const o of R.cars){if(o===c||!o.alive||o.civ&&!R.T.city)continue;const dx=o.x-c.x,dy=o.y-c.y,d=M.hypot(dx,dy);if(d<900&&M.abs(angN(M.atan2(dy,dx)-c.a))<.42){c._tg=o;break}}return c.a+best}
 const GUNS=[
- {k:'mg',n:'Machine Gun',d:'The all-rounder. Steady fire, decent punch.',p:0,rate:.1,dmg:1,sp:1100,spread:.025,col:'#ffae20',w:1},
- {k:'mini',n:'Minigun',d:'Spins up into a buzzsaw of lead. Light hits, huge spray.',p:6000,rate:.042,dmg:.6,sp:1200,spread:.085,col:'#ffd24a',w:.8,spin:1},
- {k:'hmg',n:'Heavy MG',d:'Slow, thumping rounds that shove cars off line.',p:8000,rate:.2,dmg:3.1,sp:1000,spread:.012,col:'#ff6a2a',w:1.7,push:3.2},
- {k:'shred',n:'Shredder',d:'Auto shotgun. Every shot is a fan of three pellets.',p:9000,rate:.17,dmg:.82,sp:1050,spread:.02,fan:3,col:'#ffe58a',w:.9},
- {k:'laser',n:'Pulse Laser',d:'Fast cyan bolts that fly twice as quick and dead straight.',p:12000,rate:.08,dmg:1.7,sp:2100,spread:0,col:'#2fd0ff',las:1,w:1.15},
- {k:'beam',n:'Beam Laser',d:'A continuous red beam that burns whatever it touches.',p:16000,beam:1,dps:15,range:680,col:'#ff2e4e'}];
+ {k:'mg',n:'Machine Gun',d:'Twin hood guns. A steady stream that hits at any range.',st:'Steady Stream',p:0,rate:.1,dmg:1,sp:1100,spread:.025,col:'#ffae20',w:1},
+ {k:'mini',n:'Minigun',d:'Takes a second to spin up, then sprays a wide cone of lead. Keep your finger down.',st:'Spin-Up Spray',p:7500,rate:.04,dmg:.44,sp:1200,spread:.1,col:'#ffd24a',w:.8,spin:1},
+ {k:'hmg',n:'Heavy MG',d:'Slow, fat rounds that knock cars off their line. Great for shoving people into walls.',st:'Knockback',p:7500,rate:.26,dmg:2.5,sp:1000,spread:.01,col:'#ff6a2a',w:1.7,push:4},
+ {k:'shred',n:'Shredder',d:'Twin shotguns. Six pellets per blast. Brutal up close, useless far away.',st:'Close Range Blast',p:7500,rate:.42,dmg:.78,sp:1050,spread:.02,fan:6,fanW:.1,rng:.42,col:'#ffe58a',w:.9},
+ {k:'laser',n:'Pulse Laser',d:'Three-shot bursts of fast bolts that punch straight through one car into the next.',st:'Piercing Bursts',p:7500,rate:.06,burst:3,pause:.46,dmg:1.95,sp:2100,spread:0,pierce:1,col:'#2fd0ff',las:1,w:1.15},
+ {k:'beam',n:'Beam Laser',d:'A steady burning beam. Never misses, but the beam is short.',st:'Steady Burn',p:7500,beam:1,dps:9.5,range:520,col:'#ff2e4e'}];
+const GLV=5,GDMG=.3;
+const gunDps=g=>g.beam?g.dps:g.burst?g.dmg*g.burst/(g.rate*g.burst+g.pause):g.dmg*(g.fan||1)/g.rate;   // gun damage upgrades: levels per gun, per car, and the damage each level adds
 const LASC=lv=>lv>=4?['#fff3c0','#ffd23f']:lv>=2?['#e0c8ff','#a66bff']:['#bff4ff','#2fd0ff'];
 const gunOf=k=>GUNS.find(g=>g.k===k)||GUNS[0];
 const upOf=i=>{const u=S.up[i]||{};return{e:u.engine||0,t:u.tires||0,a:u.armor||0,x:u.exhaust||0,s:u.susp||0,g:S.w.guns||0,gk:S.gunSel||'mg'}};
@@ -1986,14 +2026,17 @@ function beamFire(c,g){c.ft=.05;if(c.player){R.fired=1}const a=aim(c),ca=M.cos(a
  const v=vol(c.x,c.y);if(v>.1&&R.t-(c.bsT||0)>.1){c.bsT=R.t;tone(118+rnd(14),.12,'sawtooth',.018*(c.player?1:v),0);noise(.11,.02*(c.player?1:v),3400,'bandpass')}}
 function dmgNums(){for(const c of R.cars){if(!c.dn||R.t-(c.dnT||0)<.22)continue;const n=c.dn;c.dn=0;c.dnT=R.t;if(n<.15)continue;const g=R.me&&R.me.gun,col=g&&g.las?LASC(S.w.guns)[0]:g&&g.beam?'#ff8a9a':n>8?'#ff8a2a':'#ffe58a';pop(c.x+rnd(-12,12),c.y-c.l*.5-30,'-'+(n<1?n.toFixed(1):M.round(n)),n>12?'#ff8a5a':col,1)}}
 function shoot(c){const g=c.gun||GUNS[0];if(g.beam)return beamFire(c,g);
- if(c.player){R.fired=1;cam.sh=M.max(cam.sh,g.k==='hmg'?2.6:g.las?.7:1.4)}
- let rate=g.rate;if(g.spin){c.spinV=M.min(1,(c.spinV||0)+.1);rate/=.3+.7*c.spinV}
- c.ft=rate*(c.trait==='guns'?.75:1)*(c.player?1-.08*S.w.guns:1)*(c.hot>0?.62:1)*(c.pRF?.83:1);c.ammo--;c.gs=-c.gs;c.kick=g.k==='hmg'?1.8:1;
+ if(c.player){R.fired=1;cam.sh=M.max(cam.sh,g.k==='hmg'?2.6:g.k==='shred'?2.2:g.las?.7:1.4)}
+ let rate=g.rate;if(g.spin){c.spinV=M.min(1,(c.spinV||0)+.07);rate/=.25+.75*c.spinV}
+ if(g.burst){c.bn=(c.bn||0)+1;if(c.bn>=g.burst){c.bn=0;rate+=g.pause}}
+ c.ft=rate*(c.trait==='guns'?.75:1)*(c.hot>0?.62:1)*(c.pRF?.83:1);c.ammo--;c.gs=-c.gs;c.kick=g.k==='hmg'?1.8:g.k==='shred'?1.6:1;
  if(!g.las&&(c.player||M.random()<.6))part(3,c.x,c.y,c.vx*.6+rnd(-90,90)-M.sin(c.a)*120*c.gs,c.vy*.6+rnd(-90,90)+M.cos(c.a)*120*c.gs,rnd(.3,.6),g.k==='hmg'?5:3.5,'#d9b64a');
- const ca=M.cos(c.a),sa=M.sin(c.a),lv=c.player?S.w.guns:0,base=aim(c),sweep=lv>=2?M.sin(R.t*10)*.03*(lv-1):0,fan=g.fan||1,dbl=lv>=4&&!g.fan?2:1;
- for(let k=0;k<fan*dbl;k++){const off=fan>1?(k%fan-(fan-1)/2)*.08:0,side=dbl>1?(k<fan?1:-1):c.gs,ox=c.x+ca*c.l*.5-sa*c.w*.3*side,oy=c.y+sa*c.l*.5+ca*c.w*.3*side,a=base+off+sweep*side+rnd(-g.spread,g.spread)*(1-.12*lv);
-  R.bul.push({x:ox,y:oy,vx:M.cos(a)*g.sp+c.vx,vy:M.sin(a)*g.sp+c.vy,l:1045/g.sp*(g.las?1.25:1),own:c,tg:c._tg,d:c.gd*g.dmg*(dbl>1?.7:1)*(c.hot>0?1.8:1),hot:c.hot>0,col:c.player?(g.las?LASC(lv)[1]:g.col):'',w:g.w||1,las:g.las,push:g.push||1});
-  if(k===0)part(2,ox,oy,c.vx,c.vy,g.las?.09:.06,g.k==='hmg'?9:g.las?11:6,g.las?LASC(lv)[0]:c.hot>0?'#ff8a6a':'#ffe9a0');if(g.las&&c.player){c.lasG=.12}}
+ const ca=M.cos(c.a),sa=M.sin(c.a),lv=c.player?S.w.guns:0,base=aim(c),fan=g.fan||1,side=c.gs,tight=1-.1*lv;
+ // twin hood guns: shots alternate left and right of the nose
+ const ox=c.x+ca*c.l*.5-sa*c.w*.32*side,oy=c.y+sa*c.l*.5+ca*c.w*.32*side;
+ for(let k=0;k<fan;k++){const off=fan>1?(k-(fan-1)/2)*(g.fanW||.08)+rnd(-.02,.02):0,a=base+off+rnd(-g.spread,g.spread)*tight,spd=g.sp*(fan>1?rnd(.9,1.08):1);
+  R.bul.push({x:ox,y:oy,vx:M.cos(a)*spd+c.vx,vy:M.sin(a)*spd+c.vy,l:g.rng||1045/g.sp*(g.las?1.25:1),own:c,tg:c._tg,d:c.gd*g.dmg*(c.hot>0?1.8:1),hot:c.hot>0,col:c.player?(g.las?LASC(lv)[1]:g.col):'',w:g.w||1,las:g.las,push:g.push||1,pc:g.pierce||0});
+  if(k===0)part(2,ox,oy,c.vx,c.vy,g.las?.09:.06,g.k==='hmg'?9:g.k==='shred'?12:g.las?11:6,g.las?LASC(lv)[0]:c.hot>0?'#ff8a6a':'#ffe9a0');if(g.las&&c.player){c.lasG=.12}}
  const v=vol(c.x,c.y);if(v>.1&&R.t-R.gunT>(g.spin?.045:.07)){R.gunT=R.t;gunSnd(c.player?g.k:'mg',c.player?1:v*.6)}}
 function drawBeams(){for(const c of R.cars){const b=c.beam;if(!b||b.t<=0){if(c.beamOn)c.beamOn=M.max(0,c.beamOn-.08);continue}b.t-=.016;c.beamOn=M.min(1,(c.beamOn||0)+.06);const on=c.beamOn,ca=M.cos(b.a),sa=M.sin(b.a),nx=-sa,ny=ca,ex=b.x+ca*b.L,ey=b.y+sa*b.L,t=R.t,lv=c.player?S.w.guns:0,cl=c.player?(lv>=4?['#fff3c0','#ffd23f','#ff8a2a']:lv>=2?['#f0d8ff','#c86bff','#7a2bd8']:['#ffd0d8','#ff2e4e','#a0101e']):['#ffd0d8','#ff2e4e','#a0101e'],N=M.max(4,M.ceil(b.L/22)),pth=amp=>{cx.beginPath();for(let i=0;i<=N;i++){const f=i/N,w=amp*M.sin(t*38+i*1.3)*M.sin(f*M.PI);const x=b.x+ca*b.L*f+nx*w,y=b.y+sa*b.L*f+ny*w;i?cx.lineTo(x,y):cx.moveTo(x,y)}};
  cx.globalCompositeOperation='lighter';cx.lineCap='round';cx.lineJoin='round';const pul=.8+.2*M.sin(t*30);
@@ -2181,8 +2224,8 @@ function update(dt){const T=R.T,o=R.o;R.t+=dt;HT='';
  // bullets
  for(const b of R.bul){b.l-=dt;if(b.tg&&b.tg.alive){const cur=M.atan2(b.vy,b.vx),da=angN(M.atan2(b.tg.y-b.y,b.tg.x-b.x)-cur);if(M.abs(da)<.7){const r=cur+clamp(da,-2.4*dt,2.4*dt),v=M.hypot(b.vx,b.vy);b.vx=M.cos(r)*v;b.vy=M.sin(r)*v}}
   for(let s=0;s<2&&b.l>0;s++){b.x+=b.vx*dt/2;b.y+=b.vy*dt/2;if(T.city&&inBlock(b.x,b.y)){b.l=0;sparks(b.x,b.y,2);continue}
-  for(const c of R.cars){if(c===b.own)continue;const dx=b.x-c.x,dy=b.y-c.y;if(dx*dx+dy*dy>c.l*c.l)continue;const ca=M.cos(c.a),sa=M.sin(c.a);
-   if(M.abs(dx*ca+dy*sa)<c.l/2+2&&M.abs(-dx*sa+dy*ca)<c.w/2+2){b.l=0;b.hit=1;sparks(b.x,b.y,b.own.player?7:4,-b.vx*.35,-b.vy*.35);R.rings.push({x:b.x,y:b.y,t:.14,m:.14,R:(b.hot?30:22)*(b.w||1),c:b.las?(b.col||'#7fe6ff'):b.hot?'#ff7a5a':'#ffe58a'});if(b.las)for(let q=0;q<5;q++){const a=rnd(TAU),v=rnd(90,260);part(1,b.x,b.y,M.cos(a)*v,M.sin(a)*v,rnd(.15,.3),3,b.col||'#bff4ff')}if(b.own.player){part(5,b.x,b.y,0,0,.12,24,'#fff');if(R.t-(R.hitS||0)>.045){R.hitS=R.t;tone(1600+rnd(500),.035,'square',.014);tone(140,.05,'triangle',.03)}}if(c.alive){const zz=zoneOf(c,b.x,b.y),zm=zz===2?1.5:zz===0?.7:1,bd=(b.sp?b.d:b.d*(T.city&&!c.player?.6:.17))*zm;if(zz===2&&b.own.player&&M.random()<.3)R.rings.push({x:b.x,y:b.y,t:.2,m:.2,R:34,c:'#ff3b2f'});if((zz===1||zz===3)&&!c.rig&&M.random()<(b.own.player?.035:.012)){if(!c.flat)c.flat=[0,0,0,0];const wi=(zz===1?[1,3]:[0,2]).find(i=>!c.flat[i]&&c.wh[i]);if(wi!=null){c.flat[wi]=1;sparks(b.x,b.y,8);if(b.own.player)pop(c.x,c.y-30,'TIRE SHOT','#ffd84a',1);else if(c.player)say('Tire Shot Out',1,'bad',2)}}if(!c.rig){const pu=b.push||1;c.vx=c.vx*.988+b.vx*.0035*pu;c.vy=c.vy*.988+b.vy*.0035*pu;c.av+=rnd(-.5,.5)*pu}if(b.own.player&&!c.rig)c.dmgA+=bd;if(c.rig)rigHit(c,b.x,b.y,b.d,b.own);else{HT='gun';hurt(c,bd*(c.player?.6:1),b.own,zoneOf(c,b.x,b.y));HT=''}}break}}
+  for(const c of R.cars){if(c===b.own||(b.hs&&b.hs.includes(c)))continue;const dx=b.x-c.x,dy=b.y-c.y;if(dx*dx+dy*dy>c.l*c.l)continue;const ca=M.cos(c.a),sa=M.sin(c.a);
+   if(M.abs(dx*ca+dy*sa)<c.l/2+2&&M.abs(-dx*sa+dy*ca)<c.w/2+2){if(b.pc>0&&c.alive){b.pc--;(b.hs=b.hs||[]).push(c)}else{b.l=0;b.hit=1}sparks(b.x,b.y,b.own.player?7:4,-b.vx*.35,-b.vy*.35);R.rings.push({x:b.x,y:b.y,t:.14,m:.14,R:(b.hot?30:22)*(b.w||1),c:b.las?(b.col||'#7fe6ff'):b.hot?'#ff7a5a':'#ffe58a'});if(b.las)for(let q=0;q<5;q++){const a=rnd(TAU),v=rnd(90,260);part(1,b.x,b.y,M.cos(a)*v,M.sin(a)*v,rnd(.15,.3),3,b.col||'#bff4ff')}if(b.own.player){part(5,b.x,b.y,0,0,.12,24,'#fff');if(R.t-(R.hitS||0)>.045){R.hitS=R.t;tone(1600+rnd(500),.035,'square',.014);tone(140,.05,'triangle',.03)}}if(c.alive){const zz=zoneOf(c,b.x,b.y),zm=zz===2?1.5:zz===0?.7:1,bd=(b.sp?b.d:b.d*(T.city&&!c.player?.6:.17))*zm;if(zz===2&&b.own.player&&M.random()<.3)R.rings.push({x:b.x,y:b.y,t:.2,m:.2,R:34,c:'#ff3b2f'});if((zz===1||zz===3)&&!c.rig&&M.random()<(b.own.player?.035:.012)){if(!c.flat)c.flat=[0,0,0,0];const wi=(zz===1?[1,3]:[0,2]).find(i=>!c.flat[i]&&c.wh[i]);if(wi!=null){c.flat[wi]=1;sparks(b.x,b.y,8);if(b.own.player)pop(c.x,c.y-30,'TIRE SHOT','#ffd84a',1);else if(c.player)say('Tire Shot Out',1,'bad',2)}}if(!c.rig){const pu=b.push||1;c.vx=c.vx*.988+b.vx*.0035*pu;c.vy=c.vy*.988+b.vy*.0035*pu;c.av+=rnd(-.5,.5)*pu}if(b.own.player&&!c.rig)c.dmgA+=bd;if(c.rig)rigHit(c,b.x,b.y,b.d,b.own);else{HT='gun';hurt(c,bd*(c.player?.6:1),b.own,zoneOf(c,b.x,b.y));HT=''}}break}}
   if(b.l>0)for(const p of R.props){if(p.dead||p.ty!=='barrel'&&p.ty!=='crate'&&p.ty!=='pump')continue;if((b.x-p.x)**2+(b.y-p.y)**2<(p.r+3)**2){b.l=0;sparks(b.x,b.y,3);if(p.ty==='crate')breakCrate(p);else if(--p.hp<=0&&p.fuse<0){p.fuse=.01;p.src=b.own}break}}}}
  for(const b of R.bul)if(b.l<=0&&!b.hit&&vol(b.x,b.y)>.05){part(1,b.x,b.y,rnd(-15,15),rnd(-15,15),.35,4,'#cfc3a8');if(ATLok&&M.random()<.5)spr(T.g,'hole',b.x,b.y,7,0,rnd(TAU),.6)}
  R.bul=R.bul.filter(b=>b.l>0);
@@ -2426,9 +2469,12 @@ function drawCar(g,c){if(c.rig)return drawRig(g,c);const L=c.l/2,Wd=c.w/2,sp=c.s
  const csp=carSprite(c);
  if(csp){g.globalAlpha=.42;g.drawImage(W3.dark(csp),-csp.w/2+4,-csp.h/2+5,csp.w,csp.h);g.globalAlpha=1}else{g.fillStyle='#0006';rrect(g,-L+4,-Wd+6,c.l,c.w,6);g.fill()}
  g.translate(-c.kick*2.5,0);g.scale(1+c.pop*.1,1-c.pop*.07);
- if(csp){const sw=csp.w,sh=csp.h;g.imageSmoothingQuality='high';g.drawImage(csp.cv,-sw/2,-sh/2,sw,sh);
+ if(csp){const sw=csp.w,sh=csp.h;g.drawImage(csp.cv,-sw/2,-sh/2,sw,sh);
   if(fl){g.globalCompositeOperation='lighter';g.globalAlpha=.85;g.drawImage(csp.cv,-sw/2,-sh/2,sw,sh);g.drawImage(csp.cv,-sw/2,-sh/2,sw,sh);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
   const dmg=dead?.82:(1-c.hp/c.maxHp)*.5;if(dmg>.05){g.globalAlpha=dmg;g.drawImage(W3.dark(csp),-sw/2,-sh/2,sw,sh);g.globalAlpha=1}
+  if(csp.wp&&csp.wp.length>=4&&(c.flat||c.wh[0]+c.wh[1]+c.wh[2]+c.wh[3]<4)){for(let i=0;i<4;i++){const gone=!c.wh[i],fl=c.flat&&c.flat[i];if(!gone&&!fl)continue;const fr=i<2,sd=i%2?1:-1,q=csp.wp.filter(p=>(p.x>0)===fr).sort((a,b)=>sd*(a.y-b.y))[0];if(!q)continue;const r=csp.wr,ww=csp.ww;
+   if(gone){g.fillStyle='#0d0b0a';g.beginPath();g.ellipse(q.x,q.y,r*1.05,ww*.75,0,0,TAU);g.fill();g.fillStyle='#5a5f66';g.beginPath();g.arc(q.x,q.y,ww*.35,0,TAU);g.fill();if(M.hypot(c.vx,c.vy)>60&&M.random()<.35&&R)sparks(c.x+M.cos(c.a)*q.x/1-M.sin(c.a)*q.y,c.y+M.sin(c.a)*q.x+M.cos(c.a)*q.y,1)}
+   else{g.fillStyle='#ff8a2a';g.globalAlpha=.85;g.fillRect(q.x-r*.8,q.y-1.2,r*1.6,2.4);g.globalAlpha=1}}}
   if(!dead){g.strokeStyle='#000a';g.lineWidth=1.3;const ZP=[[L*.72,0],[0,Wd*.5],[-L*.75,0],[0,-Wd*.5]];g.beginPath();for(let z=0;z<4;z++)if(d[z]>.25)for(let k=0;k<2;k++){const ox=ZP[z][0]+(dj[z+k]-.65)*16,oy=ZP[z][1]+(dj[z+k+3]-.65)*9;g.moveTo(ox-5,oy-3);g.lineTo(ox,oy+1);g.lineTo(ox+4,oy-2);g.lineTo(ox+7,oy+3)}g.stroke();
    if(c.brk){g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,40,20,.5)';g.beginPath();g.ellipse(-sw*.47,0,5,sh*.34,0,0,TAU);g.fill();g.globalCompositeOperation='source-over'}
    const gk=c.gun?c.gun.k:(c.civ||c.cop||c.junk)?'':'mg';c._mx=csp.mx;
@@ -2956,7 +3002,7 @@ function garage(t){if(t){tab=t;cust=null;dcust=null}econInit();try{gunFill()}cat
  else if(tab==='shop'){const dmg=S.dm[S.car],rc=repairCost(),ln=S.loan,amt=M.round(2500*CM[S.car]/500)*500,pip=(l,m)=>'●'.repeat(l)+'○'.repeat(m-l);
   const IT=[{n:'Repairs',s:M.round((1-dmg)*100)+'% Health',p:dmg<.005?'No Damage':fmt(M.min(rc,S.money)),d:`${CARS[S.car].name} is at ${M.round((1-dmg)*100)}% health.${patched?' The scrapyard crew patched it up for free.':''}`,b:`<button class="btn" data-a="fix" ${dmg<.005||S.money<1?'disabled':''}>Repair</button>`},
    {n:'Loan Shark',s:ln.owe>0?'Owe '+fmt(ln.owe):'Need Cash?',p:ln.owe>0?(ln.due>=0?ln.due+' Races Left':'Overdue'):fmt(amt),d:ln.owe>0?`You owe ${fmt(ln.owe)}. ${ln.due>=0?ln.due+' races left to pay.':'Overdue: he takes your winnings and his goons hit your car before every race.'}`:`Borrow ${fmt(amt)} now, pay back ${fmt(amt*1.3)} within 5 races.`,b:`<button class="btn" data-a="${ln.owe>0?'pay':'loan'}" ${ln.owe>0&&S.money<1?'disabled':''}>${ln.owe>0?'Pay '+fmt(M.min(ln.owe,S.money)):'Borrow'}</button>`}];
-  {const cur=gunOf(S.gunSel),own=S.gunOwn||['mg'],pg=gunPick!=null&&!own.includes(GUNS[gunPick].k)?GUNS[gunPick]:null,sh=pg||cur;IT.push({n:'Gun Type',sp:1,s:cur.n,p:'Tier '+own.length+'/'+GUNS.length,d:'<b>'+sh.n+':</b> '+sh.d+(pg?' <span class="mut">(Preview. Buying it also gives you every cheaper gun.)</span>':''),b:'<div class="gunrow">'+GUNS.map((g,gi)=>`<button class="btn ${S.gunSel===g.k||(!S.gunSel&&!gi)?'sel':own.includes(g.k)?'alt':pg===g?'pk':'lk'}" data-a="gun" data-i="${gi}">${g.n}${own.includes(g.k)?'':' '+fmt(gp(g))}</button>`).join('')+'</div>'+(pg?`<button class="btn gbuy" data-a="gunbuy" data-i="${GUNS.indexOf(pg)}" ${S.money<gp(pg)?'disabled':''}>Buy ${pg.n} ${fmt(gp(pg))}</button>`:'')})}
+  {const cur=gunOf(S.gunSel),own=S.gunOwn||['mg'],pg=gunPick!=null&&!own.includes(GUNS[gunPick].k)?GUNS[gunPick]:null,sh=pg||cur;IT.push({n:'Gun Type',sp:1,s:cur.n,p:own.length+'/'+GUNS.length+' Owned',d:'<b>'+sh.n+'</b> <span class="trait">'+sh.st+'</span> '+sh.d+' <span class="mut">Damage level '+((sh.k===(S.gunSel||'mg')?S.w.guns:(wOf(S.car).gl||{})[sh.k])||0)+'/'+GLV+' on this car.'+(pg?' Preview.':'')+'</span>',b:'<div class="gunrow">'+GUNS.map((g,gi)=>`<button class="btn ${S.gunSel===g.k||(!S.gunSel&&!gi)?'sel':own.includes(g.k)?'alt':pg===g?'pk':'lk'}" data-a="gun" data-i="${gi}">${g.n}${own.includes(g.k)?'':' '+fmt(gp(g))}</button>`).join('')+'</div>'+(pg?`<button class="btn gbuy" data-a="gunbuy" data-i="${GUNS.indexOf(pg)}" ${S.money<gp(pg)?'disabled':''}>Buy ${pg.n} ${fmt(gp(pg))}</button>`:'')})}
   UPG.forEach((u,i)=>{const lv=(u.car?S.up[S.car][u.k]:S.w[u.k])||0,pr=price(u,lv),mx=lv>=u.max;IT.push({uk:u.k,ulv:lv,umx:u.max,pv:mx?`<b>${u.name}</b> is maxed. That is as big as it gets.`:`Preview: <b>${u.name} level ${lv+1}</b>${lv?' (you have '+lv+')':''}. Buy it to keep it.`,n:u.name,s:pip(lv,u.max),p:mx?'Maxed':fmt(pr),d:u.desc+'. Fitted to your '+CARS[S.car].name+'. Every car keeps its own parts.',b:`<button class="btn" data-a="up" data-i="${i}" ${mx||S.money<pr?'disabled':''}>${mx?'Maxed':'Buy'}</button>`})});
   SPW.forEach((w,i)=>{const lv=S.sp[w[0]],pr=M.round(w[3]*M.pow(2,lv)*(1-.1*bl('lab'))/50)*50,eq=S.spSel===w[0]&&lv>0;IT.push({n:w[1],sp:1,eq,s:pip(lv,3),p:lv>=3?'Maxed':fmt(pr),d:'Special weapon: '+w[2].toLowerCase()+'. One special is equipped at a time.',b:(lv?`<button class="btn ${eq?'sel':'alt'}" data-a="speq" data-i="${i}">${eq?'Equipped':'Equip'}</button>`:'')+`<button class="btn" data-a="spbuy" data-i="${i}" ${lv>=3||S.money<pr?'disabled':''}>${lv>=3?'Maxed':lv?'Upgrade':'Buy'}</button>`})});
   const CATI=[3,3,1,0,0,0,0,0,1,1,1,0,1,2,2,2,2],cat=q=>CATI[q]??2;
@@ -2981,12 +3027,12 @@ function garage(t){if(t){tab=t;cust=null;dcust=null}econInit();try{gunFill()}cat
  else{const lw=S.wd.cur,W1=WORLDS[lw],rows=DRV.map((d,i)=>({n:d[0],r:M.round(d[1]/400*W1.top),di:i})).concat([{n:'Jacob',r:S.wd.rep[lw],me:1,di:'me'}]).sort((a,b)=>b.r-a.r||(a.me?-1:1)),bt=S.wd.beat[lw];
   h+=`<div class="lad2"><div class="lr${bt?' me':''}">${faceImg(bt?'me':-1)}<b>${bt?'Jacob':BLINE[W1.boss].n}</b><span>${W1.n} Boss</span></div>`+rows.map((r,i)=>`<div class="lr${r.me?' me':''}">${faceImg(r.di)}<b>#${i+1} ${r.n}</b><span>${r.r}</span></div>`).join('')+`</div><div class="career chip">${S.races} Races · ${S.wins} Wins · ${S.wrecks} Wrecks · ${fmt(S.earned)} Earned</div>`}
  {const gb=$('gBody'),key=tab+'|'+carSub+'|'+dsub;gb.innerHTML=h;if(gb.dataset.k!==key){gb.dataset.k=key;gb.classList.remove('tabin');void gb.offsetWidth;gb.classList.add('tabin')}}patched=0;
- for(const el of $('gBody').querySelectorAll('.evmap'))drawMini(el,el.dataset.m);if(tab==='cars'&&carSub==='coll'&&!cust)collThumbs();if((tab==='cars'||tab==='shop')&&$('carCv')){const cv=$('carCv');let dx=null;cv.style.touchAction='none';cv.onpointerdown=e=>{dx=e.clientX;try{cv.setPointerCapture(e.pointerId)}catch(_){}};cv.onpointermove=e=>{if(dx==null)return;c3Yaw-=(e.clientX-dx)*.012;dx=e.clientX;c3DragT=performance.now()};cv.onpointerup=cv.onpointercancel=()=>{dx=null}}
+ for(const el of $('gBody').querySelectorAll('.evmap'))drawMini(el,el.dataset.m);fitHero();fitEvi();if(tab==='cars'&&carSub==='coll'&&!cust)collThumbs();if((tab==='cars'||tab==='shop')&&$('carCv')){const cv=$('carCv');let dx=null;cv.style.touchAction='none';cv.onpointerdown=e=>{dx=e.clientX;try{cv.setPointerCapture(e.pointerId)}catch(_){}};cv.onpointermove=e=>{if(dx==null)return;c3Yaw-=(e.clientX-dx)*.012;dx=e.clientX;c3DragT=performance.now()};cv.onpointerup=cv.onpointercancel=()=>{dx=null}}
  if(tab==='race'&&sect===0)geoStart();
  if(pulse){const e=$('gBody').querySelector('.shopc,.tile.on,.carp');if(e)e.classList.add('pulse');pulse=0}
  if(tab==='driver'&&dsub==='look'){{const cv=$('carCv');let dx=null;cv.style.touchAction='none';cv.onpointerdown=e=>{dx=e.clientX;cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(dx==null)return;mcYaw-=(e.clientX-dx)*.012;dx=e.clientX;mcDragT=performance.now()};cv.onpointerup=cv.onpointercancel=()=>{dx=null}}spin={g:(()=>{const cv=$('carCv'),dp=M.min(3,window.devicePixelRatio||1),w=M.max(120,cv.clientWidth),h=M.max(120,cv.clientHeight);cv.width=M.round(w*dp);cv.height=M.round(h*dp);return cv.getContext('2d')})(),drv:1};drvThumbs()}
  if((tab==='cars'||tab==='shop')&&$('carCv')){const ci=cust||tab==='shop'?S.car:selCar,sp=CARS[ci],lk=look(ci,cust||(tab==='cars'&&edPrev&&edPrev.i===ci?edCos(ci,edPrev.k):S.cos[ci]));spin={g:(()=>{const cv=$('carCv'),dp=M.min(3,window.devicePixelRatio||1),w=M.max(130,cv.clientWidth),h=M.max(100,cv.clientHeight);cv.width=M.round(w*dp);cv.height=M.round(h*dp);return cv.getContext('2d')})(),car:mkCar({sp,l:sp.l,w:sp.w,col:lk.col,cos:lk.cos,maxHp:1,up:upOf(ci),gun:gunOf(tab==='shop'&&selShop===2&&gunPick!=null?GUNS[gunPick].k:S.gunSel),vis:(w=>({rk:w.rockets,mn:w.mines,tb:w.turbo,spk:w.spikes}))(wOf(ci))})};if(tab==='shop')shopPreview(spin.car)}}
-let shopLbl='',shopCat=null,gunPick=null;const FPMAX=()=>M.max(...GUNS.map(g=>g.beam?g.dps:g.dmg/g.rate))*1.88+9+6.4+6.6;const XKEY=i=>i===0?'fix':i===1?'loan':i===2?'gun':i<3+UPG.length?UPG[i-3].k:'bolt';
+let shopLbl='',shopCat=null,gunPick=null;const FPMAX=()=>M.max(...GUNS.map(gunDps))*(1+GDMG*GLV)+9+6.4+6.6;const XKEY=i=>i===0?'fix':i===1?'loan':i===2?'gun':i<3+UPG.length?UPG[i-3].k:'bolt';
 const XIC=(()=>{const p=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;return{engine:p('<rect x="4" y="8" width="12" height="9" rx="1"/><path d="M8 8V5h4v3M16 11h3v4h-3M4 12H2"/>'),tires:p('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4v5M12 15v5M4 12h5M15 12h5"/>'),armor:p('<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),exhaust:p('<path d="M3 15h10a3 3 0 0 0 3-3V8"/><path d="M3 19h10a7 7 0 0 0 7-7V8"/><path d="M16 5c1 1 3 1 4 0"/>'),susp:p('<path d="M12 2v3l-5 2 10 3-10 3 10 3-5 2v4"/>'),guns:p('<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'),rockets:p('<path d="M12 2c3 3 4 7 4 11l2 3h-4l-2 4-2-4H6l2-3c0-4 1-8 4-11z"/>'),mines:p('<circle cx="12" cy="13" r="6"/><path d="M12 3v4M5 6l2 2M19 6l-2 2"/>'),turbo:p('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),spikes:p('<path d="M3 20l3-9 3 9 3-9 3 9 3-9 3 9"/>'),gun:p('<path d="M3 10h14l3-2v6h-6l-2 5H9l1-5H3z"/>'),fix:p('<path d="M14 6a4 4 0 0 0 5 5l-9 9-3-3 9-9a4 4 0 0 0-2-2z"/>'),loan:p('<path d="M12 3v18M16 7c-1-1-2-2-4-2s-4 1-4 3 2 3 4 3 4 1 4 3-2 3-4 3-3-1-4-2"/>'),bolt:p('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/><circle cx="12" cy="12" r="10" opacity=".35"/>')}})();
 // ================= XCOM-STYLE SYSTEMS =================
 // ---- base ----
@@ -3080,7 +3126,7 @@ function aarSide(o,nr,bt){const need=100*S.lvl,N=nemS();return`<div class="aarp 
 function aarDraw(){const cv=$('aarCv');if(!cv)return;const w=cv.clientWidth||120,h=cv.clientHeight||140,c=drvCanvas(drvS().look,w,h,null,0,'full');cv.width=c.width;cv.height=c.height;cv.getContext('2d').drawImage(c,0,0)}
 
 const gp=g=>M.round(g.p*(1-.1*bl('lab'))/50)*50;
-function shopStats(u){const i=S.car,c=CARS[i],up=Object.assign({},S.up[i]),w=Object.assign({},wOf(i));if(u){if(u.car)up[u.k]=(up[u.k]||0)+1;else w[u.k]=(w[u.k]||0)+1}const o=S.up[i],ow=S.w;S.up[i]=up;S.w=w;const p=pStats(i);S.up[i]=o;S.w=ow;const g=gunOf(S.gunSel),dps=g.beam?g.dps:g.dmg/g.rate,fp=dps*(1+.22*(w.guns||0))+(w.rockets||0)*3+(w.mines||0)*1.6+(w.spikes||0)*2.2;return[p.spd/640,p.acc/720,p.grip*(1+.05*(up.susp||0))/18,p.hp/740,fp/FPMAX()].map(v=>M.min(1,v))}const UKM={engine:'e',tires:'t',armor:'a',exhaust:'x',susp:'s',guns:'g',rockets:'rk',mines:'mn',turbo:'tb',spikes:'spk'};
+function shopStats(u){const i=S.car,c=CARS[i],up=Object.assign({},S.up[i]),w=Object.assign({},wOf(i));if(u){if(u.car)up[u.k]=(up[u.k]||0)+1;else w[u.k]=(w[u.k]||0)+1}const o=S.up[i],ow=S.w;S.up[i]=up;S.w=w;const p=pStats(i);S.up[i]=o;S.w=ow;const g=gunOf(S.gunSel),dps=gunDps(g),fp=dps*(1+GDMG*(w.guns||0))+(w.rockets||0)*3+(w.mines||0)*1.6+(w.spikes||0)*2.2;return[p.spd/640,p.acc/720,p.grip*(1+.05*(up.susp||0))/18,p.hp/740,fp/FPMAX()].map(v=>M.min(1,v))}const UKM={engine:'e',tires:'t',armor:'a',exhaust:'x',susp:'s',guns:'g',rockets:'rk',mines:'mn',turbo:'tb',spikes:'spk'};
 function shopPreview(c){const u=UPG[selShop-3];if(!u)return;const lv=(u.car?S.up[S.car][u.k]:S.w[u.k])||0;if(lv>=u.max)return;const k=UKM[u.k];if(!k)return;if(c.up&&k in c.up)c.up[k]=lv+1;else c.vis[k]=lv+1;c.prev=1}
 function drawMini(el,m){const r=el.getBoundingClientRect(),dp=M.min(2,window.devicePixelRatio||1),w=M.max(10,r.width),h=M.max(10,r.height);el.width=w*dp;el.height=h*dp;const g=el.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.fillStyle='#0b0c0e';g.fillRect(0,0,w,h);g.strokeStyle='#ffffff08';g.lineWidth=1;for(let x=0;x<w;x+=18){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<h;y+=18){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}
  const pad=18,cx2=w/2,cy2=h/2;g.lineJoin=g.lineCap='round';
@@ -3176,8 +3222,17 @@ function car3dDraw(g,mesh,cx0,cy0,S,yaw,pit,t){const cy=M.cos(yaw),sy=M.sin(yaw)
  g.restore()}
 function w3obj(c){const k=kitOf(c),sp=c.sp,cs=c.cos||{stripe:sp.stripe?1:0,sc:sp.stripe||'#f4f4f4'},plain=c.civ||c.cop||c.junk;return{name:sp.name,look:{col:c.col,cos:cs},up:c.up||{},vis:c.vis||{},gun:c.gun?c.gun.k:plain?null:'mg',kit:{p:k.p,a:k.a,r:k.r},idx:c.ci!=null?c.ci:M.max(0,CARS.findIndex(x=>x.name===sp.name))}}
 // top-down race sprite cut from the same 3D model; null until it is ready (the old drawing is used meanwhile)
-function carSprite(c){if(!window.W3||!W3.loaded||W3.fail||!c.sp||c.rig||c.l!==c.sp.l||S.set.retro)return null;if(c._spr&&c._sprN-->0)return c._spr;try{const t=W3.top(w3obj(c),spin&&spin.car===c?90:34);if(t){c._spr=t;c._sprN=90}return t}catch(e){console.warn(e);W3.fail=1;return null}}
+function carSprite(c){if(!window.W3||!W3.loaded||W3.fail||!c.sp||c.rig||c.l!==c.sp.l||S.set.retro)return null;W3.gap=R&&R.count<=0&&!paused?1200:34;if(c._spr&&c._sprN-->0)return c._spr;try{const t=W3.top(w3obj(c),spin&&spin.car===c?90:34);if(t){c._spr=t;c._sprN=90}return t}catch(e){console.warn(e);W3.fail=1;return null}}
 function spr2(g,x,y,c){spr(g,'muz',x+13,y,c.hot>0?34:28,0,M.PI/2+rnd(-.15,.15));spr(g,'muz2',x+3,y,18,0,rnd(TAU))}
+// shrink the showroom info text until it fits, so the panel never needs a scrollbar
+function fitHero(){const el=document.querySelector('.carp.hero .cari');if(!el)return;el.style.fontSize='';let f=100;while(el.scrollHeight>el.clientHeight+1&&f>62){f-=4;el.style.fontSize=f+'%'}}
+function fitEvi(){for(const el of document.querySelectorAll('.evi')){el.style.fontSize='';let f=100;while((el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)&&f>60){f-=4;el.style.fontSize=f+'%'}}}
+addEventListener('resize',()=>requestAnimationFrame(()=>{fitHero();fitEvi()}));
+let w3q=null;
+function w3warm(){if(!window.W3||!W3.loaded||W3.fail||S.set.retro)return;if(R&&R.count<=0&&!paused)return;
+ if(!w3q){w3q=[];for(const ci of [0,5,6,1,2])for(const col of CIVCOL){try{const c=mkCiv(true,ci,col);if(c.l===c.sp.l)w3q.push(w3obj(c))}catch(e){}}}
+ W3.gap=34;while(w3q.length){const t=W3.top(w3q[0],34);if(!t)return;w3q.shift()}}
+setInterval(w3warm,60);
 function w3draw(g,W,H,c,view){if(!window.W3||!W3.loaded||W3.fail)return false;try{return W3.draw(g,W,H,w3obj(c),view)}catch(e){console.warn(e);W3.fail=1;return false}}
 function car3dScene(g,W,H,sp,lk,up,yaw,t,thumb,vis,gun){const mesh=car3dMesh(sp,lk.cos,lk.col,up,vis,gun),S=M.min(W/(mesh.L*2*(tab==='shop'&&!thumb?1.05:1.25)),H/(mesh.L*(thumb?1.85:tab==='shop'?1.3:1.55)));car3dDraw(g,mesh,W/2,H*(thumb?.62:.64),S,yaw,thumb?.5:.42,t)}
 
@@ -3220,8 +3275,8 @@ $('gBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
  else if(a==='hwy')startRace({hwy:1,tier:M.min(2,CT[S.car]>>1),track:6,rivals:DRV.map((_,k)=>k).sort(()=>M.random()-.5).slice(0,3)});
  else{if(a==='fix'){const rc=repairCost(),pay=M.min(rc,S.money);S.money-=pay;S.dm[S.car]*=1-pay/rc;if(S.dm[S.car]<.005)S.dm[S.car]=0}
   else if(a==='up'){const u=UPG[i],o=u.car?S.up[S.car]:S.w,lv=o[u.k]||0,pr=price(u,lv);if(S.money>=pr&&lv<u.max){S.money-=pr;o[u.k]=lv+1}}
-  else if(a==='gun'){const g=GUNS[i];if(!S.gunOwn)S.gunOwn=['mg'];if(S.gunOwn.includes(g.k)){S.gunSel=g.k;gunPick=null}else gunPick=i}
-  else if(a==='gunbuy'){const g=GUNS[i];if(!S.gunOwn)S.gunOwn=['mg'];if(!S.gunOwn.includes(g.k)&&S.money>=gp(g)){S.money-=gp(g);for(const q of GUNS)if(q.p<=g.p&&!S.gunOwn.includes(q.k))S.gunOwn.push(q.k);S.gunSel=g.k;gunPick=null}}
+  else if(a==='gun'){const g=GUNS[i];if(!S.gunOwn)S.gunOwn=['mg'];if(S.gunOwn.includes(g.k)){setGunSel(g.k);gunPick=null}else gunPick=i}
+  else if(a==='gunbuy'){const g=GUNS[i];if(!S.gunOwn)S.gunOwn=['mg'];if(!S.gunOwn.includes(g.k)&&S.money>=gp(g)){S.money-=gp(g);if(!S.gunOwn.includes(g.k))S.gunOwn.push(g.k);setGunSel(g.k);gunPick=null}}
   else if(a==='buy'){if(S.money>=carPrice(i)){S.money-=carPrice(i);S.owned[i]=1;S.car=i;selCar=i;setTimeout(()=>modal(`<h2>${CARS[i].name} Is Yours</h2><p>It rolls out stock. Your old car keeps its upgrades, so you can switch back any time.</p>`),200)}}
   else if(a==='sel')S.car=i;
   else if(a==='train'){const k=SK[i][0];if(S.pts>0&&S.sk[k]<5&&S.sk[k]!==2&&S.sk[k]!==4){S.pts--;S.sk[k]++}}

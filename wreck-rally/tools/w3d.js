@@ -181,19 +181,53 @@ function dress(src, o) {
     c.position.set(at.x + dx, at.y + dy, at.z + dz); c.scale.setScalar(s); c.rotation.set(rx, ry, 0, 'YXZ'); g.add(c); return 1;
   };
   let ok = 1;
-  const roofLift = ['bar', 'scoop', 'rack'].includes(cs.roof) ? .12 : 0;   // the roof anchor already sits clear of built-in roof gear
+  // slots: twin guns on the hood corners (or front bumper), rockets on the roof, blower and turbo centre line, mines in the rear bumper
+  const low = P => P && P.y < (meta.gz || 9) - .3;
+  const hoodOK = low(A.A_hood), deckFree = low(A.A_deck);
+  const roofBusy = !!roof && roof !== 'opt_wing';
+  const W = meta.W || .9;
+  let hoodMid = e >= 1;   // scoop or blower already sits mid-hood
   if (o.gun) {
-    const gk = o.gun === 'mg' && (up.guns || 0) >= 2 ? 'gun_mg2' : 'gun_' + o.gun;
-    const roofAt = meta.xt === 'cone' ? A.A_hood : A.A_roof;
-    ok &= add(gk, A.A_roof, 0, roofLift - .02, 0, .95);
+    const gk = o.gun === 'mg' && (up.guns || 0) >= 2 ? 'gun_mg2' : 'gun_' + o.gun, glv = up.guns || 0;
+    const base = hoodOK ? A.A_hood : A.A_front, hx = hoodOK ? base.x - .05 : base.x - .3, hy = hoodOK ? base.y - .04 : base.y + .12;
+    for (const sd of [-1, 1]) {
+      const at = new THREE.Vector3(hx, hy, sd * W * (hoodOK ? .52 : .62));
+      const n0 = g.children.length; ok &= add(gk, at, 0, 0, 0, .62);
+      const gun = g.children.length > n0 ? g.children[g.children.length - 1] : null;
+      if (gun) gunLayers(gun, glv, sd, o.gun);
+    }
   }
-  if (vis.rk) for (const s of [-1, 1]) ok &= add('rockets', A.A_roof, -.35, roofLift + .02, s * (meta.roofw + .05), .55);
-  if (vis.tb) ok &= add('turbo', A.A_deck, .05, .02, 0, .8, Math.PI / 2);
-  if (vis.mn) ok &= add('mines', A.A_rear, -.12, .02, 0, .85, Math.PI / 2, -Math.PI / 2);
-  if (e >= 3) ok &= add('blower', A.A_hood, .02, -.03, 0, e >= 4 ? 1.05 : .9);
-  if (vis.spk) g.traverse(n => { if (n.name.startsWith('wheel_')) { const side = n.position.z < 0 ? -1 : 1; ok &= add('hub_spike', n.position, 0, 0, side * (meta.ww * .55), 1, side < 0 ? 0 : Math.PI) } });
+  if (vis.rk) for (const sd of [-1, 1]) ok &= add('rockets', A.A_roof, roofBusy ? -.3 : 0, -.02, sd * (meta.roofw || .6) * .5, .62);
+  if (e >= 3 && hoodOK) ok &= add('blower', A.A_hood, .02, -.03, 0, e >= 4 ? 1.05 : .9);
+  if (vis.tb) ok &= add('turbo', A.A_rear, -.06, .2, 0, .55, Math.PI / 2);
+  if (vis.mn) ok &= add('mines', A.A_rear, .02, -.14, 0, .65, Math.PI / 2, -Math.PI / 2);
+  if (vis.spk) g.traverse(n => { if (n.name.startsWith('wheel_')) { const side = n.position.z < 0 ? -1 : 1; ok &= add('hub_spike', n.position, 0, 0, side * (meta.ww * .5), .7, side < 0 ? 0 : Math.PI) } });
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
+}
+
+// visible gun damage levels, stacked onto each hood gun: ammo box, shield, cooling fins, barrel shroud, glowing muzzle
+const GUNCOL = {mg: '#ffae20', mini: '#ffd24a', hmg: '#ff6a2a', shred: '#ffe58a', laser: '#2fd0ff', beam: '#ff2e4e'};
+const LM = {};
+function lmat(k) { if (LM[k]) return LM[k]; const d = {ammo: ['#4d5a2c', .2, .7], plate: ['#3a3f46', .8, .4], fin: ['#9aa3ad', .9, .25], shroud: ['#24272c', .7, .35], hz: ['#f2c230', .1, .5]}[k]; return LM[k] = new THREE.MeshStandardMaterial({color: d[0], metalness: d[1], roughness: d[2]}) }
+function gunLayers(gun, lv, sd, gk) {
+  if (!lv) return;
+  gun.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gun), inv = gun.matrixWorld.clone().invert();
+  const lo = bb.min.clone().applyMatrix4(inv), hi = bb.max.clone().applyMatrix4(inv);
+  const x0 = Math.min(lo.x, hi.x), x1 = Math.max(lo.x, hi.x), y0 = Math.min(lo.y, hi.y), y1 = Math.max(lo.y, hi.y), z0 = Math.min(lo.z, hi.z), z1 = Math.max(lo.z, hi.z);
+  const L = x1 - x0, H = y1 - y0, Wd = z1 - z0, cz = (z0 + z1) / 2, out = sd > 0 ? z1 : z0;
+  const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; gun.add(b); return b };
+  // 1: ammo box on the outer side
+  box(L * .16, H * .22, Wd * .22, x0 + L * .32, y0 + H * .55, out + sd * Wd * .1, lmat('ammo'));
+  box(L * .165, H * .04, Wd * .225, x0 + L * .32, y0 + H * .67, out + sd * Wd * .1, lmat('hz'));
+  // 2: armour shield in front of the gunner box
+  if (lv >= 2) { box(L * .03, H * .38, Wd * .75, x0 + L * .6, y0 + H * .62, cz, lmat('plate')); box(L * .035, H * .05, Wd * .76, x0 + L * .6, y0 + H * .82, cz, lmat('hz')) }
+  // 3: cooling fins on top
+  if (lv >= 3) for (let k = 0; k < 3; k++) box(L * .02, H * .12, Wd * .4, x0 + L * (.3 + k * .06), y1 + H * .04, cz, lmat('fin'));
+  // 4: barrel shroud
+  if (lv >= 4) { const c = new THREE.Mesh(new THREE.CylinderGeometry(H * .11, H * .12, L * .3, 14), lmat('shroud')); c.rotation.z = Math.PI / 2; c.position.set(x1 - L * .22, y0 + H * .55, cz); c.castShadow = true; gun.add(c) }
+  // 5: glowing muzzle ring
+  if (lv >= 5) { const col = GUNCOL[gk] || '#ffae20'; const r = new THREE.Mesh(new THREE.TorusGeometry(H * .11, H * .035, 8, 18), new THREE.MeshStandardMaterial({color: col, emissive: col, emissiveIntensity: 2.2})); r.rotation.y = Math.PI / 2; r.position.set(x1 + L * .01, y0 + H * .55, cz); gun.add(r) }
 }
 const glassC = {};
 function glassFor(hex, seen) { hex = hex || '#0a1626'; const k = hex + (seen ? 's' : ''); return glassC[k] || (glassC[k] = new THREE.MeshPhysicalMaterial({color: hex, metalness: .55, roughness: .05, clearcoat: 1,  name: 'glassT'})) }
@@ -263,7 +297,7 @@ W3.top = (o, ppu) => {
   const k = keyOf(o) + '|' + ppu; let t = tops[k];
   if (t) { t.used = performance.now(); return t }
   if (!boot()) return null;
-  const now = performance.now(); if (now - lastTop < 34) return null;   // at most one new sprite per frame
+  const now = performance.now(); if (now - lastTop < (W3.gap || 34)) return null;   // at most one new sprite per frame
   const c = carFor(o); if (!c || !c.userData.ok) return null;
   lastTop = now;
   turn.clear(); turn.add(c); turn.rotation.y = 0; turn.updateMatrixWorld(true);
@@ -281,7 +315,8 @@ W3.top = (o, ppu) => {
   R.toneMappingExposure = ex0; scene.environmentIntensity = ei0; key.intensity = ki0; key.position.set(4, 8, 5);
   shadowPlane.visible = true;
   const m = c.userData.meta || {};
-  t = tops[k] = {cv, w: ex * 20, h: ez * 20, mx: ((m.gx || 0) + 1.05) * 10, used: now, dark: null};
+  const wp = []; c.traverse(n => { if (n.name.startsWith('wheel_')) { const q = n.getWorldPosition(new THREE.Vector3()); wp.push({x: q.x * 10, y: q.z * 10}) } });
+  t = tops[k] = {cv, w: ex * 20, h: ez * 20, mx: ((m.gx || 0) + 1.05) * 10, used: now, dark: null, wp, wr: (m.wr || .35) * 10, ww: (m.ww || .25) * 10};
   const ks = Object.keys(tops); if (ks.length > 90) { ks.sort((a, b) => tops[a].used - tops[b].used); for (const q of ks.slice(0, 20)) delete tops[q] }
   return t;
 };
