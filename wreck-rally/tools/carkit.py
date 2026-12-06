@@ -28,6 +28,27 @@ BASE = {
     'Comet': ('dz_hazer', 'hyper', 1, 1, 0), 'Warhorse': ('r_fire', 'armored', 1.1, 1.05, 0), 'Rocket Sled': ('dz_phoenix', 'muscle', 1, 1, 0),
     'Phantom': ('m_goblin', 'super', 1, 1, 0),
 }
+# simple bodies borrow real wheels (tyre + rim) from a detailed model
+DONOR = {'r_limo': 'dz_illinois', 'r_bus': 'dz_lct95', 'r_fire': 'dz_lct95', 'r_monster': 'dz_lightbody'}
+
+def load_donor_wheel(name):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(HERE, 'czu', name + '.glb'))
+    bpy.context.view_layer.update()
+    new = [o for o in bpy.data.objects if o not in before]
+    wm = [o for o in new if o.type == 'MESH' and o.name.startswith('Roda_DE')]
+    for o in wm:
+        mw = o.matrix_world.copy(); o.data = o.data.copy(); o.parent = None; o.data.transform(mw); o.matrix_world = Matrix.Identity(4)
+    for o in new:
+        if o not in wm: bpy.data.objects.remove(o)
+    ob = join(wm, 'donor')
+    # turn it the same way as the bodies (+90 degrees about Z), centre it and measure it
+    ob.data.transform(Matrix.Rotation(math.pi / 2, 4, 'Z'))
+    vs = [v.co for v in ob.data.vertices]
+    mn = Vector((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs))); mx = Vector((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
+    ob.data.transform(Matrix.Translation(-(mn + mx) / 2))
+    return ob, max(mx.x - mn.x, mx.z - mn.z) / 2, mx.y - mn.y, 1 if (mn.y + mx.y) > 0 else -1
+
 DETAILED = lambda b: b.startswith('dz_') or b.startswith('m_')
 MATMAP = {'Carroceria': 'paint', 'Pintura': 'paint', 'Kit': 'paint', 'Pintura2': 'paint2', 'Secundaria': 'livery', 'Vidro': 'glass',
           'Caixa': 'well', 'Preto': 'trim', 'Trim': 'trim', 'Cromo': 'chrome', 'Placa': 'plate', 'Luz': 'head', 'Farol': 'head',
@@ -454,10 +475,21 @@ def build_car(sp, out_path):
 
     # ------------------------------------------------------------ assemble
     car = join([body] + [o for o in out if o], 'car_body')
+    donor = load_donor_wheel(DONOR[base]) if base in DONOR else None
     for i, x in enumerate(axles):
         for w in [w for w in wl if round(w['x'], 2) == x]:
-            ob = w['ob']; remap_wheel(ob, M)
+            ob = w['ob']
+            if donor:
+                d, r0, w0, side0 = donor
+                me = d.data.copy()
+                k = w['r'] / r0
+                me.transform(Matrix.Diagonal((k, max(k, w['w'] / w0 * .9) if w['w'] > w0 * k else k, k, 1)))
+                if side0 != w['side']: me.transform(Matrix.Rotation(math.pi, 4, 'Z'))
+                old = ob.data; ob.data = me; bpy.data.meshes.remove(old)
+            else:
+                remap_wheel(ob, M)
             ob.name = f'wheel_{i}_{"L" if w["side"] > 0 else "R"}'
+    if donor: bpy.data.objects.remove(donor[0])
     hoodA = (hood_x, 0, hh[0].z) if hood_ok else ((c1 + f1) / 2, 0, roofz)
     if deck_len > .7:
         dxa = (c0 - L) / 2; deckA = (dxa, 0, top(dxa / L))
