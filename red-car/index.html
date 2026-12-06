@@ -850,7 +850,7 @@ const MOON='<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z" fill="curren
 function showNight(){$('night').classList.toggle('on',night);$('nightIcon').innerHTML=night?SUN:MOON;$('nightTxt').textContent=night?'Day':'Night';$('night').setAttribute('aria-label',night?'Day driving':'Night driving');}
 $('night').addEventListener('click',()=>{audio();night=!night;showNight();sfx(night?'toggle-switch-on':'toggle-switch-off');if(night&&engine!=='off')setL('head',true);try{localStorage.setItem('nickyCarNight',night?'1':'0')}catch(e){}});
 showNight();
-const steer=d=>{audio();if(engine==='off')nudge();const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){laneFrom=carX;laneT0=clock;lane=n;if(clock-(window.__wh||0)>0.25){window.__wh=clock;sfx('whoosh-short',0.2);}signal(d<0?'turnL':'turnR');}};
+const steer=d=>{audio();if(engine==='off')nudge();const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){laneFrom=carX;laneT0=clock;lane=n;signal(d<0?'turnL':'turnR');}};
 $('left').addEventListener('click',()=>steer(-1));
 $('right').addEventListener('click',()=>steer(1));
 const hornBtn=$('horn');
