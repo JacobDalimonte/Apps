@@ -861,14 +861,21 @@ function drawWeather(){
   const u=Math.min(W,H)/420,want=kind==='snow'?60:kind?8:0,top=H*0.86;
   const mk=(f,r)=>{f.k=kind;f.r=r;f.c=kind==='leaf'?['#e0782f','#d94f2a','#f2b134'][Math.floor(r*3)]:r<0.5?'#ffc0dc':'#fff4f8';f.a=0;};
   /* new ones drift in slowly; extra ones finish falling and are not replaced */
-  if(flakes.length<want&&Math.random()<fdt*12){const f={x:Math.random()*W,y:-10-Math.random()*top*0.5,ph:Math.random()*7,rot:Math.random()*6};mk(f,Math.random());flakes.push(f);}
+  const same=flakes.reduce((n,f)=>n+(f.k===kind?1:0),0);
+  if(same<want&&Math.random()<fdt*12){const f={x:Math.random()*W,y:-10-Math.random()*top*0.5,ph:Math.random()*7,rot:Math.random()*6};mk(f,Math.random());flakes.push(f);}
   if(!flakes.length)return;ctx.save();
-  for(let i=flakes.length-1;i>=0;i--){const f=flakes[i],sn=f.k==='snow',sp=sn?(16+f.r*22)*u:(20+f.r*12)*u;f.y+=sp*fdt;f.x+=(Math.sin(clock*0.8+f.ph)*10*u+(f.x-W/2)/W*Math.abs(speed)*7*u)*fdt;f.rot+=fdt*0.9;f.a=Math.min(1,f.a+fdt*1.5);
-    if(f.y>top||f.x<-20||f.x>W+20){if(f.k!==kind||flakes.length>want){flakes.splice(i,1);continue;}f.y=-10;f.x=Math.random()*W;f.a=0;}
+  for(let i=flakes.length-1;i>=0;i--){const f=flakes[i],sn=f.k==='snow',sp=sn?(16+f.r*22)*u:(20+f.r*12)*u;f.y+=sp*fdt;f.x+=(Math.sin(clock*0.8+f.ph)*10*u+(f.x-W/2)/W*Math.abs(speed)*7*u)*fdt;f.rot+=fdt*0.9;if(f.k!==kind){if(f.out===undefined)f.out=clock+Math.random()*3.5;if(clock>f.out){f.a-=fdt/1.6;if(f.a<=0){flakes.splice(i,1);continue;}}}else f.a=Math.min(1,f.a+fdt*1.5);
+    if(f.y>top||f.x<-20||f.x>W+20){if(f.k!==kind||same>want){flakes.splice(i,1);continue;}f.y=-10;f.x=Math.random()*W;f.a=0;}
     const base=night?(sn?0.75:0.6):(sn?0.9:0.95);ctx.globalAlpha=base*f.a;
     if(sn){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x,f.y,(1.2+f.r*2.2)*u,0,7);ctx.fill();}
     else{const s=(f.k==='leaf'?5+f.r*3:3+f.r*2)*u;ctx.fillStyle=f.c;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.beginPath();ctx.ellipse(0,0,s,s*0.55,0,0,7);ctx.fill();ctx.restore();}}
   ctx.restore();}
+/* the mirror shows what is behind the car, so it changes last: it waits for the new scenery to reach the car, then blends */
+const MIRC={d:{summer:'#8fcf7c',fall:'#b5c46e',winter:'#eef3f8',spring:'#9be08a'},n:{summer:'#1e3326',fall:'#2a3322',winter:'#4a5878',spring:'#1e3326'}};
+let mirS=season,mirFrom=season,mirT=-99,mirSeen=season;
+function mirrorGround(){if(season!==mirSeen){mirSeen=season;mirFrom=mirS;mirS=season;mirT=clock+6;}
+  const P=MIRC[night?'n':'d'],p=Math.max(0,Math.min(1,(clock-mirT)/1.5)),a=P[mirFrom],b=P[mirS];if(p>=1)mirFrom=mirS;
+  const ha=parseInt(a.slice(1),16),hb=parseInt(b.slice(1),16),m=(s)=>Math.round(((ha>>s)&255)*(1-p)+((hb>>s)&255)*p);return`rgb(${m(16)},${m(8)},${m(0)})`;}
 let wiperA=[0,0];
 function drawGlass(hoodTop){
   const on=engine!=='off'&&isL('wiper'),snow=season==='winter',u=Math.min(W,H)/420;
@@ -1006,7 +1013,7 @@ function drawMirror(){
   }else{
     const hzm=my+mh*0.5,sky=ctx.createLinearGradient(0,my,0,hzm);
     sky.addColorStop(0,night?'#16213f':'#7cc4f2');sky.addColorStop(1,night?'#2b3a63':'#d6eeff');ctx.fillStyle=sky;ctx.fillRect(mx,my,mw,mh);
-    ctx.fillStyle=night?(season==='winter'?'#4a5878':'#1e3326'):({summer:'#8fcf7c',fall:'#b5c46e',winter:'#eef3f8',spring:'#9be08a'})[season];ctx.fillRect(mx,hzm,mw,mh);
+    ctx.fillStyle=mirrorGround();ctx.fillRect(mx,hzm,mw,mh);
     ctx.fillStyle=night?'#3a414c':'#6b7480';ctx.beginPath();ctx.moveTo(W/2-mw*0.04,hzm);ctx.lineTo(W/2+mw*0.04,hzm);ctx.lineTo(W/2+mw*0.32,my+mh);ctx.lineTo(W/2-mw*0.32,my+mh);ctx.closePath();ctx.fill();
     const off=(dist*14)%(mh*0.5);ctx.fillStyle=night?'#9aa3ae':'#f4f1e6';
     for(let k=0;k<3;k++){const yy=hzm+((k*mh*0.25+off)%(mh*0.5)),t=(yy-hzm)/(mh*0.5);ctx.fillRect(W/2-1-t*2,yy,2+t*4,mh*0.06*(0.4+t));}
