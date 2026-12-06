@@ -239,7 +239,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 #cowl .fill{fill:url(#cowlG)}#cowl .edge{fill:none;stroke:#3a4048;stroke-width:3;transition:stroke .6s}#app:has(.dash.on) #cowl .edge{stroke:var(--amb)}#cowl .halo{fill:none;stroke:transparent;stroke-width:9;opacity:.35;transition:stroke .6s}#app:has(.dash.on) #cowl .halo{stroke:var(--amb)}
 .dash::before{display:none}
 .lcd .vbar{order:2}
-#cowl{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;z-index:2;overflow:visible}
+#cowl{display:none!important;position:absolute;left:0;bottom:0;width:100%;pointer-events:none;z-index:2;overflow:visible}
 @media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:560px){
   .dash{grid-template-columns:minmax(0,.95fr) minmax(0,2.1fr) minmax(0,1.9fr);gap:8px;padding:5px 10px 4px}
   .sbtns{height:calc(var(--lh) + var(--w)*.62);gap:6px}.sb{border-radius:14px;font-size:13px;gap:4px}.sb svg{width:30px;height:30px}.ambdot{width:28px}
@@ -838,7 +838,7 @@ function drawGlass(hoodTop){
 window.cowlR=function(){const c=$('cowl'),pod=document.querySelector('.pod'),dash=$('dash');if(!c||!pod||!dash)return;
   const Wd=dash.offsetWidth,ph=pod.offsetHeight,hh=Math.round(Math.max(24,Math.min(64,ph*0.26))),x0=pod.offsetLeft,x1=x0+pod.offsetWidth,b=hh,t=3,r=Math.min(70,(x1-x0)*0.14),cn=hh*0.6;
   const edge=`M0 ${b-cn} Q${Wd*0.035} ${b} ${Wd*0.1} ${b} L${x0-34} ${b} C${x0+4} ${b} ${x0+6} ${t} ${x0+r} ${t} L${x1-r} ${t} C${x1-6} ${t} ${x1-4} ${b} ${x1+34} ${b} L${Wd*0.9} ${b} Q${Wd*0.965} ${b} ${Wd} ${b-cn}`;
-  window.__cowl={x0,x1,hh,r,t};c.setAttribute('viewBox',`0 0 ${Wd} ${hh}`);c.style.height=hh+'px';
+  window.__cowl={x0,x1,hh,r,t,edge,Wd};c.setAttribute('viewBox',`0 0 ${Wd} ${hh}`);c.style.height=hh+'px';
   c.innerHTML=`<defs><linearGradient id="cowlG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset=".35" stop-color="#2e333b"/><stop offset="1" stop-color="#2a2e35"/></linearGradient></defs><path class="fill" d="${edge} L${Wd} ${b+2} L0 ${b+2}Z"/><path class="halo" d="${edge}"/><path class="edge" d="${edge}"/>`;};
 setTimeout(cowlR,60);
 if(/[?&]fps/.test(location.search)){window.__fpsN=0;window.__fpsT=performance.now();const e=document.createElement('div');e.style.cssText='position:fixed;left:8px;top:8px;z-index:99;background:rgba(0,0,0,.6);color:#7fffa8;font:700 14px system-ui;padding:4px 8px;border-radius:8px;pointer-events:none';document.body.appendChild(e);window.__fpsEl=e;}
@@ -913,7 +913,14 @@ function view(){
   for(const[id,x]of[['turnL',0],['turnR',W]])if(isL(id)){const g=ctx.createRadialGradient(x,H,0,x,H,W*0.3);g.addColorStop(0,'rgba(255,150,30,.75)');g.addColorStop(1,'rgba(255,150,30,0)');ctx.fillStyle=g;ctx.fillRect(x?W*0.7:0,H-W*0.3,W*0.3,W*0.3);}
   ctx.restore();
   drawGlass(hoodTop);
-  {const on2=station>=0&&engine!=='off',bk=on2?BUDDY[station]:'avocado',sleepy=on2&&[3,4,7].includes(station),bpm=on2?BPM[station]:0,bs=Math.min(W,H)*0.12,cw=window.__cowl,bx=cw?Math.min(cw.x0+cw.r+bs*0.9,(cw.x0+cw.x1)/2-bs):W*0.27,by=cw?H-cw.hh+cw.t+bs*0.1:hoodTop+H*0.02;
+  /* dash top with the hooded gauge binnacle, drawn here so the bobblehead can sit on it */
+  {const cw=window.__cowl;if(cw){ctx.save();ctx.translate(0,H-cw.hh);
+    if(cw.pk!==cw.edge+W){cw.pk=cw.edge+W;cw.p=new Path2D(cw.edge);cw.f=new Path2D(cw.edge+` L${cw.Wd} ${cw.hh+2} L0 ${cw.hh+2}Z`);}
+    const g=ctx.createLinearGradient(0,0,0,cw.hh);g.addColorStop(0,'#3a3f48');g.addColorStop(.35,'#2e333b');g.addColorStop(1,'#2a2e35');ctx.fillStyle=g;ctx.fill(cw.f);
+    const lit=engine!=='off'&&AMB[ambI]!=='off',col=lit?ambCol:'#3a4048';
+    if(lit){ctx.globalAlpha=0.35;ctx.lineWidth=9;ctx.strokeStyle=col;ctx.stroke(cw.p);ctx.globalAlpha=1;}
+    ctx.lineWidth=3;ctx.strokeStyle=col;ctx.stroke(cw.p);ctx.restore();}}
+  {const on2=station>=0&&engine!=='off',bk=on2?BUDDY[station]:'avocado',sleepy=on2&&[3,4,7].includes(station),bpm=on2?BPM[station]:0,bs=Math.min(W,H)*0.12,cw=window.__cowl,bx=cw?Math.min(cw.x0+cw.r+bs*0.9,(cw.x0+cw.x1)/2-bs):W*0.27,by=cw?H-cw.hh+cw.t+bs*0.3:hoodTop+H*0.02;
     ctx.fillStyle='#1d2026';rr(bx-bs*0.55,by-bs*0.12,bs*1.1,bs*0.28,bs*0.12);ctx.fill();ctx.fillStyle='#2c3138';rr(bx-bs*0.45,by-bs*0.2,bs*0.9,bs*0.14,bs*0.07);ctx.fill();
     ctx.strokeStyle='#9aa1aa';ctx.lineWidth=Math.max(2,bs*0.06);ctx.beginPath();for(let i=0;i<=8;i++){const yy=by-bs*0.2-i*bs*0.06+bob.y*(i/8);ctx.lineTo(bx+(i%2?bs*0.06:-bs*0.06)+bob.a*bs*0.4*(i/8),yy);}ctx.stroke();
     const hx=bx+Math.sin(bob.a)*bs*0.62,hy=by-bs*0.75+bob.y;ctx.save();ctx.translate(hx,hy);ctx.rotate(bob.a*0.8);drawItem(bk,0,0,bs*0.85,0,{still:1,sleepy});ctx.restore();}
