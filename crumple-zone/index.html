@@ -422,7 +422,7 @@ const PERF=[[51.1,9.1],[61.8,6.9],[58.0,7.4],[79.2,4.6],[95.0,3.0],[74.4,3.7],[9
 const HPof=c=>c.tq*c.rpmPk/7127,FIT=(()=>{const kv=[],kt=[];for(const c of CARS)if(c.vmax&&c.t100<30){kv.push(c.vmax/M.cbrt(HPof(c)/c.drag));kt.push(c.t100/(c.mass/HPof(c)))}const md=a=>a.sort((x,y)=>x-y)[a.length>>1];return{kv:md(kv),kt:md(kt)}})();
 for(const c of CARS)if(!c.vmax){c.vmax=FIT.kv*M.cbrt(HPof(c)/c.drag);const top=c.rpmMax/(c.gears[c.gears.length-1]*c.fd)*TAU*.36/60;if(!c.pt)c.vmax=M.min(c.vmax,top);c.t100=M.max(2.2,FIT.kt*c.mass/HPof(c)*(c.drv==='A'?.85:1)*(c.pt==='ev'?.7:1))}
 // cars retired for performance (too heavy to crash smoothly on iPad); kept in the list so saved slots don't shift
-for(const c of CARS)if(c.model==='m_silvev'||c.model==='m_sierra'){c.legacy=1;c.retired=1}
+for(const c of CARS)if(['m_silvev','m_sierra','m_rs6','m_ambul','m_charger','m_gt2'].includes(c.model)){c.legacy=1;c.retired=1}
 const CBN=0,CB0=CARS.length;for(let k=0;k<CBN;k++)CARS.push(Object.assign({model:'cb_'+k,name:'Custom '+(k+1),kind:'Custom',price:0,blurb:'',flat:1,eng:'F',custom:k},CT.sedan));
 function applyDesign(k){const D=S.custom&&S.custom[k],i=CB0+k;if(!D)return;const sty=BSTY.find(x=>x[0]===D.sty)||BSTY[1],base=CT[sty[2]],sz=(D.L*D.W*D.H)/(4.7*1.82*1.44);
  const c=Object.assign({model:'cb_'+k,price:0,flat:1,eng:sty[0]==='super'?'R':'F',custom:k},base,{name:D.name||('Custom '+(k+1)),kind:sty[1],blurb:'Your own design.',drv:D.drv||base.drv,cyl:D.cyl||base.cyl,turbo:D.turbo?1:0});
@@ -453,7 +453,7 @@ const UPG=[
  {k:'cage',name:'Roll Cage',desc:'Body dents less and the roof holds up in a rollover',max:3,base:900}
 ];
 const DRV=[['Greasy Pete','#7a8b3c'],['Skid Vicious','#8e5bd0'],['Mad Mabel','#e08a1e'],['Scrap Jack','#4d8fd6'],['Nitro Nina','#e85fa8'],['Diesel Dee','#3fae9a'],['Iron Ivan','#9aa3ad'],['Lady Havoc','#c9b037'],['Crusher Kowalski','#5b6ee0'],['Baron Blitz','#2fb84f'],['Hot Rod Hank','#f2f2f2'],['Vera Venom','#19c7d4']];
-const AIM=['m_z','m_emira','m_cc850','m_goblin','m_models','m_civic','m_ttc','m_mclgt'],TRM=['m_model3','m_ioniq','m_tucson','m_gclass','m_silverado'];
+const AIM=['m_models','m_emira','m_ttc','dz_thunder','dz_saba','dz_cheetah','m_model3','dz_tiara'],TRM=['m_model3','m_ioniq','m_tucson','m_gclass','m_silverado'];
 const AIC=['#2f6fd8','#f2c230','#f2f2f2','#2fb84f','#1b1d21','#ff8a1e','#19c7d4','#8e5bd0','#9aa3ad','#5b6ee0'];
 const SURF=[{n:'asphalt',mu:1.07,wet:.74,roll:.012,col:[.1,.1,.1]},{n:'grass',mu:.74,wet:.6,roll:.03,col:[.32,.27,.16]},{n:'dirt',mu:.8,wet:.65,roll:.025,col:[.42,.33,.22]},{n:'sand',mu:.62,wet:.62,roll:.06,col:[.7,.62,.45]},{n:'concrete',mu:1.03,wet:.76,roll:.012,col:[.12,.12,.12]}];
 const TIERS=[{name:'Sunday Cup',tag:'Easy',laps:2,ai:3,skill:.8,cars:[0,0,1],prize:[1500,800,400,0]},{name:'Red Ring 300',tag:'Medium',laps:3,ai:4,skill:.9,cars:[1,1,3,2],prize:[4000,2000,1000,0,0]},{name:'Ring Masters',tag:'Hard',laps:4,ai:5,skill:1,cars:[3,3,4,4],prize:[10000,5000,2500,0,0,0]}];
@@ -1108,27 +1108,28 @@ function buildWorld(){
     aq(PA,x-6,z-6,x+6,z+6,.045,1);PA.u.splice(PA.u.length-8,8,x/12,z/12,(x+12)/12,z/12,(x+12)/12,(z-12)/12,x/12,(z-12)/12);
     if(ap.length===4)for(const[dx,dz]of ap){const cx=x+dx*7.6,cz=z+dz*7.6;if(dx)aq(PZ,cx-1.6,cz-5.5,cx+1.6,cz+5.5,.05,0);else aq(PZ,cx-5.5,cz-1.6,cx+5.5,cz+1.6,.05,1)}}
    for(const[L,t,f]of[[PA,plain,-4],[PZ,zeb,-5]]){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(L.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(L.u,2));g.setIndex(L.i);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({map:t,polygonOffset:true,polygonOffsetFactor:f,polygonOffsetUnits:f}));m.receiveShadow=true;scene.add(m)}}
-  // parked cars: four simple low-poly shapes (about 250 triangles each), one instanced draw per shape for the whole island, colour per car
-  {const PS_=[{L:4.6,W:1.8,b:.9,h:1.42,f:1.7,r:1.05,wb:.85},{L:4.0,W:1.75,b:.9,h:1.48,f:1.55,r:.35,wb:.75},{L:4.7,W:1.9,b:1.05,h:1.75,f:1.55,r:.45,wb:.85},{L:5.0,W:1.95,b:1.0,h:2.1,f:1.0,r:.15,wb:.9}];
-   const mergeC=parts=>{const pos=[],nor=[],col=[];for(const[g,c]of parts){const n=g.index?g.toNonIndexed():g;n.computeVertexNormals();pos.push(...n.attributes.position.array);nor.push(...n.attributes.normal.array);for(let i=0;i<n.attributes.position.count;i++)col.push(...c)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));return g};
-   const ext=(pts,w)=>{const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:false,curveSegments:1});g.translate(0,0,-w/2);g.rotateY(-M.PI/2);return g};
-   const lowCar=P=>{const L=P.L,b=P.b,h=P.h,cr=-L/2+P.r,cf=L/2-P.f,parts=[];
-    parts.push([ext([[-L/2,.3],[-L/2+.04,b-.12],[-L/2+.25,b],[L/2-.45,b-.03],[L/2-.05,b-.2],[L/2,.36],[L/2-.15,.24],[-L/2+.15,.24]],P.W),[1,1,1]]);
-    parts.push([ext([[cr,b-.03],[cr+.42,h-.06],[cf-.38,h-.06],[cf,b-.03]],P.W*.84),[.09,.11,.14]]);
-    parts.push([ext([[cr+.4,h-.08],[cr+.45,h],[cf-.42,h],[cf-.36,h-.08]],P.W*.86),[1,1,1]]);
-    for(const sx of[-1,1])for(const sz of[-1,1]){const g=new THREE.CylinderGeometry(.33,.33,.24,10);g.rotateZ(M.PI/2);g.translate(sx*(P.W/2-.13),.33,sz*(L/2-P.wb));parts.push([g,[.05,.05,.05]])}
-    for(const sx of[-1,1]){const t=new THREE.BoxGeometry(.38,.1,.04);t.translate(sx*P.W*.33,b-.12,-L/2+.02);parts.push([t,[.7,.06,.05]]);const f=new THREE.BoxGeometry(.34,.09,.04);f.translate(sx*P.W*.3,b-.18,L/2-.02);parts.push([f,[.9,.9,.85]])}
-    return mergeC(parts)};
-   const COLS=[0xf1f1ef,0xb9bec4,0x1b1d21,0x9e1b1b,0x1f4f8f,0x5c6066,0xc9b48f,0x2f5a3c,0xd9c43a,0x6f2c7a].map(h=>new THREE.Color(h));
+  // parked cars: four of the game's real cars reduced to about 2,500 triangles each (interiors removed, paint tinted per car),
+  // instanced per 120 m area and only drawn near the camera; collision boxes are added straight away
+  {const PS_=[{n:'m_civic',L:4.65,W:1.85},{n:'m_model3',L:4.68,W:1.9},{n:'m_tucson',L:4.48,W:1.9},{n:'m_gclass',L:4.87,W:2.0}];
+   const COLS=[0xf1f1ef,0xb9bec4,0x2a2d33,0x8e1c1c,0x24508c,0x60656c,0xc2b391,0x2f5a3c,0x1d1f24,0xd8d8d2].map(h=>new THREE.Color(h));
    const SL=[[],[],[],[]];seed=2468;const spawns=[[303,200],[523,-96],[3,120]];
-   const park=(x,z,az,hd)=>{if(srnd()>.3)return;if(spawns.some(([a,b])=>M.hypot(a-x,b-z)<14))return;SL[(srnd()*4)|0].push([x,z,az,hd])};
+   const park=(x,z,az,hd)=>{if(srnd()>.3)return;if(spawns.some(([a,b])=>M.hypot(a-x,b-z)<14))return;SL[(srnd()*4)|0].push([x,z,az,hd,pick2(COLS)])};
    const line=(fixed,a0,a1,alongZ,cuts)=>{for(let t=a0;t<=a1;t+=6.4){if(cuts.some(c=>M.abs(t-c)<13))continue;for(const s of[-1,1])alongZ?park(fixed+s*5.05,t,1,s):park(t,fixed+s*5.05,0,s)}};
    for(const x of CX)line(x,CZ[0]+8,CZ[CZ.length-1]-8,1,CZ);for(const z of CZ)line(z,CX[0]+8,CX[CX.length-1]-8,0,CX);
    line(0,-152,152,1,[-160,-80,0,80,160]);line(0,-152,152,0,[-160,-80,0,80,160]);
    for(const z of CITY.SUB.z)line(z,248,432,0,CITY.SUB.x);line(CITY.DK.rx,CITY.DK.z0+8,CITY.DK.z1-8,1,CITY.DK.rows);
-   const mt=new THREE.MeshLambertMaterial({vertexColors:true}),o=new THREE.Object3D();
-   SL.forEach((list,k)=>{if(!list.length)return;const P=PS_[k],im=new THREE.InstancedMesh(lowCar(P),mt,list.length);list.forEach(([x,z,az,hd],i)=>{o.position.set(x,0,z);o.rotation.set(0,az?(hd>0?0:M.PI):(hd>0?M.PI/2:-M.PI/2),0);o.updateMatrix();im.setMatrixAt(i,o.matrix);im.setColorAt(i,pick2(COLS));
-     addStatic({x,y:.85,z,hx:az?P.W/2:P.L/2,hy:.85,hz:az?P.L/2:P.W/2,kind:'bld'})});im.castShadow=true;im.receiveShadow=true;scene.add(im)})}
+   SL.forEach((list,k)=>{const P=PS_[k];for(const[x,z,az]of list)addStatic({x,y:.8,z,hx:az?P.W/2:P.L/2,hy:.8,hz:az?P.L/2:P.W/2,kind:'bld'})});
+   const b64=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
+   const mt=new THREE.MeshLambertMaterial({vertexColors:true});mt.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float paint;attribute vec3 itint;').replace('#include <color_vertex>','#include <color_vertex>\nvColor.rgb*=mix(vec3(1.),itint,paint);')};mt.customProgramCacheKey=()=>'parked';
+   cfetch('assets/parked.json').then(r=>r.json()).then(J=>{const o=new THREE.Object3D();
+    SL.forEach((list,k)=>{const D=J[PS_[k].n];if(!D||!list.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(b64(D.p,Float32Array),3));
+     const cu=b64(D.c,Uint8Array),cf=new Float32Array(cu.length);for(let i=0;i<cu.length;i++)cf[i]=cu[i]/255;g.setAttribute('color',new THREE.BufferAttribute(cf,3));
+     const ku=b64(D.k,Uint8Array);g.setAttribute('paint',new THREE.BufferAttribute(Float32Array.from(ku),1));g.setIndex(new THREE.BufferAttribute(b64(D.i,Uint16Array),1));g.computeVertexNormals();
+     const CH={};for(const it of list){const key=M.floor(it[0]/120)+','+M.floor(it[1]/120);(CH[key]=CH[key]||[]).push(it)}
+     for(const key in CH){const L=CH[key],im=new THREE.InstancedMesh(g,mt,L.length),tint=new Float32Array(L.length*3);
+      L.forEach(([x,z,az,hd,col],i)=>{o.position.set(x,0,z);o.rotation.set(0,az?(hd>0?0:M.PI):(hd>0?M.PI/2:-M.PI/2),0);o.updateMatrix();im.setMatrixAt(i,o.matrix);tint[i*3]=col.r;tint[i*3+1]=col.g;tint[i*3+2]=col.b});
+      const gi=g.clone();gi.setAttribute('itint',new THREE.InstancedBufferAttribute(tint,3));im.geometry=gi;im.castShadow=true;im.receiveShadow=true;im.computeBoundingSphere();scene.add(im);
+      const[cx,cz]=key.split(',').map(Number);LODS.push({x:cx*120+60,z:cz*120+60,hi:[im],lo:[],kind:'small',v:undefined})}})}).catch(()=>{})}
   // finish the chunk meshes: buildings always drawn, rooftop clutter only near (level of detail)
   for(const key in CH){const C=CH[key];if(!C.idx.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(C.pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(C.uv,2));g.setAttribute('cell',new THREE.Float32BufferAttribute(C.cl,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C.col,3));g.setIndex(C.idx);g.computeVertexNormals();g.computeBoundingSphere();
    const m=new THREE.Mesh(g,CM);m.castShadow=true;m.receiveShadow=true;scene.add(m);
@@ -1243,7 +1244,7 @@ function wheelGrab(parts){const C=parts.Carroceria;if(!C)return;const W=Object.k
 const SHARED=new Set();
 // ---- custom wheels: smooth lathed tires and code-built rims, axis along X, rim face toward +X
 const LIBMC=new Map();function libMat(m){let n=LIBMC.get(m);if(!n){n=m.clone();if(n.isMeshStandardMaterial){n.envMap=ENVT;n.envMapIntensity=n.metalness>.5?1.3:.6}if(n.transmission)n.transmission=0;LIBMC.set(m,n)}return n}
-const LIBW=['m_civic','m_model3','m_rs6','m_hellcat','m_z06','m_mclgt','m_jesko','m_emira','m_raptor','m_ram','m_silverado','m_models','m_mmc','m_tucson','m_evoque','m_gclass','m_ttc'];
+const LIBW=['m_civic','m_model3','m_hellcat','m_z06','m_mclgt','m_jesko','m_emira','m_raptor','m_ram','m_silverado','m_models','m_mmc','m_tucson','m_evoque','m_gclass','m_ttc'];
 const RIMS=[['stock','Stock'],['five','5-Spoke'],['multi','Multi-Spoke'],['mesh','Mesh'],['dish','Deep Dish'],['turbine','Turbine'],['steel','Steelie'],['beadlock','Off-Road']];
 const FINS=[['silver','Silver',0xc6cad0,.9,.22],['black','Gloss Black',0x16171a,.6,.25],['gun','Gunmetal',0x4a4f57,.85,.3],['chrome','Chrome',0xffffff,1,.06],['gold','Gold',0xc9a04a,.9,.28],['white','White',0xeeeeec,.15,.45],['red','Red',0xb3150f,.4,.35]];
 const TIRES=[['road','Road'],['sport','Low Profile'],['off','Off-Road'],['white','Whitewall']];
@@ -1307,7 +1308,9 @@ function probe(T){if(T.pr)return T.pr;const ms=[],mb=new THREE.MeshBasicMaterial
 const dz2=clamp(rearZ??B.max.z-L*.1,B.max.z-L*.26,B.max.z-L*.05),dk2=topAt(dz2-.1),hz2=B.min.z+L*.25;
  return T.pr={hoodAt:topAt(hz2),hoodZ:hz2,topAt,bumpLow:ub&&ub.y<yb+H*.5?ub.y:null,roofY:mx,rz0,rz1,rw:M.min(rw,(B.max.x-B.min.x)/2),hood:hood??H*.6,deck:dk2,deckZ:dz2,deckW:deckW??(B.max.x-B.min.x)/2*.9,rearZ:rearB?rearB.z:B.max.z,frontZ:frontB?frontB.z:B.min.z,
   sill:sill??(B.max.x-B.min.x)/2,mid:mid??(B.max.x-B.min.x)/2,low:low<1e8?low:yb,yb,front0:frontZ??B.min.z}}
-function addAcc(c,acc,T,com,zc,opt){if(!acc)return;const d=c.d,P=probe(T),G=new THREE.Group();c.root.add(G);c.accG=G;
+// accessories a car already has built in (or that cannot sit on it): skipped so nothing doubles up or floats
+const ACCSKIP={m_jesko:{spoiler:1},m_emira:{spoiler:1},dz_thunder:{spoiler:1},m_gt2:{spoiler:1},m_silverado:{rack:1,light:1},m_ram:{rack:1,light:1},dz_lightbody:{rack:1,light:1},m_ttc:{rack:1,light:1},dz_hotrod:{rack:1,light:1,spoiler:1},m_ioniq:{rack:1,light:1},m_explorer:{rack:1,light:1},m_charger:{rack:1,light:1},m_goblin:{rack:1},dz_urban:{rack:1,light:1}};
+function addAcc(c,acc,T,com,zc,opt){if(!acc)return;{const sk=ACCSKIP[T.name];if(sk){acc=Object.assign({},acc);for(const k in sk)delete acc[k]}}const d=c.d,P=probe(T),G=new THREE.Group();c.root.add(G);c.accG=G;
  const mk=o=>{const m=new THREE.MeshStandardMaterial(o);c.mats.push(m);return m},paint=finishMat(new THREE.MeshStandardMaterial({color:new THREE.Color(opt.paint||'#d9221a')}),'Pintura',1),blk=mk({color:0x141416,roughness:.55,metalness:.2,envMap:ENVT}),chr=mk({color:0xffffff,metalness:1,roughness:.08,envMap:ENVT}),lit=mk({color:0xf4f6ff,emissive:0x000000,roughness:.3});c.mats.push(paint);c.accLit=lit;
  const box=(w,h,dd,x,y,z,m,rx=0)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,dd),m);o.position.set(x,y,z);o.rotation.x=rx;o.castShadow=true;G.add(o);return o};
  const tube=(a,b,r,m)=>{const v=new THREE.Vector3().subVectors(b,a),o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,v.length(),10),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());o.castShadow=true;G.add(o)};
