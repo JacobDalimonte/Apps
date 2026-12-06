@@ -727,19 +727,25 @@ function drawWeather(){
     if(kind==='snow'){ctx.globalAlpha=night?0.75:0.9;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x,f.y,(1.2+f.r*2.2)*u,0,7);ctx.fill();}
     else{const s=(kind==='leaf'?5+f.r*3:3+f.r*2)*u;ctx.globalAlpha=night?0.6:0.95;ctx.fillStyle=f.c;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.beginPath();ctx.ellipse(0,0,s,s*0.55,0,0,7);ctx.fill();ctx.restore();}}
   ctx.restore();}
-let wiperA=0.14;
+let wiperA=[0,0];
 function drawGlass(hoodTop){
   const on=engine!=='off'&&isL('wiper'),snow=season==='winter',u=Math.min(W,H)/420;
-  if(on&&drops.length<110&&Math.random()<fdt*14)drops.push({x:Math.random()*W,y:Math.random()*hoodTop*0.92,r:(snow?2+Math.random()*2.5:1.8+Math.random()*2.6)*u,a:0});
-  const piv=[[W*0.2,hoodTop+H*0.012],[W*0.58,hoodTop+H*0.012]],L=W*0.34,ang=0.14+2.1*(1-Math.cos(2*Math.PI*wph))/2,lo=Math.min(wiperA,ang)-0.04,hi=Math.max(wiperA,ang)+0.04;wiperA=ang;
-  drops=drops.filter(d=>{if(wph>0)for(const[px,py]of piv){const dx=d.x-px,dy=py-d.y;if(Math.hypot(dx,dy)<L){const a=Math.atan2(dy,dx);if(a>=lo&&a<=hi)return false;}}d.a=on?Math.min(1,d.a+fdt*3):d.a-fdt*0.5;if(!snow)d.y+=fdt*5*u;return d.a>0||on;});
+  const a0=hoodTop+H*0.03,c0=hoodTop-H*0.045,edge=x=>{const t=Math.max(0,Math.min(1,x/W));return (1-t)*(1-t)*a0+2*t*(1-t)*c0+t*t*a0;};
+  if(on&&drops.length<110&&Math.random()<fdt*14){const x=Math.random()*W;drops.push({x,y:Math.random()*(edge(x)-H*0.04),r:(snow?2+Math.random()*2.5:1.8+Math.random()*2.6)*u,a:0});}
+  const L=W*0.34,s=(1-Math.cos(2*Math.PI*wph))/2,piv=[W*0.2,W*0.575].map((px,k)=>{const py=edge(px)+H*0.004,tx=px+L*0.99,rest=Math.atan2(py-edge(tx)-H*0.002,tx-px),ang=rest+(2.24-rest)*s;return[px,py,ang,k];});
+  drops=drops.filter(d=>{if(wph>0)for(const[px,py,ang,k]of piv){const lo=Math.min(wiperA[k],ang)-0.04,hi=Math.max(wiperA[k],ang)+0.04,dx=d.x-px,dy=py-d.y;if(Math.hypot(dx,dy)<L){const a=Math.atan2(dy,dx);if(a>=lo&&a<=hi)return false;}}d.a=on?Math.min(1,d.a+fdt*3):d.a-fdt*0.5;if(!snow)d.y+=fdt*5*u;return (d.a>0||on)&&d.y<edge(d.x);});
+  for(const[,,ang,k]of piv)wiperA[k]=ang;
+  ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W,0);ctx.lineTo(W,a0+H*0.004);ctx.quadraticCurveTo(W/2,c0+H*0.004-(a0-c0)*0,0,a0+H*0.004);ctx.closePath();ctx.clip();
   for(const d of drops){ctx.globalAlpha=Math.max(0,d.a);if(snow){ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,7);ctx.fill();}
     else{ctx.fillStyle='rgba(210,230,255,.38)';ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.arc(d.x-d.r*0.35,d.y-d.r*0.35,d.r*0.3,0,7);ctx.fill();}}
-  ctx.globalAlpha=1;ctx.save();ctx.lineCap='round';
-  for(const[px,py]of piv){const ex=px+Math.cos(ang)*L,ey=py-Math.sin(ang)*L,bx=px+Math.cos(ang)*L*0.22,by=py-Math.sin(ang)*L*0.22;
+  ctx.globalAlpha=1;ctx.lineCap='round';
+  for(const[px,py,ang]of piv){const ex=px+Math.cos(ang)*L,ey=py-Math.sin(ang)*L,bx=px+Math.cos(ang)*L*0.22,by=py-Math.sin(ang)*L*0.22;
     ctx.strokeStyle='#26292e';ctx.lineWidth=Math.max(3,W*0.004);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(ex,ey);ctx.stroke();
-    ctx.strokeStyle='#0e0f12';ctx.lineWidth=Math.max(4,W*0.0065);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ex,ey);ctx.stroke();
-    ctx.fillStyle='#33373d';ctx.beginPath();ctx.arc(px,py,Math.max(4,W*0.0065),0,7);ctx.fill();}
+    ctx.strokeStyle='#0e0f12';ctx.lineWidth=Math.max(4,W*0.0065);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ex,ey);ctx.stroke();}
+  ctx.restore();
+  /* dark rubber seal where the glass meets the hood, with the wiper posts on it */
+  ctx.save();ctx.strokeStyle='rgba(12,13,16,.7)';ctx.lineWidth=Math.max(3,H*0.009);ctx.beginPath();ctx.moveTo(0,a0+H*0.002);ctx.quadraticCurveTo(W/2,c0+H*0.002,W,a0+H*0.002);ctx.stroke();
+  for(const[px,py]of piv){ctx.fillStyle='#1e2125';ctx.beginPath();ctx.ellipse(px,py,Math.max(6,W*0.011),Math.max(3,H*0.009),0,0,7);ctx.fill();ctx.fillStyle='#3a3e45';ctx.beginPath();ctx.arc(px,py-H*0.002,Math.max(3,W*0.005),0,7);ctx.fill();}
   ctx.restore();}
 function view(){
   const hz=H*0.4,hoodTop=H*0.85,cx=W/2,K=W*0.4;
