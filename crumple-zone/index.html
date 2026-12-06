@@ -1631,7 +1631,64 @@ function heading(c){const fx=-c.R[2],fz=-c.R[8],l=M.hypot(fx,fz)||1;return[fx/l,
 function disposeCar(c){scene.remove(c.root);if(c.blob)scene.remove(c.blob);c.root.traverse(o=>{if(o.geometry&&!SHARED.has(o.geometry))o.geometry.dispose()});for(const m of c.mats)m.dispose();if(c.mirRT)c.mirRT.dispose()}
 
 // ================= DEFORMATION =================
-function deform(c,lx,ly,lz,nx,ny,nz,depth,rad){depth*=c.soft;if(depth<.003||c.defN>=10)return;c.defN++;if(ly>c.cy+c.hy*.3)depth*=c.roof;
+// ================= SOFT-BODY FRAME =================
+// Every car gets a hidden frame of points joined by springs (built the first time it is hit). Hits push the points;
+// springs that stretch or squash past their limit bend for good (and buckle sideways, which folds panels), and
+// snap when pushed too far. The body mesh follows the frame, and the old vertex dents add surface detail on top.
+const SBN=[3,3,7],SBOFF=[[1,0,0],[0,1,0],[0,0,1],[1,1,0],[1,-1,0],[1,0,1],[1,0,-1],[0,1,1],[0,1,-1],[1,1,1],[1,1,-1],[1,-1,1],[1,-1,-1]];
+let SBON=1;
+function sbBuild(c){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
+ for(const gd of c.geos){const O=gd.orig,qx=gd.o?gd.o.x:0,qy=gd.o?gd.o.y:0,qz=gd.o?gd.o.z:0;for(let i=0;i<O.length;i+=3){const x=O[i]+qx,y=O[i+1]+qy,z=O[i+2]+qz;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}}
+ const[NX,NY,NZ]=SBN,pd=.04;x0-=pd;x1+=pd;y0-=pd;y1+=pd;z0-=pd;z1+=pd;const N=NX*NY*NZ,rest=new Float32Array(N*3),pos=new Float32Array(N*3),id=(i,j,k)=>(k*NY+j)*NX+i;
+ for(let k=0;k<NZ;k++)for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const n=id(i,j,k)*3;rest[n]=x0+(x1-x0)*i/(NX-1);rest[n+1]=y0+(y1-y0)*j/(NY-1);rest[n+2]=z0+(z1-z0)*k/(NZ-1)}pos.set(rest);
+ // the cabin (between the axles) is a stiff cage; the nose and tail are crumple zones
+ const az=c.wh.map(W=>W.mz),fz=M.min(...az),rz=M.max(...az),cage=1+.6*((c.up&&c.up.cage)||0),A=[],B=[],R=[],Y=[],K=[],BR=[],cabN=new Uint8Array(N);
+ for(let n=0;n<N;n++){const z=rest[n*3+2];cabN[n]=z>fz+.35&&z<rz-.35?1:0}
+ for(let k=0;k<NZ;k++)for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)for(const o of SBOFF){const i2=i+o[0],j2=j+o[1],k2=k+o[2];if(i2<0||i2>=NX||j2<0||j2>=NY||k2<0||k2>=NZ)continue;
+  const a=id(i,j,k),b=id(i2,j2,k2),cab=cabN[a]&&cabN[b],diag=o[0]+M.abs(o[1])+M.abs(o[2])>1;A.push(a);B.push(b);
+  R.push(M.hypot(rest[b*3]-rest[a*3],rest[b*3+1]-rest[a*3+1],rest[b*3+2]-rest[a*3+2]));Y.push((cab?.05*cage:.012)/(c.soft||1));K.push(diag?.35:.6);BR.push(cab?.55*cage:.32)}
+ const sb={NX,NY,NZ,x0,x1,y0,y1,z0,z1,N,rest,pos,A:Int16Array.from(A),B:Int16Array.from(B),R:Float32Array.from(R),R0:Float32Array.from(R),Y:Float32Array.from(Y),K:Float32Array.from(K),BRK:Float32Array.from(BR),gone:new Uint8Array(A.length),plas:new Uint8Array(N),cab:cabN,act:0,skin:0,brk:0};
+ // bind every body vertex to its lattice cell (trilinear weights), and keep the dents separately
+ const sx=(NX-1)/(x1-x0),sy=(NY-1)/(y1-y0),sz=(NZ-1)/(z1-z0);
+ for(const gd of c.geos){const O=gd.orig,n=O.length/3,ci=new Int16Array(n),cw=new Float32Array(n*3),qx=gd.o?gd.o.x:0,qy=gd.o?gd.o.y:0,qz=gd.o?gd.o.z:0;
+  for(let v=0;v<n;v++){const fx=clamp((O[v*3]+qx-x0)*sx,0,NX-1.0001),fy=clamp((O[v*3+1]+qy-y0)*sy,0,NY-1.0001),fz2=clamp((O[v*3+2]+qz-z0)*sz,0,NZ-1.0001),i=fx|0,j=fy|0,k=fz2|0;ci[v]=id(i,j,k);cw[v*3]=fx-i;cw[v*3+1]=fy-j;cw[v*3+2]=fz2-k}
+  gd.sbI=ci;gd.sbW=cw;gd.dpos=Float32Array.from(gd.pos)}
+ sb.dI=[1,NX,NX*NY];return sb}
+// a contact pushes nearby frame points along the contact normal
+function sbPush(c,lx,ly,lz,nx,ny,nz,depth,rad){if(!SBON||depth<.002)return;const sb=c.sb||(c.sb=sbBuild(c)),P=sb.pos,r=rad*1.25,r2=r*r;let hit=0;
+ for(let n=0;n<sb.N;n++){const dx=P[n*3]-lx,dy=P[n*3+1]-ly,dz=P[n*3+2]-lz,d2=dx*dx+dy*dy+dz*dz;if(d2>r2)continue;const f=.5+.5*M.cos(M.PI*M.sqrt(d2)/r),a=depth*f*(sb.cab[n]?.55:1);
+  P[n*3]+=nx*a;P[n*3+1]+=ny*a;P[n*3+2]+=nz*a;hit=1}
+ if(hit)sb.act=40}
+const SBT=new Float32Array(3);
+function sbStep(c){const sb=c.sb;if(!sb||sb.act<=0)return;sb.act--;const P=sb.pos,A=sb.A,B=sb.B,R=sb.R,K=sb.K,G=sb.gone,nb=A.length;
+ for(let it=0;it<4;it++)for(let e=0;e<nb;e++){if(G[e])continue;const a=A[e]*3,b=B[e]*3,dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2],L=M.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,k=K[e]*(L-R[e])/L*.5;
+  P[a]+=dx*k;P[a+1]+=dy*k;P[a+2]+=dz*k;P[b]-=dx*k;P[b+1]-=dy*k;P[b+2]-=dz*k}
+ // plastic bending, buckling and snapping
+ const Rs=sb.rest;let br=0;
+ for(let e=0;e<nb;e++){if(G[e])continue;const ai=A[e],bi=B[e],a=ai*3,b=bi*3,dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2],L=M.sqrt(dx*dx+dy*dy+dz*dz),st=(L-R[e])/R[e],y=sb.Y[e];
+  if(st>y||st<-y){const dR=(st-(st>0?y:-y))*R[e];R[e]+=dR;sb.plas[ai]=sb.plas[bi]=1;
+   if(dR<0){// squashed: fold sideways, away from the middle of the car, so panels crease instead of shrinking
+    const h=hash2(e*7,e*13)-.5,mx=(P[a]+P[b])/2,my=(P[a+1]+P[b+1])/2-(sb.y0+sb.y1)/2,mz=(P[a+2]+P[b+2])/2*.2,ml=M.hypot(mx,my,mz)||1,amt=M.sqrt(-dR*R[e])*.36;
+    let ox=mx/ml+h*.6,oy=my/ml+.35,oz=mz/ml;const dl=(ox*dx+oy*dy+oz*dz)/(L*L||1);ox-=dx*dl;oy-=dy*dl;oz-=dz*dl;const ol=M.hypot(ox,oy,oz)||1;
+    for(const q of[a,b]){P[q]+=ox/ol*amt*.5;P[q+1]+=oy/ol*amt*.5;P[q+2]+=oz/ol*amt*.5}}}
+  if(M.abs(R[e]-sb.R0[e])/sb.R0[e]>sb.BRK[e]||st>sb.BRK[e]*.6){G[e]=1;br++}}
+ if(br){sb.brk+=br;c.dmg+=br*40}
+ // remove the drift the springs drag in: points that never bent stay where they started
+ let n0=0;SBT[0]=SBT[1]=SBT[2]=0;for(let n=0;n<sb.N;n++)if(!sb.plas[n]){SBT[0]+=P[n*3]-Rs[n*3];SBT[1]+=P[n*3+1]-Rs[n*3+1];SBT[2]+=P[n*3+2]-Rs[n*3+2];n0++}
+ if(n0>3){const tx=SBT[0]/n0,ty=SBT[1]/n0,tz=SBT[2]/n0;for(let n=0;n<sb.N;n++){P[n*3]-=tx;P[n*3+1]-=ty;P[n*3+2]-=tz}}
+ if((sb.skin++&1)===0||sb.act===0){sbSkin(c);for(const W of c.wh){if(W.mx0===undefined){W.mx0=W.mx;W.mz0=W.mz}sbDispV(sb,W.mx0,W.my,W.mz0,SBT);W.mx=W.mx0+clamp(SBT[0],-.4,.4)*.85;W.mz=W.mz0+clamp(SBT[2],-.5,.5)*.85}}
+ // parts with nothing left holding them fall off
+ if(br)for(const A2 of c.att){if(A2.off)continue;const p=A2.m.position,d=sbDisp(sb,p.x,p.y,p.z);if(d>.32&&M.random()<.5)detachAtt(c,A2)}}
+function sbDisp(sb,x,y,z){const NX=sb.NX,NY=sb.NY,NZ=sb.NZ,fx=clamp((x-sb.x0)*(NX-1)/(sb.x1-sb.x0),0,NX-1),fy=clamp((y-sb.y0)*(NY-1)/(sb.y1-sb.y0),0,NY-1),fz=clamp((z-sb.z0)*(NZ-1)/(sb.z1-sb.z0),0,NZ-1),n=((M.round(fz)*NY+M.round(fy))*NX+M.round(fx))*3;
+ return M.hypot(sb.pos[n]-sb.rest[n],sb.pos[n+1]-sb.rest[n+1],sb.pos[n+2]-sb.rest[n+2])}
+function sbDispV(sb,x,y,z,o){const NX=sb.NX,NY=sb.NY,NZ=sb.NZ,fx=clamp((x-sb.x0)*(NX-1)/(sb.x1-sb.x0),0,NX-1.0001),fy=clamp((y-sb.y0)*(NY-1)/(sb.y1-sb.y0),0,NY-1.0001),fz=clamp((z-sb.z0)*(NZ-1)/(sb.z1-sb.z0),0,NZ-1.0001),i=fx|0,j=fy|0,k=fz|0,u=fx-i,w=fy-j,t=fz-k,P=sb.pos,Rs=sb.rest;o[0]=o[1]=o[2]=0;
+ for(let c2=0;c2<8;c2++){const a=c2&1,b=(c2>>1)&1,d=(c2>>2)&1,f=(a?u:1-u)*(b?w:1-w)*(d?t:1-t),n=(((k+d)*NY+j+b)*NX+i+a)*3;o[0]+=(P[n]-Rs[n])*f;o[1]+=(P[n+1]-Rs[n+1])*f;o[2]+=(P[n+2]-Rs[n+2])*f}return o}
+function sbSkin(c){const sb=c.sb,P=sb.pos,Rs=sb.rest,d1=3,d2=sb.NX*3,d3=sb.NX*sb.NY*3;
+ for(const gd of c.geos){if(gd.dead||!gd.sbI)continue;const I=gd.sbI,W=gd.sbW,V=gd.pos,D=gd.dpos,n=I.length;
+  for(let v=0;v<n;v++){const b=I[v]*3,u=W[v*3],w=W[v*3+1],t=W[v*3+2],u1=1-u,w1=1-w,t1=1-t,c0=u1*w1*t1,c1=u*w1*t1,c2=u1*w*t1,c3=u*w*t1,c4=u1*w1*t,c5=u*w1*t,c6=u1*w*t,c7=u*w*t;
+   for(let ax=0;ax<3;ax++){const o=b+ax,dd=(P[o]-Rs[o])*c0+(P[o+d1]-Rs[o+d1])*c1+(P[o+d2]-Rs[o+d2])*c2+(P[o+d1+d2]-Rs[o+d1+d2])*c3+(P[o+d3]-Rs[o+d3])*c4+(P[o+d1+d3]-Rs[o+d1+d3])*c5+(P[o+d2+d3]-Rs[o+d2+d3])*c6+(P[o+d1+d2+d3]-Rs[o+d1+d2+d3])*c7;V[v*3+ax]=D[v*3+ax]+dd}}
+  gd.dirty=1}}
+function deform(c,lx,ly,lz,nx,ny,nz,depth,rad){depth*=c.soft;if(depth<.003||c.defN>=10)return;c.defN++;if(ly>c.cy+c.hy*.3)depth*=c.roof;const dFull=depth;if(SBON){sbPush(c,lx,ly,lz,nx,ny,nz,depth*1.05,rad);depth*=.45}
  const r2=rad*rad,md=c.maxDef;
  for(const gd of c.geos){if(gd.dead)continue;const P=gd.pos,O=gd.orig,qx=gd.o?gd.o.x:0,qy=gd.o?gd.o.y:0,qz=gd.o?gd.o.z:0;let hit=0;
   // only visit vertices in grid cells near the impact (detailed bodies have tens of thousands of vertices)
@@ -1642,10 +1699,10 @@ function deform(c,lx,ly,lz,nx,ny,nz,depth,rad){depth*=c.soft;if(depth<.003||c.de
    const f=.5+.5*M.cos(M.PI*M.sqrt(d2)/rad),a=depth*f,h=hash2((O[i]*97)|0,((O[i+1]*53)|0)*131+((O[i+2]*71)|0))-.5,j=a*h*.4;
    let bx=O[i]+qx,by=O[i+1]+qy-c.cy,bz=(O[i+2]+qz)*.15;const dd=bx*nx+by*ny+bz*nz;bx-=nx*dd;by-=ny*dd;bz-=nz*dd;const bl=M.hypot(bx,by,bz)||1,bu=depth*f*(1-f)*1.1*(.6+h);
    const h2=hash2((O[i+2]*83)|0,(O[i]*61)|0)-.5,h3=hash2((O[i+1]*91)|0,(O[i+2]*47)|0)-.5;
-   let x=P[i]+nx*a+j*(1-M.abs(nx))+bx/bl*bu,y=P[i+1]+ny*a+a*h2*.4*(1-M.abs(ny))+by/bl*bu,z=P[i+2]+nz*a+a*h3*.4*(1-M.abs(nz))+bz/bl*bu;const ox=x-O[i],oy=y-O[i+1],oz=z-O[i+2],od=M.hypot(ox,oy,oz);if(od>md){const k=md/od;x=O[i]+ox*k;y=O[i+1]+oy*k;z=O[i+2]+oz*k}
-   if(!(isFinite(x)&&isFinite(y)&&isFinite(z)))continue;if(y<O[i+1]-.04&&O[i+1]+qy<c.cy)y=O[i+1]-.04;P[i]=x;P[i+1]=y;P[i+2]=z;hit=1}}
+   let x=P[i]+nx*a+j*(1-M.abs(nx))+bx/bl*bu,y=P[i+1]+ny*a+a*h2*.4*(1-M.abs(ny))+by/bl*bu,z=P[i+2]+nz*a+a*h3*.4*(1-M.abs(nz))+bz/bl*bu;if(!gd.dpos){const ox=x-O[i],oy=y-O[i+1],oz=z-O[i+2],od=M.hypot(ox,oy,oz);if(od>md){const k=md/od;x=O[i]+ox*k;y=O[i+1]+oy*k;z=O[i+2]+oz*k}}
+   if(!(isFinite(x)&&isFinite(y)&&isFinite(z)))continue;if(y<O[i+1]-.04&&O[i+1]+qy<c.cy)y=O[i+1]-.04;if(gd.dpos){const D=gd.dpos,lx2=P[i]-D[i],ly2=P[i+1]-D[i+1],lz2=P[i+2]-D[i+2];D[i]=x-lx2;D[i+1]=y-ly2;D[i+2]=z-lz2;const ex=D[i]-O[i],ey=D[i+1]-O[i+1],ez=D[i+2]-O[i+2],el=M.hypot(ex,ey,ez);if(el>md){const k=md/el;D[i]=O[i]+ex*k;D[i+1]=O[i+1]+ey*k;D[i+2]=O[i+2]+ez*k}x=D[i]+lx2;y=D[i+1]+ly2;z=D[i+2]+lz2}P[i]=x;P[i+1]=y;P[i+2]=z;hit=1}}
   if(hit)gd.dirty=1}
- c.dmg+=depth*rad*rad*1700*(1+CARS[c.di].price/30000)}
+ c.dmg+=(SBON?dFull*.8:depth)*rad*rad*1700*(1+CARS[c.di].price/30000)}
 function defGrid(O){const cs=.45,m=new Map(),tmp=new Map();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
  for(let i=0;i<O.length;i+=3){const gx=M.floor(O[i]/cs),gy=M.floor(O[i+1]/cs),gz=M.floor(O[i+2]/cs),k=(gx*1024+gy)*1024+gz;let a=tmp.get(k);if(!a)tmp.set(k,a=[]);a.push(i);if(gx<x0)x0=gx;if(gx>x1)x1=gx;if(gy<y0)y0=gy;if(gy>y1)y1=gy;if(gz<z0)z0=gz;if(gz>z1)z1=gz}
  for(const[k,a]of tmp)m.set(k,Int32Array.from(a));return{cs,m,x0,x1,y0,y1,z0,z1}}
@@ -2073,7 +2130,7 @@ function simStep(dt){const cars=SES.cars,run=SES.state!=='count';SES.t+=dt;if(SE
  for(const c of cars)stepCar(c,dt);
  for(const c of cars){bodyGround(c,dt);statics(c,dt)}
  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)carCar(cars[i],cars[j],dt);
- for(const c of cars){for(const p of PR)carProp(c,p,dt);for(const p of DEB)carProp(c,p,dt);damageFx(c)}
+ for(const c of cars){for(const p of PR)carProp(c,p,dt);for(const p of DEB)carProp(c,p,dt);sbStep(c);damageFx(c)}
  for(const c of cars){if(!run){c.v.x*=.5;c.v.z*=.5;c.w.y*=.5}integrate(c,dt);carSane(c);qMat(c);
   const ax=(c.v.x-c.pv.x)/dt,ay=(c.v.y-c.pv.y)/dt,az=(c.v.z-c.pv.z)/dt;c.pv.copy(c.v);dirL(c,ax,ay,az,TD);c.ax=lerp(c.ax,TD[0],.05);c.ay=lerp(c.ay,TD[1],.05);c.az=lerp(c.az,TD[2],.05);
   const sp=c.v.length();if(c.player){c.top=M.max(c.top,sp);c.odo+=sp*dt}
@@ -2099,7 +2156,7 @@ function camClip(ax,ay,az,bx,by,bz){const mx=(ax+bx)/2,mz=(az+bz)/2,L=M.hypot(bx
   for(const[p,d,h]of[[lx0,dx,b.hx],[lz0,dz,b.hz]]){if(M.abs(d)<1e-6){if(p<-h||p>h){t0=2;break}continue}let a=(-h-p)/d,c2=(h-p)/d;if(a>c2){const q=a;a=c2;c2=q}t0=M.max(t0,a);t1=M.min(t1,c2);if(t0>t1){t0=2;break}}
   if(t0<best){const y=ay+(by-ay)*t0;if(y<top+.3&&y>b.y-b.hy-.3)best=t0}}
  return best}
-function updCam(dt){const c=SES&&SES.focus;if(!c)return;if(SES.lab&&SES.lab.cam&&camModeCur!==4){const k=SES.lab.cam;cam.position.set(k[0],k[1],k[2]);cam.lookAt(k[3],k[4],k[5]);if(SHK>.01)SHK*=.9;return}const d=c.d;const zm=look.zoom||1;$('bCamR').classList.toggle('hide',!(M.abs(look.yaw)>.02||M.abs(look.pitch)>.02||M.abs(zm-1)>.02));
+function updCam(dt){const c=SES&&SES.focus;if(!c)return;const kOv=window.__camOv||(SES.lab&&SES.lab.cam&&camModeCur!==4&&SES.lab.cam);if(kOv){const k=kOv;cam.position.set(k[0],k[1],k[2]);cam.lookAt(k[3],k[4],k[5]);if(SHK>.01)SHK*=.9;return}const d=c.d;const zm=look.zoom||1;$('bCamR').classList.toggle('hide',!(M.abs(look.yaw)>.02||M.abs(look.pitch)>.02||M.abs(zm-1)>.02));
  const[fx,fz]=heading(c),h=M.atan2(fx,fz);let dh=h-cyaw;dh=((dh+M.PI)%TAU+TAU)%TAU-M.PI;cyaw=snapCam?h:cyaw+dh*(1-M.exp(-dt*4.5));
  const mode=camModeCur,spd=c.v.length();let fov=62,near=.1;$('app').classList.toggle('dash',mode===3&&!!SES.player);
  if(c.interior)c.interior.visible=mode>=2&&mode<=3||mode===0;if(c.liners)for(const m of c.liners)m.visible=mode!==3;if(c.cockpit)c.cockpit.visible=mode===3;if(c.glassM&&!c.glass&&c.isPlayer!==0){const go=mode===3?.28:.97;if(c.glassM.opacity!==go){c.glassM.opacity=go;c.glassM.color.setHex(mode===3?0x6f8796:0x0c1015)}}
@@ -2186,7 +2243,7 @@ const _lq=new THREE.Quaternion(),_lu=new THREE.Vector3();
 function crushTop(c,yW){_lq.copy(c.q).invert();_lu.set(0,1,0).applyQuaternion(_lq);const ux=_lu.x,uy=_lu.y,uz=_lu.z,h=yW-c.p.y;let any=0;
  for(const gd of c.geos){if(gd.dead)continue;const P=gd.pos,qx=gd.o?gd.o.x:0,qy=gd.o?gd.o.y:0,qz=gd.o?gd.o.z:0;let hit=0;
   for(let i=0;i<P.length;i+=3){const lx=P[i]+qx,ly=P[i+1]+qy,lz=P[i+2]+qz,d=lx*ux+ly*uy+lz*uz-h;if(d<=0)continue;const w=hash2((P[i]*41)|0,(P[i+2]*37)|0)-.5;
-   P[i]-=ux*d-M.sign(lx)*d*(.18+w*.1);P[i+1]-=uy*d+w*.03;P[i+2]-=uz*d-w*d*.08;hit=1}
+   const ddx=-(ux*d-M.sign(lx)*d*(.18+w*.1)),ddy=-(uy*d+w*.03),ddz=-(uz*d-w*d*.08);P[i]+=ddx;P[i+1]+=ddy;P[i+2]+=ddz;if(gd.dpos){gd.dpos[i]+=ddx;gd.dpos[i+1]+=ddy;gd.dpos[i+2]+=ddz}hit=1}
   if(hit){gd.dirty=1;any=1}}return any}
 function labHeight(c){let top=-9;_lq.copy(c.q).invert();_lu.set(0,1,0).applyQuaternion(_lq);for(const gd of c.geos){if(gd.dead)continue;const P=gd.pos,qx=gd.o?gd.o.x:0,qy=gd.o?gd.o.y:0,qz=gd.o?gd.o.z:0;for(let i=0;i<P.length;i+=9){const d=(P[i]+qx)*_lu.x+(P[i+1]+qy)*_lu.y+(P[i+2]+qz)*_lu.z;if(d>top)top=d}}return c.p.y+top}
 function labRamp(o,dt,p){const r=o.r,dx=p.p.x-r.x,dz=p.p.z-r.z,u=dx*r.fx+dz*r.fz,v=dx*r.rx+dz*r.rz;
@@ -2665,7 +2722,7 @@ function boot(){$('load').textContent='Loading cars and buildings… 0%';
  Promise.all([loadAll(f=>{$('load').textContent='Loading cars and buildings… '+M.round(f*100)+'%'}),loadTex()]).then(()=>{$('load').textContent='Building the island…';return new Promise(r=>setTimeout(r,30))}).then(()=>{
   buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);warmGPU();loadBaked();prefetchCars();$('tPlay').disabled=false;$('tPlay').querySelector('b').textContent='Play';$('load').textContent='';requestAnimationFrame(frame)}).catch(e=>{$('load').textContent='Error: '+e.message;console.error(e)})}
 boot();
-window.__cz={CITY,PATHS,hwD,placeCar,LODS,PK,PKA,STAT,sampleL,toW,inStatic,recover,boxHit,TILT,ground,applyCfg,lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
+window.__cz={sbSet:v=>{SBON=v},CITY,PATHS,hwD,placeCar,LODS,PK,PKA,STAT,sampleL,toW,inStatic,recover,boxHit,TILT,ground,applyCfg,lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
 </script>
 <style id="polish">
 /* title: BeamNG-style left menu over the live scene */
