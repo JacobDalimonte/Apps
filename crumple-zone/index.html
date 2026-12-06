@@ -701,7 +701,7 @@ function cTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c
 function speckle(g,w,h,base,n,cols){g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<n;i++){g.fillStyle=cols[i%cols.length];g.fillRect(M.random()*w,M.random()*h,rnd(1,3),rnd(1,3))}}
 // sky
 const skyU={top:{value:new THREE.Color(0x3d7fd6)},bot:{value:new THREE.Color(0xcfe4f5)},sd:{value:SUNDIR.clone()},sc:{value:new THREE.Color(0xfff2d0)}};
-const sky=new THREE.Mesh(new THREE.SphereGeometry(2600,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyU,
+const sky=new THREE.Mesh(new THREE.SphereGeometry(2400,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:skyU,
  vertexShader:'varying vec3 vd;void main(){vd=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform vec3 top,bot,sd,sc;varying vec3 vd;void main(){float h=clamp(vd.y,0.,1.);vec3 c=mix(bot,top,pow(h,.55));float s=max(dot(vd,sd),0.);c+=sc*(pow(s,600.)*1.5+pow(s,8.)*.25);if(vd.y<0.)c=bot*.85;gl_FragColor=vec4(c,1.);}'}));
 sky.renderOrder=-1;scene.add(sky);
@@ -1835,7 +1835,7 @@ function frame(now){requestAnimationFrame(frame);const raw=M.min(.25,(now-last)/
  slowAvg+=(raw-slowAvg)*.02;if(slowAvg>.036&&DPR>1){dprCap=M.max(1,DPR-.25);slowAvg=0;resize()}
 {const p=SES&&SES.player;if(p&&p.mirRT&&camModeCur===3&&((MIRN=(MIRN+1)%3)===0)){toW(p,p.mirPos[0],p.mirPos[1],p.mirPos[2],WP);p.mirCam.position.set(WP[0],WP[1],WP[2]);toW(p,p.mirPos[0],p.mirPos[1]-.6,p.mirPos[2]+30,WP);p.mirCam.lookAt(WP[0],WP[1],WP[2]);
   p.root.visible=false;renderer.setRenderTarget(p.mirRT);renderer.render(scene,p.mirCam);renderer.setRenderTarget(null);p.root.visible=true}}
- renderer.render(scene,cam)}
+ sky.position.copy(cam.position);renderer.setClearColor(fog.color,1);renderer.render(scene,cam)}
 let MIRN=0;
 const LOADER=new GLTFLoader(),THUMB=[];try{LOADER.setMeshoptDecoder(MeshoptDecoder)}catch(e){}
 const LAZY=m=>m!=='m_civic';const ASSETS=[...new Set(CARS.map(c=>c.model).filter(m=>!LAZY(m)))].map(n=>['cars/'+n+'.json',n]).concat(['bumper','door','door-window','tire','plate-a','plate-small-a','spoiler-a','bolt','drivetrain'].map(k=>['debris/debris-'+k+'.json','debris-'+k])).concat('abcdefghi'.split('').map(k=>'city/building-'+k+'.json'),'abcde'.split('').map(k=>'city/building-skyscraper-'+k+'.json'),['roads/light-square.json'],['tree_pineTallA','tree_pineDefaultA','tree_pineRoundC','tree_oak','tree_default','tree_detailed','tree_fat'].map(k=>'nature/'+k+'.json'),['CommonTree_3','CommonTree_5','BirchTree_1','MapleTree_2','Pine_1','Pine_2','Bush_Common','Rock_Medium_1'].map(k=>'nature2/'+k+'.json'),'abcdefhkmnrt'.split('').map(k=>'houses/building-type-'+k+'.json'),'abcefhijklmn'.split('').map(k=>'industry/ind-building-'+k+'.json'),['industry/chimney-large.json','industry/detail-tank.json']);
