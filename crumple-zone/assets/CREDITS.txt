@@ -1,5 +1,6 @@
 Kenney City Kit (Commercial), City Kit (Roads), Nature Kit and Impact Sounds by Kenney (www.kenney.nl), CC0 1.0.
 Scitizia Rally Fleet 64 cars by kayquer, CC0 1.0.
 Radio music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/).
-Tracks: Who Likes To Party, No Frills Cumbia (faster), Enter The Party, No Frills Comparsa, Disco Lounge, Pixel Peeker Polka (faster), Local Forecast (Elevator), Latin Industries, Aurea Carmina, Breaktime, Volatile Reaction, Cut And Run, Cipher, Shiny Tech, Carpe Diem, Gymnopedie No 1, Meditation Impromptu 02, Calmant, Meditation Impromptu 03.
+Tracks: Who Likes To Party, No Frills Cumbia (faster), Enter The Party, No Frills Comparsa, Disco Lounge, Pixel Peeker Polka (faster), Local Forecast (Elevator), Latin Industries, Carefree, Aurea Carmina, Breaktime, Volatile Reaction, Cut And Run, Cipher, Shiny Tech, Carpe Diem, Hitman, Iron Horse, Movement Proposition, MTA, Move Forward, Spazzmatica Polka, Monkeys Spinning Monkeys, Scheming Weasel (slower), Fluffing A Duck, Batty McFaddin (slower), Merry Go, Mariachi Snooze, Airport Lounge, Laid Back Guitars, Chill, Music To Delight, Wallpaper, Gymnopedie No 1, Divertissement, Avec Soin, Meditation Impromptu 01, 02 and 03, Calmant.
 Changes: converted to mono, lower bitrate, volume-levelled.
+Cars: Quaternius LowPoly Cars (CC0), Free Low Poly Vehicles Pack by Rgsdev (CC0), Kenney Car Kit (CC0), Scitizia Rally Fleet 64 by kayquer (CC0).
