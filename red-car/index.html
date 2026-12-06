@@ -74,6 +74,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .stage{position:relative;overflow:hidden;background:#9fd3f5}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #gl{pointer-events:none}
+#app.ambOff{--ambsoft:transparent}
 .steer{position:absolute;bottom:14px;width:clamp(70px,12vw,112px);aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(18,22,28,.45);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .12s cubic-bezier(.23,1,.32,1),box-shadow .15s ease,border-color .15s ease}
 #mirrorBtn{position:absolute;z-index:2;border:0;background:transparent;border-radius:18px;padding:0}
 #mirrorBtn:focus-visible{outline:4px solid #ffcf3f}
@@ -265,10 +266,10 @@ function fit(){const w=window.innerWidth,h=window.innerHeight,t=h>w;app.classLis
 fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-const AMB=['#3fb6ff','#a66bff','#ff5fb7','#ff4d4d','#ffa23a','#ffe14d','#3ce07a','rainbow'];
+const AMB=['#3fb6ff','#a66bff','#ff5fb7','#ff4d4d','#ffa23a','#ffe14d','#3ce07a','rainbow','off'];
 let ambI=0,night=false,hue=200;try{ambI=+(localStorage.getItem('nickyCarAmb')||0)%AMB.length;night=localStorage.getItem('nickyCarNight')==='1'}catch(e){}
 let ambCol=AMB[0];
-function setAmb(){const a=AMB[ambI];app.classList.toggle('rainbow',a==='rainbow');if(a!=='rainbow'){ambCol=a;app.style.setProperty('--amb',a);}}
+function setAmb(){const a=AMB[ambI];app.classList.toggle('rainbow',a==='rainbow');app.classList.toggle('ambOff',a==='off');if(a==='off'){ambCol='rgba(0,0,0,0)';app.style.setProperty('--amb','#3a3f48');}else if(a!=='rainbow'){ambCol=a;app.style.setProperty('--amb',a);}}
 setAmb();
 let W=0,H=0;
 const mirrorRect=()=>{const mw=Math.min(W*0.28,380),mh=Math.min(H*0.17,mw*0.42);return{mx:W/2-mw/2,my:H*0.035,mw,mh};};
@@ -849,7 +850,7 @@ $('credBtn').addEventListener('click',()=>{audio();sfx('popover-pop');$('credits
 $('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();station=station+1>=STATIONS.length?-1:station+1;try{localStorage.setItem('nickyCarStation',station)}catch(e){}sfx('select-item',0.22);showRadio();clearTimeout(swT);fadeOut(0.4);swT=setTimeout(()=>{clearInterval(radioTimer);radioTimer=null;aud.pause();if(station>=0&&engine!=='off')radioStart();},430);});
 showRadio();
 let peekT=null;
-$('ambBtn').addEventListener('click',()=>{audio();ambI=(ambI+1)%AMB.length;setAmb();sfx('toggle-switch-on');try{localStorage.setItem('nickyCarAmb',ambI)}catch(e){}dash.classList.add('peek');clearTimeout(peekT);peekT=setTimeout(()=>dash.classList.remove('peek'),1500);});
+$('ambBtn').addEventListener('click',()=>{audio();ambI=(ambI+1)%AMB.length;setAmb();sfx(AMB[ambI]==='off'?'toggle-switch-off':'toggle-switch-on');try{localStorage.setItem('nickyCarAmb',ambI)}catch(e){}dash.classList.add('peek');clearTimeout(peekT);peekT=setTimeout(()=>dash.classList.remove('peek'),1500);});
 const MOON='<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z" fill="currentColor"/>',SUN='<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
 function showNight(){$('night').classList.toggle('on',night);$('nightIcon').innerHTML=night?SUN:MOON;$('nightTxt').textContent=night?'Day':'Night';$('night').setAttribute('aria-label',night?'Day driving':'Night driving');}
 $('night').addEventListener('click',()=>{audio();night=!night;showNight();sfx(night?'toggle-switch-on':'toggle-switch-off');if(night&&engine!=='off')setL('head',true);try{localStorage.setItem('nickyCarNight',night?'1':'0')}catch(e){}});
