@@ -98,7 +98,7 @@ p{margin:4px 0}
 .cash{color:var(--cash)}.mut{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
 <script>window.W3=window.W3||{};W3.ver="202612061515"</script>
 <script type="module">
 // W3: Blender-built 3D cars for the menus. Loads three.js lazily, keeps one
@@ -142,7 +142,15 @@ function boot() {
 }
 
 function load(path) {
-  if (!files[path]) files[path] = new Promise((res, rej) => ld.load(base + path + '?v=' + (W3.ver || '1'), g => res(g.scene), undefined, rej));
+  // fetch with revalidation so an updated model always replaces the browser's saved copy (no query strings: the host may not serve them)
+  if (!files[path]) files[path] = (async () => {
+    let r;
+    try { r = await fetch(base + path, {cache: 'no-cache'}) } catch (e) { r = null }
+    if (!r || !r.ok) r = await fetch(base + path);
+    if (!r.ok) throw new Error('model ' + path + ' ' + r.status);
+    const txt = await r.text();
+    return await new Promise((res, rej) => ld.parse(txt, base, g => res(g.scene), rej));
+  })();
   return files[path];
 }
 W3.slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');

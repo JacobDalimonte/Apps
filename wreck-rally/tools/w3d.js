@@ -39,7 +39,15 @@ function boot() {
 }
 
 function load(path) {
-  if (!files[path]) files[path] = new Promise((res, rej) => ld.load(base + path + '?v=' + (W3.ver || '1'), g => res(g.scene), undefined, rej));
+  // fetch with revalidation so an updated model always replaces the browser's saved copy (no query strings: the host may not serve them)
+  if (!files[path]) files[path] = (async () => {
+    let r;
+    try { r = await fetch(base + path, {cache: 'no-cache'}) } catch (e) { r = null }
+    if (!r || !r.ok) r = await fetch(base + path);
+    if (!r.ok) throw new Error('model ' + path + ' ' + r.status);
+    const txt = await r.text();
+    return await new Promise((res, rej) => ld.parse(txt, base, g => res(g.scene), rej));
+  })();
   return files[path];
 }
 W3.slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');

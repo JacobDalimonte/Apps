@@ -10,4 +10,4 @@ Changes: re-centred, scaled, textures resized and compressed, repainted, renamed
 
 Other cars use CC0 models: Quaternius LowPoly Cars and Free Low Poly Vehicles Pack by Rgsdev.
 
-three.js, MIT licence, loaded from jsDelivr.
+three.js, MIT licence (lib/THREE-LICENSE.txt).
