@@ -128,8 +128,6 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
   <svg id="cowl" aria-hidden="true"></svg>
   <canvas id="cv" aria-label="View out the front window of the red car. Touch left or right to steer."></canvas>
   <button id="mirrorBtn" aria-label="Rear-view mirror: tap to see yourself"></button>
-  <button class="steer" id="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <button class="steer" id="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
 </main>
 
 <style>
@@ -1229,8 +1227,6 @@ function showNight(){$('night').classList.toggle('on',night);$('nightIcon').inne
 $('night').addEventListener('click',()=>{audio();night=!night;showNight();if(station>=0&&!stList().includes(station)){if(ac)musicInit();tuneTo(stList()[0]);}sfx(night?'toggle-switch-on':'toggle-switch-off');if(night&&engine!=='off')setL('head',true);try{localStorage.setItem('nickyCarNight',night?'1':'0')}catch(e){}});
 showNight();
 const steer=d=>{audio();if(engine==='off')nudge();const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){laneFrom=carX;laneT0=clock;lane=n;if(clock-(window.__lc||0)>0.3){window.__lc=clock;sfx('popover-pop',0.75);}signal(d<0?'turnL':'turnR');}};
-$('left').addEventListener('click',()=>steer(-1));
-$('right').addEventListener('click',()=>steer(1));
 const hornBtn=$('horn');
 hornBtn.addEventListener('pointerdown',e=>{e.preventDefault();audio();hornOn();hornBtn.classList.add('down');try{hornBtn.setPointerCapture(e.pointerId)}catch(_){}});
 const hornUp=()=>{hornOff();hornBtn.classList.remove('down');};
