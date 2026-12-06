@@ -769,7 +769,7 @@ function init3D(){
     for(const s of[-1,1])B.s.add(G.box,M(s*1.5,0.012,-4.4,0.15,0.02,8.8),C('#f6f3ea'));
     for(const[key,mat]of[['s',solidMat],['w',winMat],['b',bulbMat],['x',xmasMat],['g',glowMat],['sh',shadowMat]]){const m=B[key].mesh(mat);if(m){if(key==='g'||key==='sh')m.renderOrder=1;grp.add(m);}}
     scene.add(grp);return{grp,dancers,sea:season,zone:zoneOf(n)};}
-  function drop(c){scene.remove(c.grp);c.grp.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+  function drop(c){scene.remove(c.grp);c.grp.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isMesh&&o.userData.base)o.material.dispose();});}
   /* sky painted to fit the screen, horizon at 40% */
   const skyC=document.createElement('canvas'),skyT=new T.CanvasTexture(skyC);skyT.colorSpace=T.SRGBColorSpace;scene.background=skyT;
   let skyK='',modeK='';
@@ -805,12 +805,12 @@ function init3D(){
     const n0=Math.floor(dist/5)-1,n1=Math.floor((dist+FAR+12)/5);
     for(const[n,c]of chunks)if(n<n0||n>n1){drop(c);chunks.delete(n);}
     let made=0;for(let n=n0;n<=n1;n++){if(!chunks.has(n)){if(made>0&&chunks.size>6)continue;chunks.set(n,build(n));made++;}chunks.get(n).grp.position.z=-((n*5-dist)*U+3);}
-    /* season or scenery change: old pieces sink into the ground while new ones grow up, far to near */
-    if(clock-(swapT||0)>0.18){let far=null;for(const[n,c]of chunks)if((c.sea!==season||c.zone!==zoneOf(n))&&!c.grow&&(far===null||n>far))far=n;
-      if(far!==null){swapT=clock;const old=chunks.get(far);leaving.push({c:old,t0:clock,n:far});const c=build(far);c.grow=clock;c.grp.scale.y=0.001;c.grp.position.set(0,-0.01,old.grp.position.z);chunks.set(far,c);}}
+    /* season or scenery change: old pieces fade out while the new ones fade in, far to near */
+    if(clock-(swapT||0)>0.45){let far=null;for(const[n,c]of chunks)if((c.sea!==season||c.zone!==zoneOf(n))&&!c.fade&&(far===null||n>far))far=n;
+      if(far!==null){swapT=clock;const old=chunks.get(far);fadeMats(old.grp,1);leaving.push({c:old,t0:clock,n:far});const c=build(far);c.fade=clock;fadeMats(c.grp,0);c.grp.position.z=old.grp.position.z;chunks.set(far,c);}}
     const ease=p=>p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
-    for(const[n,c]of chunks)if(c.grow){const p=Math.min(1,(clock-c.grow)/0.7),e=ease(p);c.grp.scale.y=Math.max(0.001,e);if(p>=1){c.grow=0;c.grp.scale.y=1;c.grp.position.y=0;}}
-    for(let i=leaving.length-1;i>=0;i--){const L=leaving[i],p=Math.min(1,(clock-L.t0)/0.55),e=ease(p);L.c.grp.scale.y=Math.max(0.001,1-e);L.c.grp.position.y=-0.03*e;L.c.grp.position.z=-((L.n*5-dist)*U+3);if(p>=1){drop(L.c);leaving.splice(i,1);}}
+    for(const[n,c]of chunks)if(c.fade){const p=Math.min(1,(clock-c.fade)/1.6);setFade(c.grp,ease(p));if(p>=1){c.fade=0;unfade(c.grp);}}
+    for(let i=leaving.length-1;i>=0;i--){const L=leaving[i],p=Math.min(1,(clock-L.t0)/1.6);setFade(L.c.grp,1-ease(p));L.c.grp.position.z=-((L.n*5-dist)*U+3);if(p>=1||L.n<Math.floor(dist/5)-1){drop(L.c);leaving.splice(i,1);}}
     base.material.color.lerp(_bc.set(SEAS[season].base),0.03);
     xmasMat.color.setScalar(N?0.86+0.14*Math.sin(clock*1.3):0.85);
     R.render(scene,cam);
@@ -829,6 +829,10 @@ function init3D(){
   const lost=()=>{G3=null;glc.style.display='none';};glc.addEventListener('webglcontextlost',e=>{e.preventDefault();lost();});
   try{resize();setMode(night);modeK=night?'n':'d';R.render(scene,cam);}catch(e){console.warn('3D off',e);return null;}
   let swapT=0;const _bc=new T.Color(),leaving=[];
+  /* temporary see-through copies of a chunk's materials while it fades */
+  function fadeMats(g,op){g.traverse(o=>{if(!o.isMesh)return;if(!o.userData.base){o.userData.base=o.material;const m=o.material.clone();m.transparent=true;m.depthWrite=false;o.userData.op0=o.material.transparent?o.material.opacity:1;o.material=m;}o.material.opacity=o.userData.op0*op;});}
+  function setFade(g,op){g.traverse(o=>{if(o.isMesh&&o.userData.base)o.material.opacity=o.userData.op0*op;});}
+  function unfade(g){g.traverse(o=>{if(o.isMesh&&o.userData.base){o.material.dispose();o.material=o.userData.base;delete o.userData.base;}});}
   function rebuild(){for(const[n,c]of chunks)drop(c);chunks.clear();skyK='';base.material.color.set(SEAS[season].base);}
   return{draw,resize,rebuild};
 }
@@ -842,7 +846,7 @@ const SICO={summer:'<circle cx="12" cy="12" r="4.5" fill="#ffb020"/><g stroke="#
  winter:'<g stroke="#3fa0e0" stroke-width="2" stroke-linecap="round" fill="none"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M3.8 16.75l16.4-9.5M9.5 4l2.5 2 2.5-2M9.5 20l2.5-2 2.5 2"/></g>',
  spring:'<g fill="#ff7ab6"><circle cx="12" cy="7" r="3.3"/><circle cx="16.8" cy="10.5" r="3.3"/><circle cx="15" cy="16" r="3.3"/><circle cx="9" cy="16" r="3.3"/><circle cx="7.2" cy="10.5" r="3.3"/></g><circle cx="12" cy="12" r="2.6" fill="#ffd84d"/>'};
 const SNAME={summer:'Summer',fall:'Fall',winter:'Winter',spring:'Spring'};
-function showSeason(keep){$('seasonIco').innerHTML=SICO[season];$('seasonTxt').textContent=autoSeason?'Auto':SNAME[season];$('season').classList.toggle('auto',autoSeason);$('season').setAttribute('aria-label',autoSeason?'Seasons change by themselves. Tap for summer.':'Change the season');if(!keep)flakes=[];}
+function showSeason(keep){$('seasonIco').innerHTML=SICO[season];$('seasonTxt').textContent=autoSeason?'Auto':SNAME[season];$('season').classList.toggle('auto',autoSeason);$('season').setAttribute('aria-label',autoSeason?'Seasons change by themselves. Tap for summer.':'Change the season');}
 showSeason();
 $('season').addEventListener('click',()=>{audio();
   if(autoSeason){autoSeason=false;season='summer';}else if(season==='spring'){autoSeason=true;seasonT=clock;}else season=SEASONS[(SEASONS.indexOf(season)+1)%4];
@@ -853,14 +857,17 @@ function autoSeasonTick(){if(!autoSeason)return;if(!seasonT)seasonT=clock;if(clo
  fs.addEventListener('click',()=>{audio();if(engine==='off'||fuelFill)return;let n=Math.ceil(fuelLv);if(n>=FUEL){sfx('tap-light',0.5);return;}fuelFill=true;
   const step=()=>{if(engine==='off'){fuelFill=false;return;}n++;fuel(n);tick();if(n<FUEL)setTimeout(step,280);else{fuelLv=FUEL;fuelFill=false;setTimeout(()=>sfx('notification-gentle-bell',0.35),250);}};setTimeout(step,150);});}
 function drawWeather(){
-  const kind=season==='winter'?'snow':season==='fall'?'leaf':season==='spring'?'petal':null;if(!kind)return;
-  const u=Math.min(W,H)/420,want=kind==='snow'?60:8,top=H*0.86;
-  while(flakes.length<want){const r=Math.random();flakes.push({x:Math.random()*W,y:Math.random()*top,r,ph:Math.random()*7,rot:Math.random()*6,c:kind==='leaf'?['#e0782f','#d94f2a','#f2b134'][Math.floor(r*3)]:r<0.5?'#ffc0dc':'#fff4f8'});}
-  ctx.save();
-  for(const f of flakes){const sp=kind==='snow'?(16+f.r*22)*u:(20+f.r*12)*u;f.y+=sp*fdt;f.x+=(Math.sin(clock*0.8+f.ph)*10*u+(f.x-W/2)/W*Math.abs(speed)*7*u)*fdt;f.rot+=fdt*0.9;
-    if(f.y>top||f.x<-20||f.x>W+20){f.y=-10;f.x=Math.random()*W;}
-    if(kind==='snow'){ctx.globalAlpha=night?0.75:0.9;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x,f.y,(1.2+f.r*2.2)*u,0,7);ctx.fill();}
-    else{const s=(kind==='leaf'?5+f.r*3:3+f.r*2)*u;ctx.globalAlpha=night?0.6:0.95;ctx.fillStyle=f.c;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.beginPath();ctx.ellipse(0,0,s,s*0.55,0,0,7);ctx.fill();ctx.restore();}}
+  const kind=season==='winter'?'snow':season==='fall'?'leaf':season==='spring'?'petal':null;
+  const u=Math.min(W,H)/420,want=kind==='snow'?60:kind?8:0,top=H*0.86;
+  const mk=(f,r)=>{f.k=kind;f.r=r;f.c=kind==='leaf'?['#e0782f','#d94f2a','#f2b134'][Math.floor(r*3)]:r<0.5?'#ffc0dc':'#fff4f8';f.a=0;};
+  /* new ones drift in slowly; extra ones finish falling and are not replaced */
+  if(flakes.length<want&&Math.random()<fdt*12){const f={x:Math.random()*W,y:-10-Math.random()*top*0.5,ph:Math.random()*7,rot:Math.random()*6};mk(f,Math.random());flakes.push(f);}
+  if(!flakes.length)return;ctx.save();
+  for(let i=flakes.length-1;i>=0;i--){const f=flakes[i],sn=f.k==='snow',sp=sn?(16+f.r*22)*u:(20+f.r*12)*u;f.y+=sp*fdt;f.x+=(Math.sin(clock*0.8+f.ph)*10*u+(f.x-W/2)/W*Math.abs(speed)*7*u)*fdt;f.rot+=fdt*0.9;f.a=Math.min(1,f.a+fdt*1.5);
+    if(f.y>top||f.x<-20||f.x>W+20){if(f.k!==kind||flakes.length>want){flakes.splice(i,1);continue;}f.y=-10;f.x=Math.random()*W;f.a=0;}
+    const base=night?(sn?0.75:0.6):(sn?0.9:0.95);ctx.globalAlpha=base*f.a;
+    if(sn){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(f.x,f.y,(1.2+f.r*2.2)*u,0,7);ctx.fill();}
+    else{const s=(f.k==='leaf'?5+f.r*3:3+f.r*2)*u;ctx.fillStyle=f.c;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.beginPath();ctx.ellipse(0,0,s,s*0.55,0,0,7);ctx.fill();ctx.restore();}}
   ctx.restore();}
 let wiperA=[0,0];
 function drawGlass(hoodTop){
