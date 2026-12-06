@@ -2698,10 +2698,10 @@ $('mClose').onclick=()=>{$('sModal').classList.add('hide');applyCtl()};
 $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-bossgo]');if(!b)return;audio();$('sModal').classList.add('hide');startBoss(+b.dataset.bossgo)});
 // ---------- economy: Bolts, owned cosmetics, EPIC gating, store ----------
 // STORE.dev = true: real-money packs are simulated (granted free, logged) for developer testing.
-const STORE={dev:true,epic:15,
+const STORE={iap:false,dev:true,epic:15,
  packs:[{id:'b50',n:'Bolt Bag',b:50,p:'$0.99'},{id:'b140',n:'Bolt Box',b:140,p:'$1.99',tag:'Best Value'},{id:'b400',n:'Bolt Crate',b:400,p:'$4.99',tag:'Most Bolts'}],
  starter:{id:'start',n:'Starter Pack',b:60,cash:5000,p:'$1.99',once:1},
- earn:[['Daily Challenge',3],['Story Goal',5],['First Boss Win',10],['First Gold Medal',2],['Level Up',2],['Revenge On Dale',5]]};
+ earn:[['Daily Challenge',3],['Story Goal',5],['First Boss Win',10],['First Gold Medal',2],['Level Up',2],['Revenge On Dale',5],['Finish A Collection Set',5]]};
 const SPEND=[
  {id:'crate',n:'Cash Crate',d:()=>`${fmt(crateCash())} straight into your account.`,c:()=>10},
  {id:'boost',n:'Prize Booster',d:()=>'+25% prize money on your next 3 races.'+(S.boost?` You have ${S.boost} left.`:''),c:()=>8},
@@ -2725,7 +2725,7 @@ const DPART={skin:'extra',hairC:'hair',helmC:'head',suitC:'suitP'};
 const dEpic=(k,v)=>{const o=dOpt(k,v);return!!(o&&o[3])};
 function dSetDone(k){const p=DPART[k]||k,c=DCAT.find(q=>q.k===p),own=drvS().own;return c.o.filter(o=>!o[3]).every(o=>!o[2]||own.includes(p+':'+o[0]))}
 function dLocked(L){const d=drvS().look;return Object.keys(L).filter(k=>L[k]!==d[k]&&dEpic(k,L[k])&&!dOwn(k,L[k]))}
-function lockBox(scope,k,v,catName){const have=S.bolts||0;return`<div class="lockb"><p><b>EPIC Locked.</b> Own every ${catName} to unlock it free, or unlock it now.</p><button class="btn bolt" data-a="eunl" data-s="${scope}" data-k="${k}" data-v="${v}" ${have<STORE.epic?'disabled':''}>Unlock · ${STORE.epic} Bolts</button>${have<STORE.epic?`<button class="btn alt" data-a="store">Get Bolts</button>`:''}</div>`}
+function lockBox(scope,k,v,catName){const have=S.bolts||0;return`<div class="lockb"><p><b>EPIC Locked.</b> Own every ${catName} to unlock it free, or unlock it now.</p><button class="btn bolt" data-a="eunl" data-s="${scope}" data-k="${k}" data-v="${v}" ${have<STORE.epic?'disabled':''}>Unlock · ${STORE.epic} Bolts</button>${have<STORE.epic?`<button class="btn alt" data-a="store">${STORE.iap?'Get Bolts':'How To Earn Bolts'}</button>`:''}</div>`}
 function econInit(){if(!S)return;S.bolts=S.bolts||0;S.boost=S.boost||0;S.iap=S.iap||{log:[]};if(!S.cosOwn)S.cosOwn=[];if(!S.cosMig){for(const i in S.cos){if(!S.owned[i])continue;for(const k of CK){const v=S.cos[i][k];if(COST[k]&&v!==''&&v!=null&&!S.cosOwn.includes(k+':'+v))S.cosOwn.push(k+':'+v)}}S.cosMig=1}}
 function store(){econInit();const B=S.bolts,sel=storeSel,item=sel&&(sel[0]==='s'?SPEND.find(x=>x.id===sel[1]):sel[1]==='start'?STORE.starter:STORE.packs.find(x=>x.id===sel[1]));
  const sp=SPEND.map(x=>{const c=x.c();return`<button class="srow${sel&&sel[1]===x.id?' on':''}" data-st="s:${x.id}" ${c?'':'disabled'}><b>${x.n}</b><span>${x.d()}</span><em class="bc">${c?c+' Bolts':'-'}</em></button>`}).join('');
@@ -2733,14 +2733,14 @@ function store(){econInit();const B=S.bolts,sel=storeSel,item=sel&&(sel[0]==='s'
  const pk=[...(stDone?[]:[st]),...STORE.packs].map(x=>`<button class="srow${sel&&sel[1]===x.id?' on':''}" data-st="p:${x.id}"><b>${x.n}${x.tag?` <i class="stag">${x.tag}</i>`:''}</b><span>${x.b} Bolts${x.cash?' + '+fmt(x.cash):''}${x.once?' · One Time Only':''}</span><em>${x.p}</em></button>`).join('');
  let btn='<button class="btn" disabled>Pick Something</button>';
  if(item){if(sel[0]==='s'){const c=item.c();btn=`<button class="btn bolt" data-stbuy="1" ${c&&B>=c?'':'disabled'}>${B>=c?`Buy ${item.n} · ${c} Bolts`:`Need ${c-B} More Bolts`}</button>`}else btn=`<button class="btn" data-stbuy="1">${STORE.dev?`Dev Purchase · ${item.p} (Free)`:`Buy · ${item.p}`}</button>`}
- modal(`<div class="store"><h2>Bolt Store <span class="chip bolt">${B} Bolts</span></h2>${STORE.dev?'<p class="devn">Developer Mode: bolt packs are granted free for testing. Nothing is charged.</p>':''}
+ modal(`<div class="store"><h2>Bolt Store <span class="chip bolt">${B} Bolts</span></h2>${STORE.iap&&STORE.dev?'<p class="devn">Developer Mode: bolt packs are granted free for testing. Nothing is charged.</p>':''}
  <h3 class="sec">Spend Bolts</h3><div class="slist">${sp}</div>
- <h3 class="sec">Get More Bolts</h3><div class="slist">${pk}</div>
+ ${STORE.iap?`<h3 class="sec">Get More Bolts</h3><div class="slist">${pk}</div>`:''}
  <div class="sbuy">${btn}</div>
- <details class="fair"><summary>How To Earn Bolts Free</summary><ul>${STORE.earn.map(q=>`<li>${q[0]} <b>+${q[1]}</b></li>`).join('')}</ul><p class="mut">Everything in the game can be earned by playing. No loot boxes, no timers, no surprise prices. EPIC items also unlock free when you own the rest of their set.</p></details></div>`)}
+ <details class="fair"${STORE.iap?'':' open'}><summary>How To Earn Bolts${STORE.iap?' Free':''}</summary><ul>${STORE.earn.map(q=>`<li>${q[0]} <b>+${q[1]}</b></li>`).join('')}</ul><p class="mut">Everything in the game can be earned by playing. No loot boxes, no timers, no surprise prices. EPIC items also unlock free when you own the rest of their set.</p></details></div>`)}
 function storeBuy(){const sel=storeSel;if(!sel)return;if(sel[0]==='s'){const x=SPEND.find(q=>q.id===sel[1]),c=x.c();if(!c||S.bolts<c)return;S.bolts-=c;
   if(x.id==='crate')S.money+=crateCash();else if(x.id==='boost')S.boost=(S.boost||0)+3;else if(x.id==='rush'){const B=baseS(),q=B.q;B.lv[q.k]=q.to;B.q=null;if(q.k==='gym'&&q.to===3)S.pts++}}
- else{const x=sel[1]==='start'?STORE.starter:STORE.packs.find(q=>q.id===sel[1]);if(x.once&&S.iap[x.id])return;
+ else{if(!STORE.iap)return;const x=sel[1]==='start'?STORE.starter:STORE.packs.find(q=>q.id===sel[1]);if(x.once&&S.iap[x.id])return;
   // App Store hook: replace this block with the real purchase call, grant only on a verified receipt.
   if(!STORE.dev)return;S.bolts+=x.b;if(x.cash)S.money+=x.cash;S.iap[x.id]=(S.iap[x.id]||0)+1;S.iap.log.push([x.id,Date.now(),'dev'])}
  storeSel=null;save();sfx.cash();pulse=1;store();if(!$('sGar').classList.contains('hide'))garageHdr()}
