@@ -849,7 +849,6 @@ def build_extras(sp, P, M, C, wx, wr):
     elif x == 'bus':
         for s in (-1, 1):
             out.append(sphere('stop', .16, (L * .3, s * (W * .99 + .02), yb + H * .6), M['red'], (1, .15, 1)))
-            out.append(rbox('busbar', L * 1.6, .03, .06, (0, s * W * .995, yb + H * .45), M['hazard'], .01, 1))
     elif x == 'fins':
         for s in (-1, 1):
             bm = bmesh.new()

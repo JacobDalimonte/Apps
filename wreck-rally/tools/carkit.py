@@ -29,6 +29,7 @@ BASE = {
     'Phantom': ('m_goblin', 'super', 1, 1, 0),
 }
 # simple bodies borrow real wheels (tyre + rim) from a detailed model
+WHEEL_UP = {'r_bus': 1.8, 'r_fire': 1.75, 'r_limo': 1.25, 'r_monster': 1.12}   # bigger-than-stock wheels for a dramatic stance
 DONOR = {'r_limo': 'dz_illinois', 'r_bus': 'dz_lct95', 'r_fire': 'dz_lct95', 'r_monster': 'dz_lightbody'}
 
 def load_donor_wheel(name):
@@ -482,7 +483,8 @@ def build_car(sp, out_path):
             if donor:
                 d, r0, w0, side0 = donor
                 me = d.data.copy()
-                k = w['r'] / r0
+                ws = WHEEL_UP.get(base, 1); k = w['r'] * ws / r0
+                ob.location.z = w['r'] * ws; ob.location.y += w['side'] * (.06 * (ws - 1) / .5)
                 me.transform(Matrix.Diagonal((k, max(k, w['w'] / w0 * .9) if w['w'] > w0 * k else k, k, 1)))
                 if side0 != w['side']: me.transform(Matrix.Rotation(math.pi, 4, 'Z'))
                 old = ob.data; ob.data = me; bpy.data.meshes.remove(old)
@@ -499,6 +501,10 @@ def build_car(sp, out_path):
     A = dict(A_roof=((f0 + f1) / 2, 0, roofz), A_hood=hoodA, A_deck=deckA, A_front=(L, 0, fz + .14), A_rear=(rx_, 0, yb + .22),
              A_sideL=(0, W, yb + H * .45), A_sideR=(0, -W, yb + H * .45))
     for k, v in A.items(): G.anchor(k, v)
+    lift = (WHEEL_UP.get(base, 1) - 1) * wr * .75 if donor else 0
+    if lift:   # raise the body so the bigger wheels sit under the arches
+        for o in bpy.data.objects:
+            if not o.name.startswith('wheel_'): o.location.z += lift
     meta = dict(base=base, kind=kind, tier=T, acc=st['acc'], glass=st['glass'], seen=bool(seen), L=round(L, 3), W=round(W, 3), yb=round(yb, 3), H=round(H, 3),
                 wr=round(wr, 3), ww=round(tw, 3), roofw=round(rw, 3), gx=round((f0 + f1) / 2, 3), gz=round(roofz, 3), da=da, ha=ha, xt=xt or '',
                 fit=dict(roof_height=round(roofz, 2), cabin_length=round(c1 - c0, 2), cabin_width=round(2 * cw, 2), wheel_diameter=round(2 * wr, 2),
