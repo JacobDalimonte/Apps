@@ -65,7 +65,13 @@ const SWATCHES=["#C8102E","#8D153A","#FF8200","#FCD116","#FFE45C","#B6FF00","#52
 const EMOJI=["⭐","🌟","☀️","🌙","⚡","🔥","💧","❄️","🌈","🍁","🌲","🌸","🌻","🍀","🦁","🐯","🐻","🦅","🐉","🦈","🐺","🦊","🐸","🐢","🦄","🚗","🏎️","🚀","✈️","⚽","🏀","🏆","👑","💎","🗡️","🛡️","🏰","⚓","🎮","🎸","🍕","🍩","❤️","😎","🤖","👾"];
 const EMBLEMS=FLAGCATS.emblem.filter(e=>e!=="none");
 const SHAPES=["rectangle","swallowtail","pennant","burgee","rounded","triangle_tail"];
-const STRIPEY=["h_stripes","v_stripes","canton","diag_stripes","hoist_triangle","chevron","center_band","hoist_bar"];
+const STRIPEY=["h_stripes","v_stripes","canton","diag_stripes","hoist_triangle","chevron","center_band","hoist_bar","waves","chevrons","rainbow","fly_triangle"];
+const PGROUPS={Stripes:["solid","h_stripes","v_stripes","center_band","pale","diag_stripes","waves","zigzag","tee","greek","canton","hoist_bar"],
+ Crosses:["nordic_cross","cross","saltire","union","framed_cross","quartered","four_triangles","pinwheel","pall"],
+ Triangles:["diag_band","diag_split","hoist_triangle","fly_triangle","chevron","chevrons","corner_triangles","serrated","lightning","steps","bunting","mountains"],
+ Shapes:["center_disc","offset_disc","target","ring_field","eclipse","quarter_circle","rhombus","nested","bordered","sunburst","rising_sun","rainbow"],
+ Patterns:["checkered","harlequin","polka","star_field","tartan"]};
+let pgroup=null;
 function blankFlag(){return{custom:true,seed:"c"+Date.now(),layout:"h_stripes",stripes:3,stripe_pattern:"equal",cols:["#C8102E","#FFFFFF","#0033A0"],emblem:"star5",emoji:"⭐",arrangement:"single",emblem_count:1,emblem_size:.16,posXY:null,emblem_colour:"auto",
  fimbriation:"none",border:"none",shape:"rectangle",ratio:"2:3",mirror:false,text:"",textPos:"bottom",textColour:"#FFFFFF",country:"My Flag",motto:"",time:"day",wind:"breeze",fabric:"cotton",pole:"steel",finial:"ball",camera:"eye_level",backdrop:"clouds"}}
 const fixRatio=e=>{e.ratioV=RATIOS[e.ratio]||2/3;e.colours=e.cols.length;e.custom=true;return e};
@@ -82,13 +88,14 @@ const tileImg=(spec,w=96)=>drawFlag(fixRatio({...blankFlag(),...spec}),w).toData
 const cssCol=v=>isMetal(v)?`linear-gradient(135deg,${(METALS[v.slice(6)]||METALS.gold).concat((METALS[v.slice(6)]||METALS.gold)).join(",")})`:v;
 const pressed=b=>`aria-pressed="${!!b}"`;
 const chipRow=(key,vals,cur,label=nice)=>`<div class="chips">${vals.map(v=>`<button data-set="${key}" data-v="${esc(v)}" ${pressed(String(v)===String(cur))}>${esc(label(v))}</button>`).join("")}</div>`;
-const LAYOUT_NAMES={solid:"Plain",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",nordic_cross:"Nordic Cross",cross:"Cross",saltire:"X Cross",union:"Union Cross",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",chevron:"Chevron",quartered:"Four Squares",canton:"Corner Box",pall:"Y Shape",serrated:"Zigzag Edge",checkered:"Checkers",sunburst:"Sunburst",hoist_bar:"Side Bar",rhombus:"Diamond Middle",diag_stripes:"Diagonal Stripes",pinwheel:"Pinwheel",nested:"Boxes in Boxes",center_band:"Wide Middle",bordered:"Frame"};
+const LAYOUT_NAMES={solid:"Plain",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",nordic_cross:"Nordic Cross",cross:"Cross",saltire:"X Cross",union:"Union Cross",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",chevron:"Chevron",quartered:"Four Squares",canton:"Corner Box",pall:"Y Shape",serrated:"Zigzag Edge",checkered:"Checkers",sunburst:"Sunburst",hoist_bar:"Side Bar",rhombus:"Diamond Middle",diag_stripes:"Diagonal Stripes",pinwheel:"Pinwheel",nested:"Boxes in Boxes",center_band:"Wide Middle",bordered:"Frame",center_disc:"Big Circle",offset_disc:"Side Circle",target:"Target",ring_field:"Ring",pale:"Side Bands",zigzag:"Zigzag",waves:"Waves",rising_sun:"Rising Sun",four_triangles:"Four Triangles",polka:"Polka Dots",star_field:"Star Field",steps:"Steps",corner_triangles:"Corner Triangles",fly_triangle:"End Triangle",chevrons:"Many Chevrons",greek:"Stripes and Cross",tee:"T Split",harlequin:"Diamonds",lightning:"Lightning Split",rainbow:"Rainbow",mountains:"Mountains",bunting:"Party Flags",tartan:"Tartan",quarter_circle:"Corner Circle",eclipse:"Eclipse",framed_cross:"Framed Cross"};
 
 function renderTab(){
  const b=$("edBody");$("eTabs").querySelectorAll("button").forEach(x=>x.setAttribute("aria-selected",x.dataset.t===etab));
  const c=ed.cols;let h="";
  if(etab==="pattern"){
-  h=`<div class="tiles">${FLAGCATS.layout.map(l=>`<button class="tile" data-set="layout" data-v="${l}" ${pressed(ed.layout===l)} aria-label="${LAYOUT_NAMES[l]}" title="${LAYOUT_NAMES[l]}"><img alt="" src="${tileImg({layout:l,cols:c,stripes:ed.stripes,emblem:"none",stripe_pattern:ed.stripe_pattern},150)}"></button>`).join("")}</div>`;
+  if(!pgroup||!PGROUPS[pgroup])pgroup=Object.keys(PGROUPS).find(k=>PGROUPS[k].includes(ed.layout))||"Stripes";
+  h=`<div class="chips" role="group" aria-label="Pattern groups">${Object.keys(PGROUPS).map(k=>`<button data-pg="${k}" ${pressed(k===pgroup)}>${k}</button>`).join("")}</div><div class="tiles">${PGROUPS[pgroup].map(l=>`<button class="tile" data-set="layout" data-v="${l}" ${pressed(ed.layout===l)} aria-label="${LAYOUT_NAMES[l]}" title="${LAYOUT_NAMES[l]}"><img alt="" src="${tileImg({layout:l,cols:c,stripes:ed.stripes,emblem:"none",stripe_pattern:ed.stripe_pattern},150)}"></button>`).join("")}</div>`;
   if(STRIPEY.includes(ed.layout))h+=`<div class="crow"><span class="stp"><button data-step="stripes" data-d="-1" aria-label="Fewer stripes">−</button><b>${ed.stripes}</b><button data-step="stripes" data-d="1" aria-label="More stripes">+</button></span>${chipRow("stripe_pattern",FLAGCATS.stripe_pattern.filter(x=>x!=="graduated").concat("graduated"),ed.stripe_pattern,v=>({equal:"Even",wide_center:"Wide Middle",alternating:"Two-Colour",graduated:"Growing",thin_edges:"Thin Edges"}[v]))}</div>`;
  }
  else if(etab==="colours"){
@@ -145,6 +152,7 @@ new ResizeObserver(()=>fitEditor()).observe($("edBody"));
 function wireTab(b){
  b.querySelectorAll("[data-set]").forEach(x=>x.onclick=()=>{const k=x.dataset.set;let v=x.dataset.v;if(v==="true"||v==="false")v=v==="true";
   const p={[k]:v};if(k==="emblem"){emojiOpen=false;if(v!=="none"&&ed.emblem==="none")p.posXY=null;if(v!=="none"&&view==="3d")setView("flat")}set(p)});
+ b.querySelectorAll("[data-pg]").forEach(x=>x.onclick=()=>{pgroup=x.dataset.pg;renderTab()});
  b.querySelectorAll("[data-step]").forEach(x=>x.onclick=()=>{const k=x.dataset.step,d=+x.dataset.d,lim={stripes:[2,13],emblem_count:[1,13]}[k];const v=Math.max(lim[0],Math.min(lim[1],ed[k]+d));
   const p={[k]:v};if(k==="emblem_count")p.arrangement=v===1?"single":(ed.arrangement==="single"?"row":ed.arrangement);set(p)});
  b.querySelectorAll("[data-slot]").forEach(x=>x.onclick=()=>{const v=x.dataset.slot;slot=isNaN(v)?v:+v;renderTab()});

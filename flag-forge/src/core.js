@@ -15,7 +15,7 @@ metallic:["metal:gold","metal:silver","#0B1228","metal:bronze","#8D153A","metal:
 const RATIOS={"2:3":2/3,"5:8":.625,"3:5":.6,"10:19":10/19,"1:2":.5,"2:5":.4};
 const rep=(a,n)=>Array(n).fill(a);
 const FLAGCATS={
- layout:["solid","h_stripes","v_stripes","nordic_cross","cross","saltire","union","diag_band","diag_split","hoist_triangle","chevron","quartered","canton","pall","serrated","checkered","sunburst","hoist_bar","rhombus","diag_stripes","pinwheel","nested","center_band","bordered"],
+ layout:["center_disc","offset_disc","target","ring_field","pale","zigzag","waves","rising_sun","four_triangles","polka","star_field","steps","corner_triangles","fly_triangle","chevrons","greek","tee","harlequin","lightning","rainbow","mountains","bunting","tartan","quarter_circle","eclipse","framed_cross","solid","h_stripes","v_stripes","nordic_cross","cross","saltire","union","diag_band","diag_split","hoist_triangle","chevron","quartered","canton","pall","serrated","checkered","sunburst","hoist_bar","rhombus","diag_stripes","pinwheel","nested","center_band","bordered"],
  palette:Object.keys(PALETTES), colours:[2,3,4,5], stripes:[2,3,4,5,6,7,8,9,10,11,12,13],
  stripe_pattern:["equal","wide_center","alternating","graduated","thin_edges"],
  emblem:["none","star5","star6","star7","star8","disc","ring","diamond","crescent","crescent_star","sun","heart","shield","leaf","bolt","crown","mountain","greek_cross","tree","wheel","triangle","waves","eye"],
@@ -28,7 +28,7 @@ const SCENECATS={time:["day","sunset","night","overcast","golden_hour","studio",
  fabric:["cotton","satin","nylon","worn","tattered","velvet","metallic"],pole:["steel","gold","wood","white","black"],finial:["ball","spear","star"],
  camera:["hero_low","eye_level","close_up","three_quarter","wide"],backdrop:["sky","clouds","plain","city_glow","field"]};
 const LABELS={layout:"Layout",palette:"Colours",colours:"How Many Colours",stripes:"Stripes",stripe_pattern:"Stripe Pattern",emblem:"Emblem",arrangement:"Emblem Layout",emblem_count:"How Many Emblems",emblem_size:"Emblem Size",position:"Emblem Spot",emblem_colour:"Emblem Colour",fimbriation:"Outlines",border:"Border",shape:"Flag Shape",ratio:"Size Ratio",mirror:"Mirror",time:"Time of Day",wind:"Wind",fabric:"Fabric",pole:"Pole",finial:"Pole Top",camera:"Camera",backdrop:"Backdrop"};
-const NAMEFIX={metallic:"Metallic",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",hoist_bar:"Side Bar",diag_stripes:"Diagonal Stripes",pall:"Y Shape",star5:"5-Point Star",star6:"6-Point Star",star7:"7-Point Star",star8:"8-Point Star",greek_cross:"Small Cross",nordic_cross:"Nordic Cross",center_band:"Wide Middle Band",offset_hoist:"Left of Middle",hoist:"Left Side",fly:"Right Side",canton:"Top Corner",fimbriation:"Outlines",hero_low:"Hero (Low)",city_glow:"City Glow",triangle_tail:"Pointed Tail",true:"Yes",false:"No",mono:"Black and White"};
+const NAMEFIX={metallic:"Metallic",center_disc:"Big Circle",offset_disc:"Side Circle",ring_field:"Ring",pale:"Side Bands",rising_sun:"Rising Sun",four_triangles:"Four Triangles",polka:"Polka Dots",star_field:"Star Field",corner_triangles:"Corner Triangles",fly_triangle:"End Triangle",chevrons:"Many Chevrons",greek:"Stripes and Cross",tee:"T Split",harlequin:"Diamonds",bunting:"Party Flags",quarter_circle:"Corner Circle",framed_cross:"Framed Cross",h_stripes:"Stripes Across",v_stripes:"Stripes Up and Down",diag_band:"Diagonal Band",diag_split:"Diagonal Split",hoist_triangle:"Side Triangle",hoist_bar:"Side Bar",diag_stripes:"Diagonal Stripes",pall:"Y Shape",star5:"5-Point Star",star6:"6-Point Star",star7:"7-Point Star",star8:"8-Point Star",greek_cross:"Small Cross",nordic_cross:"Nordic Cross",center_band:"Wide Middle Band",offset_hoist:"Left of Middle",hoist:"Left Side",fly:"Right Side",canton:"Top Corner",fimbriation:"Outlines",hero_low:"Hero (Low)",city_glow:"City Glow",triangle_tail:"Pointed Tail",true:"Yes",false:"No",mono:"Black and White"};
 const nice=v=>NAMEFIX[v]||String(v).replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
 const SYL=["vor","ka","lin","dar","mo","zen","tal","ri","an","bel","sor","gu","ny","el","pra","qua","vel","thor","is","ma","ko","ru"],END=["ia","land","stan","ora","eth","mark","ica","ova","ar","is","ana"];
 const FORMS=["Republic of {}","Kingdom of {}","United Isles of {}","{}","Free State of {}","Grand Duchy of {}","Federation of {}","{} Commonwealth","Principality of {}","People's Union of {}","Empire of {}"];
@@ -109,6 +109,33 @@ function drawFlag(s,W){
  case"pinwheel":{const cx=W/2,cy=H/2;[[[0,0],[W/2,0]],[[W,0],[W,H/2]],[[W,H],[W/2,H]],[[0,H],[0,H/2]]].forEach((t,i)=>poly([...t,[cx,cy]],i%2?c1:cols[i%cols.length]));break}
  case"nested":{const k=Math.min(cols.length,4)+1;for(let i=1;i<k;i++){const m=U*.11*i;rect(m,m,W-m,H-m,cols[i%cols.length])}break}
  case"bordered":{const m=U*.12;rect(m,m,W-m,H-m,c1);break}
+ case"center_disc":ell(W/2,H/2,H*.3,H*.3,c1);anchor=[W/2,H/2,H*.15];break;
+ case"offset_disc":ell(W*.45,H/2,H*.3,H*.3,c1);anchor=[W*.45,H/2,H*.15];break;
+ case"target":{const k=Math.min(cols.length+1,5);for(let i=0;i<k;i++){const R=H*.44*(1-i/k);ell(W/2,H/2,R,R,cols[(i+1)%cols.length])}anchor=[W/2,H/2,H*.06];break}
+ case"ring_field":ell(W/2,H/2,H*.36,H*.36,c1);ell(W/2,H/2,H*.25,H*.25,c0);anchor=[W/2,H/2,H*.14];break;
+ case"pale":rect(0,0,W*.25,H,c1);rect(W*.75,0,W,H,c1);if(fimb){rect(W*.25-fw/2,0,W*.25+fw/2,H,fimb);rect(W*.75-fw/2,0,W*.75+fw/2,H,fimb)}anchor=[W/2,H/2,H*.26];break;
+ case"zigzag":{const k=rng.pick([6,8,10]),p=[[0,0],[W,0],[W,H/2]];for(let i=k*2;i>=0;i--)p.push([W*i/(k*2),H/2+(i%2?-1:1)*H*.07]);poly(p,c1);if(cols.length>2)rect(0,H*.82,W,H,c2);break}
+ case"waves":{const k=Math.max(2,Math.min(n,8)),amp=H*.035;for(let i=1;i<k;i++){const y0=H*i/k,p=[];for(let j=0;j<=60;j++)p.push([W*j/60,y0+amp*Math.sin(j/60*Math.PI*4+i)]);p.push([W,H],[0,H]);poly(p,cols[i%cols.length])}break}
+ case"rising_sun":{const cx=W/2,cy=H*.82,R=W*2;for(let i=0;i<24;i+=2){const a0=Math.PI+Math.PI*i/24,a1=Math.PI+Math.PI*(i+1)/24;poly([[cx,cy],[cx+R*Math.cos(a0),cy+R*Math.sin(a0)],[cx+R*Math.cos(a1),cy+R*Math.sin(a1)]],c1)}
+  ell(cx,cy,H*.26,H*.26,last);rect(0,cy,W,H,c2);for(let i=1;i<3;i++){const y=cy+(H-cy)*i/3,p=[];for(let j=0;j<=40;j++)p.push([W*j/40,y+H*.012*Math.sin(j/40*Math.PI*8)]);line(p,c0,H*.012)}break}
+ case"four_triangles":{const l=[[0,0],[W/2,H/2],[0,H]],r=[[W,0],[W/2,H/2],[W,H]];poly(l,c1);poly(r,cols.length>2?c2:c1);if(fimb){line([[0,0],[W,H]],fimb,fw*2);line([[0,H],[W,0]],fimb,fw*2)}anchor=[W/2,H/2,U*.1];break}
+ case"polka":{const sp=U*.22,r=U*.055;for(let y=sp/2,row=0;y<H+sp;y+=sp*.866,row++)for(let x=(row%2?sp/2:0);x<W+sp;x+=sp)ell(x,y,r,r,c1);break}
+ case"star_field":{const sp=U*.2;for(let y=sp/2,row=0;y<H+sp/2;y+=sp*.8,row++)for(let x=(row%2?sp:sp/2);x<W;x+=sp)poly(starPts(x,y,U*.055),c1);break}
+ case"steps":{const k=rng.pick([4,5,6]),p=[[W,0],[W,H],[0,H]];for(let i=0;i<k;i++){p.push([W*i/k,H-H*i/k],[W*i/k,H-H*(i+1)/k])}p.push([W,0]);poly(p,c1);break}
+ case"corner_triangles":poly([[0,0],[W*.5,0],[0,H*.75]],c1);poly([[W,H],[W*.5,H],[W,H*.25]],cols.length>2?c2:c1);anchor=[W*.15,H*.22,U*.1];break;
+ case"fly_triangle":{if(cols.length>2)stripes(true,Math.min(n,3));const p=[[W,0],[W*.55,H/2],[W,H]];poly(p,last);outline(p);anchor=[W*.86,H/2,U*.1];break}
+ case"chevrons":{const k=Math.max(2,Math.min(n,5));for(let i=0;i<k;i++){const t=W*.62*(1-i/k);poly([[0,0],[t,H/2],[0,H]],cols[(i+1)%cols.length])}break}
+ case"greek":{for(let i=0;i<9;i++)rect(0,H*i/9,W,H*(i+1)/9+1,i%2?c1:c0);const s=H*5/9;rect(0,0,s,s,c0);rect(0,s*2/5,s,s*3/5,c1);rect(s*2/5,0,s*3/5,s,c1);break}
+ case"tee":rect(0,H/2,W/2,H,c1);rect(W/2,H/2,W,H,cols.length>2?c2:c1);if(fimb){rect(0,H/2-fw/2,W,H/2+fw/2,fimb);rect(W/2-fw/2,H/2,W/2+fw/2,H,fimb)}anchor=[W/2,H/4,U*.12];break;
+ case"harlequin":{const k=8,dw=W/k,dh=H/4;for(let j=0;j<=4;j++)for(let i=0;i<=k;i++)if((i+j)%2)poly([[i*dw,j*dh-dh/2],[i*dw+dw/2,j*dh],[i*dw,j*dh+dh/2],[i*dw-dw/2,j*dh]],c1);break}
+ case"lightning":{const p=[[0,0],[W*.66,0],[W*.42,H*.5],[W*.64,H*.5],[W*.34,H],[0,H]];poly(p,c1);outline(p);break}
+ case"rainbow":{const k=Math.max(3,Math.min(n,7)),rb=cols.length>=3?cols:["#E40303","#FF8C00","#FFED00","#008026","#004DFF","#750787"];for(let i=0;i<k;i++){const R=H*.95*(1-i/(k+1.5));ell(W/2,H,R,R,rb[i%rb.length])}ell(W/2,H,H*.95*(1-k/(k+1.5)),H*.95*(1-k/(k+1.5)),c0);break}
+ case"mountains":{const p=[[0,H]];const k=rng.pick([3,4,5]);for(let i=0;i<=k*2;i++)p.push([W*i/(k*2),i%2?H*(.3+rng()*.15):H*.7]);p.push([W,H]);poly(p,c1);rect(0,H*.84,W,H,cols.length>2?c2:last);break}
+ case"bunting":{const k=rng.pick([5,6,7]),w=W/k;line([[0,H*.06],[W,H*.06]],last,H*.015);for(let i=0;i<k;i++)poly([[i*w+w*.08,H*.06],[i*w+w*.92,H*.06],[i*w+w/2,H*.45]],cols[(i+1)%cols.length]);anchor=[W/2,H*.72,U*.12];break}
+ case"tartan":{g.globalAlpha=.55;for(let x=W*.08;x<W;x+=W*.28)rect(x,0,x+W*.12,H,c1);for(let y=H*.1;y<H;y+=H*.42)rect(0,y,W,y+H*.18,c1);g.globalAlpha=.8;for(let x=W*.14;x<W;x+=W*.28)rect(x,0,x+W*.012,H,c2);for(let y=H*.19;y<H;y+=H*.42)rect(0,y,W,y+H*.012,c2);g.globalAlpha=1;break}
+ case"quarter_circle":ell(0,0,H*.62,H*.62,c1);if(cols.length>2)ell(0,0,H*.4,H*.4,c2);anchor=[H*.2,H*.2,H*.1];break;
+ case"eclipse":ell(W*.43,H/2,H*.32,H*.32,c1);ell(W*.57,H/2,H*.32,H*.32,cols.length>2?c2:last);break;
+ case"framed_cross":{const m=U*.1;rect(m,m,W-m,H-m,c0);rect(0,0,W,m,c1);rect(0,H-m,W,H,c1);rect(0,0,m,H,c1);rect(W-m,0,W,H,c1);rect(m,H/2-U*.07,W-m,H/2+U*.07,c1);rect(W/2-U*.07,m,W/2+U*.07,H-m,c1);anchor=[W/2,H/2,U*.06];break}
  }
  // emblems
  if(s.emblem!=="none"){
