@@ -1855,6 +1855,14 @@ function garage(t){if(t)tab=t;if(CARS[S.car].retired)S.car=CARS.findIndex(c=>c.m
  else{const R=S.rec,row=(a,b)=>`<div class="rec"><span>${a}</span><b class="rz">${b}</b></div>`;
   h+='<div class="recg">'+row('Best Lap, Red Ring',R.lap?tfmt(R.lap):'-')+row('Summit Sprint',R.hill?tfmt(R.hill):'-')+row('Eighth Mile',R.drag?tfmt(R.drag):'-')+row('Fastest Crash',R.crash?M.round(R.crash*kmh())+' '+unitN():'-')+row('Longest Jump',R.jump?R.jump.toFixed(1)+' m':'-')+row('Top Speed',R.top?M.round(R.top*kmh())+' '+unitN():'-')+row('Events',S.races)+row('Wins',S.wins)+row('Big Crashes',S.crashes)+row('Distance',S.km.toFixed(1)+' km')+'</div>'}
  $('gBody').innerHTML=h;const st=$('gBody').querySelector('.sc.on');if(st)st.scrollIntoView({block:'nearest',inline:'center'});pvHook()}
+// drag the car belt with a mouse (touch already scrolls natively), with a little momentum; a drag never counts as a tap
+{let D=null,eat=0;const body=$('gBody');
+ body.addEventListener('pointerdown',e=>{const st=e.target.closest('.strip');if(!st)return;if(e.pointerType!=='mouse'&&!ROT)return;const[x]=gxy(e);D={st,x,sl:st.scrollLeft,moved:0,v:0,lx:x,lt:performance.now(),id:e.pointerId};cancelAnimationFrame(D.raf)});
+ window.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;const[x]=gxy(e),dx=x-D.x;if(M.abs(dx)>6)D.moved=1;if(!D.moved)return;D.st.scrollLeft=D.sl-dx;const t=performance.now(),dt=M.max(1,t-D.lt);D.v=lerp(D.v,(x-D.lx)/dt,.5);D.lx=x;D.lt=t;D.st.classList.add('drag')});
+ window.addEventListener('pointerup',e=>{if(!D||e.pointerId!==D.id)return;const d=D;D=null;d.st.classList.remove('drag');if(!d.moved)return;eat=1;setTimeout(()=>eat=0,50);let v=d.v*16;const step=()=>{if(M.abs(v)<.5)return;d.st.scrollLeft-=v;v*=.92;requestAnimationFrame(step)};requestAnimationFrame(step)});
+ body.addEventListener('click',e=>{if(eat&&e.target.closest('.strip')){e.stopPropagation();e.preventDefault();eat=0}},true);
+ body.addEventListener('dragstart',e=>{if(e.target.closest('.strip'))e.preventDefault()});
+ body.addEventListener('wheel',e=>{const st=e.target.closest('.strip');if(!st||M.abs(e.deltaX)>M.abs(e.deltaY))return;st.scrollLeft+=e.deltaY;e.preventDefault()},{passive:false})}
 $('gTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){audio();sfx.click();garage(b.dataset.t)}});
 let bT=0;$('gBody').addEventListener('input',e=>{const el=e.target;
  if(el.dataset&&el.dataset.b){const D=S.custom[bSlot],k=el.dataset.b;D[k]=+el.value;const o=$('bo_'+k);if(o){const fm={L:v=>(+v).toFixed(2)+' m',W:v=>(+v).toFixed(2)+' m',H:v=>(+v).toFixed(2)+' m',cl:v=>M.round(v*100)+' cm',hp:v=>M.round(v)+' hp',nose:v=>v<.33?'Round':v<.66?'Medium':'Wedge'}[k]||(v=>M.round(v*100)+'%');o.textContent=fm(D[k])}
@@ -2071,6 +2079,7 @@ boot();
 window.__cz={lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
 </script>
 <style id="polish">
+.strip{cursor:grab;scroll-behavior:auto}.strip.drag{cursor:grabbing}.strip.drag .sc{pointer-events:none}.strip img{-webkit-user-drag:none;user-select:none}
 .wgrp{border:1px solid #ffffff14;border-radius:14px;padding:8px 10px;background:#ffffff06;display:grid;gap:6px;transition:opacity .15s,border-color .15s}
 .wgrp.act{border-color:#e3261b88;background:linear-gradient(180deg,#e3261b14,#ffffff05)}
 .wgrp:not(.act) .chips button,.wgrp:not(.act) .sw button{opacity:.75}
