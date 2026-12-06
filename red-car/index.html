@@ -126,8 +126,10 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 #wheel{width:100%;height:100%;display:block;will-change:transform}
 #ledring,#ledglow{opacity:0;transition:opacity .6s}
 .dash.on #ledring,.dash.on #ledglow{opacity:1}
-.dash.on #ledring{animation:chase 3.5s linear infinite}
-.dash.boot #ledring{animation-duration:.6s}
+#ringSvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;will-change:transform}
+.dash.on #ringSvg{animation:ringspin 31.5s linear infinite}
+.dash.boot #ringSvg{animation-duration:5.4s}
+@keyframes ringspin{to{transform:rotate(360deg)}}
 @keyframes chase{to{stroke-dashoffset:-40}}
 .horn{position:absolute;left:32%;top:30%;width:36%;height:32%;border-radius:40%;border:3px solid #6d737c;background:radial-gradient(circle at 40% 35%,#3c4149,#202328 70%);color:#fff;box-shadow:0 4px 0 #0b0c0e;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;touch-action:none;transition:transform .06s,box-shadow .15s,border-color .3s}
 .dash.on .horn{border-color:var(--amb)}
@@ -152,10 +154,10 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .radio.on{color:var(--amb);border-color:var(--amb);box-shadow:0 0 12px var(--ambsoft);text-shadow:0 0 6px var(--ambsoft)}
 .radio:active{transform:translateY(2px)}
 .eq{display:flex;gap:3px;align-items:flex-end;height:20px;margin-left:auto;flex:none}
-.eq i{width:4px;height:25%;background:currentColor;border-radius:2px}
+.eq i{width:4px;height:100%;transform:scaleY(.25);transform-origin:50% 100%;background:currentColor;border-radius:2px;will-change:transform}
 .radio.on .eq i{animation:eq .5s ease-in-out infinite alternate}
 .eq i:nth-child(2){animation-delay:.12s}.eq i:nth-child(3){animation-delay:.3s}.eq i:nth-child(4){animation-delay:.05s}.eq i:nth-child(5){animation-delay:.22s}
-@keyframes eq{to{height:100%}}
+@keyframes eq{to{transform:scaleY(1)}}
 .sbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;max-width:240px}
 .sb{min-height:clamp(46px,calc(var(--w)*.27),84px);border:0;border-radius:14px;background:#2e3239;box-shadow:0 4px 0 #0d0f12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:clamp(12px,calc(var(--w)*.06),16px);color:#cfd5dd;transition:transform .12s cubic-bezier(.23,1,.32,1),box-shadow .2s ease}
 .sb:active{transform:translateY(3px) scale(.97);box-shadow:0 1px 0 #0d0f12,0 0 16px var(--ambsoft)}
@@ -234,7 +236,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .letters button{width:clamp(40px,calc(var(--w)*.17),56px);height:clamp(38px,calc(var(--w)*.16),52px);font-size:clamp(18px,calc(var(--w)*.1),28px)}
 .letters button.sel{background:linear-gradient(#1b2633,#10161e)}
 .dash.on .letters button.sel{color:#fff;box-shadow:inset 0 0 0 2px var(--amb),0 0 14px var(--amb)}
-#cowl .fill{fill:url(#cowlG)}#cowl .edge{fill:none;stroke:#3a4048;stroke-width:3;transition:stroke .6s}#app:has(.dash.on) #cowl .edge{stroke:var(--amb);filter:drop-shadow(0 0 4px var(--amb))}
+#cowl .fill{fill:url(#cowlG)}#cowl .edge{fill:none;stroke:#3a4048;stroke-width:3;transition:stroke .6s}#app:has(.dash.on) #cowl .edge{stroke:var(--amb)}#cowl .halo{fill:none;stroke:transparent;stroke-width:9;opacity:.35;transition:stroke .6s}#app:has(.dash.on) #cowl .halo{stroke:var(--amb)}
 .dash::before{display:none}
 .lcd .vbar{order:2}
 #cowl{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;z-index:2;overflow:visible}
@@ -256,6 +258,11 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 @media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:560px){
   .ctrl{grid-template-columns:minmax(0,1fr)}.srow{padding:0 2px 0 4px;gap:8px}
   .ctrl .letters{display:grid;grid-template-columns:repeat(2,auto);padding:3px;gap:3px}.dash .ctrl .letters button{width:30px;height:clamp(24px,calc(var(--w)*.2),30px);font-size:15px}}
+
+/* P R N D in one row beside the knob */
+.ctrl .letters{display:flex!important;flex-direction:row!important;grid-template-columns:none!important;flex:1 1 auto;min-width:0;max-width:240px;gap:clamp(4px,calc(var(--w)*.025),8px);margin-left:auto}
+#app .ctrl .letters button{flex:1 1 0;min-width:0;max-width:54px;width:auto;height:auto;aspect-ratio:1;font-size:clamp(15px,calc(var(--w)*.09),26px)}
+#app .srow{gap:clamp(8px,calc(var(--w)*.045),14px)}
 </style>
 <section class="dash mix" id="dash">
   <div class="side">
@@ -296,12 +303,12 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
       <circle cx="100" cy="100" r="85" fill="none" stroke="#121417" stroke-width="22"/>
       <circle cx="100" cy="100" r="85" fill="none" stroke="#2d3137" stroke-width="3" stroke-dasharray="3 6" opacity=".8"/>
       <circle id="ledglow" class="amb-s" cx="100" cy="100" r="74.5" fill="none" stroke-width="2" filter="url(#glowF)"/>
-      <circle id="ledring" class="amb-s" cx="100" cy="100" r="85" fill="none" stroke-width="4" stroke-linecap="round" pathLength="120" stroke-dasharray="0.6 3.4" filter="url(#glowF)"/>
       <path d="M18 96h44l12 -6h52l12 6h44v26h-46l-14 14v40h-36v-40l-14 -14h-54z" fill="#1d2025"/>
       <path d="M20 98h42M138 98h42" stroke="#9aa1aa" stroke-width="2.5" stroke-linecap="round"/>
       <g fill="#30353c" stroke="#555b63" stroke-width="1.5"><circle cx="36" cy="110" r="6"/><circle cx="52" cy="110" r="6"/><circle cx="148" cy="110" r="6"/><circle cx="164" cy="110" r="6"/></g>
       <path d="M86 150h28M86 160h28" stroke="#3a3f46" stroke-width="3" stroke-linecap="round"/>
     </svg>
+      <svg id="ringSvg" viewBox="0 0 200 200" aria-hidden="true"><defs><filter id="glowR" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle id="ledring" class="amb-s" cx="100" cy="100" r="85" fill="none" stroke-width="4" stroke-linecap="round" pathLength="120" stroke-dasharray="0.6 3.4" filter="url(#glowR)"/></svg>
       <button class="horn" id="horn" aria-label="Horn, honk honk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h3l7-4.5v14l-7-4.5H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><b>HONK</b></button>
     </div>
   </div>
@@ -338,7 +345,7 @@ function setAmb(){const a=AMB[ambI];app.classList.toggle('rainbow',a==='rainbow'
 setAmb();
 let W=0,H=0;
 const mirrorRect=()=>{const mw=Math.min(W*0.28,380),mh=Math.min(H*0.17,mw*0.42);return{mx:W/2-mw/2,my:H*0.035,mw,mh};};
-function size(){const d=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;{const m=mirrorRect(),b=document.getElementById('mirrorBtn');if(b){b.style.left=(m.mx-6)+'px';b.style.top=(m.my-6)+'px';b.style.width=(m.mw+12)+'px';b.style.height=(m.mh+12)+'px';}}if(window.G3R)G3R();if(window.cowlR)requestAnimationFrame(cowlR);cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';}
+function size(){const d=Math.min(window.devicePixelRatio||1,(innerWidth*innerHeight>600000)?1.5:2);W=cv.clientWidth;H=cv.clientHeight;{const m=mirrorRect(),b=document.getElementById('mirrorBtn');if(b){b.style.left=(m.mx-6)+'px';b.style.top=(m.my-6)+'px';b.style.width=(m.mw+12)+'px';b.style.height=(m.mh+12)+'px';}}if(window.G3R)G3R();if(window.cowlR)requestAnimationFrame(cowlR);cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';}
 const ro=new ResizeObserver(size);ro.observe(cv);size();
 
 /* ---------- state ---------- */
@@ -492,7 +499,7 @@ for(const b of document.querySelectorAll('.lt'))b.addEventListener('click',()=>{
 
 /* ---------- gear dial ---------- */
 $('letters').innerHTML=GEARS.map(g=>`<button data-g="${g}" aria-label="Gear ${g}">${g}</button>`).join('');
-function setGear(g,quiet){if(engine!=='on'&&g!=='P'){if(engine==='off')nudge();return;}gear=g;for(const b of document.querySelectorAll('.letters button'))b.classList.toggle('sel',b.dataset.g===g);$('knob').style.transform=`rotate(${({P:-45,R:45,N:-135,D:135})[g]}deg)`;$('gearTxt').textContent=g;if(!quiet)sfx('switch-hard-on',0.36);}
+function setGear(g,quiet){if(engine!=='on'&&g!=='P'){if(engine==='off')nudge();return;}gear=g;for(const b of document.querySelectorAll('.letters button'))b.classList.toggle('sel',b.dataset.g===g);$('knob').style.transform=`rotate(${({P:-60,R:-20,N:20,D:60})[g]}deg)`;$('gearTxt').textContent=g;if(!quiet)sfx('switch-hard-on',0.36);}
 for(const b of document.querySelectorAll('.letters button'))b.addEventListener('click',()=>{audio();setGear(b.dataset.g);});
 $('knob').addEventListener('click',()=>{audio();setGear(GEARS[(GEARS.indexOf(gear)+1)%4]);});
 setGear('P',true);
@@ -737,7 +744,7 @@ function init3D(){
     winMat.color.set(N?'#ffc96b':'#a9d2ee');bulbMat.color.set(N?'#fff3c8':'#e6ebf0');glowMat.visible=N;shadowMat.opacity=N?0.16:0.3;
     roadMat.color.set(N?'#5c6572':'#6a737e');for(const k in signMats)signMats[k].emissive.set(N?'#cccccc':'#000000');}
   let prMax=1,pr=1,ft=0,fn=0,lastT=0,calm=0;
-  function resize(){if(!W||!H)return;const dpr=window.devicePixelRatio||1,phone=Math.min(W,H)<600;prMax=Math.min(dpr,phone?1.15:1.5,Math.sqrt(1.5e6/(W*H)));pr=Math.min(pr>0.5&&lastT?pr:prMax,prMax);R.setPixelRatio(pr);R.setSize(W,H,false);const a=W/H,vf=Math.max(42,Math.min(58,2*Math.atan(Math.tan(42.5*Math.PI/180)/a)*180/Math.PI));
+  function resize(){if(!W||!H)return;const dpr=window.devicePixelRatio||1,phone=Math.min(W,H)<600;prMax=Math.min(dpr,phone?1.15:1.5,Math.sqrt(1.5e6/(W*H)));pr=Math.min(pr>0.5&&lastT?pr:prMax,prMax);R.setPixelRatio(pr);window.__g3pr=pr.toFixed(2);R.setSize(W,H,false);const a=W/H,vf=Math.max(42,Math.min(58,2*Math.atan(Math.tan(42.5*Math.PI/180)/a)*180/Math.PI));
     cam.fov=vf;cam.aspect=a;cam.rotation.x=-Math.atan(0.2*Math.tan(vf/2*Math.PI/180));cam.updateProjectionMatrix();skyK='';}
   const pv=new T.Vector3(),pc=new T.Vector3();
   function proj(x,y,z){pv.set(x,y,z);pc.copy(pv).applyMatrix4(cam.matrixWorldInverse);const d=-pc.z;pv.project(cam);return{x:(pv.x+1)/2*W,y:(1-pv.y)/2*H,d,ppm:(H/2)/Math.tan(cam.fov*Math.PI/360)/Math.max(0.1,d)};}
@@ -750,7 +757,7 @@ function init3D(){
     const hl=on&&isL('head'),hi=isL('high'),lead=carVel*0.5;
     heads.forEach((L,i)=>{const s=i?1:-1;L.intensity=hl?(N?(hi?3.4:2.8):0.5):0;L.distance=hi?75:42;L.angle=hi?0.36:0.44;L.position.x=carX*LW+s*0.8;L.target.position.set(carX*LW+s*0.6+lead,0,hi?-45:-24);L.target.updateMatrixWorld();});
     {const now=performance.now();if(lastT){const d=now-lastT;if(d<200){ft+=d;fn++;}}lastT=now;
-     if(fn>=90){const avg=ft/fn;ft=0;fn=0;if(avg>19&&pr>0.7){pr=Math.max(0.7,pr-0.15);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;}else if(avg<17.2&&pr<prMax&&++calm>=3){pr=Math.min(prMax,pr+0.1);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;}}}
+     if(fn>=90){const avg=ft/fn;ft=0;fn=0;if(avg>19&&pr>0.7){pr=Math.max(0.7,pr-0.15);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;window.__g3pr=pr.toFixed(2);}else if(avg<17.2&&pr<prMax&&++calm>=3){pr=Math.min(prMax,pr+0.1);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;window.__g3pr=pr.toFixed(2);}}}
     const n0=Math.floor(dist/5)-1,n1=Math.floor((dist+FAR+12)/5);
     for(const[n,c]of chunks)if(n<n0||n>n1){drop(c);chunks.delete(n);}
     let made=0;for(let n=n0;n<=n1;n++){if(!chunks.has(n)){if(made>0&&chunks.size>6)continue;chunks.set(n,build(n));made++;}chunks.get(n).grp.position.z=-((n*5-dist)*U+3);}
@@ -828,8 +835,9 @@ window.cowlR=function(){const c=$('cowl'),pod=document.querySelector('.pod'),das
   const Wd=dash.offsetWidth,ph=pod.offsetHeight,hh=Math.round(Math.max(24,Math.min(64,ph*0.26))),x0=pod.offsetLeft,x1=x0+pod.offsetWidth,b=hh,t=3,r=Math.min(70,(x1-x0)*0.14),cn=hh*0.6;
   const edge=`M0 ${b-cn} Q${Wd*0.035} ${b} ${Wd*0.1} ${b} L${x0-34} ${b} C${x0+4} ${b} ${x0+6} ${t} ${x0+r} ${t} L${x1-r} ${t} C${x1-6} ${t} ${x1-4} ${b} ${x1+34} ${b} L${Wd*0.9} ${b} Q${Wd*0.965} ${b} ${Wd} ${b-cn}`;
   c.setAttribute('viewBox',`0 0 ${Wd} ${hh}`);c.style.height=hh+'px';
-  c.innerHTML=`<defs><linearGradient id="cowlG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset=".35" stop-color="#2e333b"/><stop offset="1" stop-color="#2a2e35"/></linearGradient></defs><path class="fill" d="${edge} L${Wd} ${b+2} L0 ${b+2}Z"/><path class="edge" d="${edge}"/>`;};
+  c.innerHTML=`<defs><linearGradient id="cowlG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset=".35" stop-color="#2e333b"/><stop offset="1" stop-color="#2a2e35"/></linearGradient></defs><path class="fill" d="${edge} L${Wd} ${b+2} L0 ${b+2}Z"/><path class="halo" d="${edge}"/><path class="edge" d="${edge}"/>`;};
 setTimeout(cowlR,60);
+if(/[?&]fps/.test(location.search)){window.__fpsN=0;window.__fpsT=performance.now();const e=document.createElement('div');e.style.cssText='position:fixed;left:8px;top:8px;z-index:99;background:rgba(0,0,0,.6);color:#7fffa8;font:700 14px system-ui;padding:4px 8px;border-radius:8px;pointer-events:none';document.body.appendChild(e);window.__fpsEl=e;}
 {const l=document.querySelector('.lcd');l.addEventListener('click',e=>{if(e.target.closest('.vol')||e.target.closest('#radio'))return;$('radio').click();});l.style.cursor='pointer';}
 {const ck=()=>{const d=new Date(),e=$('lcdClock');if(e)e.textContent=d.getHours()%12||12;if(e)e.textContent+=':'+String(d.getMinutes()).padStart(2,'0');};ck();setInterval(ck,20000);}
 
@@ -949,8 +957,8 @@ const bannerY=()=>{const m=mirrorRect();return m.my+m.mh+16;};
 let last=performance.now();
 function frame(now){
   if(now-last<15.5){requestAnimationFrame(frame);return;}
-  const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;fdt=dt;autoSeasonTick();if(camMsg>0)camMsg-=dt;
-  if(AMB[ambI]==='rainbow'){hue=(hue+dt*25)%360;ambCol=`hsl(${hue|0},95%,60%)`;app.style.setProperty('--amb',ambCol);}
+  const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;fdt=dt;if(window.__fpsEl){__fpsN++;if(now-__fpsT>=1000){__fpsEl.textContent=__fpsN+' fps'+(window.__g3pr?' · 3D '+__g3pr:'');__fpsN=0;__fpsT=now;}}autoSeasonTick();if(camMsg>0)camMsg-=dt;
+  if(AMB[ambI]==='rainbow'){hue=(hue+dt*25)%360;ambCol=`hsl(${hue|0},95%,60%)`;if(clock-(window.__rbT||0)>0.12){window.__rbT=clock;app.style.setProperty('--amb',ambCol);}}
   if(engine==='starting'&&clock-startT>1.2){engine='on';humOn();later(()=>{if(engine==='on'&&gear==='P')setGear('D');},500);}
   const target=engine!=='on'?0:gear==='D'?CRUISE:gear==='R'?-1.8:0;
   const rate=engine==='on'&&gear==='N'?0.25:engine==='on'&&gear!=='P'?0.8:1.4;
@@ -965,11 +973,11 @@ function frame(now){
     if(bpm){const ph=(clock*bpm/60)%1;if(ph<bob.beat)fy-=[3,4,7].includes(station)?18:90;bob.beat=ph;f+=Math.sin(clock*bpm/60*Math.PI)*([3,4,7].includes(station)?3:14);}
     if(speed>0.5)fy+=Math.sin(clock*23)*6;bob.v+=f*dt;bob.a+=bob.v*dt;bob.vy+=fy*dt;bob.y+=bob.vy*dt;bob.a=Math.max(-0.9,Math.min(0.9,bob.a));}
   {const dur=Math.abs(speed)>0.5?0.6:0.9,p=Math.min(1,(clock-laneT0)/dur),e=p<0.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,nx=laneFrom+(lane-laneFrom)*e;carVel=dt>0?(nx-carX)/dt:0;carX=nx;}
-  $('wheel').style.transform=`rotate(${Math.max(-75,Math.min(75,carVel*32))}deg)`;
+  {const wr=Math.max(-75,Math.min(75,carVel*32)).toFixed(1);if(wr!==window.__wr){window.__wr=wr;$('wheel').style.transform=`rotate(${wr}deg)`;}}
   let sp=Math.abs(speed)/6.5,rp=engine==='on'?0.1+Math.abs(speed)/CRUISE*0.3:0;
   if(engine==='starting'){const p=Math.sin(Math.min(1,(clock-startT)/1.2)*Math.PI);sp=p;rp=p;}
-  $('spd').setAttribute('stroke-dasharray',`${(sp*100).toFixed(1)} 200`);$('tach').setAttribute('stroke-dasharray',`${(rp*100).toFixed(1)} 200`);
-  $('spdTxt').textContent=engine==='starting'?Math.round(sp*120):Math.round(Math.abs(speed)*11);$('rpmTxt').textContent=(rp*8).toFixed(1);
+  {const a=`${(sp*100).toFixed(0)} 200`,b=`${(rp*100).toFixed(0)} 200`;if(a!==window.__spA){window.__spA=a;$('spd').setAttribute('stroke-dasharray',a);}if(b!==window.__rpA){window.__rpA=b;$('tach').setAttribute('stroke-dasharray',b);}}
+  {const st=String(engine==='starting'?Math.round(sp*120):Math.round(Math.abs(speed)*11)),rt=(rp*8).toFixed(1);if(st!==window.__stx){window.__stx=st;$('spdTxt').textContent=st;}if(rt!==window.__rtx){window.__rtx=rt;$('rpmTxt').textContent=rt;}}
   if(hum&&ac)hum.o.frequency.setTargetAtTime(46+Math.abs(speed)*6,ac.currentTime,0.25);
   if(W>0&&H>0){
     view();
