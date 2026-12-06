@@ -112,7 +112,7 @@ const W3 = window.W3 = window.W3 || {};
 const base = W3.base || 'models/';
 const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
 const files = {}, cars = {}, parts = {};
-let R = null, scene, cam, turn, key, glowL;
+let R = null, scene, cam, turn, key, glowL, shadowPlane;
 
 function boot() {
   if (R) return true;
@@ -133,7 +133,7 @@ function boot() {
   const rim = new THREE.DirectionalLight(0x9db8ff, 1.3); rim.position.set(-6, 3, -5); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xffd0b0, .5); fill.position.set(-3, 2, 6); scene.add(fill);
   scene.add(new THREE.HemisphereLight(0xa8bcd8, 0x1a1a1a, .45));
-  const sh = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.ShadowMaterial({opacity: .55}));
+  const sh = shadowPlane = new THREE.Mesh(new THREE.CircleGeometry(7, 48), new THREE.ShadowMaterial({opacity: .55}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = .002; sh.receiveShadow = true; scene.add(sh);
   turn = new THREE.Group(); scene.add(turn);
   glowL = new THREE.PointLight(0x2f9bff, 0, 6, 1.5); glowL.position.set(0, .15, 0); turn.add(glowL);
@@ -150,7 +150,7 @@ W3.preload = names => { for (const n of names) load('car_' + W3.slug(n) + '.json
 function have(path) { const p = files[path]; if (!p) { load(path).catch(() => {}); return null } return p.done || (p.then(v => p.done = v), null) }
 
 // ---------------------------------------------------------------- decals
-const SPONSORS = ['GRAVY BOAT', 'TURBO DINGUS', 'BIG SAUCE OIL', 'HONK!', 'CRUNCHO', 'NAP KING', 'MEAT TORNADO', 'SOGGY TOAST', 'BUMPER BOYS', 'CHAIR WAX'];
+const SPONSORS = ['GRAVY-TEK', 'TURBO DINGUS', 'BIG SAUCE DYNAMICS', 'HONK SYSTEMS', 'CRUNCHO 2099', 'NAP KING', 'MEAT TORNADO', 'SOGGY TOAST', 'BUMPER BOYS', 'CHAIR WAX CORP'];
 function cvs(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
 function lum(h) { const c = new THREE.Color(h); return c.r * .3 + c.g * .59 + c.b * .11 }
 function flames(g, w, h, col, dir) {
@@ -216,7 +216,8 @@ function paintMat(col, fin) {
   return m;
 }
 function dress(src, o) {
-  const g = src.clone(true), lk = o.look, cs = lk.cos || {}, up = o.up || {}, vis = o.vis || {};
+  const g = src.clone(true), lk = o.look, cs = lk.cos || {}, u0 = o.up || {}, vis = o.vis || {};
+  const up = {engine: u0.engine ?? u0.e ?? 0, tires: u0.tires ?? u0.t ?? 0, armor: u0.armor ?? u0.a ?? 0, exhaust: u0.exhaust ?? u0.x ?? 0, guns: u0.guns ?? u0.g ?? 0};
   const pm = paintMat(lk.col, cs.fin || ''), sc = cs.sc || '#f4f4f4';
   const p2 = pm.clone(); p2.color = new THREE.Color(lk.col).multiplyScalar(cs.fin === 'chrome' ? .7 : .38);
   const stripe = (on) => { if (!on) return pm; const m = paintMat(sc, cs.fin === 'chrome' ? '' : cs.fin || ''); return m };
@@ -230,13 +231,14 @@ function dress(src, o) {
   const glow = cs.glow;
   const decal = cs.decal || '';
   const meta = JSON.parse((g.getObjectByName('car_body') || {userData: {}}).userData.meta || '{}');
-  const replace = {paint: pm, paint2: p2, stripeC: sC, stripeT: sT, stripeS: sS, kitP: kp, kitA: ka, kitR: kr, rim: rimM};
+  const replace = {paint: pm, paint2: p2, stripeC: sC, stripeT: sT, stripeS: sS, kitP: kp, kitA: ka, kitR: kr, rim: rimM, livery: st ? (neon ? sC : stripe(true)) : p2};
   g.traverse(m => {
     if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
     const swap = mt => {
       if (!mt) return mt; const n = mt.name;
       if (replace[n]) return replace[n];
-      if (n === 'glass') return glassM;
+      if (n === 'glass') return glassFor(meta.glass, meta.seen);
+      if (n === 'accent' && glow && glow !== 'rainbow') { const a = mt.clone(); a.color.set(glow); a.emissive.set(glow); return a }
       if (n === 'glowU') return new THREE.MeshStandardMaterial({color: '#000', emissive: glow === 'rainbow' ? '#ff3bd0' : glow || '#000', emissiveIntensity: 3, transparent: true, opacity: .9});
       if (n.startsWith('decal')) {
         const where = n.slice(5);
@@ -247,6 +249,9 @@ function dress(src, o) {
     };
     m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material);
   });
+  // keep lamps and neon saturated instead of blowing out to white
+  const EI = {headlight: 1.5, taillight: 1.0, accent: 1.25, led: 1.3, glowfire: 1.15, amber: 1.1, glowcyan: 1.2, glowpurple: 1.2, taxisign: 1.1};
+  g.traverse(m => { if (m.isMesh) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt && EI[mt.name] && !mt.userData.ei) { mt.emissiveIntensity = EI[mt.name]; mt.userData.ei = 1 } });
   // optional parts
   const show = new Set();
   const roof = {wing: 'opt_wing', bar: 'opt_bar', rack: 'opt_rack', scoop: 'opt_rscoop', jet: 'opt_jet'}[cs.roof]; if (roof) show.add(roof);
@@ -278,10 +283,13 @@ function dress(src, o) {
   if (vis.mn) ok &= add('mines', A.A_rear, -.12, .02, 0, .85, Math.PI / 2, -Math.PI / 2);
   if (e >= 3) ok &= add('blower', A.A_hood, .02, -.03, 0, e >= 4 ? 1.05 : .9);
   if (vis.spk) g.traverse(n => { if (n.name.startsWith('wheel_')) { const side = n.position.z < 0 ? -1 : 1; ok &= add('hub_spike', n.position, 0, 0, side * (meta.ww * .55), 1, side < 0 ? 0 : Math.PI) } });
-  g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow;
+  g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
 }
-const glassM = new THREE.MeshPhysicalMaterial({color: 0x0a1626, metalness: .3, roughness: .04, clearcoat: 1, name: 'glass'});
+const glassC = {};
+function glassFor(hex, seen) { hex = hex || '#0a1626'; const k = hex + (seen ? 's' : ''); return glassC[k] || (glassC[k] = new THREE.MeshPhysicalMaterial({color: hex, metalness: .55, roughness: .05, clearcoat: 1, transparent: !!seen, opacity: seen ? .42 : 1, name: 'glassT'})) }
+function glows(m) { return m && m.emissive && m.emissiveIntensity > .2 && (m.emissive.r + m.emissive.g + m.emissive.b) > .15 }
+function dullOf(g) { const set = new Set(); g.traverse(n => { if (n.isMesh) for (const m of (Array.isArray(n.material) ? n.material : [n.material])) if (!glows(m)) set.add(m) }); return [...set] }
 
 function keyOf(o) { return [o.name, o.look.col, JSON.stringify(o.look.cos), JSON.stringify(o.up || {}), JSON.stringify(o.vis || {}), o.gun || '', JSON.stringify(o.kit || {}), o.idx].join('|') }
 function carFor(o) {
@@ -305,15 +313,71 @@ W3.draw = (g2, W, H, o, view) => {
   glowL.intensity = c.userData.glow ? 3 : 0;
   if (c.userData.glow) glowL.color.set(c.userData.glow === 'rainbow' ? new THREE.Color().setHSL((view.t || 0) * .2 % 1, 1, .55) : c.userData.glow);
   turn.rotation.y = view.yaw || 0;
-  const span = (view.fit ? (m.L || 2.4) * 2 + .5 : Math.max(5.6, (m.L || 2.4) * 2 + .4)) * (view.zoom || 1), tn = Math.tan(cam.fov * Math.PI / 360), asp = W / H;
-  const d = Math.max(span / (2 * tn * asp), span * .62 / (2 * tn));
+  // frame by the car's real size: long cars by length, tall trucks by height
+  const Lh = m.L || 2.4, Wh = m.W || 1, top = (m.gz || 1.4) + .25;
+  const reach = Math.hypot(Lh, Wh) * 2 + .3;
+  const span = (view.fit ? reach : Math.max(5.6, reach)) * (view.zoom || 1), tn = Math.tan(cam.fov * Math.PI / 360), asp = W / H;
   const pit = view.pit || .34;
-  cam.position.set(0, Math.sin(pit) * d, Math.cos(pit) * d); cam.lookAt(0, view.lift == null ? .5 : view.lift, 0);
+  const tall = (top * Math.cos(pit) + reach * .5 * Math.sin(pit)) * 1.25 * (view.zoom || 1);
+  const d = Math.max(span / (2 * tn * asp), span * .62 / (2 * tn), tall / (2 * tn));
+  const lift = view.lift == null ? top * .36 : Math.max(view.lift, top * .33);
+  cam.position.set(0, lift + Math.sin(pit) * d, Math.cos(pit) * d); cam.lookAt(0, lift, 0);
   R.render(scene, cam);
   g2.drawImage(R.domElement, 0, 0, W, H);
+  if (view.bloom !== false) bloom(g2, W, H, c, 0, 0);
   return true;
 };
+const halves = [];
+function bloom(g2, W, H, car, x0, y0, k = 1) {
+  const dull = car.userData.dull || [];
+  for (const m of dull) m.colorWrite = false;
+  shadowPlane.visible = false;
+  R.render(scene, cam2 || cam);
+  for (const m of dull) m.colorWrite = true;
+  shadowPlane.visible = true;
+  // halve step by step so thin neon lines blur instead of sparkling
+  let src = R.domElement, sw = W, shh = H; const lv = [];
+  for (let i = 0; i < 4; i++) { const cvn = halves[i] || (halves[i] = cvs(8, 8)); sw = Math.max(4, sw >> 1); shh = Math.max(4, shh >> 1); cvn.width = sw; cvn.height = shh; const gx = cvn.getContext('2d'); gx.imageSmoothingEnabled = true; gx.drawImage(src, 0, 0, sw, shh); src = cvn; lv.push(cvn) }
+  g2.save(); g2.globalCompositeOperation = 'lighter'; g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high';
+  g2.globalAlpha = .34 * k; g2.drawImage(lv[1], x0, y0, W, H); g2.globalAlpha = .3 * k; g2.drawImage(lv[2], x0, y0, W, H); g2.globalAlpha = .26 * k; g2.drawImage(lv[3], x0, y0, W, H); g2.restore();
+}
+let cam2 = null;
 W3.snap = (o, W, H, view) => { const c = cvs(W, H); return W3.draw(c.getContext('2d'), W, H, o, view || {yaw: -2.3}) ? c : null };
+
+// ---- top-down sprites for the race view, cut from the very same dressed model
+const tops = {}, topCam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60);
+topCam.position.set(0, 30, 0); topCam.up.set(0, 0, -1); topCam.lookAt(0, 0, 0);
+let lastTop = 0;
+W3.top = (o, ppu) => {
+  if (W3.fail) return null;
+  ppu = ppu || 40;
+  const k = keyOf(o) + '|' + ppu; let t = tops[k];
+  if (t) { t.used = performance.now(); return t }
+  if (!boot()) return null;
+  const now = performance.now(); if (now - lastTop < 34) return null;   // at most one new sprite per frame
+  const c = carFor(o); if (!c || !c.userData.ok) return null;
+  lastTop = now;
+  turn.clear(); turn.add(c); turn.rotation.y = 0; turn.updateMatrixWorld(true);
+  const bb = new THREE.Box3();
+  c.traverse(n => { if (n.isMesh && n.visible && !(n.parent && n.parent.visible === false) && !n.name.startsWith('opt_glow')) { let p = n, vis = true; while (p && p !== c) { if (!p.visible) vis = false; p = p.parent } if (vis) bb.expandByObject(n) } });
+  const ex = Math.max(Math.abs(bb.min.x), Math.abs(bb.max.x)) + .12, ez = Math.max(Math.abs(bb.min.z), Math.abs(bb.max.z)) + .12;
+  const Wp = Math.ceil(ex * 2 * ppu), Hp = Math.ceil(ez * 2 * ppu);
+  R.setSize(Wp, Hp, false);
+  Object.assign(topCam, {left: -ex, right: ex, top: ez, bottom: -ez}); topCam.updateProjectionMatrix();
+  shadowPlane.visible = false; glowL.intensity = 0;
+  const ex0 = R.toneMappingExposure, ei0 = scene.environmentIntensity, ki0 = key.intensity; R.toneMappingExposure = .7; scene.environmentIntensity = .28; key.intensity = 1.5; key.position.set(8, 5.5, 5);
+  R.render(scene, topCam);
+  const cv = cvs(Wp, Hp), g = cv.getContext('2d'); g.drawImage(R.domElement, 0, 0);
+  cam2 = topCam; bloom(g, Wp, Hp, c, 0, 0, .55); cam2 = null;
+  R.toneMappingExposure = ex0; scene.environmentIntensity = ei0; key.intensity = ki0; key.position.set(4, 8, 5);
+  shadowPlane.visible = true;
+  const m = c.userData.meta || {};
+  t = tops[k] = {cv, w: ex * 20, h: ez * 20, mx: ((m.gx || 0) + 1.05) * 10, used: now, dark: null};
+  const ks = Object.keys(tops); if (ks.length > 90) { ks.sort((a, b) => tops[a].used - tops[b].used); for (const q of ks.slice(0, 20)) delete tops[q] }
+  return t;
+};
+// black cut-out of a sprite, for damage and wreck shading
+W3.dark = t => { if (!t.dark) { const d = cvs(t.cv.width >> 1, t.cv.height >> 1), g = d.getContext('2d'); g.drawImage(t.cv, 0, 0, d.width, d.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0d0b0a'; g.fillRect(0, 0, d.width, d.height); t.dark = d } return t.dark };
 W3.loaded = 1;
 dispatchEvent(new Event('w3ready'));
 
@@ -2347,8 +2411,19 @@ function drawCar(g,c){if(c.rig)return drawRig(g,c);const L=c.l/2,Wd=c.w/2,sp=c.s
  if(c.air>0){const hz=M.sin(M.PI*(1-c.air/c.airT));g.fillStyle='#0004';rrect(g,-c.l/2+16*hz,-c.w/2+20*hz,c.l,c.w,6);g.fill();g.scale(1+.45*hz,1+.45*hz)}
  const cs=c.cos;
  if(cs&&cs.glow&&!dead){g.save();g.globalCompositeOperation='lighter';g.scale(1,.72);const gr=g.createRadialGradient(0,0,Wd*.5,0,0,L*1.55);if(cs.glow==='rainbow'){gr.addColorStop(0,hueC(0,60,.75));gr.addColorStop(.5,hueC(120,60,.35));gr.addColorStop(1,hueC(240,60,0))}else{gr.addColorStop(0,cs.glow+'b0');gr.addColorStop(1,cs.glow+'00')}g.fillStyle=gr;g.beginPath();g.arc(0,0,L*1.55,0,TAU);g.fill();g.restore()}
- g.fillStyle='#0006';rrect(g,-L+4,-Wd+6,c.l,c.w,6);g.fill();
+ const csp=carSprite(c);
+ if(csp){g.globalAlpha=.42;g.drawImage(W3.dark(csp),-csp.w/2+4,-csp.h/2+5,csp.w,csp.h);g.globalAlpha=1}else{g.fillStyle='#0006';rrect(g,-L+4,-Wd+6,c.l,c.w,6);g.fill()}
  g.translate(-c.kick*2.5,0);g.scale(1+c.pop*.1,1-c.pop*.07);
+ if(csp){const sw=csp.w,sh=csp.h;g.imageSmoothingQuality='high';g.drawImage(csp.cv,-sw/2,-sh/2,sw,sh);
+  if(fl){g.globalCompositeOperation='lighter';g.globalAlpha=.85;g.drawImage(csp.cv,-sw/2,-sh/2,sw,sh);g.drawImage(csp.cv,-sw/2,-sh/2,sw,sh);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+  const dmg=dead?.82:(1-c.hp/c.maxHp)*.5;if(dmg>.05){g.globalAlpha=dmg;g.drawImage(W3.dark(csp),-sw/2,-sh/2,sw,sh);g.globalAlpha=1}
+  if(!dead){g.strokeStyle='#000a';g.lineWidth=1.3;const ZP=[[L*.72,0],[0,Wd*.5],[-L*.75,0],[0,-Wd*.5]];g.beginPath();for(let z=0;z<4;z++)if(d[z]>.25)for(let k=0;k<2;k++){const ox=ZP[z][0]+(dj[z+k]-.65)*16,oy=ZP[z][1]+(dj[z+k+3]-.65)*9;g.moveTo(ox-5,oy-3);g.lineTo(ox,oy+1);g.lineTo(ox+4,oy-2);g.lineTo(ox+7,oy+3)}g.stroke();
+   if(c.brk){g.globalCompositeOperation='lighter';g.fillStyle='rgba(255,40,20,.5)';g.beginPath();g.ellipse(-sw*.47,0,5,sh*.34,0,0,TAU);g.fill();g.globalCompositeOperation='source-over'}
+   const gk=c.gun?c.gun.k:(c.civ||c.cop||c.junk)?'':'mg';c._mx=csp.mx;
+   if(gk&&c.ft>.045){const y=(c.up&&c.up.g>=2?1.3:0)*c.gs,x=csp.mx+4;
+    if(c.gun&&c.gun.las){g.globalCompositeOperation='lighter';g.drawImage(glowSpr('#2fd0ff'),x-14,y-10,20,20);g.globalCompositeOperation='source-over'}
+    else if(!(c.gun&&c.gun.beam)){if(ATLok){g.globalCompositeOperation='lighter';spr2(g,x,y,c)}else{g.fillStyle='#ffd24a';g.beginPath();for(let i=0;i<8;i++){const a=i/8*TAU+c.ft*40,r=i%2?4:11;g.lineTo(x+5+M.cos(a)*r*1.5,y+M.sin(a)*r)}g.fill()}g.globalCompositeOperation='source-over'}}}
+  g.restore();return}
  const wp=[[L*.58,-Wd],[L*.58,Wd],[-L*.6,-Wd],[-L*.6,Wd]];
  const wpo=c.up?c.up.t*.9:0;for(let i=0;i<4;i++)if(c.wh[i]){g.save();g.translate(wp[i][0],wp[i][1]+(i%2?wpo:-wpo));if(i<2)g.rotate(c.steer*.45);drawWheel(g,c,i,OL);g.restore()}
  drawPipes(g,c,L,Wd,OL);
@@ -2847,7 +2922,7 @@ function collHTML(){const own=CARS.filter((_,i)=>S.owned[i]).length,eds=CARS.red
  <div class="coll2"><div class="cslist">${list}</div><div class="cset${done?' done':''}"><div class="csh"><b>${q.n}</b><span class="csp">${n}/${q.c.length}</span></div><p class="mut csd">${q.d}</p><div class="csc">${tiles}</div><div class="csf">${done?(got?'<span class="csr">Set Complete · +2% Prize Money</span>':`<button class="btn bolt" data-a="setclaim" data-k="${q.n}">Claim ${fmt(q.r)} + 5 Bolts</button>`):`<span class="mut">Reward: ${fmt(q.r)}, 5 Bolts and +2% prize money forever</span>`}</div></div></div>`}
 let collTry=0;function collThumbs(){let miss=0;for(const cv of $('gBody').querySelectorAll('canvas.cth')){const i=+cv.dataset.i,sp=CARS[i],o=S.owned[i],dp=M.min(2,window.devicePixelRatio||1),w=cv.clientWidth||110,h=cv.clientHeight||60;cv.width=M.round(w*dp);cv.height=M.round(h*dp);const g=cv.getContext('2d'),lk=look(i,S.cos[i]);
   const tc={sp,col:lk.col,cos:o?lk.cos:{},up:o?upOf(i):{},vis:{},gun:null};
-  if(!w3draw(g,cv.width,cv.height,tc,{yaw:-2.35,zoom:1.0,fit:1,lift:.42})){miss++;try{car3dScene(g,cv.width,cv.height,sp,o?lk:{col:lk.col,cos:{}},o?upOf(i):null,.75,0,true)}catch(e){}}
+  if(!w3draw(g,cv.width,cv.height,tc,{yaw:-2.35,zoom:.96,fit:1})){miss++;try{car3dScene(g,cv.width,cv.height,sp,o?lk:{col:lk.col,cos:{}},o?upOf(i):null,.75,0,true)}catch(e){}}
   if(!o){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle='#0b0c0ee8';g.fillRect(0,0,cv.width,cv.height);g.globalCompositeOperation='source-over'}}if(miss&&window.W3&&!W3.fail&&collTry++<40)setTimeout(()=>{if($('gBody').querySelector('canvas.cth'))collThumbs()},500);else if(!miss)collTry=0}
 function collClick(a,b){const i=+b.dataset.i;
  if(a==='csub'){carSub=b.dataset.k;edPrev=null;sfx.click();garage();return 1}
@@ -3087,12 +3162,15 @@ function car3dDraw(g,mesh,cx0,cy0,S,yaw,pit,t){const cy=M.cos(yaw),sy=M.sin(yaw)
   if(f.s){const hv=[LD[0],LD[1]+1,LD[2]+.3],hl=M.hypot(...hv),spc=M.pow(M.max(0,(f.n[0]*hv[0]+f.n[1]*hv[1]+f.n[2]*hv[2])/hl),18)*90*f.s;r+=spc;gg+=spc;b+=spc}
   const fill=`rgb(${M.min(255,r)|0},${M.min(255,gg)|0},${M.min(255,b)|0})`;g.fillStyle=fill;g.strokeStyle=fill;g.lineWidth=.8;g.beginPath();q.P.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();g.stroke()}
  g.restore()}
-function w3obj(c){const k=kitOf(c),ci=CARS.findIndex(x=>x.name===c.sp.name);return{name:c.sp.name,look:{col:c.col,cos:c.cos||{}},up:c.up||{},vis:c.vis||{},gun:c.gun&&c.gun.k,kit:{p:k.p,a:k.a,r:k.r},idx:M.max(0,ci)}}
+function w3obj(c){const k=kitOf(c),sp=c.sp,cs=c.cos||{stripe:sp.stripe?1:0,sc:sp.stripe||'#f4f4f4'},plain=c.civ||c.cop||c.junk;return{name:sp.name,look:{col:c.col,cos:cs},up:c.up||{},vis:c.vis||{},gun:c.gun?c.gun.k:plain?null:'mg',kit:{p:k.p,a:k.a,r:k.r},idx:c.ci!=null?c.ci:M.max(0,CARS.findIndex(x=>x.name===sp.name))}}
+// top-down race sprite cut from the same 3D model; null until it is ready (the old drawing is used meanwhile)
+function carSprite(c){if(!window.W3||!W3.loaded||W3.fail||!c.sp||c.rig||c.l!==c.sp.l||S.set.retro)return null;if(c._spr&&c._sprN-->0)return c._spr;try{const t=W3.top(w3obj(c),spin&&spin.car===c?90:34);if(t){c._spr=t;c._sprN=90}return t}catch(e){console.warn(e);W3.fail=1;return null}}
+function spr2(g,x,y,c){spr(g,'muz',x+13,y,c.hot>0?34:28,0,M.PI/2+rnd(-.15,.15));spr(g,'muz2',x+3,y,18,0,rnd(TAU))}
 function w3draw(g,W,H,c,view){if(!window.W3||!W3.loaded||W3.fail)return false;try{return W3.draw(g,W,H,w3obj(c),view)}catch(e){console.warn(e);W3.fail=1;return false}}
 function car3dScene(g,W,H,sp,lk,up,yaw,t,thumb,vis,gun){const mesh=car3dMesh(sp,lk.cos,lk.col,up,vis,gun),S=M.min(W/(mesh.L*2*(tab==='shop'&&!thumb?1.05:1.25)),H/(mesh.L*(thumb?1.85:tab==='shop'?1.3:1.55)));car3dDraw(g,mesh,W/2,H*(thumb?.62:.64),S,yaw,thumb?.5:.42,t)}
 
-function drawSpin(now){if(spin.drv)return drawDrvSpin(now);const g=spin.g,CW=g.canvas.width,CH=g.canvas.height,ks=M.min(CW/260,CH/200),ox=(CW-260*ks)/2,oy=(CH-200*ks)/2;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);g.setTransform(ks,0,0,ks,ox,oy);{const pg=g.createRadialGradient(130,118,4,130,118,122);pg.addColorStop(0,'#2b3038');pg.addColorStop(.75,'#121418');pg.addColorStop(1,'#0b0c0e');g.save();g.translate(130,116);g.scale(1,.62);g.translate(-130,-116);g.fillStyle=pg;g.beginPath();g.arc(130,116,120,0,TAU);g.fill();g.shadowColor='#ff3b1a';g.shadowBlur=14;g.strokeStyle='#e3261b';g.lineWidth=3.2;g.stroke();g.shadowBlur=0;g.strokeStyle='#ffffff14';g.lineWidth=1;for(const r of[100,78]){g.beginPath();g.arc(130,116,r,0,TAU);g.stroke()}g.strokeStyle='#ffffff22';g.lineWidth=2;for(let k=0;k<48;k++){const a=k/48*TAU+(spin.tk=(spin.tk||0)+.0004);g.beginPath();g.moveTo(130+M.cos(a)*111,116+M.sin(a)*111);g.lineTo(130+M.cos(a)*(k%4?115:118),116+M.sin(a)*(k%4?115:118));g.stroke()}g.restore()}
- if((tab==='cars'||tab==='shop')&&!(cust&&cpg===1)){const dt=M.min(.05,(now-(spin.lt||now))/1000);spin.lt=now;if(now-c3DragT>2500)c3Yaw-=dt*.45;g.setTransform(1,0,0,1,0,0);const c=spin.car;if(!w3draw(g,CW,CH,c,{yaw:c3Yaw-2.4,t:now/1000,zoom:tab==='shop'?1.2:1.08,lift:.45}))car3dScene(g,CW,CH,c.sp,{col:c.col,cos:c.cos},c.up,c3Yaw,now/1000,false,c.vis,c.gun);return}
+function drawSpin(now){if(spin.drv)return drawDrvSpin(now);const g=spin.g;{const cvn=g.canvas,dp=M.min(2,window.devicePixelRatio||1),w2=M.round(cvn.clientWidth*dp),h2=M.round(cvn.clientHeight*dp);if(cvn.clientWidth>60&&cvn.clientHeight>60&&(M.abs(cvn.width-w2)>2||M.abs(cvn.height-h2)>2)){cvn.width=w2;cvn.height=h2}}const CW=g.canvas.width,CH=g.canvas.height,ks=M.min(CW/260,CH/200),ox=(CW-260*ks)/2,oy=(CH-200*ks)/2;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);g.setTransform(ks,0,0,ks,ox,oy);{const pg=g.createRadialGradient(130,118,4,130,118,122);pg.addColorStop(0,'#2b3038');pg.addColorStop(.75,'#121418');pg.addColorStop(1,'#0b0c0e');g.save();g.translate(130,116);g.scale(1,.62);g.translate(-130,-116);g.fillStyle=pg;g.beginPath();g.arc(130,116,120,0,TAU);g.fill();g.shadowColor='#ff3b1a';g.shadowBlur=14;g.strokeStyle='#e3261b';g.lineWidth=3.2;g.stroke();g.shadowBlur=0;g.strokeStyle='#ffffff14';g.lineWidth=1;for(const r of[100,78]){g.beginPath();g.arc(130,116,r,0,TAU);g.stroke()}g.strokeStyle='#ffffff22';g.lineWidth=2;for(let k=0;k<48;k++){const a=k/48*TAU+(spin.tk=(spin.tk||0)+.0004);g.beginPath();g.moveTo(130+M.cos(a)*111,116+M.sin(a)*111);g.lineTo(130+M.cos(a)*(k%4?115:118),116+M.sin(a)*(k%4?115:118));g.stroke()}g.restore()}
+ if((tab==='cars'||tab==='shop')&&!(cust&&cpg===1)){const dt=M.min(.05,(now-(spin.lt||now))/1000);spin.lt=now;if(now-c3DragT>2500)c3Yaw-=dt*.45;g.setTransform(1,0,0,1,0,0);const c=spin.car;if(!w3draw(g,CW,CH,c,{yaw:c3Yaw-2.4,t:now/1000,zoom:tab==='shop'?.98:.86}))car3dScene(g,CW,CH,c.sp,{col:c.col,cos:c.cos},c.up,c3Yaw,now/1000,false,c.vis,c.gun);return}
  const zz=(cust?2.9:4.1)*ks;g.setTransform(zz,0,0,zz,ox+130*ks,oy+108*ks);spin.car.a=now/1500;spin.car.steer=M.sin(now/700)*.6;spin.car.wo=now/40;if(cust&&cpg===1)flamePrev(g,spin.car,cust.flame,now);drawCar(g,spin.car)}
 function flamePrev(g,c,fv,now){const L=c.l/2,Wd=c.w/2,x=c.up?c.up.x:0,ys=x>=2?[-.62,-.38,.38,.62]:[-.52,.52],pal=fv==='rainbow'?null:FLP[fv]||['#fff3b0','#ffb020','#ff5a1a'],t=now/1000;g.save();g.rotate(c.a);g.globalCompositeOperation='lighter';
  for(const yy of ys){const y=yy*Wd,x0=-L-5-x;for(let k=0;k<3;k++){const len=(18-k*4.5)*(1+.18*M.sin(t*31+yy*9+k)+.1*M.sin(t*47+k*2)),w=(3.6-k*.9)*(1+.15*M.sin(t*23+k));g.fillStyle=pal?pal[M.min(k,pal.length-1)]:`hsl(${(t*200+k*60+yy*90)%360},100%,${60+k*10}%)`;g.globalAlpha=k===0?.55:.85;g.beginPath();g.moveTo(x0+1,y-w);g.quadraticCurveTo(x0-len*.5,y-w*1.1,x0-len,y+M.sin(t*40+k)*.8);g.quadraticCurveTo(x0-len*.5,y+w*1.1,x0+1,y+w);g.fill()}}g.restore()}
@@ -3312,7 +3390,7 @@ function vpSize(){// the real visible area: iPhone home-screen apps can report a
  return[M.round(M.min(...ws.filter(v=>v>50))),M.round(M.min(...hs.filter(v=>v>50)))]}
 function resize(){const[iw,ih]=vpSize(),a=$('app');ROT=ih>iw&&iw<600;W=ROT?ih:iw;H=ROT?iw:ih;a.style.width=W+'px';a.style.height=H+'px';a.style.transform=ROT?`translateX(${iw}px) rotate(90deg)`:'';a.classList.toggle('rot',ROT);a.classList.toggle('short',H<520);a.classList.toggle('tall',H>W);a.classList.toggle('tab',Math.min(iw,ih)>=600&&!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches||'ontouchstart' in window));a.style.setProperty('--vh',H/100+'px');
  DPR=S.set.retro?1:M.min(window.devicePixelRatio||1,dprCap);cv.style.imageRendering=S.set.retro?'pixelated':'auto';cv.width=M.round(W*DPR);cv.height=M.round(H*DPR)}
-addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,300)});addEventListener('pageshow',()=>{resize();setTimeout(resize,400)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);for(const t of[100,500,1500])setTimeout(resize,t);
+addEventListener('resize',resize);addEventListener('orientationchange',()=>{resize();setTimeout(resize,300)});addEventListener('pageshow',()=>{resize();setTimeout(resize,400)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);for(const t of[100,500,1500])setTimeout(resize,t);setTimeout(()=>{try{if(window.W3&&W3.loaded&&!W3.fail){W3.preload([CARS[S.car].name]);let i=0;const nx=()=>{if(i<ORDER.length){W3.preload([CARS[ORDER[i++]].name]);setTimeout(nx,350)}};setTimeout(nx,2500)}}catch(e){}},1800);
 let last=performance.now();
 function frame(now){const raw=(now-last)/1000,dt=M.min(.05,raw);last=now;padPoll(dt);
  if(R){if(!paused&&!R.done&&raw<.2&&!R.o.demo){slowAvg+=(raw-slowAvg)*.04;qT+=raw;if(R.t>3){if(slowAvg>.0185&&qT>1.2&&QL<3){QL++;qT=0;slowAvg=1/60;applyQ()}else if(slowAvg<.0158&&qT>9&&QL>0){QL--;qT=0;applyQ()}}}

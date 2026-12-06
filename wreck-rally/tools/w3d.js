@@ -10,7 +10,7 @@ const W3 = window.W3 = window.W3 || {};
 const base = W3.base || 'models/';
 const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
 const files = {}, cars = {}, parts = {};
-let R = null, scene, cam, turn, key, glowL;
+let R = null, scene, cam, turn, key, glowL, shadowPlane;
 
 function boot() {
   if (R) return true;
@@ -31,7 +31,7 @@ function boot() {
   const rim = new THREE.DirectionalLight(0x9db8ff, 1.3); rim.position.set(-6, 3, -5); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xffd0b0, .5); fill.position.set(-3, 2, 6); scene.add(fill);
   scene.add(new THREE.HemisphereLight(0xa8bcd8, 0x1a1a1a, .45));
-  const sh = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.ShadowMaterial({opacity: .55}));
+  const sh = shadowPlane = new THREE.Mesh(new THREE.CircleGeometry(7, 48), new THREE.ShadowMaterial({opacity: .55}));
   sh.rotation.x = -Math.PI / 2; sh.position.y = .002; sh.receiveShadow = true; scene.add(sh);
   turn = new THREE.Group(); scene.add(turn);
   glowL = new THREE.PointLight(0x2f9bff, 0, 6, 1.5); glowL.position.set(0, .15, 0); turn.add(glowL);
@@ -48,7 +48,7 @@ W3.preload = names => { for (const n of names) load('car_' + W3.slug(n) + '.json
 function have(path) { const p = files[path]; if (!p) { load(path).catch(() => {}); return null } return p.done || (p.then(v => p.done = v), null) }
 
 // ---------------------------------------------------------------- decals
-const SPONSORS = ['GRAVY BOAT', 'TURBO DINGUS', 'BIG SAUCE OIL', 'HONK!', 'CRUNCHO', 'NAP KING', 'MEAT TORNADO', 'SOGGY TOAST', 'BUMPER BOYS', 'CHAIR WAX'];
+const SPONSORS = ['GRAVY-TEK', 'TURBO DINGUS', 'BIG SAUCE DYNAMICS', 'HONK SYSTEMS', 'CRUNCHO 2099', 'NAP KING', 'MEAT TORNADO', 'SOGGY TOAST', 'BUMPER BOYS', 'CHAIR WAX CORP'];
 function cvs(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
 function lum(h) { const c = new THREE.Color(h); return c.r * .3 + c.g * .59 + c.b * .11 }
 function flames(g, w, h, col, dir) {
@@ -114,7 +114,8 @@ function paintMat(col, fin) {
   return m;
 }
 function dress(src, o) {
-  const g = src.clone(true), lk = o.look, cs = lk.cos || {}, up = o.up || {}, vis = o.vis || {};
+  const g = src.clone(true), lk = o.look, cs = lk.cos || {}, u0 = o.up || {}, vis = o.vis || {};
+  const up = {engine: u0.engine ?? u0.e ?? 0, tires: u0.tires ?? u0.t ?? 0, armor: u0.armor ?? u0.a ?? 0, exhaust: u0.exhaust ?? u0.x ?? 0, guns: u0.guns ?? u0.g ?? 0};
   const pm = paintMat(lk.col, cs.fin || ''), sc = cs.sc || '#f4f4f4';
   const p2 = pm.clone(); p2.color = new THREE.Color(lk.col).multiplyScalar(cs.fin === 'chrome' ? .7 : .38);
   const stripe = (on) => { if (!on) return pm; const m = paintMat(sc, cs.fin === 'chrome' ? '' : cs.fin || ''); return m };
@@ -128,13 +129,14 @@ function dress(src, o) {
   const glow = cs.glow;
   const decal = cs.decal || '';
   const meta = JSON.parse((g.getObjectByName('car_body') || {userData: {}}).userData.meta || '{}');
-  const replace = {paint: pm, paint2: p2, stripeC: sC, stripeT: sT, stripeS: sS, kitP: kp, kitA: ka, kitR: kr, rim: rimM};
+  const replace = {paint: pm, paint2: p2, stripeC: sC, stripeT: sT, stripeS: sS, kitP: kp, kitA: ka, kitR: kr, rim: rimM, livery: st ? (neon ? sC : stripe(true)) : p2};
   g.traverse(m => {
     if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
     const swap = mt => {
       if (!mt) return mt; const n = mt.name;
       if (replace[n]) return replace[n];
-      if (n === 'glass') return glassM;
+      if (n === 'glass') return glassFor(meta.glass, meta.seen);
+      if (n === 'accent' && glow && glow !== 'rainbow') { const a = mt.clone(); a.color.set(glow); a.emissive.set(glow); return a }
       if (n === 'glowU') return new THREE.MeshStandardMaterial({color: '#000', emissive: glow === 'rainbow' ? '#ff3bd0' : glow || '#000', emissiveIntensity: 3, transparent: true, opacity: .9});
       if (n.startsWith('decal')) {
         const where = n.slice(5);
@@ -145,6 +147,9 @@ function dress(src, o) {
     };
     m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material);
   });
+  // keep lamps and neon saturated instead of blowing out to white
+  const EI = {headlight: 1.5, taillight: 1.0, accent: 1.25, led: 1.3, glowfire: 1.15, amber: 1.1, glowcyan: 1.2, glowpurple: 1.2, taxisign: 1.1};
+  g.traverse(m => { if (m.isMesh) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt && EI[mt.name] && !mt.userData.ei) { mt.emissiveIntensity = EI[mt.name]; mt.userData.ei = 1 } });
   // optional parts
   const show = new Set();
   const roof = {wing: 'opt_wing', bar: 'opt_bar', rack: 'opt_rack', scoop: 'opt_rscoop', jet: 'opt_jet'}[cs.roof]; if (roof) show.add(roof);
@@ -176,10 +181,13 @@ function dress(src, o) {
   if (vis.mn) ok &= add('mines', A.A_rear, -.12, .02, 0, .85, Math.PI / 2, -Math.PI / 2);
   if (e >= 3) ok &= add('blower', A.A_hood, .02, -.03, 0, e >= 4 ? 1.05 : .9);
   if (vis.spk) g.traverse(n => { if (n.name.startsWith('wheel_')) { const side = n.position.z < 0 ? -1 : 1; ok &= add('hub_spike', n.position, 0, 0, side * (meta.ww * .55), 1, side < 0 ? 0 : Math.PI) } });
-  g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow;
+  g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
 }
-const glassM = new THREE.MeshPhysicalMaterial({color: 0x0a1626, metalness: .3, roughness: .04, clearcoat: 1, name: 'glass'});
+const glassC = {};
+function glassFor(hex, seen) { hex = hex || '#0a1626'; const k = hex + (seen ? 's' : ''); return glassC[k] || (glassC[k] = new THREE.MeshPhysicalMaterial({color: hex, metalness: .55, roughness: .05, clearcoat: 1, transparent: !!seen, opacity: seen ? .42 : 1, name: 'glassT'})) }
+function glows(m) { return m && m.emissive && m.emissiveIntensity > .2 && (m.emissive.r + m.emissive.g + m.emissive.b) > .15 }
+function dullOf(g) { const set = new Set(); g.traverse(n => { if (n.isMesh) for (const m of (Array.isArray(n.material) ? n.material : [n.material])) if (!glows(m)) set.add(m) }); return [...set] }
 
 function keyOf(o) { return [o.name, o.look.col, JSON.stringify(o.look.cos), JSON.stringify(o.up || {}), JSON.stringify(o.vis || {}), o.gun || '', JSON.stringify(o.kit || {}), o.idx].join('|') }
 function carFor(o) {
@@ -203,14 +211,70 @@ W3.draw = (g2, W, H, o, view) => {
   glowL.intensity = c.userData.glow ? 3 : 0;
   if (c.userData.glow) glowL.color.set(c.userData.glow === 'rainbow' ? new THREE.Color().setHSL((view.t || 0) * .2 % 1, 1, .55) : c.userData.glow);
   turn.rotation.y = view.yaw || 0;
-  const span = (view.fit ? (m.L || 2.4) * 2 + .5 : Math.max(5.6, (m.L || 2.4) * 2 + .4)) * (view.zoom || 1), tn = Math.tan(cam.fov * Math.PI / 360), asp = W / H;
-  const d = Math.max(span / (2 * tn * asp), span * .62 / (2 * tn));
+  // frame by the car's real size: long cars by length, tall trucks by height
+  const Lh = m.L || 2.4, Wh = m.W || 1, top = (m.gz || 1.4) + .25;
+  const reach = Math.hypot(Lh, Wh) * 2 + .3;
+  const span = (view.fit ? reach : Math.max(5.6, reach)) * (view.zoom || 1), tn = Math.tan(cam.fov * Math.PI / 360), asp = W / H;
   const pit = view.pit || .34;
-  cam.position.set(0, Math.sin(pit) * d, Math.cos(pit) * d); cam.lookAt(0, view.lift == null ? .5 : view.lift, 0);
+  const tall = (top * Math.cos(pit) + reach * .5 * Math.sin(pit)) * 1.25 * (view.zoom || 1);
+  const d = Math.max(span / (2 * tn * asp), span * .62 / (2 * tn), tall / (2 * tn));
+  const lift = view.lift == null ? top * .36 : Math.max(view.lift, top * .33);
+  cam.position.set(0, lift + Math.sin(pit) * d, Math.cos(pit) * d); cam.lookAt(0, lift, 0);
   R.render(scene, cam);
   g2.drawImage(R.domElement, 0, 0, W, H);
+  if (view.bloom !== false) bloom(g2, W, H, c, 0, 0);
   return true;
 };
+const halves = [];
+function bloom(g2, W, H, car, x0, y0, k = 1) {
+  const dull = car.userData.dull || [];
+  for (const m of dull) m.colorWrite = false;
+  shadowPlane.visible = false;
+  R.render(scene, cam2 || cam);
+  for (const m of dull) m.colorWrite = true;
+  shadowPlane.visible = true;
+  // halve step by step so thin neon lines blur instead of sparkling
+  let src = R.domElement, sw = W, shh = H; const lv = [];
+  for (let i = 0; i < 4; i++) { const cvn = halves[i] || (halves[i] = cvs(8, 8)); sw = Math.max(4, sw >> 1); shh = Math.max(4, shh >> 1); cvn.width = sw; cvn.height = shh; const gx = cvn.getContext('2d'); gx.imageSmoothingEnabled = true; gx.drawImage(src, 0, 0, sw, shh); src = cvn; lv.push(cvn) }
+  g2.save(); g2.globalCompositeOperation = 'lighter'; g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high';
+  g2.globalAlpha = .34 * k; g2.drawImage(lv[1], x0, y0, W, H); g2.globalAlpha = .3 * k; g2.drawImage(lv[2], x0, y0, W, H); g2.globalAlpha = .26 * k; g2.drawImage(lv[3], x0, y0, W, H); g2.restore();
+}
+let cam2 = null;
 W3.snap = (o, W, H, view) => { const c = cvs(W, H); return W3.draw(c.getContext('2d'), W, H, o, view || {yaw: -2.3}) ? c : null };
+
+// ---- top-down sprites for the race view, cut from the very same dressed model
+const tops = {}, topCam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 60);
+topCam.position.set(0, 30, 0); topCam.up.set(0, 0, -1); topCam.lookAt(0, 0, 0);
+let lastTop = 0;
+W3.top = (o, ppu) => {
+  if (W3.fail) return null;
+  ppu = ppu || 40;
+  const k = keyOf(o) + '|' + ppu; let t = tops[k];
+  if (t) { t.used = performance.now(); return t }
+  if (!boot()) return null;
+  const now = performance.now(); if (now - lastTop < 34) return null;   // at most one new sprite per frame
+  const c = carFor(o); if (!c || !c.userData.ok) return null;
+  lastTop = now;
+  turn.clear(); turn.add(c); turn.rotation.y = 0; turn.updateMatrixWorld(true);
+  const bb = new THREE.Box3();
+  c.traverse(n => { if (n.isMesh && n.visible && !(n.parent && n.parent.visible === false) && !n.name.startsWith('opt_glow')) { let p = n, vis = true; while (p && p !== c) { if (!p.visible) vis = false; p = p.parent } if (vis) bb.expandByObject(n) } });
+  const ex = Math.max(Math.abs(bb.min.x), Math.abs(bb.max.x)) + .12, ez = Math.max(Math.abs(bb.min.z), Math.abs(bb.max.z)) + .12;
+  const Wp = Math.ceil(ex * 2 * ppu), Hp = Math.ceil(ez * 2 * ppu);
+  R.setSize(Wp, Hp, false);
+  Object.assign(topCam, {left: -ex, right: ex, top: ez, bottom: -ez}); topCam.updateProjectionMatrix();
+  shadowPlane.visible = false; glowL.intensity = 0;
+  const ex0 = R.toneMappingExposure, ei0 = scene.environmentIntensity, ki0 = key.intensity; R.toneMappingExposure = .7; scene.environmentIntensity = .28; key.intensity = 1.5; key.position.set(8, 5.5, 5);
+  R.render(scene, topCam);
+  const cv = cvs(Wp, Hp), g = cv.getContext('2d'); g.drawImage(R.domElement, 0, 0);
+  cam2 = topCam; bloom(g, Wp, Hp, c, 0, 0, .55); cam2 = null;
+  R.toneMappingExposure = ex0; scene.environmentIntensity = ei0; key.intensity = ki0; key.position.set(4, 8, 5);
+  shadowPlane.visible = true;
+  const m = c.userData.meta || {};
+  t = tops[k] = {cv, w: ex * 20, h: ez * 20, mx: ((m.gx || 0) + 1.05) * 10, used: now, dark: null};
+  const ks = Object.keys(tops); if (ks.length > 90) { ks.sort((a, b) => tops[a].used - tops[b].used); for (const q of ks.slice(0, 20)) delete tops[q] }
+  return t;
+};
+// black cut-out of a sprite, for damage and wreck shading
+W3.dark = t => { if (!t.dark) { const d = cvs(t.cv.width >> 1, t.cv.height >> 1), g = d.getContext('2d'); g.drawImage(t.cv, 0, 0, d.width, d.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0d0b0a'; g.fillRect(0, 0, d.width, d.height); t.dark = d } return t.dark };
 W3.loaded = 1;
 dispatchEvent(new Event('w3ready'));

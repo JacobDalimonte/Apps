@@ -35,7 +35,7 @@ def srgb(h):
     c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
     return tuple(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in c)
 
-def std_mats(col='#e3261b', stripe='#ffffff'):
+def std_mats(col='#e3261b', stripe='#ffffff', accent='#19e6ff'):
     p = srgb(col)
     return dict(
         paint=mat('paint', p, 0.3, 0.32),
@@ -74,6 +74,8 @@ def std_mats(col='#e3261b', stripe='#ffffff'):
         taxi=mat('taxisign', (1, 0.85, 0.2), 0, 0.3, emit=(1, 0.8, 0.15)),
         curtain=mat('curtain', (0.25, 0.08, 0.3), 0, 0.8),
         fire=mat('glowfire', (1, 0.4, 0.05), 0, 0.3, emit=(1, 0.35, 0.02)),
+        accent=mat('accent', srgb(accent), 0, 0.3, emit=srgb(accent)),
+        led=mat('led', (.7, .95, 1), 0, .2, emit=(.6, .9, 1)),
     )
 
 def new_obj(name, bm, mats):
@@ -143,42 +145,131 @@ def join(objs, name):
     ob = bpy.context.view_layer.objects.active; ob.name = name
     return ob
 
+# ---------------------------------------------------------------- style
+PALETTE = ['#19e6ff', '#ff2bd6', '#ffb020', '#7dff3a', '#b14bff', '#ff4a3a']
+TINTS = ['#0a1626', '#3a1c02', '#03222c', '#2a0526', '#0a1626', '#0c1a16']
+
+def style(sp):
+    """Stable per-car variation so siblings in a tier don't look alike."""
+    h = sum(ord(ch) * (i + 3) for i, ch in enumerate(sp['name']))
+    T = sp.get('tier', .3)
+    return dict(acc=PALETTE[h % 6], glass=TINTS[(h // 6) % 6] if T >= .3 else '#0a1626',
+                cab=(h // 7) % 3, front=(h // 3) % 3, rear=(h // 5) % 3, h=h)
+
+def side_y(P, t, z):
+    """Half-width of the body side at station t (-1..1) and height z."""
+    ylo = P['yb'] - .02; yhi = P['top'](t); yc = (ylo + yhi) / 2; hh = (yhi - ylo) / 2
+    k = min(.985, abs(z - yc) / hh); sq = P['sq']
+    c = (1 - k ** sq) ** (1 / sq)
+    tum = P['tumble'] * max(0, (z - yc) / hh) ** 1.6
+    return P['width'](t) * c * (1 - tum)
+
+def ribbon(name, f, n, m, thick=.025):
+    bm = bmesh.new(); prev = None
+    for i in range(n + 1):
+        a, b = f(i / n); va = bm.verts.new(a); vb = bm.verts.new(b)
+        if prev: bm.faces.new((prev[0], va, vb, prev[1]))
+        prev = (va, vb)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = new_obj(name, bm, [m])
+    so = ob.modifiers.new('sol', 'SOLIDIFY'); so.thickness = thick; so.offset = 0; apply_mods(ob)
+    smooth(ob, 40); return ob
+
+def side_strip(P, s, t0, t1, z, h, m, out=.02, n=14, rise=0):
+    """A strip that hugs the body side between two stations."""
+    L = P['L']
+    def f(u):
+        t = t0 + (t1 - t0) * u; zz = z + rise * u
+        return ((t * L, s * (side_y(P, t, zz - h / 2) + out), zz - h / 2),
+                (t * L, s * (side_y(P, t, zz + h / 2) + out), zz + h / 2))
+    return ribbon('strip', f, n, m)
+
+def top_strip(P, t0, t1, y, w, m, lift=.015, n=14):
+    """A strip that hugs the top of the body near the centre line."""
+    L = P['L']
+    def f(u):
+        t = t0 + (t1 - t0) * u; z = P['top'](t) + lift
+        return ((t * L, y - w / 2, z), (t * L, y + w / 2, z))
+    return ribbon('tstrip', f, n, m)
+
+def tri_plate(name, pts, m, thick=.05, bev=.015):
+    bm = bmesh.new(); vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs)
+    ob = new_obj(name, bm, [m]); so = ob.modifiers.new('sol', 'SOLIDIFY'); so.thickness = thick; so.offset = 0; apply_mods(ob)
+    if bev:
+        b = ob.modifiers.new('bev', 'BEVEL'); b.width = bev; b.segments = 2; apply_mods(ob)
+    smooth(ob, 25); return ob
+
 # ---------------------------------------------------------------- body
 BOXY = {'van', 'armored', 'pickup'}
 g = lambda u: math.exp(-u * u)
 
+# Body types for the nine early cars that have no type of their own.
+KIND = {'Rustbucket': 'hatch', 'Stinger': 'coupe', 'Bulldog': 'pickup', 'Fang': 'coupe', 'Hellfire': 'super', 'Gnat': 'hatch',
+        'Brick': 'pickup', 'Rattler': 'muscle', 'Juggernaut': 'pickup'}
+# Real-world sizes in metres (1 unit = 1 m): roof height, beltline, ground clearance, wheel radius, cabin width ratio.
+DIMS = dict(sedan=(1.42, .93, .2, .32, .88), hatch=(1.47, .94, .2, .3, .88), coupe=(1.3, .88, .17, .33, .86),
+            muscle=(1.34, .92, .19, .345, .86), super=(1.15, .78, .13, .345, .8), hyper=(1.1, .74, .12, .35, .74),
+            van=(1.92, 1.06, .24, .35, .93), pickup=(1.86, 1.14, .3, .4, .9), armored=(2.45, 1.32, .38, .46, .92),
+            bus=(2.75, 1.7, .34, .46, .96))
+
+def kind_of(sp):
+    if sp.get('xt') == 'bus': return 'bus'
+    return sp.get('ty') or KIND.get(sp['name'], 'sedan')
+
+def wheel_radius(sp):
+    return DIMS[kind_of(sp)][3] * (1 + .05 * sp.get('tier', .3))
+
 def body_profile(sp):
-    ty = sp.get('ty') or 'sedan'
-    L = sp['l'] / 20; W = sp['w'] / 20 * 0.92
-    nz = sp.get('nose', .2); tz = sp.get('tail', .1)
+    ty = kind_of(sp); roof, belt, clear, wr0, cabw = DIMS[ty]
     T = sp.get('tier', .3)
-    boxy = ty in BOXY; low = ty in ('hyper', 'super') or sp.get('spd', 0) >= 450
+    L = sp['l'] / 20 * (.98 + .07 * T)
+    W = sp['w'] / 20 * (.9 if ty in ('super', 'hyper') else .86) * (.98 + .04 * T)
+    nz = sp.get('nose', .2); tz = sp.get('tail', .1)
+    boxy = ty in ('van', 'pickup', 'armored', 'bus'); low = ty in ('super', 'hyper')
     sleek = not boxy
-    W *= .95 + .1 * T
-    L *= .9 + .24 * T
     aggr = T >= .74
-    yb = (0.37 - .09 * T) if not low else (0.3 - .05 * T)
-    H = (0.9 + .06 * T) if boxy else (0.5 if low else 0.6) * (1.08 - .16 * T)
-    bulge = .5 + 1.6 * T
-    six = sp['l'] >= 58
-    wt = [.6, -.6] if not six else [.64, -.3, -.64]
+    wedge = sleek and (low or T >= .5)
+    facet = boxy or aggr
+    yb = clear; H = belt - clear
+    c0t, c1t = sp['cab']
+    if ty in ('van', 'bus'): c0t = -.92
+    if ty == 'bus': c1t = .9
+    bulge = .35 + .7 * T
+    six = boxy and sp['l'] >= 58
+    wt = [.62, -.6] if not six else [.66, -.34, -.64]
+    if sp.get('xt') == 'limo': wt = [.7, -.68]
+    sq = 4.2 if boxy else 2.4 if aggr else 3.2
+    tumble = .08 if boxy else .2
     def width(t):
         w = 1.0
-        if t > 0.55: u = (t - .55) / .45; w *= 1 - nz * .55 * u ** 2
-        if t < -0.6: u = (-.6 - t) / .4; w *= 1 - tz * .5 * u ** 2
+        if t > 0.6: u = (t - .6) / .4; w *= 1 - nz * .42 * u ** 2
+        if t < -0.65: u = (-.65 - t) / .35; w *= 1 - tz * .4 * u ** 2
         if sleek:
-            w *= 1 + bulge * (.05 * g((t - wt[0]) / .17) + .07 * g((t - wt[-1]) / .17) - .025 * g(t / .25))
+            w *= 1 + bulge * (.04 * g((t - wt[0]) / .17) + .055 * g((t - wt[-1]) / .17) - .02 * g(t / .25))
         return W * w
     def top(t):
         h = H
-        if t > 0.2:
-            u = (t - .2) / .8; h -= (0.2 if boxy else (0.26 + nz * .3) * (1.25 if aggr else 1)) * u ** 1.5
-        if t < -0.55:
-            u = (-.55 - t) / .45; h -= (0.05 if boxy else 0.1) * u ** 2
+        if t > c1t:   # hood falls away from the base of the windscreen
+            u = (t - c1t) / max(.05, 1 - c1t)
+            if low: h -= (.2 + nz * .26) * u ** 1.25
+            elif ty in ('van', 'bus'): h -= (.3 if ty == 'van' else .0) * u ** 1.6
+            elif boxy: h -= .1 * u ** 1.6
+            else: h -= (.07 + nz * .34) * u ** 1.5
+        if t < c0t and sleek:   # boot lid
+            u = (c0t - t) / max(.05, 1 + c0t)
+            h += (.05 + .04 * T) * u if wedge else -(.02 if ty == 'hatch' else .07) * u ** 1.5
         if sleek:
-            h += bulge * (.04 * g((t - wt[0]) / .2) + .05 * g((t - wt[-1]) / .2))
+            h += bulge * (.03 * g((t - wt[0]) / .2) + .04 * g((t - wt[-1]) / .2))
         return yb + h
-    return dict(L=L, W=W, yb=yb, H=H, width=width, top=top, boxy=boxy, low=low, sleek=sleek, ty=ty, wt=wt, T=T, aggr=aggr)
+    return dict(L=L, W=W, yb=yb, H=H, width=width, top=top, boxy=boxy, low=low, sleek=sleek, ty=ty, wt=wt, T=T,
+                aggr=aggr, wedge=wedge, facet=facet, sq=sq, tumble=tumble, st=style(sp), roof=roof * (1 + .02 * T),
+                cabw=cabw, c0t=c0t, c1t=c1t)
+
+def top_at(P, t, y):
+    """Height of the body's upper surface at station t, a distance y off the centre line."""
+    ylo = P['yb'] - .02; yhi = P['top'](t); yc = (ylo + yhi) / 2; hh = (yhi - ylo) / 2
+    r = min(.985, abs(y) / (P['width'](t) * (1 - P['tumble'] * .8)))
+    return yc + hh * (1 - r ** P['sq']) ** (1 / P['sq'])
 
 def section(z_w, ylo, yhi, n=24, sq=3.2, tumble=.14):
     pts = []
@@ -199,7 +290,8 @@ def wheel_radius(sp):
 def build_body(sp, M):
     P = body_profile(sp); L = P['L']
     stealth = P['aggr'] and P['sleek']
-    NS = 34; NR = 12 if stealth else 24
+    facet = P['facet']
+    NS = 34; NR = 12 if stealth else 16 if facet else 28
     bm = bmesh.new(); rings = []
     for i in range(NS):
         t = -1 + 2 * i / (NS - 1)
@@ -208,9 +300,11 @@ def build_body(sp, M):
         w = P['width'](t); yhi = P['top'](t)
         if abs(t) > .9:
             u = (abs(t) - .9) / .1; k = 1 - .45 * u ** 2
-            w *= .75 + .25 * k; yhi = ylo + (yhi - ylo) * (.82 + .18 * k)
-        sq = 3.4 if P['boxy'] else 2.2 if stealth else 2.7
-        ring = [bm.verts.new((x, z, y)) for (y, z) in section(w, ylo, yhi, NR, sq, .1 if P['boxy'] else .24)]
+            if P['wedge'] and t < 0:  # chopped tail keeps its width and height
+                w *= .93 + .07 * k; yhi = ylo + (yhi - ylo) * (.94 + .06 * k)
+            else:
+                w *= .75 + .25 * k; yhi = ylo + (yhi - ylo) * (.82 + .18 * k)
+        ring = [bm.verts.new((x, z, y)) for (y, z) in section(w, ylo, yhi, NR, P['sq'], P['tumble'])]
         rings.append(ring)
     for a, b in zip(rings, rings[1:]):
         for i in range(NR):
@@ -218,8 +312,8 @@ def build_body(sp, M):
     bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = new_obj('body', bm, [M['paint'], M['paint2'], M['stripeC'], M['stripeT'], M['stripeS'], M['trim'], M['well']])
-    if stealth:
-        b = ob.modifiers.new('bev', 'BEVEL'); b.width = .015; b.segments = 1; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(25)
+    if stealth or facet:
+        b = ob.modifiers.new('bev', 'BEVEL'); b.width = .015 if stealth else .03; b.segments = 1 if stealth else 2; b.limit_method = 'ANGLE'; b.angle_limit = math.radians(18)
     else:
         sub = ob.modifiers.new('sub', 'SUBSURF'); sub.levels = 1
     apply_mods(ob)
@@ -228,7 +322,7 @@ def build_body(sp, M):
     cutters = []
     for x in wx:
         for sgn in (-1, 1):
-            cutters.append(cyl('cut', wr + 0.08, P['W'], (x, sgn * P['W'] * .97, wr + .02), M['well'], verts=48))
+            cutters.append(cyl('cut', wr + 0.075, P['W'], (x, sgn * P['W'] * .98, wr + .02), M['well'], verts=48))
     cut = join(cutters, 'cutters')
     bo = ob.modifiers.new('bool', 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = cut; bo.solver = 'EXACT'
     apply_mods(ob)
@@ -244,12 +338,12 @@ def build_body(sp, M):
         elif n.z > .5 and abs(c.y) < W * .15: p.material_index = 2
         elif n.z > .45 and W * .2 < abs(c.y) < W * .3: p.material_index = 3
         elif abs(n.y) > .55 and yb + H * .38 < c.z < yb + H * .5: p.material_index = 4
-    smooth(ob, 22 if stealth else 50)
+    smooth(ob, 22 if stealth else 28 if facet else 50)
     extra = []
     if P['boxy']:
         for x in wx:
             for sgn in (-1, 1):
-                extra.append(arch_flare(x, wr + .02, wr + .1 + .04 * P['T'], sgn * (W * (.95 + .03 * P['T'])), sgn, M['trim']))
+                extra.append(arch_flare(x, wr + .02, wr + .1 + .03 * P['T'], sgn * (P['width'](x / L) * .97), sgn, M['trim']))
     return ob, P, extra, wx, wr
 
 def arch_flare(x, zc, R, y, sgn, m):
@@ -303,17 +397,22 @@ def decal_patch(name, target, m, origin, size, axis, res=(24, 10)):
 
 # ---------------------------------------------------------------- cabin
 def build_cabin(sp, P, M):
-    L = P['L']; W = P['W']; boxy = P['boxy']; low = P['low']; ty = P['ty']
-    c0, c1 = sp['cab'][0] * L, sp['cab'][1] * L
-    if P['aggr'] and P['sleek']:
-        c0 -= L * .12; c1 -= L * .14
-    if ty == 'van': c0 = -L * .92
-    if sp.get('xt') == 'hearse': c0 = -L * .82
+    L = P['L']; W = P['W']; boxy = P['boxy']; low = P['low']; ty = P['ty']; T = P['T']; st = P['st']
+    c0, c1 = P['c0t'] * L, P['c1t'] * L
+    if sp.get('xt') == 'hearse': c0 = -L * .84
+    if ty == 'hatch': c0 = min(c0, -L * .7)
     cl = c1 - c0
-    yb = max(P['top'](c0 / L), P['top'](c1 / L)) - 0.05
-    yr = P['yb'] + P['H'] + (0.6 if ty == 'van' else 0.5 if boxy else 0.31 if low else 0.38)
-    cw = W * (.86 if boxy else .62 if P['aggr'] else .76); rw = cw * (.95 if boxy else .62 if P['aggr'] else .7)
-    f0 = c0 + cl * (.03 if boxy else .3); f1 = c1 - cl * (.1 if boxy else .45 if low else .38)
+    yr = P['roof']
+    cw = W * P['cabw']; rw = cw * (.93 if boxy else .76 if low else .8)
+    yb = min(top_at(P, t, cw) for t in (c0 / L, (c0 + c1) / 2 / L, c1 / L)) - .04
+    hgt = yr - yb
+    back = (.42, .26, .5)[st['cab']] * hgt * (1.5 if low else 1.15)     # fastback, notchback, long fastback
+    front = (.95 if low else .8) * hgt
+    if ty == 'hatch': back = .22 * hgt
+    if ty == 'muscle': back = .9 * hgt
+    if sp.get('xt') in ('hearse', 'limo'): back = .3 * hgt
+    if boxy: back = .04; front = (.5 if ty == 'van' else .12 if ty == 'bus' else .22) * hgt
+    f0 = c0 + min(back, cl * .42); f1 = c1 - min(front, cl * .5)
     bm = bmesh.new()
     v = [bm.verts.new(p) for p in [
         (c0, -cw, yb), (c1, -cw, yb), (c1, cw, yb), (c0, cw, yb),
@@ -322,22 +421,67 @@ def build_cabin(sp, P, M):
         bm.faces.new([v[i] for i in f])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = new_obj('cabin', bm, [M['paint'], M['glass'], M['trim']])
-    b = ob.modifiers.new('bev', 'BEVEL'); b.width = .14 if not boxy else .1; b.segments = 5; b.limit_method = 'NONE'
+    b = ob.modifiers.new('bev', 'BEVEL')
+    b.width = .05 if P['facet'] else .09; b.segments = 2 if P['facet'] else 4; b.limit_method = 'NONE'
     apply_mods(ob)
     bm = bmesh.new(); bm.from_mesh(ob.data); bm.faces.ensure_lookup_table()
     big = [f for f in bm.faces if f.calc_area() > .035 and abs(f.normal.z) < .85]
-    bmesh.ops.inset_individual(bm, faces=big, thickness=.06, depth=-.014)
+    bmesh.ops.inset_individual(bm, faces=big, thickness=.05, depth=-.012)
     for f in big: f.material_index = 1
-    if P['T'] > .7:
+    if T > .7 and not boxy:
         for f in bm.faces:
             if f.normal.z > .9 and f.material_index == 0: f.material_index = 2
     bm.to_mesh(ob.data); bm.free()
     smooth(ob, 30)
     parts = [ob]
+    belt = top_at(P, (c0 + c1) / 2 / L, cw)
+    # pillars split the side glass into real windows
+    npil = max(1, round(cl / (1.25 if not boxy else 1.0))) if ty != 'pickup' else 1
+    pm = M['paint'] if T < .3 or boxy else M['trim']
     for s in (-1, 1):
-        parts.append(rbox('mirror', .12, .14, .075, (c1 - cl * .08, s * (cw + .08), yb + .13), M['paint'], .04, 3))
-        parts.append(rbox('mirrorarm', .06, .12, .04, (c1 - cl * .08, s * (cw + .03), yb + .1), M['trim'], .01, 1))
-    C = dict(roof=(f0 + f1) / 2, roofz=yr, c0=c0, c1=c1, f0=f0, f1=f1, cw=cw, rw=rw, yb=yb)
+        for k in range(1, npil + (1 if cl > 1.9 else 0)):
+            u = k / (npil + (1 if cl > 1.9 else 0)); u = .12 + u * .76
+            xb = c0 + cl * u; xt = f0 + (f1 - f0) * u; hw = .045
+            parts.append(tri_plate('pillar', [(xb - hw, s * (cw + .012), yb + .02), (xb + hw, s * (cw + .012), yb + .02),
+                                              (xt + hw, s * (rw + .012), yr - .06), (xt - hw, s * (rw + .012), yr - .06)], pm, .03, 0))
+        # mirrors on ordinary cars, little camera pods on the fancy ones
+        mz = belt + .1
+        if T >= .6 and not boxy:
+            parts.append(rbox('campod', .16, .05, .05, (c1 - .12, s * (cw + .1), mz), M['trim'], .015, 2))
+            parts.append(rbox('camarm', .05, .12, .02, (c1 - .12, s * (cw + .04), mz - .01), M['trim'], .005, 1))
+            parts.append(rbox('camled', .02, .04, .03, (c1 - .2, s * (cw + .1), mz), M['accent'], .005, 1))
+        else:
+            big_m = 1.5 if boxy else 1
+            parts.append(rbox('mirror', .09, .16 * big_m, .11 * big_m, (c1 - .1, s * (cw + .1 * big_m), mz + .02), M['paint'] if not boxy else M['trim'], .03, 3))
+            parts.append(rbox('mirrorarm', .05, .12, .03, (c1 - .1, s * (cw + .03), mz), M['trim'], .01, 1))
+    # louvres over the rear glass
+    if P['wedge'] and st['cab'] != 1 and ty != 'hatch' and sp.get('xt') not in ('hearse', 'limo'):
+        n = 5; dx = f0 - c0; dz = yr - yb; ln = math.hypot(dx, dz); ang = math.atan2(dz, dx)
+        nx, nz_ = -dz / ln, dx / ln
+        for i in range(n):
+            u = (i + .9) / (n + .6)
+            if yb + dz * u < belt + .04: continue
+            parts.append(rbox('louvre', ln / n * .6, 2 * (cw + (rw - cw) * u) * .84, .022,
+                              (c0 + dx * u + nx * .03, 0, yb + dz * u + nz_ * .03), M['trim'], .008, 1, rot=(0, -ang * .5, 0)))
+    # roof tech: an aerial on everything past the junkers, light strips on the fast ones
+    if T >= .1 and sp.get('xt') not in ('cone', 'rack', 'bin'):
+        ax = f0 + .1; ay = rw * .7
+        parts.append(tube((ax, ay, yr - .02), (ax - .16, ay, yr + .36), .011, M['trim'], 6))
+        parts.append(sphere('aerialtip', .028, (ax - .16, ay, yr + .37), M['accent']))
+    if T < .3 and not boxy and sp.get('xt') not in ('taxi', 'cage'):
+        # backyard tech: a bolted-on black box with a cable run down the pillar
+        parts.append(rbox('blackbox', .26, .2, .08, (f0 + .3, -rw * .45, yr + .04), M['gunmetal'], .02, 2))
+        parts.append(rbox('boxled', .03, .05, .03, (f0 + .44, -rw * .45, yr + .045), M['accent'], .005, 1))
+        parts.append(tube((f0 + .17, -rw * .45, yr + .03), (c0 + .1, -cw * .78, belt + .02), .015, M['rubber'], 6))
+    if T >= .5 and not boxy:
+        for s in (-1, 1):
+            parts.append(rbox('roofline', (f1 - f0) * .9, .022, .02, ((f0 + f1) / 2, s * rw * .86, yr + .006), M['accent'], .006, 1))
+    if ty == 'bus':
+        parts.append(rbox('aircon', 1.4, rw * 1.1, .16, (0, 0, yr + .08), M['trim'], .04, 2))
+        parts.append(rbox('destglow', .04, rw * 1.3, .14, (c1 + .0, 0, yr - .22), M['amber'], .01, 1))
+    if T < .5:
+        parts.append(tube((c1 - .02, -cw * .1, belt + .03), (c1 - .08, cw * .5, belt + .06), .011, M['trim'], 6))  # wiper
+    C = dict(roof=(f0 + f1) / 2, roofz=yr, c0=c0, c1=c1, f0=f0, f1=f1, cw=cw, rw=rw, yb=belt - .02)
     return parts, C
 
 # ---------------------------------------------------------------- wheels
@@ -353,7 +497,7 @@ def ring(name, ro, ri, depth, y, m, seg=40):
     b = ob.modifiers.new('bev', 'BEVEL'); b.width = .01; b.segments = 2; apply_mods(ob)
     smooth(ob, 40); return ob
 
-def build_wheel(r, wdt, M, name='wheel', T=.3):
+def build_wheel(r, wdt, M, name='wheel', T=.3, aero=False):
     parts = []
     bm = bmesh.new(); n = 10; prof = []
     for i in range(n + 1):
@@ -392,6 +536,19 @@ def build_wheel(r, wdt, M, name='wheel', T=.3):
         parts.append(cyl('hubcap', rr * .3, .05, (0, wdt * .34, 0), M['chrome'], verts=20, bev=.02))
         return join(parts, name)
     parts.append(ring('lip', rr * 1.0, rr * .86, wdt * .1, wdt * .38, M['chrome']))
+    if T >= .45:
+        parts.append(ring('glowring', rr * .86, rr * .8, wdt * .04, wdt * .4, M['accent']))
+    if aero:
+        # turbine cover: a dished disc with swept slots
+        parts.append(cyl('aero', rr * .8, .05, (0, wdt * .34, 0), M['rim'], verts=36, bev=.015))
+        for k in range(7):
+            th = 2 * math.pi * k / 7
+            sl = rbox('slot', rr * .42, .06, .035, (0, 0, 0), M['well'], .012, 1)
+            sl.location = (math.cos(th) * rr * .48, wdt * .345, math.sin(th) * rr * .48); sl.rotation_euler = (0, -th - .5, 0)
+            parts.append(sl)
+        parts.append(cyl('aerohub', rr * .2, .07, (0, wdt * .37, 0), M['gunmetal'], verts=6, bev=.012))
+        parts.append(cyl('aerodot', rr * .08, .08, (0, wdt * .38, 0), M['accent'], verts=12))
+        return join(parts, name)
     ns = 5 if T < .45 else 10 if T < .8 else 14
     sw = .09 if ns == 5 else .045 if ns == 10 else .032
     for k in range(ns):
@@ -424,85 +581,102 @@ def wing_parts(P, M, m, scale=1.0, big=False):
     return out
 
 def build_details(sp, P, M, C):
-    L = P['L']; W = P['W']; yb = P['yb']; H = P['H']
+    L = P['L']; W = P['W']; yb = P['yb']; H = P['H']; T = P['T']; st = P['st']
+    sleek = P['sleek']; boxy = P['boxy']; wedge = P['wedge']; aggr = P['aggr']
     out = []
     fx = L * .985; bx = -L * .985
-    wf = P['width'](.95) * .9; wb = P['width'](-.95) * .9
-    T = P['T']
-    bmM = M['paint2'] if T > .6 and P['sleek'] else M['trim']
+    wf = P['width'](.95) * .9; wb = P['width'](-.95) * (.97 if wedge else .9)
+    tf = P['top'](.97); tb = P['top'](-.97)
+    wr = wheel_radius(sp)
+    ta = P['wt'][-1] + (wr + .16) / L; tz_ = P['wt'][0] - (wr + .16) / L   # between the wheel arches
+
+    # ---- bumpers
+    bmM = M['paint2'] if T > .6 and sleek else M['trim']
     bh = .2 - .08 * T; bd = .24 - .1 * T
-    if T < .1:  # dented, crooked bumpers
+    if T < .1:
         out.append(rbox('fbump', bd, wf * 2, bh, (fx + .04, 0, yb + .07), M['steel'], .05, 2, rot=(.06, 0, .05)))
         out.append(rbox('rbump', bd, wb * 2, bh, (bx - .04, 0, yb + .02), M['steel'], .05, 2, rot=(-.12, .05, 0)))
     else:
-        out.append(rbox('fbump', bd, wf * 2, bh, (fx + .02, 0, yb + .07), bmM, .07, 3))
-        out.append(rbox('rbump', bd, wb * 2, bh, (bx - .02, 0, yb + .07), bmM, .07, 3))
-    T = P['T']
-    if P['sleek'] and T > .25:
+        out.append(rbox('fbump', bd, wf * 2, bh, (fx + .02, 0, yb + .07), bmM, .07 if not P['facet'] else .03, 3))
+        out.append(rbox('rbump', bd, wb * 2, bh, (bx - .02, 0, yb + .07), bmM, .07 if not P['facet'] else .03, 3))
+    if boxy and T >= .3:
+        for s in (-1, 1):  # tow hooks
+            out.append(rbox('towhook', .1, .06, .1, (fx + .14, s * wf * .5, yb + .04), M['accent'] if T >= .7 else M['caliper'], .02, 2))
+    if sleek and T > .25:
         out.append(rbox('splitter', .14 + .2 * T, wf * (1.9 + .3 * T), .035, (fx + .06 + .1 * T, 0, yb - .04), M['trim'], .015, 2))
-    if P['sleek'] and T > .45:
-        for k in range(3 + int(T * 4)):
-            n = 3 + int(T * 4)
+    if sleek and T > .45:
+        n = 3 + int(T * 4)
+        for k in range(n):
             out.append(rbox('diff', .2 + .15 * T, .025, .08 + .06 * T, (bx - .08, (k - (n - 1) / 2) * wb * 1.3 / n, yb - .01), M['trim'], .01, 1))
-    if P['sleek'] and T > .65:
-        for s_ in (-1, 1):  # canards
-            out.append(rbox('canard', .22, .12, .02, (fx - .12, s_ * wf * .98, yb + .2), M['trim'], .008, 1, rot=(s_ * .5, -.2, 0)))
-    if T > .6:
-        for s_ in (-1, 1):  # LED running lights
-            out.append(rbox('led', .03, wf * .38, .018, (fx + .005, s_ * wf * .62, yb + .29), mat('led', (.7, .95, 1), 0, .2, emit=(.6, .9, 1)), .006, 1, rot=(0, -.25, 0)))
-    if P['aggr'] and P['sleek']:
-        carbon = M['trim']
-        for s_ in (-1, 1):
-            # side blades sweeping back from the front wheels
-            bm = bmesh.new()
-            pts = [(L * .35, s_ * P['width'](.35) * .98, yb + H * .35), (-L * .55, s_ * P['width'](-.55) * 1.05, yb + H * .62), (-L * .55, s_ * P['width'](-.55) * 1.02, yb + H * .2)]
-            vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs)
-            ob = new_obj('blade', bm, [carbon]); so = ob.modifiers.new('sol', 'SOLIDIFY'); so.thickness = .04; apply_mods(ob); smooth(ob, 20); out.append(ob)
-            # tall swept rear fins
-            bm = bmesh.new()
-            pts = [(-L * .45, s_ * W * .55, P['top'](-.45) - .03), (-L * 1.0, s_ * W * .6, P['top'](-1) - .03), (-L * 1.08, s_ * W * .68, P['top'](-1) + .62 + .2 * T)]
-            vs = [bm.verts.new(p) for p in pts]; bm.faces.new(vs)
-            ob = new_obj('fin', bm, [M['paint']]); so = ob.modifiers.new('sol', 'SOLIDIFY'); so.thickness = .06; apply_mods(ob)
-            b = ob.modifiers.new('bev', 'BEVEL'); b.width = .02; b.segments = 2; apply_mods(ob); smooth(ob, 25); out.append(ob)
-            # front fangs
-            out.append(cyl('fang', .07, .34, (fx + .16, s_ * wf * .85, yb + .12), M['chrome'], axis='X', verts=4, r2=.004))
-        # hood spine and turbine
-        out.append(rbox('spine', L * .9, .08, .06, (L * .35, 0, P['top'](.35) + .02), carbon, .02, 2, rot=(0, .12, 0)))
-        out.append(cyl('turbine', .2, .3, (bx - .1, 0, yb + H * .55), M['gunmetal'], axis='X', verts=20, bev=.03))
-        out.append(cyl('turbglow', .15, .32, (bx - .11, 0, yb + H * .55), M['fire'], axis='X', verts=20))
-    if P['aggr'] and P['boxy']:
-        for s_ in (-1, 1):
-            out.append(cyl('stack', .07, .9, (C['c0'] - .1, s_ * W * .75, C['roofz'] - .1), M['chrome'], axis='Z', verts=16, bev=.01))
-            out.append(cyl('stacktip', .085, .08, (C['c0'] - .1, s_ * W * .75, C['roofz'] + .38), M['well'], axis='Z', verts=16))
-        for k in range(5):
-            out.append(cyl('rspike', .05, .2, (C['f0'] + (C['f1'] - C['f0']) * k / 4, 0, C['roofz'] + .1), M['steel'], axis='Z', verts=8, r2=.003))
-        for s_ in (-1, 1):
-            for k in range(4):
-                xx = C['c1'] - .05 - k * .14
-                out.append(rbox('slat', .04, .03, (C['roofz'] - C['yb']) * .7, (xx, s_ * C['cw'] * 1.01, (C['roofz'] + C['yb']) / 2), M['kitP'], .01, 1))
-    if T < .03:
-        # bargain bin: primer hood, dented rear bumper, rust spots
-        primer = mat('primer', (0.25, 0.26, 0.27), 0.0, 0.85)
-        out.append(rbox('primerhood', L * .45, W * 1.15, .02, (L * .62, 0, P['top'](.62) + .005), primer, .01, 1, rot=(0, .16, 0)))
-        rust = mat('rust', (0.28, 0.1, 0.03), 0, .9)
-        for (u, v_, z) in [(-.5, 1, .35), (.3, -1, .25), (-.75, -1, .45), (.6, 1, .5), (-.2, 1, .3), (.1, -1, .55)]:
-            out.append(sphere('rust', .09, (L * u, v_ * P['width'](u) * .96, yb + H * z), rust, (1.3, .25, .9)))
-        tape = mat('tape', (0.55, 0.56, 0.58), 0, .6)
-        out.append(rbox('tape1', .5, .04, .06, (L * .2, P['width'](.2) * .98, yb + H * .6), tape, .005, 1, rot=(.3, 0, 0)))
-        out.append(rbox('tape2', .4, .04, .06, (L * .2, P['width'](.2) * .98, yb + H * .6), tape, .005, 1, rot=(-.3, 0, 0)))
-        out.append(rbox('primerdoor', L * .5, .02, H * .45, (-L * .05, -P['width'](0) * .975, yb + H * .45), primer, .01, 1))
-    gh = max(.07, (P['top'](.97) - yb) * .32)
-    out.append(rbox('grille', .06, wf * .8, gh, (fx + .03, 0, yb + .26), M['well'], .025, 2))
-    for k in range(3):
-        out.append(rbox('gbar', .04, wf * .76, .016, (fx + .055, 0, yb + .22 + k * gh * .3), M['chrome'], .005, 1))
-    hlh = .08 if P['sleek'] else .12
-    for s in (-1, 1):
-        hz = s * wf * .66
-        out.append(rbox('hlhous', .1, wf * .42, hlh + .04, (fx - .05, hz, yb + .37), M['chrome'], .03, 2, rot=(0, -.25, 0)))
-        out.append(rbox('hl', .08, wf * .36, hlh, (fx - .02, hz, yb + .37), M['head'], .03, 2, rot=(0, -.25, 0)))
-        out.append(rbox('tl', .08, wb * .4, .09, (bx + .01, s * wb * .62, yb + .36), M['tail'], .03, 2))
-        out.append(rbox('ind', .06, .1, .05, (fx - .02, s * wf * .95, yb + .24), M['amber'], .015, 1))
-        out.append(rbox('skirt', L * .55, .07, .08, (0, s * (P['width'](0) * .86), yb + .04), M['trim'], .03, 2))
+    if sleek and T > .65:
+        for s in (-1, 1):
+            out.append(rbox('canard', .22, .12, .02, (fx - .12, s * wf * .98, yb + .2), M['trim'], .008, 1, rot=(s * .5, -.2, 0)))
+
+    # ---- nose: grille and lights
+    fh = tf - yb
+    if T < .3:
+        gh = max(.07, fh * .32)
+        out.append(rbox('grille', .06, wf * .8, gh, (fx + .03, 0, yb + .26), M['well'], .025, 2))
+        for k in range(3):
+            out.append(rbox('gbar', .04, wf * .76, .016, (fx + .055, 0, yb + .22 + k * gh * .3), M['chrome'] if T >= .03 else M['steel'], .005, 1))
+        hlh = .08 if sleek else .12
+        for s in (-1, 1):
+            hz = s * wf * .66
+            out.append(rbox('hlhous', .1, wf * .42, hlh + .04, (fx - .05, hz, yb + .37), M['chrome'], .03, 2, rot=(0, -.25, 0)))
+            dead = T < .03 and s < 0  # the junker has one dead headlight
+            out.append(rbox('hl', .08, wf * .36, hlh, (fx - .02, hz, yb + .37), M['well'] if dead else M['head'], .03, 2, rot=(0, -.25, 0)))
+            out.append(rbox('ind', .06, .1, .05, (fx - .02, s * wf * .95, yb + .24), M['amber'], .015, 1))
+    else:
+        lz = yb + fh * (.62 if not aggr else .55)
+        if not aggr:
+            out.append(rbox('intake', .06, wf * 1.3, fh * .26, (fx + .035, 0, yb + fh * .26), M['well'], .02, 2))
+            for k in range(-3, 4):
+                out.append(rbox('ifin', .05, .02, fh * .22, (fx + .05, k * wf * .18, yb + fh * .26), M['trim'], .004, 1))
+        if boxy:
+            out.append(rbox('lbar', .05, wf * 1.9, .05, (fx + .03, 0, yb + fh * .72), M['head'], .012, 2))
+            for s in (-1, 1):
+                out.append(rbox('lblock', .08, wf * .3, .14, (fx + .02, s * wf * .72, yb + fh * .5), M['head'], .02, 2))
+                out.append(rbox('ind', .06, .1, .05, (fx - .02, s * wf * .97, yb + fh * .3), M['amber'], .015, 1))
+            for k in range(5):
+                out.append(rbox('gbar', .04, wf * 1.0, .02, (fx + .05, 0, yb + fh * (.28 + k * .08)), M['gunmetal'], .005, 1))
+        elif st['front'] == 0:   # one blade of light across the nose
+            out.append(rbox('lbar', .05, wf * 1.86, .035, (fx + .03, 0, lz), M['head'], .01, 2))
+            for s in (-1, 1):
+                out.append(rbox('lbend', .12, .04, .035, (fx - .03, s * wf * .95, lz), M['head'], .01, 2))
+        elif st['front'] == 1:   # angry slits with an accent bridge
+            for s in (-1, 1):
+                out.append(rbox('slit', .05, wf * .62, .04, (fx + .03, s * wf * .58, lz + .01), M['head'], .01, 2, rot=(s * .16, 0, 0)))
+                out.append(rbox('slit2', .05, wf * .3, .025, (fx + .03, s * wf * .7, lz - .07), M['led'], .008, 1, rot=(s * .16, 0, 0)))
+            out.append(rbox('bridge', .04, wf * .46, .02, (fx + .035, 0, lz - .03), M['accent'], .006, 1))
+        else:                    # stacked square projectors
+            for s in (-1, 1):
+                for k in range(3):
+                    out.append(rbox('proj', .06, .11, .08, (fx + .025, s * wf * (.9 - k * .2), lz), M['head'], .018, 2))
+                out.append(rbox('projsur', .04, wf * .66, .13, (fx + .01, s * wf * .7, lz), M['well'], .02, 2))
+        if aggr and sleek:
+            for s in (-1, 1):
+                out.append(rbox('gill', .04, wf * .5, .03, (fx + .03, s * wf * .5, yb + fh * .28), M['accent'], .008, 1, rot=(-s * .12, 0, 0)))
+
+    # ---- tail: lights, plate, exhaust
+    th_ = tb - yb
+    if T < .2:
+        for s in (-1, 1):
+            out.append(rbox('tl', .08, wb * .4, .09, (bx + .01, s * wb * .62, yb + .36), M['tail'], .03, 2))
+    elif st['rear'] == 0 or boxy:
+        out.append(rbox('tbar', .05, wb * 1.9, .045, (bx - .03, 0, yb + th_ * .74), M['tail'], .012, 2))
+        if boxy:
+            for s in (-1, 1):
+                out.append(rbox('tblock', .06, .12, th_ * .3, (bx - .03, s * wb * .88, yb + th_ * .5), M['tail'], .02, 2))
+    elif st['rear'] == 1:
+        for s in (-1, 1):
+            out.append(rbox('tbar', .05, wb * .74, .05, (bx - .03, s * wb * .56, yb + th_ * .74), M['tail'], .012, 2))
+            out.append(rbox('tbar2', .05, wb * .5, .025, (bx - .03, s * wb * .66, yb + th_ * .6), M['tail'], .008, 1))
+        out.append(rbox('tmid', .04, wb * .3, .02, (bx - .03, 0, yb + th_ * .74), M['accent'], .006, 1))
+    else:
+        for k in range(-4, 5):
+            if k: out.append(rbox('tseg', .05, wb * .14, .07 if abs(k) > 1 else .04, (bx - .03, k * wb * .21, yb + th_ * .72), M['tail'], .012, 2))
+    if wedge:
+        out.append(rbox('tpanel', .04, wb * 1.7, th_ * .3, (bx - .012, 0, yb + th_ * .42), M['well'], .015, 2))
     ex = [(-.45,)] if T < .3 else [(-.45,), (.45,)] if T < .6 else [(-.55,), (-.38,), (.38,), (.55,)]
     er = .06 if T < .3 else .07 if T < .6 else .06
     if T >= .85: ex = [(-.12,), (.12,)]; er = .1
@@ -510,20 +684,106 @@ def build_details(sp, P, M, C):
         out.append(cyl('exh', er, .26, (bx - .17, u * wb, yb + .1), M['chrome'] if T >= .1 else M['steel'], axis='X', verts=6 if T >= .85 else 18, bev=.012))
         out.append(cyl('exhi', er * .72, .27, (bx - .17, u * wb, yb + .1), M['fire'] if T >= .85 else M['well'], axis='X', verts=16))
     out.append(rbox('plate', .02, .42, .13, (bx - .11, 0, yb + .2), M['plate'], .01, 1))
-    if sp.get('spoiler') or (P['sleek'] and T > .55):
-        out += wing_parts(P, M, M['trim'] if T > .7 else M['paint'], .9 + .4 * T, big=T > .85)
-    elif P['sleek'] and T > .3:
-        out.append(rbox('lip', .16, W * 1.4, .04, (-L * .93, 0, P['top'](-.93) + .02), M['paint'], .015, 2, rot=(0, .25, 0)))
-    if T > .9 and P['sleek']:
-        out.append(rbox('roofscoop', .5, .3, .14, ((C['f0'] + C['f1']) / 2 + .05, 0, C['roofz'] + .05), M['trim'], .05, 3))
+
+    # ---- sides: seams, handles, sills, vents, neon
+    zs = yb + H * .5
+    if not sp.get('bed') and P['ty'] != 'van':
+        d0 = C['c0'] / L + .02; d1 = C['c1'] / L - .04
+        for s in (-1, 1):
+            for t in (max(ta, d0), min(tz_, d1)):
+                out.append(side_strip(P, s, t, t + .012, yb + H * .46, H * .7, M['well'], .004, 1))
+            hx = min(tz_, d1) - .09
+            out.append(side_strip(P, s, hx - .05, hx, yb + H * .74, .03, M['chrome'] if T < .6 else M['accent'], .02, 2))
+    for s in (-1, 1):
+        if tz_ - ta > .2:
+            out.append(side_strip(P, s, ta, tz_, yb + .05, .1, M['trim'], .035, 8))                       # sill
+            if T >= .3:
+                out.append(side_strip(P, s, ta + .02, tz_ - .02, yb + .115, .022, M['accent'], .04, 8))  # sill neon
+            if T >= .6 and sleek:
+                out.append(side_strip(P, s, ta, tz_ + .12, yb + H * .6, .02, M['accent'], .022, 10, rise=-H * .14))
+            if boxy and T >= .3:
+                for k in range(3):
+                    out.append(side_strip(P, s, ta, tz_, yb + H * (.2 + k * .14), .03, M['trim'], .02, 6))
+                if T >= .5:
+                    out.append(side_strip(P, s, ta, tz_, yb + H * .66, .025, M['accent'], .022, 6))
+        if sleek and T >= .3:
+            for k in range(3):   # fender gills behind the front wheel
+                t0 = tz_ - .03 - k * .035
+                out.append(side_strip(P, s, t0 - .012, t0 + .012, yb + H * .52, H * .22, M['well'], .012, 1, rise=.05))
+        if sleek and T > .2:
+            out.append(side_strip(P, s, C['c0'] / L - .1, C['c0'] / L + .04, yb + H * .52, .11, M['well'], .012, 3))
+
+    # ---- top: hood vents, heat sinks, spine
     if P['low'] or sp.get('spd', 0) >= 450 or T > .4:
         hx = L * .45; z = P['top'](.45)
         out.append(rbox('vent', .5, W * .46, .04, (hx, 0, z + .005), M['well'], .02, 2))
         for k in range(4):
             out.append(rbox('ventbar', .48, .02, .02, (hx, (k - 1.5) * W * .12, z + .02), M['trim'], .005, 1))
-    if P['sleek'] and T > .2:
+    if sleek and T >= .5 and not aggr and sp.get('xt') not in ('hearse', 'limo', 'cage'):
+        # exposed heat sink on the rear deck with a glow underneath
+        dx = (C['c0'] / L - .97) * L; cxm = (C['c0'] - L * .97) / 2 - .02
+        if abs(dx) > .5:
+            z = P['top'](cxm / L)
+            out.append(rbox('sinkglow', abs(dx) * .5, W * .62, .02, (cxm, 0, z + .012), M['accent'], .005, 1))
+            for k in range(7):
+                out.append(rbox('sinkfin', abs(dx) * .56, .035, .07, (cxm, (k - 3) * W * .1, z + .04), M['gunmetal'], .008, 1))
+    if aggr and sleek:
+        carbon = M['trim']
         for s in (-1, 1):
-            out.append(rbox('intake', .34, .05, .12, (C['c0'] - .05, s * P['width'](C['c0'] / L) * .94, yb + H * .5), M['well'], .03, 2))
+            out.append(tri_plate('blade', [(L * .35, s * P['width'](.35) * .98, yb + H * .35), (-L * .55, s * P['width'](-.55) * 1.05, yb + H * .62),
+                                           (-L * .55, s * P['width'](-.55) * 1.02, yb + H * .2)], carbon, .04, 0))
+            ft = P['top'](-1) + .62 + .2 * T
+            out.append(tri_plate('fin', [(-L * .45, s * W * .55, P['top'](-.45) - .03), (-L * 1.0, s * W * .6, P['top'](-1) - .03), (-L * 1.08, s * W * .68, ft)], M['paint'], .06, .02))
+            out.append(tube((-L * .47, s * W * .555, P['top'](-.45) + .01), (-L * 1.085, s * W * .685, ft + .01), .014, M['accent'], 6))
+            out.append(cyl('fang', .07, .34, (fx + .16, s * wf * .85, yb + .12), M['chrome'], axis='X', verts=4, r2=.004))
+        out.append(rbox('spine', L * .9, .08, .06, (L * .35, 0, P['top'](.35) + .02), carbon, .02, 2, rot=(0, .12, 0)))
+        out.append(rbox('spineglow', L * .86, .02, .02, (L * .35, 0, P['top'](.35) + .055), M['accent'], .005, 1, rot=(0, .12, 0)))
+        out.append(cyl('turbine', .2, .3, (bx - .1, 0, yb + H * .6), M['gunmetal'], axis='X', verts=20, bev=.03))
+        out.append(cyl('turbglow', .15, .32, (bx - .11, 0, yb + H * .6), M['fire'], axis='X', verts=20))
+    if aggr and boxy:
+        for s in (-1, 1):
+            out.append(cyl('stack', .07, .9, (C['c0'] - .1, s * W * .75, C['roofz'] - .1), M['chrome'], axis='Z', verts=16, bev=.01))
+            out.append(cyl('stacktip', .085, .08, (C['c0'] - .1, s * W * .75, C['roofz'] + .38), M['well'], axis='Z', verts=16))
+            out.append(cyl('stackglow', .05, .02, (C['c0'] - .1, s * W * .75, C['roofz'] + .41), M['fire'], axis='Z', verts=12))
+        for k in range(5):
+            out.append(cyl('rspike', .05, .2, (C['f0'] + (C['f1'] - C['f0']) * k / 4, 0, C['roofz'] + .1), M['steel'], axis='Z', verts=8, r2=.003))
+        for s in (-1, 1):
+            for k in range(4):
+                xx = C['c1'] - .05 - k * .14
+                out.append(rbox('slat', .04, .03, (C['roofz'] - C['yb']) * .7, (xx, s * C['cw'] * 1.01, (C['roofz'] + C['yb']) / 2), M['kitP'], .01, 1))
+    if boxy and T >= .3 and sp.get('xt') not in ('tow', 'bin', 'rack', 'cone'):
+        for k in range(5):   # cab marker lights
+            out.append(rbox('marker', .07, .08, .04, (C['f1'] - .06, (k - 2) * C['rw'] * .4, C['roofz'] + .02), M['amber'], .012, 1))
+
+    # ---- junker dressing
+    if T < .03:
+        primer = mat('primer', (0.25, 0.26, 0.27), 0.0, 0.85)
+        out.append(rbox('primerhood', L * .45, W * 1.15, .02, (L * .62, 0, P['top'](.62) + .005), primer, .01, 1, rot=(0, .16, 0)))
+        rust = mat('rust', (0.28, 0.1, 0.03), 0, .9)
+        for (u, v_, z) in [(-.5, 1, .35), (.3, -1, .25), (-.75, -1, .45), (.6, 1, .5), (-.2, 1, .3), (.1, -1, .55)]:
+            out.append(sphere('rust', .09, (L * u, v_ * side_y(P, u, yb + H * z) * .99, yb + H * z), rust, (1.3, .25, .9)))
+        tape = mat('tape', (0.55, 0.56, 0.58), 0, .6)
+        out.append(rbox('tape1', .5, .04, .06, (L * .2, P['width'](.2) * .98, yb + H * .6), tape, .005, 1, rot=(.3, 0, 0)))
+        out.append(rbox('tape2', .4, .04, .06, (L * .2, P['width'](.2) * .98, yb + H * .6), tape, .005, 1, rot=(-.3, 0, 0)))
+        out.append(side_strip(P, -1, -.3, .2, yb + H * .48, H * .5, primer, .012, 5))
+    if T < .3 and sleek:
+        # home-made upgrades: a hood cable loom and a zip-tied glow tube on the sill
+        z = P['top'](.5)
+        out.append(tube((L * .3, W * .2, P['top'](.3) + .01), (L * .62, W * .28, P['top'](.62) + .012), .018, M['rubber'], 6))
+        out.append(tube((L * .3, W * .26, P['top'](.3) + .01), (L * .62, W * .34, P['top'](.62) + .012), .012, M['caliper'], 6))
+        out.append(side_strip(P, 1, ta + .1, tz_ - .12, yb + .12, .025, M['accent'], .04, 5))
+
+    # ---- wings
+    if sp.get('spoiler') or (sleek and T > .55):
+        wing = wing_parts(P, M, M['trim'] if T > .7 else M['paint'], .9 + .4 * T, big=T > .85)
+        out += wing
+        if T >= .5:
+            tbw = P['top'](-.9); sh = tbw + (.4 if T > .85 else .26) * (.9 + .4 * T)
+            out.append(rbox('wingglow', .03, W * (2.0 if T > .85 else 1.8), .02, (-L * .86 - .18 * (.9 + .4 * T), 0, sh + .0), M['tail'], .006, 1))
+    elif sleek and T > .3:
+        out.append(rbox('lip', .16, W * 1.4, .04, (-L * .93, 0, P['top'](-.93) + .02), M['paint'], .015, 2, rot=(0, .25, 0)))
+    if T > .9 and sleek:
+        out.append(rbox('roofscoop', .5, .3, .14, ((C['f0'] + C['f1']) / 2 + .05, 0, C['roofz'] + .05), M['trim'], .05, 3))
     return out
 
 # ---------------------------------------------------------------- per-car extras (sp.xt)
@@ -588,8 +848,6 @@ def build_extras(sp, P, M, C, wx, wr):
             out.append(rbox('landau', .5, .03, .05, (C['c0'] + .3, s * C['cw'] * .98, (rz + C['yb']) / 2 + .1), M['chrome'], .01, 1, rot=(0, .5, 0)))
     elif x == 'bus':
         for s in (-1, 1):
-            for k in range(5):
-                out.append(rbox('buswin', L * .22, .03, H * .3, (-L * .7 + k * L * .3, s * P['width'](-.7 + k * .3) * .985, yb + H * .72), M['glass'], .02, 2))
             out.append(sphere('stop', .16, (L * .3, s * (W * .99 + .02), yb + H * .6), M['red'], (1, .15, 1)))
             out.append(rbox('busbar', L * 1.6, .03, .06, (0, s * W * .995, yb + H * .45), M['hazard'], .01, 1))
     elif x == 'fins':
@@ -667,7 +925,7 @@ def build_options(sp, P, M, C, wx, wr):
     bars = []
     for s in (-1, 1):
         for k in range(5):
-            t = (k + .5) / 5; xx = C['c0'] + (C['c1'] - C['c0']) * (.15 + .7 * t); xt = C['f0'] + (C['f1'] - C['f0']) * (.15 + .7 * t)
+            t = (k + .5) / 5; xt = C['f0'] + (C['f1'] - C['f0']) * (.1 + .8 * t); xx = xt + ((C['c0'] + C['c1']) / 2 + (t - .5) * (C['c1'] - C['c0']) * .55 - xt) * .45
             bars.append(tube((xx, s * C['cw'] * 1.0, C['yb'] + .08), (xt, s * C['rw'] * 1.03, C['roofz'] - .08), .022, M['kitR']))
     opt['opt_cage'] = bars
     fx = L * .985; bx = -L * .985; wf = P['width'](.95) * .95; wb = P['width'](-.95) * .95
@@ -706,7 +964,7 @@ def anchor(name, loc):
 
 def build_car(sp, out_path):
     reset(); MATS.clear()
-    M = std_mats(sp.get('col', '#e3261b'), sp.get('stripe') or '#ffffff')
+    M = std_mats(sp.get('col', '#e3261b'), sp.get('stripe') or '#ffffff', style(sp)['acc'])
     body, P, extra, wx, wr = build_body(sp, M)
     cab, C = build_cabin(sp, P, M)
     det = build_details(sp, P, M, C)
@@ -722,13 +980,13 @@ def build_car(sp, out_path):
         decal_patch('decalH', body, M['decalH'], ((hood0 + hood1) / 2, 0, 3), (hood1 - hood0, W * 1.1), 'Z', res=(14, 14))
     build_options(sp, P, M, C, wx, wr)
     car = join([body] + extra + cab + det + ext, 'car_body')
-    ww = (0.3 + sp['w'] / 20 * .05) * (.9 + .3 * P['T'])
-    wheel = build_wheel(wr, ww, M, T=P['T'])
+    ww = (.2 if P['sleek'] else .26) * (1 + .5 * P['T']) if not P['low'] else .3 + .06 * P['T']
+    wheel = build_wheel(wr, ww, M, T=P['T'], aero=P['T'] >= .6 and (P['sleek'] or P['st']['h'] % 2 == 0))
     for i, x in enumerate(wx):
         for s in (-1, 1):
             w = wheel if (i == 0 and s == 1) else wheel.copy()
             if w is not wheel: bpy.context.collection.objects.link(w)
-            w.location = (x, s * (P['W'] * .93 - ww * .34), wr)
+            w.location = (x, s * (P['width'](x / L) * .985 - ww * .5), wr)
             w.rotation_euler = (0, 0, 0 if s > 0 else math.pi)
             w.name = f'wheel_{i}_{"L" if s > 0 else "R"}'
     A = dict(
@@ -741,7 +999,7 @@ def build_car(sp, out_path):
         A_sideR=(0, -W, yb + H * .45),
     )
     for k, v in A.items(): anchor(k, v)
-    meta = dict(tier=P['T'], da=round(dl / (H * .56), 3) if dl > .6 else 4, ha=round((hood1 - hood0) / (W * 1.1), 3), L=L, W=W, yb=yb, H=H, wr=wr, ww=ww, roofw=C['rw'], cabL=C['c1'] - C['c0'], sleek=P['sleek'],
+    meta = dict(acc=P['st']['acc'], glass=P['st']['glass'], gx=C['roof'], gz=C['roofz'], hoodz=P['top'](.45), tier=P['T'], da=round(dl / (H * .56), 3) if dl > .6 else 4, ha=round((hood1 - hood0) / (W * 1.1), 3), L=L, W=W, yb=yb, H=H, wr=wr, ww=ww, roofw=C['rw'], cabL=C['c1'] - C['c0'], sleek=P['sleek'],
                 bed=bool(sp.get('bed')), xt=sp.get('xt') or '')
     car['meta'] = json.dumps(meta)
     bpy.ops.export_scene.gltf(filepath=out_path, export_format='GLB', export_apply=True,
