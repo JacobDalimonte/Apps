@@ -1160,7 +1160,7 @@ function frame(now){
   const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;fdt=dt;if(window.__fpsEl){__fpsN++;if(now-__fpsT>=1000){__fpsEl.textContent=__fpsN+' fps'+(window.__g3pr?' · 3D '+__g3pr:'');__fpsN=0;__fpsT=now;}}autoSeasonTick();if(camMsg>0)camMsg-=dt;
   if(AMB[ambI]==='rainbow'){hue=(hue+dt*25)%360;ambCol=`hsl(${hue|0},95%,60%)`;if(clock-(window.__rbT||0)>0.12){window.__rbT=clock;app.style.setProperty('--amb',ambCol);}}
   if(engine==='starting'&&clock-startT>1.2){engine='on';humOn();later(()=>{if(engine==='on'&&gear==='P')setGear('D');},500);}
-  const target=engine!=='on'?0:gear==='D'?CRUISE:gear==='R'?-1.8:0;
+  const target=engine!=='on'?0:gear==='D'?(night?2.3:CRUISE):gear==='R'?-1.8:0;
   const rate=engine==='on'&&gear==='N'?0.25:engine==='on'&&gear!=='P'?0.8:1.4;
   speed+=(target-speed)*Math.min(1,dt*rate);if(Math.abs(speed)<0.02&&target===0)speed=0;
   dist+=speed*dt;
