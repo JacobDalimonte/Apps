@@ -99,6 +99,7 @@ p{margin:4px 0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>window.W3=window.W3||{};W3.ver="202612061515"</script>
 <script type="module">
 // W3: Blender-built 3D cars for the menus. Loads three.js lazily, keeps one
 // renderer, builds a dressed car (paint, decals, upgrades, weapons) per look
@@ -141,7 +142,7 @@ function boot() {
 }
 
 function load(path) {
-  if (!files[path]) files[path] = new Promise((res, rej) => ld.load(base + path, g => res(g.scene), undefined, rej));
+  if (!files[path]) files[path] = new Promise((res, rej) => ld.load(base + path + '?v=' + (W3.ver || '1'), g => res(g.scene), undefined, rej));
   return files[path];
 }
 W3.slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');

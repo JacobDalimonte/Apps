@@ -39,7 +39,7 @@ function boot() {
 }
 
 function load(path) {
-  if (!files[path]) files[path] = new Promise((res, rej) => ld.load(base + path, g => res(g.scene), undefined, rej));
+  if (!files[path]) files[path] = new Promise((res, rej) => ld.load(base + path + '?v=' + (W3.ver || '1'), g => res(g.scene), undefined, rej));
   return files[path];
 }
 W3.slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
