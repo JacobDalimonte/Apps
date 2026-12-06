@@ -64,6 +64,14 @@
 .bpl{display:flex;flex-wrap:wrap;align-items:center;gap:.2em .6em;margin:.15em 0 .3em;font:400 .74em 'Russo One',sans-serif;color:#ffb020}.bpl i{flex:1 1 80px;height:6px;background:#2a2d33;display:block;min-width:60px}.bpl i u{display:block;height:100%;background:#ffb020}.bpl .btn{min-height:30px;font-size:.85em;padding:0 .8em}.bpl.done{color:#8fdc6a;margin:.15em 0}
 .bpbox{margin-top:8px;padding:.5em .7em;background:#1d1a0c;border:1px solid #8a6a1a;animation:tin .3s ease-out both}.bph{display:flex;gap:.7em;align-items:baseline;font-family:'Russo One',sans-serif}.bph b{color:#ffb020}.bph span{flex:1;color:#cfd4da;font-size:.85em}.bph em{font-style:normal;color:#ffd23f}
 .bpbar{position:relative;height:12px;background:#2a2d33;margin-top:6px;overflow:hidden}.bpbar u,.bpbar s{position:absolute;left:0;top:0;bottom:0;text-decoration:none}.bpbar s{background:#fff6;transition:width .45s ease-out}.bpbar u{background:linear-gradient(90deg,#ffb020,#ffd23f);transition:width .9s cubic-bezier(.2,.8,.2,1)}.bpbox.done{border-color:#8fdc6a;box-shadow:0 0 18px #8fdc6a55}.bpd{margin:.4em 0 0;color:#8fdc6a;font-family:'Russo One',sans-serif;font-size:.85em}
+
+.evd{overflow:hidden;min-height:0}.evi{min-height:0;overflow:hidden}
+.evi p{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.evi p:nth-of-type(4){white-space:normal;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.evr{min-height:0}
+.geo{height:clamp(70px,19vh,210px)}
+@media (max-height:820px){.evi p:nth-of-type(4){display:none!important}}
+@media (pointer:fine){.scr{--f:clamp(13px,min(3.3vh,1.55vw),23px)}}
 </style>
 <style>
 /* VOICE: loud 90s combat-racing arcade cabinet, gritty but playful
