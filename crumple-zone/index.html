@@ -854,9 +854,9 @@ function query(x,z,r){QB.length=0;QP.length=0;qStamp++;const x0=M.floor((x-r)/32
  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const a=SGRID.get(gkey(i,j));if(!a)continue;for(const b of a.b){if(b.q!==qStamp){b.q=qStamp;if(M.abs(b.x-x)<b.br+r&&M.abs(b.z-z)<b.br+r)QB.push(b)}}for(const p of a.p)if(M.abs(p.x-x)<r+1&&M.abs(p.z-z)<r+1)QP.push(p)}}
 
 const MAT={},BLD={},CITYM=[],BX=[];
-const MSIZE=nm=>{const b=new THREE.Box3().setFromObject(MODELS[nm].scene);return b.getSize(new THREE.Vector3())};
+const MSIZE=nm=>{if(!MODELS[nm])return new THREE.Vector3(10,8,10);const b=new THREE.Box3().setFromObject(MODELS[nm].scene);return b.getSize(new THREE.Vector3())};
 const OPQ=new Map();// leaves drawn as cut-outs instead of see-through blending: much cheaper on iPad
-function instModel(nm,mats,city,mOver){const root=MODELS[nm].scene;root.updateMatrixWorld(true);const tmp=new THREE.Matrix4(),made=[];
+function instModel(nm,mats,city,mOver){if(!MODELS[nm])return[];const root=MODELS[nm].scene;root.updateMatrixWorld(true);const tmp=new THREE.Matrix4(),made=[];
  root.traverse(o=>{if(!o.isMesh)return;let mat=o.material;if(city&&!mat.userData.cz){mat.userData.cz=1;mat.emissive=new THREE.Color(0xffd9a0);mat.emissiveMap=mat.map;mat.emissiveIntensity=0;CITYM.push(mat)}
   if(!city&&mat.transparent&&mat.map){let q=OPQ.get(mat);if(!q){q=mat.clone();q.transparent=false;q.alphaTest=.45;q.depthWrite=true;OPQ.set(mat,q)}mat=q}
   if(mOver)mat=mOver(mat);const im=new THREE.InstancedMesh(o.geometry,mat,mats.length);mats.forEach((m,i)=>{tmp.multiplyMatrices(m,o.matrixWorld);im.setMatrixAt(i,tmp)});im.castShadow=true;im.receiveShadow=true;im.computeBoundingSphere();scene.add(im);made.push(im)});return made}
@@ -2465,7 +2465,7 @@ function b64u8(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.len
 // The artifact viewer blocks fetching data: URLs, so rebuild each model as an in-memory GLB and let images load as plain <img> data URLs.
 // car files are kept in the browser's Cache Storage once downloaded, so each car only downloads once.
 // bump CZC whenever the car files change
-const CZC='cz-cars-v2';
+const CZC='cz-cars-v3';try{if(window.caches)caches.keys().then(ks=>ks.filter(k=>k.startsWith('cz-cars')&&k!==CZC).forEach(k=>caches.delete(k))).catch(()=>{})}catch(_){}
 async function cfetch(url){try{if(window.caches&&location.protocol==='https:'){const c=await caches.open(CZC);const m=await c.match(url);if(m)return m;const r=await fetch(url);if(r.ok)try{await c.put(url,r.clone())}catch(_){}return r}}catch(_){}return fetch(url)}
 let PREF=0;function prefetchCars(){if(PREF)return;PREF=1;if(navigator.connection&&navigator.connection.saveData)return;const list=[...new Set(CARS.filter(c=>!c.legacy).map(c=>c.model))].filter(k=>!MODELS[k]&&!k.startsWith('cb_'));
  const near=list.sort((a,b)=>(a===CARS[S.car].model?-1:0)-(b===CARS[S.car].model?-1:0));let i=0;const next=()=>{if(i>=near.length)return;const k=near[i++];if(MODELS[k]||MLOAD[k]){setTimeout(next,50);return}cfetch('assets/cars/'+k+'.json').then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).finally(()=>setTimeout(next,SES&&SES.o.mode!=='demo'?1500:250))};setTimeout(next,2500)}
@@ -2476,7 +2476,9 @@ async function loadModel(f){const r=await (f.startsWith('cars/')?cfetch('assets/
  dv.setUint32(20+jl,bl,true);dv.setUint32(24+jl,0x004E4942,true);glb.set(bin,28+jl);
  return new Promise((res,rej)=>{const cib=window.createImageBitmap;try{window.createImageBitmap=undefined}catch(e){}try{LOADER.parse(glb.buffer,'',res,e=>rej(new Error('Could not read '+f)))}finally{try{window.createImageBitmap=cib}catch(e){}}})}
 function loadAll(prog){let done=0;const tot=ASSETS.length;return Promise.all(ASSETS.map(a=>{const[f,key]=Array.isArray(a)?a:[a,a.split('/').pop().replace('.json','')];
- return loadModel(f).then(g=>{if(!f.startsWith('cars/'))g.scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(m.metalness!==undefined){m.metalness=0;m.roughness=M.max(m.roughness,.7)}});MODELS[key]=g;done++;prog(done/tot)})}))}
+ // each file: up to three tries, each given 25 s; a file that still fails is skipped so the game always starts
+ const one=(n)=>Promise.race([loadModel(f),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout '+f)),15000))]).catch(e=>{if(n<1)return new Promise(r=>setTimeout(r,600)).then(()=>one(n+1));console.warn('skipped',f,e&&e.message);return null});
+ return one(0).then(g=>{if(g){if(!f.startsWith('cars/'))g.scene.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))if(m.metalness!==undefined){m.metalness=0;m.roughness=M.max(m.roughness,.7)}});MODELS[key]=g}done++;prog(done/tot)})}))}
 let TS=null;const BIGT=[];
 // car pictures: rendered at twice the size then scaled down, so edges are smooth and sharp on retina screens
 let TS0fl=null;function thumbOne(i,big){if(big&&tab==='paint'&&i===S.car&&document.querySelector('canvas.pvc')){BIGT[i]=0;pvDraw();return}const m=CARS[i].model;if(!MODELS[m]){ensureModel(m).then(()=>{thumbOne(i,big);refreshThumbs()}).catch(()=>{});return}
