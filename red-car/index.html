@@ -91,6 +91,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 </style>
 <main class="stage">
   <canvas id="gl" aria-hidden="true"></canvas>
+  <svg id="cowl" aria-hidden="true"></svg>
   <canvas id="cv" aria-label="View out the front window of the red car. Touch left or right to steer."></canvas>
   <button id="mirrorBtn" aria-label="Rear-view mirror: tap to see yourself"></button>
   <button class="steer" id="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -197,13 +198,55 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
   .radio b{font-size:14px}.radio .eq{display:none}}
 @media (orientation:portrait){.dash{--w:clamp(146px,min(28vh,38vw),310px);--lh:clamp(28px,5vw,46px)}}
 @media (orientation:portrait) and (max-width:560px){.dash{--w:clamp(118px,min(26vh,31vw),310px);--lh:clamp(26px,5vw,40px)}}
+
+/* ===== Explorer-style dash layout ===== */
+.dash{grid-template-columns:minmax(0,1fr) minmax(0,2.3fr) minmax(0,1.75fr);align-items:stretch;padding-bottom:6px}
+.side{justify-content:center;align-self:center}
+.sbtns{max-width:none;gap:clamp(8px,calc(var(--w)*.05),14px);height:calc(var(--lh) + var(--w)*.66)}
+.sb{min-height:0;height:100%;border-radius:20px;font-size:clamp(14px,calc(var(--w)*.075),21px);font-weight:800;letter-spacing:.3px;color:#f2f5f9;
+  background:linear-gradient(170deg,#4a505a,#2b2f36 55%,#22262c);box-shadow:0 5px 0 #0b0c0f,inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 2px rgba(255,255,255,.04);gap:8px}
+.sb svg{width:clamp(34px,calc(var(--w)*.24),66px);height:clamp(34px,calc(var(--w)*.24),66px)}
+.ambdot{width:clamp(30px,calc(var(--w)*.2),56px)}
+.haz{background:linear-gradient(170deg,#5a2a2c,#32191b 55%,#26161a)}
+.haz .tri{stroke:#ff4a3d;filter:drop-shadow(0 0 3px rgba(255,74,61,.6))}
+.dash.on #ambBtn{box-shadow:0 5px 0 #0b0c0f,inset 0 1px 0 rgba(255,255,255,.14),0 0 18px var(--ambsoft)}
+.ctrl{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"lcd letters" "srow letters";gap:clamp(6px,calc(var(--w)*.04),12px) clamp(8px,calc(var(--w)*.05),16px);width:100%;padding:0;align-self:stretch}
+.ctrl .radioBox{grid-area:lcd;max-width:none}
+.lcd{background:linear-gradient(160deg,#0b0f16,#04060a 60%);border:3px solid #2c3038;border-radius:14px;padding:6px 10px 8px;position:relative;overflow:hidden;
+  box-shadow:0 0 0 3px #101215,0 6px 14px rgba(0,0,0,.55),inset 0 0 16px #000;transition:border-color .6s,box-shadow .6s}
+.lcd::before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,rgba(255,255,255,.09),transparent 38%);pointer-events:none}
+.lcd::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px);pointer-events:none}
+.dash.on .lcd{border-color:var(--amb);box-shadow:0 0 0 3px #101215,0 0 18px var(--ambsoft),inset 0 0 16px #000,inset 0 0 26px var(--ambfaint)}
+.lcdTop{display:flex;justify-content:space-between;font-size:clamp(9px,calc(var(--w)*.045),12px);font-weight:800;letter-spacing:1.5px;color:#56606c;padding:0 2px 2px}
+.dash.on .lcdTop{color:var(--amb);text-shadow:0 0 6px var(--ambsoft)}
+.lcd .radio{border:0;background:transparent;box-shadow:none!important;padding:2px 2px;min-height:clamp(36px,calc(var(--w)*.2),58px)}
+.lcd .radio b{font-size:clamp(16px,calc(var(--w)*.1),28px)}
+.lcd .radio .fm{font-size:clamp(10px,calc(var(--w)*.05),14px)}
+.lcd .eq{height:26px}.lcd .eq i{width:5px}
+.lcd .vol button{background:linear-gradient(#2d323a,#1b1f25);color:#fff;box-shadow:0 3px 0 #000;height:clamp(32px,calc(var(--w)*.15),44px)}
+.dash.on .lcd .vol button{box-shadow:0 3px 0 #000,0 0 10px var(--ambsoft);color:var(--amb)}
+.srow{grid-area:srow;display:flex;align-items:center;justify-content:flex-start;gap:clamp(16px,calc(var(--w)*.1),30px);padding-left:12px}
+.ctrl .letters{grid-area:letters;display:flex;flex-direction:column;justify-content:center;gap:clamp(4px,calc(var(--w)*.03),10px);align-self:center;
+  background:#0a0c0f;border-radius:14px;padding:6px;box-shadow:inset 0 0 0 2px #2a2e35}
+.letters button{width:clamp(40px,calc(var(--w)*.17),56px);height:clamp(38px,calc(var(--w)*.16),52px);font-size:clamp(18px,calc(var(--w)*.1),28px)}
+.letters button.sel{background:linear-gradient(#1b2633,#10161e)}
+.dash.on .letters button.sel{color:#fff;box-shadow:inset 0 0 0 2px var(--amb),0 0 14px var(--amb)}
+#cowl .fill{fill:url(#cowlG)}#cowl .edge{fill:none;stroke:#3a4048;stroke-width:3;transition:stroke .6s}#app:has(.dash.on) #cowl .edge{stroke:var(--amb);filter:drop-shadow(0 0 4px var(--amb))}
+.dash::before{display:none}
+.lcd .vbar{order:2}
+#cowl{position:absolute;left:0;bottom:0;width:100%;pointer-events:none;z-index:2;overflow:visible}
+@media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:560px){
+  .dash{grid-template-columns:minmax(0,.95fr) minmax(0,2.1fr) minmax(0,1.9fr);gap:8px;padding:5px 10px 4px}
+  .sbtns{height:calc(var(--lh) + var(--w)*.62);gap:6px}.sb{border-radius:14px;font-size:13px;gap:4px}.sb svg{width:30px;height:30px}.ambdot{width:28px}
+  .ctrl{grid-template-columns:minmax(0,1fr) auto;gap:5px 6px}
+  .ctrl .radioBox{flex-direction:column;gap:3px}.lcd{padding:3px 7px 5px;border-width:2px;border-radius:10px}.lcdTop{display:none}
+  .lcd .radio{min-height:30px;order:0;padding:0 2px}.lcd .radio b{font-size:14px}.lcd .radio .fm{font-size:9px}.lcd .eq{display:none}
+  .lcd .vol{display:flex;gap:4px}.lcd .vbar{display:flex;height:16px}.lcd .vol button{width:34px;height:26px;font-size:18px;order:0}
+  .srow{gap:10px;padding-left:4px}.start{width:clamp(64px,calc(var(--w)*.52),88px)}.knob{width:clamp(40px,calc(var(--w)*.32),54px)}
+  .ctrl .letters{display:flex;grid-template-columns:none;padding:4px;gap:3px;border-radius:10px}.dash .ctrl .letters button{width:32px;height:clamp(24px,calc(var(--w)*.2),30px);font-size:15px}}
 </style>
 <section class="dash mix" id="dash">
   <div class="side">
-    <div class="radioBox">
-      <button class="radio" id="radio" aria-label="Radio: tap to change station"><span class="st"><span class="fm" id="fm">FM</span><b id="stName">Radio off</b></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
-      <div class="vol"><button id="volDn" aria-label="Radio volume down">&minus;</button><span class="vbar" id="vbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button id="volUp" aria-label="Radio volume up">+</button></div>
-    </div>
     <div class="sbtns">
       <button class="sb haz" id="haz" aria-label="Hazard lights"><svg viewBox="0 0 24 24"><path class="tri" d="M12 3.5L21.5 20h-19z" stroke-linejoin="round"/><path class="tri" d="M12 9.5L16 17H8z" stroke-linejoin="round" stroke-width="2"/></svg><span>Hazard</span></button>
       <button class="sb" id="ambBtn" aria-label="Change the dash light colour"><span class="ambdot"></span><span>Lights</span></button>
@@ -251,11 +294,15 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
     </div>
   </div>
   <div class="ctrl">
-    <button class="start" id="start" aria-label="Start the car"><small>ENGINE</small><b id="startTxt">START</b><i></i></button>
-    <div class="gear">
-      <div class="letters" id="letters"></div>
+    <div class="radioBox lcd"><span class="lcdTop" aria-hidden="true"><span>RADIO</span><span id="lcdClock">12:00</span></span>
+      <button class="radio" id="radio" aria-label="Radio: tap to change station"><span class="st"><span class="fm" id="fm">FM</span><b id="stName">Radio off</b></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
+      <div class="vol"><button id="volDn" aria-label="Radio volume down">&minus;</button><span class="vbar" id="vbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button id="volUp" aria-label="Radio volume up">+</button></div>
+    </div>
+    <div class="srow">
+      <button class="start" id="start" aria-label="Start the car"><small>ENGINE</small><b id="startTxt">START</b><i></i></button>
       <button class="knob" id="knob" aria-label="Turn the gear dial"></button>
     </div>
+    <div class="letters" id="letters"></div>
   </div>
 </section>
 </div>
@@ -279,7 +326,7 @@ function setAmb(){const a=AMB[ambI];app.classList.toggle('rainbow',a==='rainbow'
 setAmb();
 let W=0,H=0;
 const mirrorRect=()=>{const mw=Math.min(W*0.28,380),mh=Math.min(H*0.17,mw*0.42);return{mx:W/2-mw/2,my:H*0.035,mw,mh};};
-function size(){const d=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;{const m=mirrorRect(),b=document.getElementById('mirrorBtn');if(b){b.style.left=(m.mx-6)+'px';b.style.top=(m.my-6)+'px';b.style.width=(m.mw+12)+'px';b.style.height=(m.mh+12)+'px';}}if(window.G3R)G3R();cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';}
+function size(){const d=Math.min(window.devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;{const m=mirrorRect(),b=document.getElementById('mirrorBtn');if(b){b.style.left=(m.mx-6)+'px';b.style.top=(m.my-6)+'px';b.style.width=(m.mw+12)+'px';b.style.height=(m.mh+12)+'px';}}if(window.G3R)G3R();if(window.cowlR)requestAnimationFrame(cowlR);cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';}
 const ro=new ResizeObserver(size);ro.observe(cv);size();
 
 /* ---------- state ---------- */
@@ -748,6 +795,15 @@ function drawGlass(hoodTop){
     ctx.strokeStyle='#0c0d10';ctx.lineWidth=Math.max(6,W*0.01);ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(ex,ey);ctx.stroke();
     ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=Math.max(1,W*0.0015);ctx.beginPath();ctx.moveTo(bx,by-W*0.003);ctx.lineTo(ex,ey-W*0.003);ctx.stroke();}
   ctx.restore();}
+
+/* ---------- Explorer-style cowl: hooded gauge binnacle and sweeping dash top ---------- */
+window.cowlR=function(){const c=$('cowl'),pod=document.querySelector('.pod'),dash=$('dash');if(!c||!pod||!dash)return;
+  const Wd=dash.offsetWidth,ph=pod.offsetHeight,hh=Math.round(Math.max(24,Math.min(64,ph*0.26))),x0=pod.offsetLeft,x1=x0+pod.offsetWidth,b=hh,t=3,r=Math.min(70,(x1-x0)*0.14),cn=hh*0.6;
+  const edge=`M0 ${b-cn} Q${Wd*0.035} ${b} ${Wd*0.1} ${b} L${x0-34} ${b} C${x0+4} ${b} ${x0+6} ${t} ${x0+r} ${t} L${x1-r} ${t} C${x1-6} ${t} ${x1-4} ${b} ${x1+34} ${b} L${Wd*0.9} ${b} Q${Wd*0.965} ${b} ${Wd} ${b-cn}`;
+  c.setAttribute('viewBox',`0 0 ${Wd} ${hh}`);c.style.height=hh+'px';
+  c.innerHTML=`<defs><linearGradient id="cowlG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset=".35" stop-color="#2e333b"/><stop offset="1" stop-color="#2a2e35"/></linearGradient></defs><path class="fill" d="${edge} L${Wd} ${b+2} L0 ${b+2}Z"/><path class="edge" d="${edge}"/>`;};
+setTimeout(cowlR,60);
+{const ck=()=>{const d=new Date(),e=$('lcdClock');if(e)e.textContent=d.getHours()%12||12;if(e)e.textContent+=':'+String(d.getMinutes()).padStart(2,'0');};ck();setInterval(ck,20000);}
 function view(){
   const hz=H*0.4,hoodTop=H*0.85,cx=W/2,K=W*0.4;
   if(G3){ctx.clearRect(0,0,W,H);G3.draw();}else{
