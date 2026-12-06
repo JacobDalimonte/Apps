@@ -221,6 +221,7 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 .dash.on .lcdTop{color:var(--amb);text-shadow:0 0 6px var(--ambsoft)}
 .lcd .radio{border:0;background:transparent;box-shadow:none!important;padding:2px 2px;min-height:clamp(36px,calc(var(--w)*.2),58px)}
 .lcd .radio b{font-size:clamp(16px,calc(var(--w)*.1),28px)}
+.lcdTop{cursor:pointer}.lcd:has(.lcdTop:active) .radio,.lcd .radio:active{transform:scale(.97)}
 .lcd .radio .fm{font-size:clamp(10px,calc(var(--w)*.05),14px)}
 .lcd .eq{height:26px}.lcd .eq i{width:5px}
 .lcd .vol button{background:linear-gradient(#2d323a,#1b1f25);color:#fff;box-shadow:0 3px 0 #000;height:clamp(32px,calc(var(--w)*.15),44px)}
@@ -803,6 +804,7 @@ window.cowlR=function(){const c=$('cowl'),pod=document.querySelector('.pod'),das
   c.setAttribute('viewBox',`0 0 ${Wd} ${hh}`);c.style.height=hh+'px';
   c.innerHTML=`<defs><linearGradient id="cowlG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset=".35" stop-color="#2e333b"/><stop offset="1" stop-color="#2a2e35"/></linearGradient></defs><path class="fill" d="${edge} L${Wd} ${b+2} L0 ${b+2}Z"/><path class="edge" d="${edge}"/>`;};
 setTimeout(cowlR,60);
+{const l=document.querySelector('.lcd');l.addEventListener('click',e=>{if(e.target.closest('.vol')||e.target.closest('#radio'))return;$('radio').click();});l.style.cursor='pointer';}
 {const ck=()=>{const d=new Date(),e=$('lcdClock');if(e)e.textContent=d.getHours()%12||12;if(e)e.textContent+=':'+String(d.getMinutes()).padStart(2,'0');};ck();setInterval(ck,20000);}
 function view(){
   const hz=H*0.4,hoodTop=H*0.85,cx=W/2,K=W*0.4;
