@@ -1,0 +1,11 @@
+{
+  "appId": "com.jacobdalimonte.crumplezone",
+  "appName": "Crumple Zone",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#16181c",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}

@@ -7,3 +7,6 @@ Changes: converted to mono, 80 kbps, volume-levelled.
 Art for collectibles and roadside scenery made with SpriteCook.
 
 Sound effects from SoundWeaver (MIT licence).
+
+Font: Baloo 2 from Fontsource, SIL Open Font License 1.1.
+three.js, MIT licence (lib/THREE-LICENSE.txt).

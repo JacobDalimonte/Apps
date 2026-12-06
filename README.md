@@ -1,8 +1,15 @@
 # Apps
 
-- [Talker](https://jacobdalimonte.github.io/Apps/talker/) — a picture talker app
+- [Talker](https://jacobdalimonte.github.io/talker/) — a picture talker app
+- [Red Car](https://jacobdalimonte.github.io/Apps/red-car/) — a calm driving game for kids
 - [Wreck Rally](https://jacobdalimonte.github.io/Apps/wreck-rally/) — a top-down combat racing game
-- [Vaughan Homes](https://jacobdalimonte.github.io/Apps/vaughan-homes/) — 3+ bed Vaughan listings with payment estimates
 - [Crumple Zone](https://jacobdalimonte.github.io/Apps/crumple-zone/) — a 3D driving and crash simulator
+- [Vaughan Homes](https://jacobdalimonte.github.io/Apps/vaughan-homes/) — 3+ bed Vaughan listings with payment estimates
+
+## App Store
+
+- `store/crumple-zone` and `store/red-car`, and `wreck-rally-app` for Wreck Rally, hold the iPhone and iPad projects (Capacitor). `npm install && npm run sync` copies the web game in.
+- `codemagic.yaml` builds them in the cloud and sends them to TestFlight, no Mac needed.
+- [Privacy Policy](https://jacobdalimonte.github.io/Apps/privacy/) and [Support](https://jacobdalimonte.github.io/Apps/support/) pages for the store listings.
 
 © 2026 Jacob D'Alimonte. All rights reserved. See [LICENSE](LICENSE).

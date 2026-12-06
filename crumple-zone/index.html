@@ -11,8 +11,30 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Crumple Zone</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Russo+One&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
+<script>
+/* App Store build helpers. In a browser this does nothing; inside the iPhone/iPad app it adds
+   gentle haptics and a grown-up check (hold 3 seconds) before any link leaves the app. */
+(function(){
+  var C=window.Capacitor,N=!!(C&&C.isNativePlatform&&C.isNativePlatform()),last=0;
+  window.APP_NATIVE=N;
+  window.buzz=function(s){try{var t=Date.now();if(!N||t-last<120)return;last=t;var H=C.Plugins&&C.Plugins.Haptics;if(H)H.impact({style:s||'LIGHT'})}catch(e){}};
+  function gate(url){
+    var o=document.createElement('div');o.setAttribute('role','dialog');o.setAttribute('aria-label','Grown-up check');
+    o.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(6,10,20,.7);font:600 17px/1.4 system-ui,sans-serif';
+    o.innerHTML='<div style="background:#fff;color:#17324d;border-radius:20px;padding:22px 24px;max-width:340px;width:88%;text-align:center"><h2 style="margin:0 0 6px;font-size:22px">Ask a Grown-Up</h2><p style="margin:0 0 14px">This link opens outside the app. Hold the button for 3 seconds to continue.</p><button type="button" class="gHold" style="position:relative;overflow:hidden;width:100%;min-height:54px;border:0;border-radius:14px;background:#1b6fb8;color:#fff;font:inherit;touch-action:none;-webkit-user-select:none;user-select:none"><span class="gBar" style="position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35)"></span><span style="position:relative">Hold To Open</span></button><button type="button" class="gNo" style="margin-top:10px;width:100%;min-height:46px;border:2px solid #c9d3de;border-radius:14px;background:#fff;color:#17324d;font:inherit">Cancel</button></div>';
+    document.body.appendChild(o);
+    var hold=o.querySelector('.gHold'),bar=o.querySelector('.gBar'),t0=0,raf=0;
+    function stop(){cancelAnimationFrame(raf);t0=0;bar.style.width='0'}
+    function tick(){var p=Math.min(1,(Date.now()-t0)/3000);bar.style.width=(p*100)+'%';if(p>=1){o.remove();window.open(url,'_blank');return}raf=requestAnimationFrame(tick)}
+    hold.addEventListener('pointerdown',function(e){e.preventDefault();try{hold.setPointerCapture(e.pointerId)}catch(_){}t0=Date.now();tick()});
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){hold.addEventListener(ev,stop)});
+    o.querySelector('.gNo').onclick=function(){stop();o.remove()};
+  }
+  window.openOutside=function(url){if(N)gate(url);else window.open(url,'_blank','noopener')};
+  document.addEventListener('click',function(e){if(!N)return;var a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();e.stopPropagation();gate(a.href)},true);
+})();
+</script>
 <style>
 /* VOICE: a garage-built driving simulator, gritty but friendly; same family as Wreck Rally
    IDEA: a 3D island sandbox where every car bends, dents and loses parts when it hits things
@@ -35,7 +57,7 @@ p{margin:4px 0}
 .btn:disabled{opacity:.4}
 .cash{color:var(--cash)}.mut{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+.nmRow{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-weight:700}.nmRow input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:10px;border:2px solid #fff4;background:#0006;color:inherit;font:inherit;font-size:16px}</style>
 </head>
 <body>
 <div id="app">
@@ -250,10 +272,10 @@ p{margin:4px 0}
 // If the 3D engine never loads (offline), say so instead of hanging.
 setTimeout(()=>{if(!window.__czOK){document.getElementById('sErr').classList.remove('hide')}},20000);
 </script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
 window.__czOK=1;
 const $=i=>document.getElementById(i),M=Math,TAU=M.PI*2,G=9.81;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a=1,b)=>b===undefined?M.random()*a:a+M.random()*(b-a),pick=a=>a[M.random()*a.length|0];
@@ -379,6 +401,7 @@ function specs(i,stock){const pt=stock?(CARS[i].pt||'gas'):(curVar(i).pt||'gas')
 function specBox(i){const a=specs(i),b=specs(i,1),r=(n,x,y,u='')=>`<dt>${n}</dt><dd>${x}${u}${x!=y?` <span class="up">(stock ${y}${u})</span>`:''}</dd>`;
  return `<h3 style="margin:16px 0 6px">Specs With These Parts</h3><dl class="spec wide">${r('Power',a.hp,b.hp,' hp')}${r('Torque',a.nm,b.nm,' Nm')}${r('Weight',a.kg,b.kg,' kg')}${r(a.accL,a.acc,b.acc,' s')}${r('Top Speed',a.top,b.top)}<dt>Engine</dt><dd>${a.motor}</dd><dt>Drive</dt><dd>${a.drive}, ${a.pt==='ev'?'single speed':a.gears+' gears'}</dd></dl>`}
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.owned){const d=def0();S=Object.assign(d,j);S.set=Object.assign(def0().set,j.set||{});S.rec=j.rec||{};const d0=def0();for(let i=0;i<CARS.length;i++){if(!S.up[i])S.up[i]=d0.up[i];if(!S.tune[i])S.tune[i]=d0.tune[i]}}}catch(e){}linkVars()}
+const escN=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');const PN=()=>((S&&S.name)||'').trim()||'You';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 load();
 const price=(u,lv)=>M.round(u.base*(1+lv*.9)*CM[S.car]/50)*50;
@@ -851,7 +874,7 @@ function wheelMats(spec,c){const f=FINS.find(x=>x[0]===spec.fin)||FINS[0],mk=o=>
 function buildCar(di,opt){const base=CARS[di],T=tpl(opt.model||base.model),B=T.body,wh=T.wheels,R=M.max(.26,(wh[0].R+wh[2].R)/2)*(1+((opt.wh&&opt.wh.rim&&opt.wh.rim!=='stock'&&opt.wh.size)||0)*.045);
  const d=Object.assign({},base,{L:B.max.z-B.min.z,W:B.max.x-B.min.x,H:B.max.y,yb:M.max(.1,B.min.y),wb:M.abs(wh[0].c.z-wh[2].c.z),tr:M.abs(wh[0].c.x-wh[1].c.x),R});
  if(opt.pt==='ev')evMods(d,R);d.com=clamp(d.H*.37,R+.08,.85);const com=d.com,zc=(B.max.z+B.min.z)/2,grp=new THREE.Group();
- const c={di,d,T,root:grp,player:!!opt.player,geos:[],samp:[],att:[],bump:[],wh:[],mats:[],name:opt.name||'Jacob',drvI:opt.drvI,opt,zc};
+ const c={di,d,T,root:grp,player:!!opt.player,geos:[],samp:[],att:[],bump:[],wh:[],mats:[],name:opt.name||PN(),drvI:opt.drvI,opt,zc};
  const mcache=new Map(),matFor=m=>{if(mcache.has(m))return mcache.get(m);let n=m;const nm=m.name;
   if((opt.player||opt.red)&&nm==='Carroceria'){n=m.clone();if(m.map){const hx=opt.paint||'#d9221a';T.pt=T.pt||{};T.pt[hx]=T.pt[hx]||redTex(m.map,base.paint==='dark',hx);n.map=T.pt[hx]}}
   else if(!T.flat&&(opt.player||opt.red)&&(nm==='Pintura'||nm==='Secundaria')&&m.color){const[hh,s]=rgb2hsv(m.color.r,m.color.g,m.color.b);if(s>.4){n=m.clone();n.color.set(opt.paint||'#d9221a').multiplyScalar(.8)}}
@@ -1152,7 +1175,7 @@ function carCar(A,B,dt){const dx=A.p.x-B.p.x,dy=A.p.y-B.p.y,dz=A.p.z-B.p.z;if(dx
 
 // ================= DAMAGE EFFECTS =================
 // loose bits fly off in hard hits (Kenney Car Kit debris, CC0)
-function crashDebris(c,I,v){const big=['debris-bumper','debris-door','debris-tire','debris-door-window','debris-drivetrain'],small=['debris-bolt','debris-plate-a','debris-plate-small-a','debris-spoiler-a'];
+function crashDebris(c,I,v){if(c.player)buzz(v>14?'HEAVY':'MEDIUM');const big=['debris-bumper','debris-door','debris-tire','debris-door-window','debris-drivetrain'],small=['debris-bolt','debris-plate-a','debris-plate-small-a','debris-spoiler-a'];
  const n=1+(v>14?2:0)+(M.random()<.4?1:0);toW(c,I.x,I.y,I.z,WP);for(let i=0;i<n;i++){const k=pick(v>13&&i===0?big:small),g=MODELS[k];if(!g)continue;const m=g.scene.clone();m.scale.setScalar(1.6);m.traverse(o=>{if(o.isMesh)o.castShadow=true});
   spawnPart(m,new THREE.Vector3(WP[0]+rnd(-.3,.3),WP[1]+rnd(0,.3),WP[2]+rnd(-.3,.3)),c,k.includes('bolt')||k.includes('small')?.12:.3,k.includes('bolt')?2:12)}}
 function damageFx(c){const I=c.imp,v=I.v;if(v<2.5){I.v=0;return}
@@ -1580,8 +1603,8 @@ function preRace(o){pre=Object.assign({tod:S.tod||'day',wet:S.wet||0},o);drawPre
 function drawPre(){const o=pre,m=o.mode,bon=(TOD[o.tod].b+(o.wet?.15:0));
  const name=m==='free'?'Free Roam':m==='race'?TIERS[o.tier].name:EVD[m].name;
  let h=`<header class="gh"><h2>${name}</h2><span class="chip">${CARS[S.car].name}</span></header><div class="grid2"><div>`;
- if(m==='race'){h+='<h3 class="sec">Starting Grid</h3>'+o.rivals.map((d,i)=>`<div class="drv">${faceImg(d)}<div><b>${i+1}. ${DRV[d][0]}</b><p class="mut">${CARS[TIERS[o.tier].cars[i%TIERS[o.tier].cars.length]].name}</p></div></div>`).join('')+`<div class="drv me">${faceImg('me')}<div><b>${o.rivals.length+1}. Jacob</b><p class="mut">${CARS[S.car].name} · Starting Last</p></div></div>`}
- else if(m==='drag'){h+=`<h3 class="sec">Opponent</h3><div class="drv">${faceImg(o.rival)}<div><b>${DRV[o.rival][0]}</b><p class="mut">Same car as you, no upgrades</p></div></div><div class="drv me">${faceImg('me')}<div><b>Jacob</b><p class="mut">${CARS[S.car].name}</p></div></div>`}
+ if(m==='race'){h+='<h3 class="sec">Starting Grid</h3>'+o.rivals.map((d,i)=>`<div class="drv">${faceImg(d)}<div><b>${i+1}. ${DRV[d][0]}</b><p class="mut">${CARS[TIERS[o.tier].cars[i%TIERS[o.tier].cars.length]].name}</p></div></div>`).join('')+`<div class="drv me">${faceImg('me')}<div><b>${o.rivals.length+1}. ${esc(PN())}</b><p class="mut">${CARS[S.car].name} · Starting Last</p></div></div>`}
+ else if(m==='drag'){h+=`<h3 class="sec">Opponent</h3><div class="drv">${faceImg(o.rival)}<div><b>${DRV[o.rival][0]}</b><p class="mut">Same car as you, no upgrades</p></div></div><div class="drv me">${faceImg('me')}<div><b>${esc(PN())}</b><p class="mut">${CARS[S.car].name}</p></div></div>`}
  else if(m==='free'){h+='<h3 class="sec">Start At</h3><div class="seg">'+SPOTS.map((s,i)=>`<button class="btn ${(o.spot||0)===i?'sel':'alt'}" data-p="spot" data-i="${i}">${s.n}</button>`).join('')+'</div>'}
  else h+=`<h3 class="sec">The Job</h3><p>${EVD[m].desc}</p><p class="mut">${recLine(m==='trial'?'hill':m)}</p>`;
  h+='</div><div><h3 class="sec">Time Of Day</h3><div class="seg">'+Object.keys(TOD).map(k=>`<button class="btn ${o.tod===k?'sel':'alt'}" data-p="tod" data-k="${k}">${TOD[k].n}</button>`).join('')+'</div>';
@@ -1593,10 +1616,10 @@ $('preBody').addEventListener('click',e=>{const b=e.target.closest('[data-p]');i
  else{save();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}startSession(pre);show(null);applyCtl()}});
 function results(){const o=SES.o,p=SES.player,m=o.mode,bon=TOD[o.tod||'day'].b+(o.wet?.15:0),dmg=M.round(p.dmg);let prize=0,head='',list='',note='',win=0;const R=S.rec;
  if(m==='race'){const st=standings(),pl=st.indexOf(p)+1;prize=TIERS[o.tier].prize[pl-1]||0;head=ordinal(pl)+' Place';win=pl===1;
-  list=`<ol class="lad">${st.map((c,i)=>`<li${c.player?' class="me"':''}><b>${i+1}</b><span>${c.player?'Jacob':c.name}</span><span>${c.fin?tfmt(c.fin):c.dnf?'Out':'Running'}</span></li>`).join('')}</ol>`;
+  list=`<ol class="lad">${st.map((c,i)=>`<li${c.player?' class="me"':''}><b>${i+1}</b><span>${c.player?esc(PN()):c.name}</span><span>${c.fin?tfmt(c.fin):c.dnf?'Out':'Running'}</span></li>`).join('')}</ol>`;
   if(SES.best&&(!R.lap||SES.best<R.lap)){R.lap=SES.best;note='New best lap '+tfmt(SES.best)}}
  else if(m==='trial'){const t=SES.fin,md=t<=SES.med[0]?0:t<=SES.med[1]?1:t<=SES.med[2]?2:3;prize=[3000,1500,700,0][md];head=['Gold','Silver','Bronze','No Medal'][md];win=md===0;list=`<p>Time ${tfmt(t)} · Gold ${tfmt(SES.med[0])}</p>`;if(!R.hill||t<R.hill){R.hill=t;note='New record'}}
- else if(m==='drag'){const ai=SES.cars.find(c=>c!==p);win=!ai.fin||p.fin<ai.fin;prize=win?2000:0;head=win?'You Win':'You Lose';list=`<p>Jacob ${tfmt(p.fin)} · ${ai.name} ${ai.fin?tfmt(ai.fin):'-'}</p>`;if(!R.drag||p.fin<R.drag){R.drag=p.fin;note='New record'}}
+ else if(m==='drag'){const ai=SES.cars.find(c=>c!==p);win=!ai.fin||p.fin<ai.fin;prize=win?2000:0;head=win?'You Win':'You Lose';list=`<p>${esc(PN())} ${tfmt(p.fin)} · ${ai.name} ${ai.fin?tfmt(ai.fin):'-'}</p>`;if(!R.drag||p.fin<R.drag){R.drag=p.fin;note='New record'}}
  else if(m==='crash'){const v=SES.hitV||0,k=v*3.6;prize=k>40?M.round(k*20):0;head=prize?'Crash Tested':'Too Slow';list=`<p>Impact speed ${M.round(v*kmh())} ${unitN()}</p>`;if(!R.crash||v>R.crash){R.crash=v;note='New record'}}
  else if(m==='jump'){const j=SES.jd||0;prize=M.round(j*40);head=j.toFixed(1)+' m';list='<p>Measured from the lip of the ramp to where you landed.</p>';if(!R.jump||j>R.jump){R.jump=j;note='New record'}}
  const bonus=m==='crash'?0:M.round(prize*bon),clean=prize&&dmg<250&&m!=='crash'&&m!=='jump'?M.round(prize*.2):0,repair=m==='crash'?0:dmg,total=prize+bonus+clean-repair;
@@ -1608,7 +1631,8 @@ function results(){const o=SES.o,p=SES.player,m=o.mode,bon=TOD[o.tod||'day'].b+(
  if(win)[523,659,784,1047].forEach((f,i)=>tone(f,.3,'square',.04,0,i*.13));else if(prize)sfx.cash()}
 function modal(html){$('mBody').innerHTML=html;$('sModal').classList.remove('hide')}
 $('mClose').onclick=()=>{$('sModal').classList.add('hide');applyCtl()};
-function settings(){const s=S.set;modal(`<h2>Settings</h2><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='wheel'?'Wheel':'Arrows'}</button><button class="btn alt" data-s="assist">Driving Assists: ${s.assist==='off'?'Off':s.assist==='light'?'Light':'Full'}</button><button class="btn alt" data-s="gear">Gearbox: ${s.gear==='manual'?'Manual':'Automatic'}</button><button class="btn alt" data-s="units">Speed: ${s.units==='mph'?'mph':'km/h'}</button><button class="btn alt" data-s="gfx">Graphics: ${s.gfx==='high'?'High':'Fast'}</button><button class="btn alt" data-s="traffic">Free Roam Traffic: ${s.traffic?'On':'Off'}</button><p class="mut">Wheel steering: drag the wheel left and right. Assists help with grip, braking and slides: Full is easiest, Off is pure. Manual gearbox adds shift buttons. Fast graphics turns off shadows for older devices.</p><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
+function settings(){const s=S.set;modal(`<h2>Settings</h2><label class="nmRow">Driver Name<input id="setName" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="You" value="${escN((S.name||'').trim())}"></label><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='wheel'?'Wheel':'Arrows'}</button><button class="btn alt" data-s="assist">Driving Assists: ${s.assist==='off'?'Off':s.assist==='light'?'Light':'Full'}</button><button class="btn alt" data-s="gear">Gearbox: ${s.gear==='manual'?'Manual':'Automatic'}</button><button class="btn alt" data-s="units">Speed: ${s.units==='mph'?'mph':'km/h'}</button><button class="btn alt" data-s="gfx">Graphics: ${s.gfx==='high'?'High':'Fast'}</button><button class="btn alt" data-s="traffic">Free Roam Traffic: ${s.traffic?'On':'Off'}</button><p class="mut">Wheel steering: drag the wheel left and right. Assists help with grip, braking and slides: Full is easiest, Off is pure. Manual gearbox adds shift buttons. Fast graphics turns off shadows for older devices.</p><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
+$('mBody').addEventListener('input',e=>{if(e.target.id!=='setName')return;S.name=e.target.value.replace(/[<>]/g,'').slice(0,14);save()});['keydown','keyup'].forEach(ev=>$('mBody').addEventListener(ev,e=>{if(e.target.id==='setName')e.stopPropagation()}));
 let wipe=0;
 $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s,s=S.set;
  if(k==='reset'){if(!wipe){wipe=1;b.textContent='Tap Again To Erase Everything';return}const keep=S.set;S=def0();S.set=keep;linkVars();offers=null;wipe=0;save();$('sModal').classList.add('hide');toTitle();return}

@@ -1,0 +1,11 @@
+{
+  "appId": "com.jacobdalimonte.redcar",
+  "appName": "Red Car",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#dcefff",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}

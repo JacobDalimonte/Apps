@@ -1,0 +1,19 @@
+{
+  "name": "red-car-ios",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node copy-web.mjs ../../red-car && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.0.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
