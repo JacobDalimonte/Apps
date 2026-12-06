@@ -257,7 +257,8 @@ W3.draw = (g2, W, H, o, view) => {
   if (c.userData.glow) glowL.color.set(c.userData.glow === 'rainbow' ? new THREE.Color().setHSL((view.t || 0) * .2 % 1, 1, .55) : c.userData.glow);
   turn.rotation.y = view.yaw || 0;
   // frame by the car's real size: long cars by length, tall trucks by height
-  const Lh = m.L || 2.4, Wh = m.W || 1, top = (m.gz || 1.4) + .25;
+  if (!c.userData.ext) { const bb = new THREE.Box3(); c.traverse(n => { if (n.isMesh && n.visible && !n.name.startsWith('opt_glow')) bb.expandByObject(n) }); c.userData.ext = bb.isEmpty() ? null : [Math.max(-bb.min.x, bb.max.x), Math.max(-bb.min.z, bb.max.z), bb.max.y] }
+  const ext = c.userData.ext, Lh = Math.max(m.L || 2.4, ext ? ext[0] : 0), Wh = Math.max(m.W || 1, ext ? ext[1] : 0), top = Math.max((m.gz || 1.4) + .25, ext ? ext[2] : 0);
   const reach = Math.hypot(Lh, Wh) * 2 + .3;
   const span = (view.fit ? reach : Math.max(5.6, reach)) * (view.zoom || 1), tn = Math.tan(cam.fov * Math.PI / 360), asp = W / H;
   const pit = view.pit || .34;
