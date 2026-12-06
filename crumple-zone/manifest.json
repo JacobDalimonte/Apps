@@ -1,0 +1,9 @@
+{
+ "name": "Crumple Zone",
+ "short_name": "Crumple Zone",
+ "start_url": "./",
+ "display": "fullscreen",
+ "orientation": "landscape",
+ "background_color": "#16181b",
+ "theme_color": "#16181b"
+}

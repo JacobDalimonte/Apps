@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Crumple Zone">
+<link rel="manifest" href="manifest.json">
 <title>Crumple Zone</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Russo+One&display=swap" rel="stylesheet">
@@ -1318,9 +1321,11 @@ addEventListener('touchend',()=>audio(),{passive:true});
 
 // ================= LOOP =================
 let DPR=1,dprCap=S.set.gfx==='high'?1.6:1,slowAvg=0;
-function resize(){const iw=innerWidth,ih=innerHeight,a=$('app');ROT=ih>iw&&iw<600;W=ROT?ih:iw;H=ROT?iw:ih;a.style.width=W+'px';a.style.height=H+'px';a.style.transform=ROT?`translateX(${iw}px) rotate(90deg)`:'';a.classList.toggle('rot',ROT);a.classList.toggle('short',H<520);a.style.setProperty('--vh',H/100+'px');
+function resize(){const iw=innerWidth||document.documentElement.clientWidth,ih=innerHeight||document.documentElement.clientHeight,a=$('app');ROT=ih>iw;W=ROT?ih:iw;H=ROT?iw:ih;a.style.width=W+'px';a.style.height=H+'px';a.style.transform=ROT?`translateX(${iw}px) rotate(90deg)`:'';a.classList.toggle('rot',ROT);a.classList.toggle('short',H<520);a.style.setProperty('--vh',H/100+'px');
  DPR=M.min(window.devicePixelRatio||1,dprCap);renderer.setPixelRatio(DPR);renderer.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix();setPSScale()}
-addEventListener('resize',resize);
+let rzT=[];const resizeSoon=()=>{resize();rzT.forEach(clearTimeout);rzT=[80,250,600].map(ms=>setTimeout(resize,ms))};
+addEventListener('resize',resizeSoon);addEventListener('orientationchange',resizeSoon);if(window.visualViewport)visualViewport.addEventListener('resize',resizeSoon);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeSoon()});addEventListener('pageshow',resizeSoon);
 let last=performance.now(),acc=0;
 function frame(now){requestAnimationFrame(frame);const raw=M.min(.25,(now-last)/1000),dt=M.min(.05,raw);last=now;if(closed||!SES||window.__czHold)return;
  if(!paused){acc+=dt;let n=0;while(acc>=DT&&n<7){simStep(DT);acc-=DT;n++}if(n>=7)acc=0}
