@@ -287,7 +287,7 @@ const tone=(f,t0,d,type,g)=>sweep(f,f,t0,d,type,g);
 const notes=[523,587,659,784,880,1047];let ni=0;
 const chime=()=>{tone(notes[ni%6],0,0.6,'sine',0.06);ni++;};
 const yay=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*0.14,0.7,'sine',0.05));
-const tick=()=>{if(SFXB['tap-ui-tick'])sfx('tap-ui-tick',0.3);},tock=()=>{if(SFXB['tap-light'])sfx('tap-light',0.26);},click=()=>{if(SFXB['click-soft-tap'])sfx('click-soft-tap',0.3);};
+const tick=()=>{if(SFXB['tap-ui-tick'])sfx('tap-ui-tick',0.75);},tock=()=>{if(SFXB['tap-light'])sfx('tap-light',0.65);},click=()=>{if(SFXB['click-soft-tap'])sfx('click-soft-tap',0.3);};
 function startSound(){tone(1200,0,0.08,'sine',0.04);[0.12,0.3,0.48].forEach(t=>sweep(70,85,t,0.14,'sawtooth',0.035));sweep(55,120,0.66,0.7,'sawtooth',0.04);}
 function stopSound(){sweep(110,45,0,0.9,'sawtooth',0.03);tone(900,0.1,0.08,'sine',0.03);}
 function humOn(){if(!ac||hum)return;const o=ac.createOscillator(),f=ac.createBiquadFilter(),g=ac.createGain();o.type='sawtooth';o.frequency.value=46;f.type='lowpass';f.frequency.value=240;const t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(0.028,t+0.8);o.connect(f);f.connect(g);g.connect(master);o.start();hum={o,g};}
@@ -850,7 +850,7 @@ const MOON='<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z" fill="curren
 function showNight(){$('night').classList.toggle('on',night);$('nightIcon').innerHTML=night?SUN:MOON;$('nightTxt').textContent=night?'Day':'Night';$('night').setAttribute('aria-label',night?'Day driving':'Night driving');}
 $('night').addEventListener('click',()=>{audio();night=!night;showNight();sfx(night?'toggle-switch-on':'toggle-switch-off');if(night&&engine!=='off')setL('head',true);try{localStorage.setItem('nickyCarNight',night?'1':'0')}catch(e){}});
 showNight();
-const steer=d=>{audio();if(engine==='off')nudge();const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){laneFrom=carX;laneT0=clock;lane=n;signal(d<0?'turnL':'turnR');}};
+const steer=d=>{audio();if(engine==='off')nudge();const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){laneFrom=carX;laneT0=clock;lane=n;if(clock-(window.__lc||0)>0.3){window.__lc=clock;sfx('popover-pop',0.5);}signal(d<0?'turnL':'turnR');}};
 $('left').addEventListener('click',()=>steer(-1));
 $('right').addEventListener('click',()=>steer(1));
 const hornBtn=$('horn');
