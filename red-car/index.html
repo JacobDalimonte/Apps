@@ -354,7 +354,7 @@ const ro=new ResizeObserver(size);ro.observe(cv);size();
 let laneFrom=0,laneT0=-10,carVel=0,flyers=[];
 let engine='off',startT=0,speed=0,dist=0,lane=0,carX=0,count=0,items=[],spawnT=1,parts=[],cheer=0,lastLane=9,clock=0,gear='P';
 const CRUISE=3.64,FAR=46,GEARS=['P','R','N','D'];
-const SEASONS=['summer','fall','winter','spring'];let season=SEASONS[[2,2,3,3,3,0,0,0,1,1,1,2][new Date().getMonth()]];let autoSeason=false,seasonT=0,sceneMode='auto';try{const s=localStorage.getItem('nickyCarScene');if(['auto','country','suburbs','city'].includes(s))sceneMode=s;}catch(e){}
+const SEASONS=['summer','fall','winter','spring'];let season=SEASONS[[2,2,3,3,3,0,0,0,1,1,1,2][new Date().getMonth()]];let autoSeason=false,seasonT=0,sceneMode='auto',autoZone='country',zoneT=0,autoZi=0;const AUTOZ=['country','suburbs','city','suburbs'];try{const s=localStorage.getItem('nickyCarScene');if(['auto','country','suburbs','city'].includes(s))sceneMode=s;}catch(e){}
 try{const s=localStorage.getItem('nickyCarSeason');if(SEASONS.includes(s))season=s;if(s==='auto')autoSeason=true;}catch(e){}
 let fuelLv=8,wph=0,drops=[],flakes=[],fdt=0,fuelFill=false;
 try{const q=new URLSearchParams(location.search).get('d');if(q)dist=+q;}catch(e){}
@@ -745,7 +745,7 @@ function init3D(){
     B.b.add(G.box,M(x,8.05,z,3.6,0.1,0.3),C('#ffffff'));shadow(B,x,z,1.2);}
   /* chunks: one every 5 game units (20 m), placed relative to the car */
   const chunks=new Map();
-  const zoneOf=n=>sceneMode!=='auto'?sceneMode:ZONES[((Math.floor(n/ZONE)%4)+4)%4];
+  const zoneOf=n=>sceneMode!=='auto'?sceneMode:autoZone;
   function build(n){
     S=SEAS[season]||SEAS.summer;n0k=n;const grp=new T.Group(),B={s:new Bk(),w:new Bk(),b:new Bk(),x:new Bk(),g:new Bk(true),sh:new Bk(true)},zone=zoneOf(n),k=((n%ZONE)+ZONE)%ZONE,alt=n%2===0,dancers=[];
     for(const s of[-1,1]){const Q=i=>hash(n*7.13+s*3.1+i*1.77),strip=(x0,x1,col,y=0)=>B.s.add(G.plane,M(s*(x0+x1)/2,y,-10,x1-x0,20,1,0,-Math.PI/2),C(col));
@@ -853,7 +853,10 @@ $('season').addEventListener('click',()=>{audio();
   if(autoSeason){autoSeason=false;season='summer';}else if(season==='spring'){autoSeason=true;seasonT=clock;}else season=SEASONS[(SEASONS.indexOf(season)+1)%4];
   try{localStorage.setItem('nickyCarSeason',autoSeason?'auto':season)}catch(e){}showSeason(autoSeason);sfx('select-item',0.3);});
 /* Auto: a new season every 10 seconds, rolling in gently from the horizon */
-function autoSeasonTick(){if(!autoSeason)return;if(!seasonT)seasonT=clock;if(clock-seasonT>=10){seasonT=clock;season=SEASONS[(SEASONS.indexOf(season)+1)%4];showSeason(true);}}
+function autoSeasonTick(){
+  /* Auto scenery: a new area every 20 seconds, half-way between season changes so the two never overlap */
+  if(sceneMode==='auto'){if(!zoneT)zoneT=clock-10;if(clock-zoneT>=20){zoneT=clock;autoZi=(autoZi+1)%AUTOZ.length;autoZone=AUTOZ[autoZi];}}
+  if(!autoSeason)return;if(!seasonT)seasonT=clock;if(clock-seasonT>=20){seasonT=clock;season=SEASONS[(SEASONS.indexOf(season)+1)%4];showSeason(true);}}
 {const fs=$('fuel').ownerSVGElement;fs.style.cursor='pointer';fs.style.pointerEvents='auto';fs.setAttribute('aria-label','Fill up the gas');
  fs.addEventListener('click',()=>{audio();if(engine==='off'||fuelFill)return;let n=Math.ceil(fuelLv);if(n>=FUEL){sfx('tap-light',0.5);return;}fuelFill=true;
   const step=()=>{if(engine==='off'){fuelFill=false;return;}n++;fuel(n);tick();if(n<FUEL)setTimeout(step,280);else{fuelLv=FUEL;fuelFill=false;setTimeout(()=>sfx('notification-gentle-bell',0.35),250);}};setTimeout(step,150);});}
