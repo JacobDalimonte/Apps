@@ -110,6 +110,7 @@ function playerInput(c) {
  ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb[' '] || kb.f) && G.guns ? 1 : 0;
  if (S.set.auto && G.guns && !ip.fire && lockOn(c, .3, 60)) ip.fire = 1;
  if ((inp.rk || kb.q) && G.guns) { fireMissile(c, inp.rkC); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
+ if (inp.aoe || kb.g) { if (!shockwave(c) && inp.aoe) sfx.click(); inp.aoe = 0; kb.g = 0 }
  if ((inp.sp || kb.e || kb.r) && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } inp.sp = 0; kb.e = 0; kb.r = 0 }
  if (c.boost && !c.wasB) sfx.turbo(); c.wasB = c.boost;
 }
@@ -158,6 +159,7 @@ function hud(dt) {
  hudT -= dt; if (hudT <= 0) { hudT = .1;
   $('hpN').textContent = CARS[me.i].name; $('hpP').textContent = M.ceil(hpF * 100) + '%'; $('hpI').style.transform = `scaleX(${hpF})`; $('hpS').style.transform = `scaleX(${hpF})`; $('hpBar').className = 'hpb' + (hpF < .25 ? ' low' : hpF < .5 ? ' mid' : '');
   $('boostI').style.transform = `scaleX(${me.tank / me.ph.tank})`; const sp = spOf(me.i); $('nRk').textContent = me.rk; $('bRk').classList.toggle('emp', !me.rk); $('spN').textContent = sp[5].toUpperCase(); $('bSp').style.setProperty('--sc', sp[4]);
+  { const ac = me.aoeCD > 0 ? clamp(me.aoeCD / AOE_CD, 0, 1) : 0; $('bAoe').style.setProperty('--cd', (ac * 360) + 'deg'); $('bAoe').classList.toggle('rdy', !ac); $('nAoe').textContent = ac ? M.ceil(me.aoeCD) : 'GO'; $('bFire').classList.toggle('auto', !!S.set.auto) }
   const cd = me.spCD > 0 ? clamp(me.spCD / me.spMax, 0, 1) : 0; $('bSp').style.setProperty('--cd', (cd * 360) + 'deg'); $('bSp').classList.toggle('rdy', cd === 0); $('nSp').textContent = cd ? M.ceil(me.spCD) : 'GO';
   gpHud(me);
   { const t = S.sv[me.i].reduce((a, b) => a + b, 0); $('salvI').style.transform = `scaleX(${t / 400})`; $('salvL').textContent = S.ff[me.i] ? 'FINAL FORM' : 'SALVAGE ' + M.round(t / 4) + '%' } $('bTurbo').classList.toggle('emp', me.tank < .2);
@@ -199,14 +201,14 @@ function tick(dt) {
   bulStep(dt); rkStep(dt); mnStep(dt); propStep(dt); puStep(dt); v8Step(dt);
   rules(dt)
  }
- trDraw(dt); kfxStep(dt); debStep(dt); flStep(dt); PADD.update(dt); PSMK.update(dt); PFX.update(dt); PFLM.update(dt); skFade(dt);
+ trDraw(dt); kfxStep(dt); sprStep(dt); debStep(dt); flStep(dt); PADD.update(dt); PSMK.update(dt); PFX.update(dt); PFLM.update(dt); skFade(dt);
  if (LAVAT) LAVAT.offset.set(G.t * .02, G.t * .013);
  // car visuals
  for (const c of G.cars) {
   const v = M.hypot(c.vx, c.vz), f = fwd(c, _f), s = side(c, _s), vs = c.vx * s.x + c.vz * s.z;
   const e = c.L * .7, pf = hgt(c.x + f.x * e, c.z + f.z * e) - hgt(c.x - f.x * e, c.z - f.z * e), rl = hgt(c.x + s.x * c.Wd, c.z + s.z * c.Wd) - hgt(c.x - s.x * c.Wd, c.z - s.z * c.Wd);
-  const tp = c.air ? clamp(M.atan2(c.vy, M.max(4, v)) * .6, -.5, .5) : M.atan2(pf, 2 * e) + c.squat * .05, tr = c.air ? c.roll * .98 : -M.atan2(rl, 2 * c.Wd) + c.lean * .06;
-  c.pitch += (tp - c.pitch) * M.min(1, dt * (c.air ? 2 : 12)); c.roll += (tr - c.roll) * M.min(1, dt * 10);
+  const tp = c.air ? clamp(M.atan2(c.vy, M.max(4, v)) * .6, -.5, .5) : M.atan2(pf, 2 * e) + c.squat * .022, tr = c.air ? c.roll * .98 : -M.atan2(rl, 2 * c.Wd) + c.lean * .025;
+  c.pitch += (tp - c.pitch) * M.min(1, dt * (c.air ? 3 : 20)); c.roll += (tr - c.roll) * M.min(1, dt * 18);
   const fr = c.flipR || 0; c.mesh.position.set(c.x, c.y + c.Hh * .5 * (1 - M.cos(fr)) + M.abs(M.sin(fr)) * c.Wd * .8 + (c.lost ? .05 * c.lost : 0), c.z); c.mesh.rotation.set(c.roll + fr + (c.lean2 || 0), c.h, c.pitch + (c.pitch2 || 0), 'YZX');
   if (c.flipped > 0 && M.hypot(c.vx, c.vz) > 3 && M.random() < .5) sparks(c.x, c.y + .3, c.z, 2, c.vx / 10, c.vz / 10);
   for (const w of c.md.wheels) { if (w.gone) continue; w.spin.rotation.z = -c.spin; w.piv.rotation.y = w.front ? c.steer * .45 : 0; w.piv.rotation.x = w.bend || 0 }
@@ -218,7 +220,7 @@ function tick(dt) {
    if (!c.alive) { if ((c.fireT -= .07) > 0) { fire(ex, c.y + 1, ez, 1.2); fire(c.x, c.y + 1, c.z, 1); smoke(c.x, c.y + 1.6, c.z, 1, 1.2) } else if (M.random() < .4) smoke(c.x, c.y + 1, c.z, 1, .9) }
    else if (hf < .22) { fire(ex, c.y + c.Hh * .7, ez, .7); smoke(ex, c.y + c.Hh, ez, 1) } else if (hf < .5 && M.random() < .7) smoke(ex, c.y + c.Hh * .8, ez, hf < .35) }
   if (c.boost && c.alive) { const [bx, bz] = toWorld(c, -c.L - .2, 0); PADD.add(bx, c.y + .45, bz, -f.x * 8 + c.vx, rnd(.5), -f.z * 8 + c.vz, .14, .7, 1, .3, .7, 1, 1) }
-  if (c.shield > 0) c.shield -= dt; if (c.emp > 0) c.emp -= dt;
+  if (c.shield > 0) c.shield -= dt; if (c.emp > 0) c.emp -= dt; if (c.aoeCD > 0) c.aoeCD -= dt;
  }
  if (G.me && G.me.alive && !G.demo) { const v = M.hypot(G.me.vx, G.me.vz); engSet(v, G.me.inp.thr > 0 || G.me.boost, true, G.me.boost) } else engSet(0, 0, false);
  // keep the sun's shadow box on the action

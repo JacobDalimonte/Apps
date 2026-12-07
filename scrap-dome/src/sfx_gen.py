@@ -115,6 +115,8 @@ if os.path.isdir(REC):
     S['boom2'] = sat(lay((0, trim(ld('explosion-w2.opus'), 1.3, fade=.3)), (0, S['boom2'] * .3)), 1.3)
     S['boom3'] = trim(ld('explosion-t1.opus'), .6, fade=.15)
     S['wall'] = sat(lay((0, trim(ld('metal_06.opus'), .55)), (0, S['wall'] * .4)), 1.3)
+# --- a cartoon spring: a fast rising twang with a wobble
+bo = t(.55); S['boing'] = sat(mix((0, np.sin(2 * np.pi * np.cumsum(260 + 520 * (1 - np.exp(-bo / .05)) + 90 * np.sin(2 * np.pi * 14 * bo) * np.exp(-bo / .2)) / SR) * ex(.55, .2, .004) * .9), (0, bp(noise(.05), 2000, 7000) * ex(.05, .008) * .5)), 1.6)
 # --- pack: one sprite file with silent gaps, plus a JSON index
 GAP = n(.15); idx = {}; out = [np.zeros(GAP)]; pos = GAP
 for k, x in S.items():

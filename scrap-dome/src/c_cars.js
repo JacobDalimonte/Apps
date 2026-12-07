@@ -34,7 +34,7 @@ async function carModel(i, o) {
 // the Final Form: lower, wider, neon sills and an underglow in the car's own colour
 function finalForm(md, i) { const col = spOf(i)[4], m = md.root.userData.meta, L = m.L || 2.5, W = m.W || .95; md.body.scale.set(1.03, .92, 1.08); md.ff = 1;
  const nm = new THREE.MeshBasicMaterial({color: col, toneMapped: false}); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(L * 1.5, .05, .05), nm); b.position.set(0, (m.yb || .35) + .02, s * (W + .02)); md.body.add(b) }
- const g = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55, toneMapped: false})); g.scale.set(L * 3, W * 3.4, 1); g.position.y = .15; md.root.add(g) }
+ }
 
 // ================= CAR STATE =================
 const DT = 1 / 120;
@@ -97,7 +97,7 @@ function carStep(c, dt) {
   c.vx = f.x * vf + s.x * vs; c.vz = f.z * vf + s.z * vs;
   const e = .4, gx = (hgt(c.x + e, c.z) - hgt(c.x - e, c.z)) / (2 * e), gz = (hgt(c.x, c.z + e) - hgt(c.x, c.z - e)) / (2 * e), sl = AR.bank && sdf(c.x, c.z) < AR.bank ? 2.2 : ARC ? .5 : .85;
   c.vx -= GRAV * gx * sl * dt; c.vz -= GRAV * gz * sl * dt;
-  c.squat += ((-a / 14) - c.squat) * M.min(1, dt * 6); c.lean += ((-c.w * vf / 60) - c.lean) * M.min(1, dt * 6);
+  c.squat += ((-a / 14) - c.squat) * M.min(1, dt * 12); c.lean += ((-c.w * vf / 60) - c.lean) * M.min(1, dt * 12);
  } else { c.w *= 1 - .6 * dt; if (ARC && c.alive && !c.recover) c.w += (c.steer * 1.6 - c.w) * M.min(1, 2.5 * dt); c.vy -= GRAV * (ARC ? 1.5 : 1.15) * dt; c.airT += dt; c.flipR += c.rollV * dt; if (!c.recover) c.rollV *= 1 - .4 * dt }
  const v = M.hypot(c.vx, c.vz); if (v > 0) { const drag = 1 - (.012 + .0009 * v) * dt; c.vx *= drag; c.vz *= drag }
  c.x += c.vx * dt; c.z += c.vz * dt; c.h += c.w * dt;
@@ -116,7 +116,7 @@ function land(c, imp) {
  c.airT = 0 }
 
 // ================= COLLISIONS =================
-const E_CAR = .22, E_WALL = .1;
+const E_CAR = .38, E_WALL = .22;
 const corners = (c) => { const ca = M.cos(c.h), sa = M.sin(c.h), out = []; for (const [u, v] of [[c.L, c.Wd], [c.L, -c.Wd], [-c.L, -c.Wd], [-c.L, c.Wd], [c.L, 0], [-c.L, 0], [0, c.Wd], [0, -c.Wd]]) out.push([c.x + u * ca + v * sa, c.z - u * sa + v * ca, u, v]); return out };
 function impulse(a, b, px, pz, nx, nz, e) {   // n points from a to b; b may be null (static)
  const rax = px - a.x, raz = pz - a.z, vax = a.vx + a.w * raz, vaz = a.vz - a.w * rax;
@@ -186,7 +186,7 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
 }
 function hurt(c, d, by, how) {
  if (!c.alive || d <= 0 || !G || G.state !== 'run') return;
- if (c.shield > 0) d *= .25; if (how === 'gun') d *= c.ph.dodge || 1; if (c.me) d *= [.6, .8, 1][G.diff] * (G.t < 4 ? .5 : 1) * (G.o && G.o.arcade ? .65 : 1) * (G.mode === 'city' ? .7 : 1);
+ if (c.shield > 0) d *= .25; if (how === 'gun') d *= c.ph.dodge || 1; if (c.me) d *= [.6, .8, 1][G.diff] * (G.t < 4 ? .5 : 1) * (G.o && G.o.arcade ? .65 : 1) * (G.mode === 'city' ? .7 : 1) * .75;
  c.hp -= d; if (by && by !== c) { c.lastHit = {by, t: G.t, how}; by.dealt += d; if (by.me) G.dealt += d }
  if (c.me) { flashHit(d); if (d > 25) announce('ouch') }
  if (c.hp <= 0) wreck(c, how);
@@ -196,7 +196,7 @@ const _v3 = new THREE.Vector3();
 function dent(c, px, pz, py, nx, nz, k) {
  if (k < 3.5) return; const [u, v] = toLocal(c, px, pz), ca = M.cos(c.h), sa = M.sin(c.h);
  const du = nx * ca - nz * sa, dv = nx * sa + nz * ca, ly = py - c.y;   // push direction in car space (into the car)
- const r = clamp(.55 + k * .035, .6, 1.5), depth = clamp(k * .016, .04, .34), maxD = .55, r2 = r * r;
+ const r = clamp(.5 + k * .03, .55, 1.2), depth = clamp(k * .011, .03, .18), maxD = .26, r2 = r * r;
  for (const m of c.md.meshes) { const P = m.geometry.attributes.position, a = P.array, rest = m.userData.rest; let hit = 0;
   for (let i = 0; i < a.length; i += 3) { const x = a[i] - u, y = a[i + 1] - ly, z = a[i + 2] - v, d2 = x * x + y * y * .6 + z * z; if (d2 > r2) continue;
    const t = 1 - M.sqrt(d2) / r, nz2 = .75 + .5 * M.sin(i * 12.9898) * M.sin(i * .37), s = depth * t * t * nz2;

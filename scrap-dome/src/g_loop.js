@@ -2,8 +2,10 @@
 // ================= INPUT =================
 const lastTap = {};
 // right-thumb buttons. Hold FIRE and roll the thumb onto another button to use it without letting go of the trigger
-const BTN = {bFire: ['fire', 1], bTurbo: ['boost', 1], bHb: ['hb', 1], bBack: ['back', 1], bRk: ['rk', 0], bSp: ['sp', 0]};
-function press(id, on) { const [k, held] = BTN[id], b = $(id); if (on) { if (!held) { const now = performance.now(); if (now - (lastTap[k] || 0) < 320) inp[k + 'C'] = 1; lastTap[k] = now } inp[k] = 1; b.classList.add('on') } else { if (held) inp[k] = 0; b.classList.remove('on') } }
+const BTN = {bFire: ['fire', 1], bTurbo: ['boost', 1], bHb: ['hb', 1], bBack: ['back', 1], bRk: ['rk', 0], bSp: ['sp', 0], bAoe: ['aoe', 0]};
+// double-tap FIRE to switch auto-fire on or off; it fires on its own whenever a car is in your sights
+function toggleAuto() { S.set.auto = S.set.auto ? 0 : 1; save(); $('bFire').classList.toggle('auto', !!S.set.auto); if (G && !G.demo) { sub(S.set.auto ? 'Auto-fire on. Double-tap FIRE to turn it off' : 'Auto-fire off', 1.6); sfx.click() } }
+function press(id, on) { const [k, held] = BTN[id], b = $(id); if (on && id === 'bFire') { const now = performance.now(); if (now - (lastTap.fire2 || 0) < 300) toggleAuto(); lastTap.fire2 = now } if (on) { if (!held) { const now = performance.now(); if (now - (lastTap[k] || 0) < 320) inp[k + 'C'] = 1; lastTap[k] = now } inp[k] = 1; b.classList.add('on') } else { if (held) inp[k] = 0; b.classList.remove('on') } }
 for (const id in BTN) { const b = $(id); let over = null, down = 0;
  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) {} down = 1; over = null; press(id, 1); audio() });
  b.addEventListener('pointermove', e => { if (!down) return; const el = document.elementFromPoint(e.clientX, e.clientY), o = el && el.closest ? el.closest('.cb') : null, oid = o && o.id !== id && BTN[o.id] ? o.id : null; if (oid !== over) { if (over) press(over, 0); over = oid; if (over) { press(over, 1); buzz(8) } } });
@@ -19,8 +21,8 @@ function stickLayout() {
  // right thumb: FIRE in the corner, the special biggest beside it, everything else one thumb-roll away
  const derby = ap.classList.contains('derby'), Fz = tab ? 128 : 104, bz = tab ? 86 : 70, sm = tab ? 70 : 58, gap = tab ? 12 : 8, r1 = Fz / 2 + gap + bz / 2 + 8, r2 = r1 + bz / 2 + gap + sm / 2;
  const put = (id, size, ang, r) => { const b = $(id), a = ang * M.PI / 180; b.style.width = b.style.height = size + 'px'; b.style.right = (r ? Fz / 2 - r * M.cos(a) - size / 2 : 0) + 'px'; b.style.bottom = (r ? Fz / 2 + r * M.sin(a) - size / 2 : 0) + 'px' };
- if (derby) { put('bTurbo', Fz, 0, 0); put('bHb', bz, 135, r1) }
- else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 186, r1); put('bSp', bz * 1.12, 135, r1 + 4); put('bRk', bz, 84, r1); put('bHb', sm, 161, r2) }
+ if (derby) { put('bTurbo', Fz, 0, 0); put('bHb', bz, 135, r1); put('bAoe', bz, 80, r1) }
+ else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 186, r1); put('bSp', bz * 1.12, 135, r1 + 4); put('bRk', bz, 84, r1); put('bHb', sm, 161, r2); put('bAoe', sm, 110, r2 + 2) }
  $('act').style.width = $('act').style.height = (Fz / 2 + r2 + sm) + 'px' }
 { const z = $('stickZ'), k = $('stick'), kn = k.querySelector('i');
  const put = e => { const p = appPt(e), R0 = STK.R; let dx = p.x - STK.cx, dy = p.y - STK.cy, d = M.hypot(dx, dy); if (d > R0 * 1.15) { const f = (d - R0 * 1.15) / d; stkPlace(STK.cx + dx * f, STK.cy + dy * f); dx = p.x - STK.cx; dy = p.y - STK.cy; d = M.hypot(dx, dy) }
@@ -49,7 +51,7 @@ const GL = () => GP.ps ? {A: '✕', B: '○', X: '□', Y: '△', RB: 'R1', LB: 
 function gpHud(me) {
  if (!GP.on || !G || G.demo) { $('gpm').classList.add('hide'); return } $('gpm').classList.remove('hide'); const g = GL(), sp = spOf(me.i), cd = me.spCD > 0 ? M.ceil(me.spCD) + 's' : 'READY';
  const r = (k, cls, t) => `<div><i class="${cls}">${k}</i>${t}</div>`;
- const h = r(g.RT, '', 'Gas') + r(g.LT, '', 'Brake · Reverse') + (G.guns ? r(g.RB, '', 'Twin Gatlings') + r(g.X, 'X', `Missile <b>${me.rk}</b> <em>double-tap: swarm</em>`) : '') + r(g.A, 'A', 'Boost') + r(g.B, 'B', 'E-Brake · Drift') + r(g.LB, '', 'Look Back') + r('◧', '', 'Camera')
+ const h = r(g.RT, '', 'Gas') + r(g.LT, '', 'Brake · Reverse') + (G.guns ? r(g.RB, '', 'Twin Gatlings') + r(g.X, 'X', `Missile <b>${me.rk}</b> <em>double-tap: swarm</em>`) : '') + r(g.A, 'A', 'Boost') + r(g.B, 'B', 'E-Brake · Drift') + r(g.LB, '', 'Shockwave') + r('L3', '', 'Look Back') + r('◧', '', 'Camera')
   + (G.guns ? `<div class="spc"><i class="Y">${g.Y}</i><span style="color:${sp[4]}">${sp[1]}</span>&nbsp;<b>${cd}</b></div>` : '');
  if (h !== GP.map) { GP.map = h; $('gpm').innerHTML = h } }
 function gpPoll() {
@@ -61,7 +63,7 @@ function gpPoll() {
   const inMatch = G && !G.demo && !paused && !G.ended && $('sRes').classList.contains('hide');
   if (inMatch) {
    inp.gpS = M.abs(ax) > .12 ? M.sign(ax) * (M.abs(ax) - .12) / .88 : 0; inp.gpT = v(7) - v(6); if (M.abs(ay) > .5 && !v(7) && !v(6)) inp.gpT = -ay;
-   inp.fire = on(5) ? 1 : 0; inp.boost = on(0) ? 1 : 0; inp.hb = on(1) ? 1 : 0; inp.back = on(4) ? 1 : 0;
+   inp.fire = on(5) ? 1 : 0; inp.boost = on(0) ? 1 : 0; inp.hb = on(1) ? 1 : 0; inp.back = on(10) ? 1 : 0; if (hit(4)) inp.aoe = 1;
    if (hit(2)) { const now = performance.now(); if (now - (GP.xT || 0) < 320) inp.rkC = 1; GP.xT = now; inp.rk = 1 }
    if (hit(3)) inp.sp = 1; if (hit(8)) camNext(); if (hit(9)) pause()
   } else {
@@ -111,4 +113,4 @@ function frame(now) {
 }
 resize(); buildArena(ARENAS[M.random() * ARENAS.length | 0]); requestAnimationFrame(frame);
 setTimeout(() => { hideLoad(); toTitle() }, 350);
-window.__sd = {get G() { return G }, startCity, hurt, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
+window.__sd = {get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};

@@ -321,10 +321,14 @@ function cityProps() {
  for (const k in CPROP) { const n = M.round(CPROP[k] * sc), d = PK[k], im = new THREE.InstancedMesh(d.geo, d.mat, n); im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
   for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
  if (PKD) { const {out} = cityParked(), pc = ['#c41c12', '#2456c8', '#e8e8e8', '#16181b', '#7a8088', '#3f7a4a', '#d8c070', '#8a4a2a', '#b8bcc4', '#3a3f6a', '#6a1a1a', '#f2f2f2'], cc = new THREE.Color(), byK = {};
+  // only the parked cars near you are real: a fixed number of slots per model, handed to the closest cars as you drive
+  const NS = IS_PHONE ? 14 : IS_PC ? 30 : 20;
   for (const p of out) { const k = PKD[(M.random() * PKD.length) | 0]; (byK[k] = byK[k] || []).push(p) }
-  for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(L.length * 3); L.forEach((p, i) => { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b });
-   g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, L.length); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
-   L.forEach((p, ix) => PROPS.push({k, sm: 'parked', ix, x: p.x, z: p.z, x0: p.x, z0: p.z, a0: p.a, y: 0, vx: 0, vz: 0, vy: 0, a: p.a, w: 0, tx: 0, tz: 0, r: d.r, seg: d.seg, m: d.m, hp: 99, on: 1, air: 0, lit: 0, moved: 1, fix: 1})) } }
+  for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b }
+   g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, NS); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
+   _o3.scale.set(0, 0, 0); _o3.updateMatrix(); for (let i = 0; i < NS; i++) im.setMatrixAt(i, _o3.matrix); im.userData.free = [...Array(NS).keys()];
+   for (const p of L) PROPS.push({col: (cc.set(pick(pc)), [cc.r, cc.g, cc.b]), k, sm: 'parked', ix: -1, x: p.x, z: p.z, x0: p.x, z0: p.z, a0: p.a, y: 0, vx: 0, vz: 0, vy: 0, a: p.a, w: 0, tx: 0, tz: 0, r: d.r, seg: d.seg, m: d.m, hp: 30, on: 0, air: 0, lit: 0, moved: 0, fix: 1}) }
+  cityParkSlots(1) }
  propDraw(1) }
 function citySmash(p, hit) { if (p.hitT && G.t - p.hitT < 2) return; p.hitT = G.t; const q = SMASH[p.sm || p.k]; if (!q) return; cityCombo(q[1], q[0]);
  if (p.k === 'hydrant') { G.gey.push({x: p.x0 ?? p.x, z: p.z0 ?? p.z, t: 7}); fx('thud', .7) } else if (p.k === 'meter') { for (let n = 0; n < 8; n++) PADD.add(p.x, 1.2, p.z, rnd(-3, 3), rnd(3, 7), rnd(-3, 3), .7, .22, 0, 1, .85, .3, 1, 12, 1); G.meters = (G.meters || 0) + 1; cityPay(5); if (G.meters % 6 === 0) cityHeat(1) }
@@ -343,7 +347,13 @@ function cityArcade(dt) { // every frame: near misses, drifts, geysers, punted t
  if (me.air && me.airT > .9 && !me.airPaid) { me.airPaid = 1; cityCombo(100, 'BIG AIR') } if (!me.air) me.airPaid = 0;
  for (let i = G.gey.length - 1; i >= 0; i--) { const g = G.gey[i]; g.t -= dt; if (g.t <= 0) { G.gey.splice(i, 1); continue } if (camDist2(g.x, g.z) < 110 * 110) for (let n = 0; n < 3; n++) PADD.add(g.x + rnd(-.1, .1), .4, g.z + rnd(-.1, .1), rnd(-1.2, 1.2), rnd(11, 15) * M.min(1, g.t), rnd(-1.2, 1.2), 1.3, .5, .6, .7, .88, 1, .55, 14, .3) }
 }
-function cityPropsTick() { const me = G.me; let moved = 0; for (const p of PROPS) { const d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (p.fix) { if (d2 > 200 * 200 && (p.x !== p.x0 || p.z !== p.z0)) Object.assign(p, {x: p.x0, z: p.z0, a: p.a0, y: 0, vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, hitT: 0, moved: 1}); continue } if (d2 < (p.on && !p.hitT ? 165 : 70) ** 2) continue; const s = cityPropSpot(p.k, 60, 150); if (!s) continue; Object.assign(p, {x: s.x, z: s.z, x0: s.x, z0: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, lit: 0, on: 1, hitT: 0, moved: 1, a: rnd(TAU)}); if (++moved > 6) break } }
+function cityParkSlots(all) { const me = G && G.me; if (!me) return; const byK = {};
+ for (const p of PROPS) if (p.fix) { p.d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; (byK[p.k] = byK[p.k] || []).push(p) }
+ for (const k in byK) { const im = PIM[k], NS = im.count, L = byK[k].sort((a, b) => a.d2 - b.d2), keep = new Set(L.slice(0, NS));
+  for (const p of L) if (p.on && !keep.has(p)) { im.userData.free.push(p.ix); _o3.scale.set(0, 0, 0); _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix); Object.assign(p, {on: 0, ix: -1, x: p.x0, z: p.z0, a: p.a0, y: 0, vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, hitT: 0, hp: 30, burnt: 0, fuse: undefined, by: null}) }
+  for (const p of keep) if (!p.on && im.userData.free.length) { p.ix = im.userData.free.pop(); p.on = 1; p.moved = 1; parkTint(p) }
+  im.instanceMatrix.needsUpdate = true } }
+function cityPropsTick() { cityParkSlots(); const me = G.me; let moved = 0; for (const p of PROPS) { const d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (p.fix) continue; if (d2 < (p.on && !p.hitT ? 165 : 70) ** 2) continue; const s = cityPropSpot(p.k, 60, 150); if (!s) continue; Object.assign(p, {x: s.x, z: s.z, x0: s.x, z0: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, lit: 0, on: 1, hitT: 0, moved: 1, a: rnd(TAU)}); if (++moved > 6) break } }
 // jump ramps in the right-hand lane of the long streets, the same ones every visit
 function cityRamps() { const T = CT, C = T.C, out = []; let sd = 7771; const sr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
  for (let t = 0; t < 400 && out.length < 16; t++) { const i = sr() * (C.NX + 1) | 0, j = sr() * (C.NY + 1) | 0, nb = T.nbrs(i, j); if (!nb.length) continue; const Q = nb[sr() * nb.length | 0], ln = cityLane([i, j], Q); if (ln.l < 55 || j === C.JC || Q[1] === C.JC + 1 && j === C.JC) continue; const x = ln.ax + ln.dx * ln.l * .5, z = ln.az + ln.dz * ln.l * .5; if (out.some(r => (r[0] - x) ** 2 + (r[1] - z) ** 2 < 90 * 90) || M.hypot(x - T.nx[C.BX], z - T.nz[C.BY]) < 40) continue; out.push([x, z, M.atan2(-ln.dz, ln.dx), 5, 9, 1.5]) }

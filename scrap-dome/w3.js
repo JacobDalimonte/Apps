@@ -183,7 +183,6 @@ function dress(src, o) {
   const show = new Set();
   const roof = {wing: 'opt_wing', bar: 'opt_bar', rack: 'opt_rack', scoop: 'opt_rscoop', jet: 'opt_jet'}[cs.roof]; if (roof) show.add(roof);
   const front = {bull: 'opt_bull', plow: 'opt_plow', jaw: 'opt_jaw'}[cs.front]; if (front && meta.xt !== 'plow') show.add(front);
-  if (glow) show.add('opt_glow');
   const e = up.engine || 0, a = up.armor || 0, xl = up.exhaust || 0, tl = up.tires || 0, sl = up.susp || 0;
   const rkl = +vis.rk || 0, mnl = +vis.mn || 0, tbl = +vis.tb || 0, spl = +vis.spk || 0;
   if ((e === 1 || e === 2) && (PF.eng === 'blower' || PF.eng === 'scoop')) show.add('opt_scoop');

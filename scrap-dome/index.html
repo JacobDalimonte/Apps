@@ -100,6 +100,8 @@ p{margin:3px 0}
 #bSp::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000b var(--cd,0deg),transparent 0);pointer-events:none}
 #bSp.rdy{box-shadow:0 0 18px var(--sc),0 5px 14px #0008;animation:rdy 1.2s ease-in-out infinite}@keyframes rdy{50%{box-shadow:0 0 30px var(--sc),0 5px 14px #0008}}
 #bSp u{background:var(--sc);color:#fff;z-index:2}
+#bAoe{background:radial-gradient(circle at 50% 30%,#1d6f86,#082a33);border-color:#5fe0ff;overflow:visible}#bAoe::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000b var(--cd,0deg),transparent 0);pointer-events:none}#bAoe.rdy{box-shadow:0 0 16px #5fe0ff,0 5px 14px #0008}#bAoe u{background:#2fb8d8;color:#fff;z-index:2}
+#bFire.auto{box-shadow:0 0 0 4px #ffd23f,0 0 22px #ffd23f99,0 5px 14px #0008}#bFire.auto::before{content:'AUTO';position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:#ffd23f;color:#111;font:700 10px Barlow,sans-serif;letter-spacing:.08em;padding:1px 6px;border-radius:6px}
 /* gamepad map: replaces the touch buttons while a controller is in use */
 #gpm{position:absolute;right:max(14px,var(--sr));bottom:max(12px,var(--sb));z-index:6;pointer-events:none;display:grid;grid-template-columns:auto auto;gap:5px 14px;background:#0b0c0ecc;padding:10px 14px;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px);font:400 13px 'Russo One',sans-serif}
 #gpm div{display:flex;align-items:center;gap:8px;white-space:nowrap}#gpm i{font-style:normal;min-width:30px;height:24px;border-radius:12px;display:grid;place-items:center;font-size:12px;background:#2a2e35;color:#fff;padding:0 6px}
@@ -277,6 +279,7 @@ p{margin:3px 0}
     <button class="cb" id="bTurbo" aria-label="Turbo boost"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-2 8 9-12h-7z" fill="#fff"/></svg><span>BOOST</span></button>
     <button class="cb" id="bRk" aria-label="Fire a homing rocket"><svg viewBox="0 0 24 24"><path d="M5 19l3-6 8-8c2-1 4-1 4-1s0 2-1 4l-8 8-6 3zM8 13l3 3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span>MISSILE</span><u id="nRk">0</u></button>
     <button class="cb" id="bSp" aria-label="Special weapon"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z" fill="#fff"/></svg><span id="spN">SPECIAL</span><u id="nSp">GO</u></button>
+    <button class="cb" id="bAoe" aria-label="Shockwave: blast every car near you away"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="#fff"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="10.4" fill="none" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 2.4"/></svg><span>BLAST</span><u id="nAoe">GO</u></button>
     <button class="cb" id="bHb" aria-label="Handbrake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.2"/><text x="12" y="16.5" text-anchor="middle" font-size="11" fill="#fff" font-family="Arial Black">P</text></svg><span>E-BRAKE</span></button>
 
   </div>
@@ -392,7 +395,7 @@ const IDS = CARS.map((_, i) => i).filter(i => !CARS[i].off);
 const CM = CARS.map(c => M.max(1, M.sqrt(c.price / 2000) * .9));
 const CLASS = i => { const p = CARS[i].price; return p < 5000 ? 'D' : p < 15000 ? 'C' : p < 40000 ? 'B' : p < 100000 ? 'A' : 'S' };
 // one gun for everyone: twin Gatlings on the hood. Bright, loud, never overheats
-const GUNS = [{k:'gat',n:'Twin Gatling',d:'Two spinning Gatlings on the hood.',p:0,rate:.04,dmg:.36,sp:135,spread:.034,col:'#ffd040',spin:1}];
+const GUNS = [{k:'gat',n:'Twin Gatling',d:'Two spinning Gatlings on the hood.',p:0,rate:.065,dmg:.62,sp:150,spread:.022,col:'#ffd040',spin:1}];
 // every car has its own secondary fire: [mechanic, name, what it does, recharge seconds, colour, short label]
 const SPC = {
  Rustbucket:['oil','Slick Trick','Dumps a wide oil slick. Anyone behind you spins out.',9,'#c9a27a','Slick'],
@@ -528,7 +531,7 @@ function audio() {
  } catch (e) {}
 }
 function b64buf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer }
-const FXI = {"gat1": [0.15, 0.2], "gat2": [0.5, 0.2012], "gat3": [0.8511, 0.2081], "hit1": [1.2092, 0.1994], "hit2": [1.5586, 0.22], "hit3": [1.9286, 0.22], "crash1": [2.2986, 0.2865], "crash2": [2.7351, 0.36], "crash3": [3.2451, 0.8], "crash4": [4.1951, 0.8366], "wall": [5.1817, 0.55], "thud": [5.8817, 0.14], "wheel": [6.1717, 0.32], "boom1": [6.6417, 1.3], "boom2": [8.0917, 1.46], "boom3": [9.7017, 0.5916], "missile": [10.4433, 0.7], "salvo": [11.2933, 0.75], "toomp": [12.1933, 0.38], "thunk": [12.7233, 0.42], "fwpop": [13.2933, 0.75], "zap": [14.1933, 0.6], "freeze": [14.9433, 0.9], "horn": [15.9933, 1.0], "pound": [17.1433, 0.68], "blink": [17.9733, 0.47], "rail": [18.5933, 0.96], "lock": [19.7033, 0.94], "strike": [20.7933, 1.61], "hole": [22.5533, 3.0], "implode": [25.7033, 1.26], "flame": [27.1133, 1.1], "tow": [28.3633, 0.6], "splat": [29.1133, 0.5], "spit": [29.7633, 0.44], "ghost": [30.3533, 1.5], "wail": [32.0033, 0.9], "spin": [33.0533, 1.4], "wind": [34.6033, 1.6], "roar": [36.3533, 1.2], "jet": [37.7033, 2.0], "shield": [39.8533, 0.5], "boost": [40.5033, 0.6], "flip": [41.2533, 0.5]}; let FXB = null;
+const FXI = {"gat1": [0.15, 0.2], "gat2": [0.5, 0.2012], "gat3": [0.8511, 0.2081], "hit1": [1.2092, 0.1994], "hit2": [1.5586, 0.22], "hit3": [1.9286, 0.22], "crash1": [2.2986, 0.2865], "crash2": [2.7351, 0.36], "crash3": [3.2451, 0.8], "crash4": [4.1951, 0.8366], "wall": [5.1817, 0.55], "thud": [5.8817, 0.14], "wheel": [6.1717, 0.32], "boom1": [6.6417, 1.3], "boom2": [8.0917, 1.46], "boom3": [9.7017, 0.5916], "missile": [10.4433, 0.7], "salvo": [11.2933, 0.75], "toomp": [12.1933, 0.38], "thunk": [12.7233, 0.42], "fwpop": [13.2933, 0.75], "zap": [14.1933, 0.6], "freeze": [14.9433, 0.9], "horn": [15.9933, 1.0], "pound": [17.1433, 0.68], "blink": [17.9733, 0.47], "rail": [18.5933, 0.96], "lock": [19.7033, 0.94], "strike": [20.7933, 1.61], "hole": [22.5533, 3.0], "implode": [25.7033, 1.26], "flame": [27.1133, 1.1], "tow": [28.3633, 0.6], "splat": [29.1133, 0.5], "spit": [29.7633, 0.44], "ghost": [30.3533, 1.5], "wail": [32.0033, 0.9], "spin": [33.0533, 1.4], "wind": [34.6033, 1.6], "roar": [36.3533, 1.2], "jet": [37.7033, 2.0], "shield": [39.8533, 0.5], "boost": [40.5033, 0.6], "flip": [41.2533, 0.5], "boing": [41.9033, 0.55]}; let FXB = null;
 function loadSnd() {
  if (window.SND) for (const k in SND) { try { ac.decodeAudioData(b64buf(SND[k]), b => SB[k] = b, () => {}) } catch (e) {} }
  // the Scrap Dome sound set: one file, every gun, hit, crash and special in it
@@ -794,7 +797,7 @@ async function carModel(i, o) {
 // the Final Form: lower, wider, neon sills and an underglow in the car's own colour
 function finalForm(md, i) { const col = spOf(i)[4], m = md.root.userData.meta, L = m.L || 2.5, W = m.W || .95; md.body.scale.set(1.03, .92, 1.08); md.ff = 1;
  const nm = new THREE.MeshBasicMaterial({color: col, toneMapped: false}); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(L * 1.5, .05, .05), nm); b.position.set(0, (m.yb || .35) + .02, s * (W + .02)); md.body.add(b) }
- const g = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55, toneMapped: false})); g.scale.set(L * 3, W * 3.4, 1); g.position.y = .15; md.root.add(g) }
+ }
 
 // ================= CAR STATE =================
 const DT = 1 / 120;
@@ -857,7 +860,7 @@ function carStep(c, dt) {
   c.vx = f.x * vf + s.x * vs; c.vz = f.z * vf + s.z * vs;
   const e = .4, gx = (hgt(c.x + e, c.z) - hgt(c.x - e, c.z)) / (2 * e), gz = (hgt(c.x, c.z + e) - hgt(c.x, c.z - e)) / (2 * e), sl = AR.bank && sdf(c.x, c.z) < AR.bank ? 2.2 : ARC ? .5 : .85;
   c.vx -= GRAV * gx * sl * dt; c.vz -= GRAV * gz * sl * dt;
-  c.squat += ((-a / 14) - c.squat) * M.min(1, dt * 6); c.lean += ((-c.w * vf / 60) - c.lean) * M.min(1, dt * 6);
+  c.squat += ((-a / 14) - c.squat) * M.min(1, dt * 12); c.lean += ((-c.w * vf / 60) - c.lean) * M.min(1, dt * 12);
  } else { c.w *= 1 - .6 * dt; if (ARC && c.alive && !c.recover) c.w += (c.steer * 1.6 - c.w) * M.min(1, 2.5 * dt); c.vy -= GRAV * (ARC ? 1.5 : 1.15) * dt; c.airT += dt; c.flipR += c.rollV * dt; if (!c.recover) c.rollV *= 1 - .4 * dt }
  const v = M.hypot(c.vx, c.vz); if (v > 0) { const drag = 1 - (.012 + .0009 * v) * dt; c.vx *= drag; c.vz *= drag }
  c.x += c.vx * dt; c.z += c.vz * dt; c.h += c.w * dt;
@@ -876,7 +879,7 @@ function land(c, imp) {
  c.airT = 0 }
 
 // ================= COLLISIONS =================
-const E_CAR = .22, E_WALL = .1;
+const E_CAR = .38, E_WALL = .22;
 const corners = (c) => { const ca = M.cos(c.h), sa = M.sin(c.h), out = []; for (const [u, v] of [[c.L, c.Wd], [c.L, -c.Wd], [-c.L, -c.Wd], [-c.L, c.Wd], [c.L, 0], [-c.L, 0], [0, c.Wd], [0, -c.Wd]]) out.push([c.x + u * ca + v * sa, c.z - u * sa + v * ca, u, v]); return out };
 function impulse(a, b, px, pz, nx, nz, e) {   // n points from a to b; b may be null (static)
  const rax = px - a.x, raz = pz - a.z, vax = a.vx + a.w * raz, vaz = a.vz - a.w * rax;
@@ -946,7 +949,7 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
 }
 function hurt(c, d, by, how) {
  if (!c.alive || d <= 0 || !G || G.state !== 'run') return;
- if (c.shield > 0) d *= .25; if (how === 'gun') d *= c.ph.dodge || 1; if (c.me) d *= [.6, .8, 1][G.diff] * (G.t < 4 ? .5 : 1) * (G.o && G.o.arcade ? .65 : 1) * (G.mode === 'city' ? .7 : 1);
+ if (c.shield > 0) d *= .25; if (how === 'gun') d *= c.ph.dodge || 1; if (c.me) d *= [.6, .8, 1][G.diff] * (G.t < 4 ? .5 : 1) * (G.o && G.o.arcade ? .65 : 1) * (G.mode === 'city' ? .7 : 1) * .75;
  c.hp -= d; if (by && by !== c) { c.lastHit = {by, t: G.t, how}; by.dealt += d; if (by.me) G.dealt += d }
  if (c.me) { flashHit(d); if (d > 25) announce('ouch') }
  if (c.hp <= 0) wreck(c, how);
@@ -956,7 +959,7 @@ const _v3 = new THREE.Vector3();
 function dent(c, px, pz, py, nx, nz, k) {
  if (k < 3.5) return; const [u, v] = toLocal(c, px, pz), ca = M.cos(c.h), sa = M.sin(c.h);
  const du = nx * ca - nz * sa, dv = nx * sa + nz * ca, ly = py - c.y;   // push direction in car space (into the car)
- const r = clamp(.55 + k * .035, .6, 1.5), depth = clamp(k * .016, .04, .34), maxD = .55, r2 = r * r;
+ const r = clamp(.5 + k * .03, .55, 1.2), depth = clamp(k * .011, .03, .18), maxD = .26, r2 = r * r;
  for (const m of c.md.meshes) { const P = m.geometry.attributes.position, a = P.array, rest = m.userData.rest; let hit = 0;
   for (let i = 0; i < a.length; i += 3) { const x = a[i] - u, y = a[i + 1] - ly, z = a[i + 2] - v, d2 = x * x + y * y * .6 + z * z; if (d2 > r2) continue;
    const t = 1 - M.sqrt(d2) / r, nz2 = .75 + .5 * M.sin(i * 12.9898) * M.sin(i * .37), s = depth * t * t * nz2;
@@ -1066,7 +1069,7 @@ function explode(x, y, z, sz = 1, by = null, dmg = 30, skip = null, how = 'boom'
  for (const c of G.cars) { if (c === skip) continue; const dx = c.x - x, dz = c.z - z, d = M.hypot(dx, dz); if (d > R0 || M.abs(c.y - y) > 4) continue; const k = 1 - d / R0;
   if (c.alive) hurt(c, dmg * k * (c.me && by && by.me ? .4 : 1), by, how); const p = 9000 * k * sz / c.m * 1000 / 1000; c.vx += dx / (d || 1) * p; c.vz += dz / (d || 1) * p; if (!c.air) { c.air = 1; c.airT = 0; c.vy = M.max(c.vy, 4 * k * sz * (2200 / M.max(1500, c.m))) } c.w += rnd(-2, 2) * k }
  for (const p of PROPS) { if (!p.on) continue; const dx = p.x - x, dz = p.z - z, d = M.hypot(dx, dz); if (d > R0 * 1.2) continue; const k = 1 - d / (R0 * 1.2);
-  if (p.k === 'barrel' && !p.lit) { p.lit = .15 + rnd(.15); p.by = by } else { p.vx += dx / (d || 1) * 14 * k; p.vz += dz / (d || 1) * 14 * k; p.vy += 8 * k; p.air = 1 } }
+  if (p.sm === 'parked') { p.hp -= dmg * k * 1.6 + 10 * k; if (!p.by || by) p.by = by } if (p.k === 'barrel' && !p.lit) { p.lit = .15 + rnd(.15); p.by = by } else { p.vx += dx / (d || 1) * 14 * k; p.vz += dz / (d || 1) * 14 * k; p.vy += 8 * k; p.air = 1 } }
 }
 
 // ================= CARTOON FX: flat 2D shapes drawn into the 3D world, animated on stepped frames so they snap =================
@@ -1121,14 +1124,14 @@ function muzzles(c) { const mz = c.md.muz; if (mz && mz.length >= 2) return mz.m
  const m = c.md.root.userData.meta, hx = (m.L || 2.5) * .62, hy = M.max(.9, (m.yb || .3) + (m.H || .7) * .9), wz = (m.W || .95) * .5; return [toWorld(c, hx, -wz).concat(hy), toWorld(c, hx, wz).concat(hy)] }
 function fireGuns(c, dt) {
  const g = c.gun; if (!g || !c.alive) return;
- const tgt = lockOn(c, c.me ? (S.set.aim ? .3 : .12) : .2, 85); if (c.me) G.lock = tgt;
+ const tgt = lockOn(c, c.me ? (S.set.aim ? .42 : .18) : .2, 90); if (c.me) G.lock = tgt;
  const f = fwd(c, _f); let ax = f.x, az = f.z, ay = 0;
  if (tgt) { const d = M.hypot(tgt.x - c.x, tgt.z - c.z), tl = d / g.sp; const tx = tgt.x + tgt.vx * tl - c.x, tz = tgt.z + tgt.vz * tl - c.z, l = M.hypot(tx, tz); ax = tx / l; az = tz / l; ay = clamp((tgt.y + .7 - (c.y + 1)) / d, -.3, .3) }
  c.spin2 = M.min(1, (c.spin2 || 0) + dt * 3); c.gunT -= dt; if (c.gunT > 0) return;
  c.gunT += g.rate / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; c.bar = ((c.bar || 0) + 1) % 2;
  // you fire both Gatlings every tick; rivals alternate barrels with heavier rounds, same damage, half the bullets to draw
  for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k], sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
-  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: .7, dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 2), o: c, g, hit: null, tr: c.bar});
+  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: .7, dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: c.me ? 0 : c.bar});
   if (near) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .055, s: rnd(.8, 1.25) * (c.me ? 1.15 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .05, c.me ? 2.4 : 1.8, 6, 1, .8, .4, .9) } }
  if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, 0xffa030, 55, .09, c);
   c.shellT = (c.shellT || 0) + 1; if (c.shellT % 2 === 0) { const [ex, ez] = toWorld(c, c.md.muz && c.md.muz[0] ? c.md.muz[0][0] - .5 : c.L * .35, (c.shellT % 4 ? 1 : -1) * c.Wd * .6); debris(c, ex, c.y + my, ez, 1, '#d9a83a', .032) } if (c.shellT % 3 === 0) shake(.07) }
@@ -1169,12 +1172,12 @@ function bulStep(dt) {
   if (!done) for (const c of G.cars) { if (c === b.o || c === b.hit) continue; const t = segObb(c, b.x, b.z, x1, z1); if (t === null) continue; const hy = b.y + (y1 - b.y) * t; if (hy < c.y - .2 || hy > c.y + c.Hh + .3) continue;
    const hx = b.x + (x1 - b.x) * t, hz = b.z + (z1 - b.z) * t;
    if (c.alive) { hurt(c, b.dmg, b.o, 'gun'); if (b.g.push) { c.vx += b.vx / b.g.sp * b.g.push / c.m * 3; c.vz += b.vz / b.g.sp * b.g.push / c.m * 3 } }
-   const nearH = camDist2(hx, hz) < 3000; if (nearH) impact(hx, hy, hz, b.vx / b.g.sp, b.vz / b.g.sp, 1, c.alive ? c.col : '#2a2420'); if (nearH) sfx.hit((b.o.me ? 1 : .6) * dv(hx, hz)); if (M.random() < .18) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 5);
-   if (c.alive && b.o.me) { c.vx += b.vx / b.g.sp * 220 / c.m; c.vz += b.vz / b.g.sp * 220 / c.m }
+   const nearH = camDist2(hx, hz) < 3000; if (nearH) impact(hx, hy, hz, b.vx / b.g.sp, b.vz / b.g.sp, b.o.me ? 1.25 : 1, c.alive ? c.col : '#2a2420'); if (nearH) sfx.hit((b.o.me ? 1 : .6) * dv(hx, hz)); if (M.random() < .05) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 4);
+   if (c.alive && b.o.me) { c.vx += b.vx / b.g.sp * 380 / c.m; c.vz += b.vz / b.g.sp * 380 / c.m }
    if (b.g.pierce && !b.hit) { b.hit = c; continue } done = 1; break }
   if (!done) { if (sdf(x1, z1) < 0) { if (camDist2(x1, z1) < 3000) impact(x1, y1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .8, '#a8a49c', 1); done = 1 } else if (y1 < hgt(x1, z1)) { if (camDist2(x1, z1) < 3000) { dust(x1, y1, z1, 2, .7); impact(x1, y1 + .1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .6, '#6a5a48', 1) } done = 1 }
    else { for (const o of STAT) if ((x1 - o.x) ** 2 + (z1 - o.z) ** 2 < o.r * o.r) { sparks(x1, y1, z1, 3, 0, 0); done = 1; break }
-    for (const p of PROPS) if (p.on && (x1 - p.x) ** 2 + (z1 - p.z) ** 2 < p.r * p.r * 1.4 && M.abs(y1 - p.y - .5) < 1) { p.hp -= b.dmg; p.vx += b.vx * .02; p.vz += b.vz * .02; sparks(x1, y1, z1, 3, 0, 0); if (p.k === 'barrel' && p.hp <= 0 && !p.lit) { p.lit = .05; p.by = b.o } done = 1; break } } }
+    for (const p of PROPS) if (p.on && propNear(p, x1, z1, p.r * 1.2) && M.abs(y1 - p.y - .5) < 1) { p.hp -= b.dmg; p.by = b.o; p.vx += b.vx * .02; p.vz += b.vz * .02; sparks(x1, y1, z1, 3, 0, 0); if (p.k === 'barrel' && p.hp <= 0 && !p.lit) { p.lit = .05; p.by = b.o } done = 1; break } } }
   b.x = x1; b.y = y1; b.z = z1; if (done) BUL.splice(i, 1) }
 }
 const hdP = new Float32Array(TRN * 3), hdG = new THREE.BufferGeometry(); hdG.setAttribute('position', new THREE.BufferAttribute(hdP, 3)); hdG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); hdG.setDrawRange(0, 0);
@@ -1245,6 +1248,8 @@ function propStep(dt) {
   else { p.y = gh; const f = 1 - M.min(1, 3.2 * dt); p.vx *= f; p.vz *= f; p.w *= f }
   const d = sdf(p.x, p.z); if (d < p.r) { sdfN(p.x, p.z, _n); p.x += _n.x * (p.r - d); p.z += _n.z * (p.r - d); const vn = p.vx * _n.x + p.vz * _n.z; if (vn < 0) { p.vx -= 1.4 * vn * _n.x; p.vz -= 1.4 * vn * _n.z } }
   if (p.k !== 'cone' && inLava(p.x, p.z) && p.k === 'barrel' && !p.lit) p.lit = .4 }
+ for (const p of PROPS) if (p.sm === 'parked' && p.on) { if (p.burnt) { if (p.fireT > 0) { p.fireT -= dt; if (M.random() < .35 && camDist2(p.x, p.z) < 2500) { fire(p.x + rnd(-1, 1), p.y + 1, p.z + rnd(-1, 1), 1.1); if (M.random() < .3) smoke(p.x, p.y + 1.8, p.z, 1, 1.2) } } }
+   else if (p.hp <= 0) { if (p.fuse === undefined) p.fuse = rnd(.08, .28); if ((p.fuse -= dt) <= 0) parkedBoom(p) } }
  // cars against props: the car barely notices, the prop goes flying
  for (const c of G.cars) for (const p of PROPS) for (let sg = -(p.seg ? 1 : 0); sg <= (p.seg ? 1 : 0); sg++) { if (!p.on) continue; const ox = p.x + M.cos(p.a) * (p.seg || 0) * sg, oz = p.z - M.sin(p.a) * (p.seg || 0) * sg, rr = c.L + p.r + .3; if ((c.x - ox) ** 2 + (c.z - oz) ** 2 > rr * rr || p.y > c.y + c.Hh) continue;
   const [u, v] = toLocal(c, ox, oz), cu = clamp(u, -c.L, c.L), cvv = clamp(v, -c.Wd, c.Wd), du = u - cu, dv = v - cvv, dd = M.hypot(du, dv); if (dd >= p.r) continue;
@@ -1252,10 +1257,15 @@ function propStep(dt) {
   p.x += nx * pen; p.z += nz * pen; const [px, pz] = toWorld(c, cu, cvv), rx = px - c.x, rz = pz - c.z, cvx = c.vx + c.w * rz, cvz = c.vz - c.w * rx, vn = (p.vx - cvx) * nx + (p.vz - cvz) * nz;
   if (vn < 0) { const j = -(1.3) * vn / (1 / p.m + 1 / c.m); p.vx += j * nx / p.m; p.vz += j * nz / p.m; if (sg) p.w += sg * (nx * -M.sin(p.a) - nz * M.cos(p.a)) * j / p.m * .35; c.vx -= j * nx / c.m; c.vz -= j * nz / c.m; const hit = j / p.m;
    if (hit > (p.seg ? 14 : 4)) { p.vy = M.min(p.seg ? 5 : 9, hit * (p.k === 'cone' ? .6 : p.seg ? .2 : .35)); p.air = 1; p.w = p.seg ? p.w + rnd(-2, 2) : rnd(-8, 8); p.moved = 1; G.props++; if (c.me && G.props % 12 === 0) announce('smashing') }
-   if (c.me && hit > 2.5 && G.mode === 'city') citySmash(p, hit);
+   if (p.sm === 'parked' && !p.burnt && hit > 2.5) { p.hp -= hit * 3.2; p.by = c } if (c.me && hit > 2.5 && G.mode === 'city') citySmash(p, hit);
    if (p.k === 'tires' && hit > 3) sfx.thud(M.min(1, hit / 12)); if (p.k === 'barrel' && hit > 9 && !p.lit) { p.lit = .25; p.by = c } if (p.k === 'crate' && hit > 5) { p.on = 0; p.moved = 1; debris(null, p.x, p.y + .6, p.z, 8, '#9a6a3a'); sfx.thud(.8); if (c.me) G.cashProp = (G.cashProp || 0) + 20 } if (p.k === 'barrel' && hit > 3) sfx.thud(.5) } }
  propDraw(0) }
-function propDraw(all) { const dirty = {}; for (const p of PROPS) { if (!p.moved && !all) continue; p.moved = 0; dirty[p.k] = 1; const im = PIM[p.k]; if (!p.on) { _o3.scale.set(0, 0, 0) } else { _o3.position.set(p.x, p.y, p.z); _o3.rotation.set(p.tx, p.a, 0); _o3.scale.set(1, 1, 1) } _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix) } for (const k in dirty) PIM[k].instanceMatrix.needsUpdate = true }
+function propNear(p, x, z, r) { if (!p.seg) return (x - p.x) ** 2 + (z - p.z) ** 2 < r * r; const ca = M.cos(p.a), sa = M.sin(p.a), u = clamp((x - p.x) * ca - (z - p.z) * sa, -p.seg, p.seg); return (x - p.x - ca * u) ** 2 + (z - p.z + sa * u) ** 2 < r * r }
+// a parked car that has taken enough blows: a fuel-tank blast, the shell flips, burns and turns black, and the blast can set off the next one
+function parkedBoom(p) { p.burnt = 1; p.fireT = 9; explode(p.x, .9, p.z, 1.6, p.by || null, 32, null, 'boom'); fireball({x: p.x, y: 0, z: p.z}); p.vy = 6 + rnd(3); p.air = 1; p.w += rnd(-3, 3); p.tx = rnd(-.4, .4); p.moved = 1; parkTint(p);
+ if (G.mode === 'city' && p.by && p.by.me) { cityCombo(180, 'CAR BOMB'); dropSalvage({x: p.x, y: .5, z: p.z}, 1) } }
+function parkTint(p) { const im = PIM[p.k]; if (!im || p.ix < 0) return; const a = im.geometry.attributes.itint; if (p.burnt) a.setXYZ(p.ix, .09, .08, .075); else a.setXYZ(p.ix, p.col[0], p.col[1], p.col[2]); a.needsUpdate = true }
+function propDraw(all) { const dirty = {}; for (const p of PROPS) { if ((!p.moved && !all) || p.ix < 0) continue; p.moved = 0; dirty[p.k] = 1; const im = PIM[p.k]; if (!p.on) { _o3.scale.set(0, 0, 0) } else { _o3.position.set(p.x, p.y, p.z); _o3.rotation.set(p.tx, p.a, 0); _o3.scale.set(1, 1, 1) } _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix) } for (const k in dirty) PIM[k].instanceMatrix.needsUpdate = true }
 
 
 
@@ -1475,12 +1485,31 @@ function puAnim(dt) { for (const p of PU) { if (p.t > 0) { if (p.pop > 0) { p.po
   p.g.visible = true; const s = p.grow !== undefined ? (p.grow = M.min(1, p.grow + dt * 2.5)) : 1; if (!p.mag) p.obj.scale.setScalar(M.max(.01, s) * 1.5);
   if (camDist2(p.x, p.z) < 55 * 55 && (p.lt = (p.lt || rnd(.3)) - dt) <= 0) { p.lt = .3; lightAt(p.mag ? p.mx : p.x, 2.2, p.mag ? p.mz : p.z, PUK[p.k][0], 26 + 10 * M.sin(G.t * 6 + p.x), .34, 'pu' + PU.indexOf(p)) } p.obj.position.y = 1.9 + M.sin(G.t * 2.6 + p.x) * .28; p.obj.rotation.y += dt * (p.k === 'cash' ? 3.8 : 1.8); if (p.obj.userData.w) p.obj.userData.w.rotation.x += dt;
   p.beam.material.opacity = .32 + .14 * M.sin(G.t * 4 + p.z); p.halo.material.opacity = .45 + .15 * M.sin(G.t * 5 + p.x) } }
+// SHOCKWAVE: every car has one. A ring of force that throws everything near you away, hurts it, and lifts it off the ground
+const AOE_CD = 9, AOE_R = 17;
+const SPR = [], sprGeo = (() => { const pts = [], n = 160, coils = 7; for (let i = 0; i <= n; i++) { const t = i / n, a = t * coils * TAU; pts.push(new THREE.Vector3(t, M.cos(a) * .2, M.sin(a) * .2)) } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, .045, 6, false) })();
+const sprM = new THREE.MeshStandardMaterial({color: '#d8dde4', metalness: .95, roughness: .22, emissive: '#5fe0ff', emissiveIntensity: .25}), padM = new THREE.MeshStandardMaterial({color: '#ffd23f', metalness: .4, roughness: .4});
+function springs(c, n = 8) { for (let i = 0; i < n; i++) { const a = c.h + i / n * TAU, g = new THREE.Group(), s = new THREE.Mesh(sprGeo, sprM), pad = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .14, 16), padM); pad.rotation.z = M.PI / 2; g.add(s); g.add(pad);
+  g.position.set(c.x, c.y + .75, c.z); g.rotation.y = a; SC.add(g); SPR.push({g, s, pad, t: 0, T: .42, L: AOE_R * .5 + rnd(-.8, .8), a, c}) } }
+function sprStep(dt) { for (let i = SPR.length - 1; i >= 0; i--) { const p = SPR[i]; p.t += dt; const u = p.t / p.T; if (u >= 1) { SC.remove(p.g); p.pad.geometry.dispose(); SPR.splice(i, 1); continue }
+  const ext = u < .3 ? 1 - (1 - u / .3) ** 3 : u < .55 ? 1 + M.sin((u - .3) / .25 * M.PI * 3) * .08 * (1 - (u - .3) / .25) : 1 - ((u - .55) / .45) ** 2, L = M.max(.05, p.L * ext);
+  p.g.position.set(p.c.x, p.c.y + .75, p.c.z); p.s.scale.set(L, 1, 1); p.pad.position.x = L + .07 } }
+function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
+ for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (16 + 14 * k) * M.min(1.4, 2200 / M.max(1500, o.m));
+  o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 4 + 5 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
+  hurt(o, o.civ ? 999 : (G.guns ? 46 : 18) * (.4 + .6 * k), c, 'total'); o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 } }
+ for (const p of PROPS) { if (!p.on) continue; const dx = p.x - x, dz = p.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R; p.vx += dx / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vz += dz / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vy += 6 * k; p.air = 1; p.moved = 1; if (p.sm === 'parked') { p.hp -= 30 * k; p.by = c } if (p.k === 'barrel' && !p.lit) { p.lit = .2; p.by = c } }
+ ringFx(x, y, z, '#5fe0ff', AOE_R, .45); ringFx(x, y, z, '#ffffff', AOE_R * .6, .3);
+ kfx('flash', x, y + 1, z, 3, 14, .14, '#bff4ff', {add: 1, pop: .3, hold: .3}); kfx('ring', x, y + 1, z, 2, AOE_R * 2.2, .35, '#7fe8ff', {add: 1, pop: .9, hold: .4, rot: 0, fps: 30, delay: .08});
+ for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; kfx('puff', x + M.cos(a) * 2, y + .4, z + M.sin(a) * 2, 1, rnd(2.2, 3), .7, '#e8e0d4', {vx: M.cos(a) * 22, vz: M.sin(a) * 22, vy: 1, drag: 3, pop: .2, hold: .5, fps: 20, a: .8}) }
+ lightAt(x, y + 2, z, 0x7fe8ff, 140, .3); shake(c.me ? .9 : .4); if (G.hitStop !== undefined) G.hitStop = M.max(G.hitStop || 0, .08); fx('pound', dv(x, z)); setTimeout(() => fx('boom3', .6 * dv(x, z)), 40);
+ if (c.me) { popTxt(c, 'SHOCKWAVE', '#7fe8ff'); if (G.mode === 'city') cityCombo(60, '') } return true }
 function puWant(c, k) { return k === 'fix' ? c.hp < c.hpMax * .98 : k === 'sp' ? c.spCD > 0 : true }
-function puHome(p) { p.mag = 0; p.g.position.set(p.x, hgt(p.x, p.z), p.z); p.obj.scale.setScalar(1.5); p.beam.visible = true }
+function puHome(p) { p.mag = 0; p.g.position.set(p.x, hgt(p.x, p.z), p.z); p.obj.scale.setScalar(1.5); for (const ch of p.g.children) ch.visible = true }
 function puStep(dt) {
  for (const p of PU) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) { p.grow = 0; ringFx(p.x, hgt(p.x, p.z), p.z, PUK[p.k][0], 3, .5) } continue }
   // pick-ups home in on the player once you are close, like XP orbs
-  const me = G.me; if (me && me.alive && !p.mag && !G.demo && (me.x - p.x) ** 2 + (me.z - p.z) ** 2 < 13 * 13 && puWant(me, p.k)) { p.mag = 1; p.mx = p.x; p.mz = p.z; p.my = 0; p.mv = 3; p.beam.visible = false }
+  const me = G.me; if (me && me.alive && !p.mag && !G.demo && (me.x - p.x) ** 2 + (me.z - p.z) ** 2 < 13 * 13 && puWant(me, p.k)) { p.mag = 1; p.mx = p.x; p.mz = p.z; p.my = 0; p.mv = 3; for (const ch of p.g.children) ch.visible = ch === p.obj }
   if (p.mag) { if (!me || !me.alive) { puHome(p); continue } p.mv += dt * 55; const dx = me.x - p.mx, dz = me.z - p.mz, dy = me.y - p.my, d = M.hypot(dx, dz, dy) || 1, st = M.min(d, p.mv * dt); p.mx += dx / d * st; p.mz += dz / d * st; p.my += dy / d * st; p.g.position.set(p.mx, p.my, p.mz); p.obj.scale.setScalar(M.max(.35, M.min(1, d / 6)) * 1.5) }
   for (const c of G.cars) { const px = p.mag ? p.mx : p.x, pz = p.mag ? p.mz : p.z; if (p.mag && c !== me) continue; if (!c.alive || (c.x - px) ** 2 + (c.z - pz) ** 2 > (p.mag ? 4 : 10)) continue; if (c.ai && p.k === 'cash') continue; let ok = 1, txt = PUK[p.k][1];
    if (p.k === 'fix') { if (c.hp >= c.hpMax * .98) ok = 0; else c.hp = M.min(c.hpMax, c.hp + c.hpMax * .3) }
@@ -1824,10 +1853,14 @@ function cityProps() {
  for (const k in CPROP) { const n = M.round(CPROP[k] * sc), d = PK[k], im = new THREE.InstancedMesh(d.geo, d.mat, n); im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
   for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
  if (PKD) { const {out} = cityParked(), pc = ['#c41c12', '#2456c8', '#e8e8e8', '#16181b', '#7a8088', '#3f7a4a', '#d8c070', '#8a4a2a', '#b8bcc4', '#3a3f6a', '#6a1a1a', '#f2f2f2'], cc = new THREE.Color(), byK = {};
+  // only the parked cars near you are real: a fixed number of slots per model, handed to the closest cars as you drive
+  const NS = IS_PHONE ? 14 : IS_PC ? 30 : 20;
   for (const p of out) { const k = PKD[(M.random() * PKD.length) | 0]; (byK[k] = byK[k] || []).push(p) }
-  for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(L.length * 3); L.forEach((p, i) => { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b });
-   g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, L.length); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
-   L.forEach((p, ix) => PROPS.push({k, sm: 'parked', ix, x: p.x, z: p.z, x0: p.x, z0: p.z, a0: p.a, y: 0, vx: 0, vz: 0, vy: 0, a: p.a, w: 0, tx: 0, tz: 0, r: d.r, seg: d.seg, m: d.m, hp: 99, on: 1, air: 0, lit: 0, moved: 1, fix: 1})) } }
+  for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b }
+   g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, NS); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
+   _o3.scale.set(0, 0, 0); _o3.updateMatrix(); for (let i = 0; i < NS; i++) im.setMatrixAt(i, _o3.matrix); im.userData.free = [...Array(NS).keys()];
+   for (const p of L) PROPS.push({col: (cc.set(pick(pc)), [cc.r, cc.g, cc.b]), k, sm: 'parked', ix: -1, x: p.x, z: p.z, x0: p.x, z0: p.z, a0: p.a, y: 0, vx: 0, vz: 0, vy: 0, a: p.a, w: 0, tx: 0, tz: 0, r: d.r, seg: d.seg, m: d.m, hp: 30, on: 0, air: 0, lit: 0, moved: 0, fix: 1}) }
+  cityParkSlots(1) }
  propDraw(1) }
 function citySmash(p, hit) { if (p.hitT && G.t - p.hitT < 2) return; p.hitT = G.t; const q = SMASH[p.sm || p.k]; if (!q) return; cityCombo(q[1], q[0]);
  if (p.k === 'hydrant') { G.gey.push({x: p.x0 ?? p.x, z: p.z0 ?? p.z, t: 7}); fx('thud', .7) } else if (p.k === 'meter') { for (let n = 0; n < 8; n++) PADD.add(p.x, 1.2, p.z, rnd(-3, 3), rnd(3, 7), rnd(-3, 3), .7, .22, 0, 1, .85, .3, 1, 12, 1); G.meters = (G.meters || 0) + 1; cityPay(5); if (G.meters % 6 === 0) cityHeat(1) }
@@ -1846,7 +1879,13 @@ function cityArcade(dt) { // every frame: near misses, drifts, geysers, punted t
  if (me.air && me.airT > .9 && !me.airPaid) { me.airPaid = 1; cityCombo(100, 'BIG AIR') } if (!me.air) me.airPaid = 0;
  for (let i = G.gey.length - 1; i >= 0; i--) { const g = G.gey[i]; g.t -= dt; if (g.t <= 0) { G.gey.splice(i, 1); continue } if (camDist2(g.x, g.z) < 110 * 110) for (let n = 0; n < 3; n++) PADD.add(g.x + rnd(-.1, .1), .4, g.z + rnd(-.1, .1), rnd(-1.2, 1.2), rnd(11, 15) * M.min(1, g.t), rnd(-1.2, 1.2), 1.3, .5, .6, .7, .88, 1, .55, 14, .3) }
 }
-function cityPropsTick() { const me = G.me; let moved = 0; for (const p of PROPS) { const d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (p.fix) { if (d2 > 200 * 200 && (p.x !== p.x0 || p.z !== p.z0)) Object.assign(p, {x: p.x0, z: p.z0, a: p.a0, y: 0, vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, hitT: 0, moved: 1}); continue } if (d2 < (p.on && !p.hitT ? 165 : 70) ** 2) continue; const s = cityPropSpot(p.k, 60, 150); if (!s) continue; Object.assign(p, {x: s.x, z: s.z, x0: s.x, z0: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, lit: 0, on: 1, hitT: 0, moved: 1, a: rnd(TAU)}); if (++moved > 6) break } }
+function cityParkSlots(all) { const me = G && G.me; if (!me) return; const byK = {};
+ for (const p of PROPS) if (p.fix) { p.d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; (byK[p.k] = byK[p.k] || []).push(p) }
+ for (const k in byK) { const im = PIM[k], NS = im.count, L = byK[k].sort((a, b) => a.d2 - b.d2), keep = new Set(L.slice(0, NS));
+  for (const p of L) if (p.on && !keep.has(p)) { im.userData.free.push(p.ix); _o3.scale.set(0, 0, 0); _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix); Object.assign(p, {on: 0, ix: -1, x: p.x0, z: p.z0, a: p.a0, y: 0, vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, hitT: 0, hp: 30, burnt: 0, fuse: undefined, by: null}) }
+  for (const p of keep) if (!p.on && im.userData.free.length) { p.ix = im.userData.free.pop(); p.on = 1; p.moved = 1; parkTint(p) }
+  im.instanceMatrix.needsUpdate = true } }
+function cityPropsTick() { cityParkSlots(); const me = G.me; let moved = 0; for (const p of PROPS) { const d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (p.fix) continue; if (d2 < (p.on && !p.hitT ? 165 : 70) ** 2) continue; const s = cityPropSpot(p.k, 60, 150); if (!s) continue; Object.assign(p, {x: s.x, z: s.z, x0: s.x, z0: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, lit: 0, on: 1, hitT: 0, moved: 1, a: rnd(TAU)}); if (++moved > 6) break } }
 // jump ramps in the right-hand lane of the long streets, the same ones every visit
 function cityRamps() { const T = CT, C = T.C, out = []; let sd = 7771; const sr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
  for (let t = 0; t < 400 && out.length < 16; t++) { const i = sr() * (C.NX + 1) | 0, j = sr() * (C.NY + 1) | 0, nb = T.nbrs(i, j); if (!nb.length) continue; const Q = nb[sr() * nb.length | 0], ln = cityLane([i, j], Q); if (ln.l < 55 || j === C.JC || Q[1] === C.JC + 1 && j === C.JC) continue; const x = ln.ax + ln.dx * ln.l * .5, z = ln.az + ln.dz * ln.l * .5; if (out.some(r => (r[0] - x) ** 2 + (r[1] - z) ** 2 < 90 * 90) || M.hypot(x - T.nx[C.BX], z - T.nz[C.BY]) < 40) continue; out.push([x, z, M.atan2(-ln.dz, ln.dx), 5, 9, 1.5]) }
@@ -1984,6 +2023,7 @@ function playerInput(c) {
  ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb[' '] || kb.f) && G.guns ? 1 : 0;
  if (S.set.auto && G.guns && !ip.fire && lockOn(c, .3, 60)) ip.fire = 1;
  if ((inp.rk || kb.q) && G.guns) { fireMissile(c, inp.rkC); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
+ if (inp.aoe || kb.g) { if (!shockwave(c) && inp.aoe) sfx.click(); inp.aoe = 0; kb.g = 0 }
  if ((inp.sp || kb.e || kb.r) && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } inp.sp = 0; kb.e = 0; kb.r = 0 }
  if (c.boost && !c.wasB) sfx.turbo(); c.wasB = c.boost;
 }
@@ -2032,6 +2072,7 @@ function hud(dt) {
  hudT -= dt; if (hudT <= 0) { hudT = .1;
   $('hpN').textContent = CARS[me.i].name; $('hpP').textContent = M.ceil(hpF * 100) + '%'; $('hpI').style.transform = `scaleX(${hpF})`; $('hpS').style.transform = `scaleX(${hpF})`; $('hpBar').className = 'hpb' + (hpF < .25 ? ' low' : hpF < .5 ? ' mid' : '');
   $('boostI').style.transform = `scaleX(${me.tank / me.ph.tank})`; const sp = spOf(me.i); $('nRk').textContent = me.rk; $('bRk').classList.toggle('emp', !me.rk); $('spN').textContent = sp[5].toUpperCase(); $('bSp').style.setProperty('--sc', sp[4]);
+  { const ac = me.aoeCD > 0 ? clamp(me.aoeCD / AOE_CD, 0, 1) : 0; $('bAoe').style.setProperty('--cd', (ac * 360) + 'deg'); $('bAoe').classList.toggle('rdy', !ac); $('nAoe').textContent = ac ? M.ceil(me.aoeCD) : 'GO'; $('bFire').classList.toggle('auto', !!S.set.auto) }
   const cd = me.spCD > 0 ? clamp(me.spCD / me.spMax, 0, 1) : 0; $('bSp').style.setProperty('--cd', (cd * 360) + 'deg'); $('bSp').classList.toggle('rdy', cd === 0); $('nSp').textContent = cd ? M.ceil(me.spCD) : 'GO';
   gpHud(me);
   { const t = S.sv[me.i].reduce((a, b) => a + b, 0); $('salvI').style.transform = `scaleX(${t / 400})`; $('salvL').textContent = S.ff[me.i] ? 'FINAL FORM' : 'SALVAGE ' + M.round(t / 4) + '%' } $('bTurbo').classList.toggle('emp', me.tank < .2);
@@ -2073,14 +2114,14 @@ function tick(dt) {
   bulStep(dt); rkStep(dt); mnStep(dt); propStep(dt); puStep(dt); v8Step(dt);
   rules(dt)
  }
- trDraw(dt); kfxStep(dt); debStep(dt); flStep(dt); PADD.update(dt); PSMK.update(dt); PFX.update(dt); PFLM.update(dt); skFade(dt);
+ trDraw(dt); kfxStep(dt); sprStep(dt); debStep(dt); flStep(dt); PADD.update(dt); PSMK.update(dt); PFX.update(dt); PFLM.update(dt); skFade(dt);
  if (LAVAT) LAVAT.offset.set(G.t * .02, G.t * .013);
  // car visuals
  for (const c of G.cars) {
   const v = M.hypot(c.vx, c.vz), f = fwd(c, _f), s = side(c, _s), vs = c.vx * s.x + c.vz * s.z;
   const e = c.L * .7, pf = hgt(c.x + f.x * e, c.z + f.z * e) - hgt(c.x - f.x * e, c.z - f.z * e), rl = hgt(c.x + s.x * c.Wd, c.z + s.z * c.Wd) - hgt(c.x - s.x * c.Wd, c.z - s.z * c.Wd);
-  const tp = c.air ? clamp(M.atan2(c.vy, M.max(4, v)) * .6, -.5, .5) : M.atan2(pf, 2 * e) + c.squat * .05, tr = c.air ? c.roll * .98 : -M.atan2(rl, 2 * c.Wd) + c.lean * .06;
-  c.pitch += (tp - c.pitch) * M.min(1, dt * (c.air ? 2 : 12)); c.roll += (tr - c.roll) * M.min(1, dt * 10);
+  const tp = c.air ? clamp(M.atan2(c.vy, M.max(4, v)) * .6, -.5, .5) : M.atan2(pf, 2 * e) + c.squat * .022, tr = c.air ? c.roll * .98 : -M.atan2(rl, 2 * c.Wd) + c.lean * .025;
+  c.pitch += (tp - c.pitch) * M.min(1, dt * (c.air ? 3 : 20)); c.roll += (tr - c.roll) * M.min(1, dt * 18);
   const fr = c.flipR || 0; c.mesh.position.set(c.x, c.y + c.Hh * .5 * (1 - M.cos(fr)) + M.abs(M.sin(fr)) * c.Wd * .8 + (c.lost ? .05 * c.lost : 0), c.z); c.mesh.rotation.set(c.roll + fr + (c.lean2 || 0), c.h, c.pitch + (c.pitch2 || 0), 'YZX');
   if (c.flipped > 0 && M.hypot(c.vx, c.vz) > 3 && M.random() < .5) sparks(c.x, c.y + .3, c.z, 2, c.vx / 10, c.vz / 10);
   for (const w of c.md.wheels) { if (w.gone) continue; w.spin.rotation.z = -c.spin; w.piv.rotation.y = w.front ? c.steer * .45 : 0; w.piv.rotation.x = w.bend || 0 }
@@ -2092,7 +2133,7 @@ function tick(dt) {
    if (!c.alive) { if ((c.fireT -= .07) > 0) { fire(ex, c.y + 1, ez, 1.2); fire(c.x, c.y + 1, c.z, 1); smoke(c.x, c.y + 1.6, c.z, 1, 1.2) } else if (M.random() < .4) smoke(c.x, c.y + 1, c.z, 1, .9) }
    else if (hf < .22) { fire(ex, c.y + c.Hh * .7, ez, .7); smoke(ex, c.y + c.Hh, ez, 1) } else if (hf < .5 && M.random() < .7) smoke(ex, c.y + c.Hh * .8, ez, hf < .35) }
   if (c.boost && c.alive) { const [bx, bz] = toWorld(c, -c.L - .2, 0); PADD.add(bx, c.y + .45, bz, -f.x * 8 + c.vx, rnd(.5), -f.z * 8 + c.vz, .14, .7, 1, .3, .7, 1, 1) }
-  if (c.shield > 0) c.shield -= dt; if (c.emp > 0) c.emp -= dt;
+  if (c.shield > 0) c.shield -= dt; if (c.emp > 0) c.emp -= dt; if (c.aoeCD > 0) c.aoeCD -= dt;
  }
  if (G.me && G.me.alive && !G.demo) { const v = M.hypot(G.me.vx, G.me.vz); engSet(v, G.me.inp.thr > 0 || G.me.boost, true, G.me.boost) } else engSet(0, 0, false);
  // keep the sun's shadow box on the action
@@ -2208,7 +2249,7 @@ function gTabDraw() {
   const cs = S.cos[i], sw = (k, arr) => `<div class="sw">${arr.map(c => `<button data-p="${k}" data-v="${c}" class="${cs[k] === c ? 'on' : ''}" style="background:${c === 'rainbow' ? 'linear-gradient(90deg,#f33,#fb0,#3f6,#39f,#c4f)' : c || '#2a2d33'}">${c ? '' : '✕'}</button>`).join('')}</div>`;
   const op = (k, arr) => `<div class="op">${arr.map(([v, n]) => `<button data-p="${k}" data-v="${v}" class="${String(cs[k]) === String(v) ? 'on' : ''}">${n}</button>`).join('')}</div>`;
   B.innerHTML = `<div class="pnt"><div class="prow"><span>Paint</span>${sw('paint', PAINT)}</div><div class="prow"><span>Finish</span>${op('fin', FINS)}</div><div class="prow"><span>Stripe</span>${op('stripe', STRIPES.map((n, k) => [k, n]))}</div>
-   <div class="prow"><span>Glow</span>${sw('glow', GLOW)}</div><div class="prow"><span>Rims</span>${op('rim', RIM)}</div><div class="prow"><span>Roof</span>${op('roof', ROOF)}</div><div class="prow"><span>Front</span>${op('front', FRONT)}</div><div class="prow"><span>Decal</span>${op('decal', DECAL)}</div></div>
+   <div class="prow"><span>Rims</span>${op('rim', RIM)}</div><div class="prow"><span>Roof</span>${op('roof', ROOF)}</div><div class="prow"><span>Front</span>${op('front', FRONT)}</div><div class="prow"><span>Decal</span>${op('decal', DECAL)}</div></div>
    <div class="gfoot"><p>Paint and parts are free. They show up on the car in the arena, dents and all.</p><button class="btn alt sm" id="gRst">Factory Paint</button></div>` }
 }
 $('gBody').onclick = e => {
@@ -2342,8 +2383,10 @@ new MutationObserver(() => $('rGar').classList.toggle('hide', !!(G && G.o.arcade
 // ================= INPUT =================
 const lastTap = {};
 // right-thumb buttons. Hold FIRE and roll the thumb onto another button to use it without letting go of the trigger
-const BTN = {bFire: ['fire', 1], bTurbo: ['boost', 1], bHb: ['hb', 1], bBack: ['back', 1], bRk: ['rk', 0], bSp: ['sp', 0]};
-function press(id, on) { const [k, held] = BTN[id], b = $(id); if (on) { if (!held) { const now = performance.now(); if (now - (lastTap[k] || 0) < 320) inp[k + 'C'] = 1; lastTap[k] = now } inp[k] = 1; b.classList.add('on') } else { if (held) inp[k] = 0; b.classList.remove('on') } }
+const BTN = {bFire: ['fire', 1], bTurbo: ['boost', 1], bHb: ['hb', 1], bBack: ['back', 1], bRk: ['rk', 0], bSp: ['sp', 0], bAoe: ['aoe', 0]};
+// double-tap FIRE to switch auto-fire on or off; it fires on its own whenever a car is in your sights
+function toggleAuto() { S.set.auto = S.set.auto ? 0 : 1; save(); $('bFire').classList.toggle('auto', !!S.set.auto); if (G && !G.demo) { sub(S.set.auto ? 'Auto-fire on. Double-tap FIRE to turn it off' : 'Auto-fire off', 1.6); sfx.click() } }
+function press(id, on) { const [k, held] = BTN[id], b = $(id); if (on && id === 'bFire') { const now = performance.now(); if (now - (lastTap.fire2 || 0) < 300) toggleAuto(); lastTap.fire2 = now } if (on) { if (!held) { const now = performance.now(); if (now - (lastTap[k] || 0) < 320) inp[k + 'C'] = 1; lastTap[k] = now } inp[k] = 1; b.classList.add('on') } else { if (held) inp[k] = 0; b.classList.remove('on') } }
 for (const id in BTN) { const b = $(id); let over = null, down = 0;
  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) {} down = 1; over = null; press(id, 1); audio() });
  b.addEventListener('pointermove', e => { if (!down) return; const el = document.elementFromPoint(e.clientX, e.clientY), o = el && el.closest ? el.closest('.cb') : null, oid = o && o.id !== id && BTN[o.id] ? o.id : null; if (oid !== over) { if (over) press(over, 0); over = oid; if (over) { press(over, 1); buzz(8) } } });
@@ -2359,8 +2402,8 @@ function stickLayout() {
  // right thumb: FIRE in the corner, the special biggest beside it, everything else one thumb-roll away
  const derby = ap.classList.contains('derby'), Fz = tab ? 128 : 104, bz = tab ? 86 : 70, sm = tab ? 70 : 58, gap = tab ? 12 : 8, r1 = Fz / 2 + gap + bz / 2 + 8, r2 = r1 + bz / 2 + gap + sm / 2;
  const put = (id, size, ang, r) => { const b = $(id), a = ang * M.PI / 180; b.style.width = b.style.height = size + 'px'; b.style.right = (r ? Fz / 2 - r * M.cos(a) - size / 2 : 0) + 'px'; b.style.bottom = (r ? Fz / 2 + r * M.sin(a) - size / 2 : 0) + 'px' };
- if (derby) { put('bTurbo', Fz, 0, 0); put('bHb', bz, 135, r1) }
- else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 186, r1); put('bSp', bz * 1.12, 135, r1 + 4); put('bRk', bz, 84, r1); put('bHb', sm, 161, r2) }
+ if (derby) { put('bTurbo', Fz, 0, 0); put('bHb', bz, 135, r1); put('bAoe', bz, 80, r1) }
+ else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 186, r1); put('bSp', bz * 1.12, 135, r1 + 4); put('bRk', bz, 84, r1); put('bHb', sm, 161, r2); put('bAoe', sm, 110, r2 + 2) }
  $('act').style.width = $('act').style.height = (Fz / 2 + r2 + sm) + 'px' }
 { const z = $('stickZ'), k = $('stick'), kn = k.querySelector('i');
  const put = e => { const p = appPt(e), R0 = STK.R; let dx = p.x - STK.cx, dy = p.y - STK.cy, d = M.hypot(dx, dy); if (d > R0 * 1.15) { const f = (d - R0 * 1.15) / d; stkPlace(STK.cx + dx * f, STK.cy + dy * f); dx = p.x - STK.cx; dy = p.y - STK.cy; d = M.hypot(dx, dy) }
@@ -2389,7 +2432,7 @@ const GL = () => GP.ps ? {A: '✕', B: '○', X: '□', Y: '△', RB: 'R1', LB: 
 function gpHud(me) {
  if (!GP.on || !G || G.demo) { $('gpm').classList.add('hide'); return } $('gpm').classList.remove('hide'); const g = GL(), sp = spOf(me.i), cd = me.spCD > 0 ? M.ceil(me.spCD) + 's' : 'READY';
  const r = (k, cls, t) => `<div><i class="${cls}">${k}</i>${t}</div>`;
- const h = r(g.RT, '', 'Gas') + r(g.LT, '', 'Brake · Reverse') + (G.guns ? r(g.RB, '', 'Twin Gatlings') + r(g.X, 'X', `Missile <b>${me.rk}</b> <em>double-tap: swarm</em>`) : '') + r(g.A, 'A', 'Boost') + r(g.B, 'B', 'E-Brake · Drift') + r(g.LB, '', 'Look Back') + r('◧', '', 'Camera')
+ const h = r(g.RT, '', 'Gas') + r(g.LT, '', 'Brake · Reverse') + (G.guns ? r(g.RB, '', 'Twin Gatlings') + r(g.X, 'X', `Missile <b>${me.rk}</b> <em>double-tap: swarm</em>`) : '') + r(g.A, 'A', 'Boost') + r(g.B, 'B', 'E-Brake · Drift') + r(g.LB, '', 'Shockwave') + r('L3', '', 'Look Back') + r('◧', '', 'Camera')
   + (G.guns ? `<div class="spc"><i class="Y">${g.Y}</i><span style="color:${sp[4]}">${sp[1]}</span>&nbsp;<b>${cd}</b></div>` : '');
  if (h !== GP.map) { GP.map = h; $('gpm').innerHTML = h } }
 function gpPoll() {
@@ -2401,7 +2444,7 @@ function gpPoll() {
   const inMatch = G && !G.demo && !paused && !G.ended && $('sRes').classList.contains('hide');
   if (inMatch) {
    inp.gpS = M.abs(ax) > .12 ? M.sign(ax) * (M.abs(ax) - .12) / .88 : 0; inp.gpT = v(7) - v(6); if (M.abs(ay) > .5 && !v(7) && !v(6)) inp.gpT = -ay;
-   inp.fire = on(5) ? 1 : 0; inp.boost = on(0) ? 1 : 0; inp.hb = on(1) ? 1 : 0; inp.back = on(4) ? 1 : 0;
+   inp.fire = on(5) ? 1 : 0; inp.boost = on(0) ? 1 : 0; inp.hb = on(1) ? 1 : 0; inp.back = on(10) ? 1 : 0; if (hit(4)) inp.aoe = 1;
    if (hit(2)) { const now = performance.now(); if (now - (GP.xT || 0) < 320) inp.rkC = 1; GP.xT = now; inp.rk = 1 }
    if (hit(3)) inp.sp = 1; if (hit(8)) camNext(); if (hit(9)) pause()
   } else {
@@ -2451,7 +2494,7 @@ function frame(now) {
 }
 resize(); buildArena(ARENAS[M.random() * ARENAS.length | 0]); requestAnimationFrame(frame);
 setTimeout(() => { hideLoad(); toTitle() }, 350);
-window.__sd = {get G() { return G }, startCity, hurt, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
+window.__sd = {get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
 
 </script>
 </body>

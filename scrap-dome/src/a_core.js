@@ -45,7 +45,7 @@ const IDS = CARS.map((_, i) => i).filter(i => !CARS[i].off);
 const CM = CARS.map(c => M.max(1, M.sqrt(c.price / 2000) * .9));
 const CLASS = i => { const p = CARS[i].price; return p < 5000 ? 'D' : p < 15000 ? 'C' : p < 40000 ? 'B' : p < 100000 ? 'A' : 'S' };
 // one gun for everyone: twin Gatlings on the hood. Bright, loud, never overheats
-const GUNS = [{k:'gat',n:'Twin Gatling',d:'Two spinning Gatlings on the hood.',p:0,rate:.04,dmg:.36,sp:135,spread:.034,col:'#ffd040',spin:1}];
+const GUNS = [{k:'gat',n:'Twin Gatling',d:'Two spinning Gatlings on the hood.',p:0,rate:.065,dmg:.62,sp:150,spread:.022,col:'#ffd040',spin:1}];
 // every car has its own secondary fire: [mechanic, name, what it does, recharge seconds, colour, short label]
 const SPC = {
  Rustbucket:['oil','Slick Trick','Dumps a wide oil slick. Anyone behind you spins out.',9,'#c9a27a','Slick'],

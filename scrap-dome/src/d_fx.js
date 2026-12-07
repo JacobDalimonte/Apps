@@ -74,7 +74,7 @@ function explode(x, y, z, sz = 1, by = null, dmg = 30, skip = null, how = 'boom'
  for (const c of G.cars) { if (c === skip) continue; const dx = c.x - x, dz = c.z - z, d = M.hypot(dx, dz); if (d > R0 || M.abs(c.y - y) > 4) continue; const k = 1 - d / R0;
   if (c.alive) hurt(c, dmg * k * (c.me && by && by.me ? .4 : 1), by, how); const p = 9000 * k * sz / c.m * 1000 / 1000; c.vx += dx / (d || 1) * p; c.vz += dz / (d || 1) * p; if (!c.air) { c.air = 1; c.airT = 0; c.vy = M.max(c.vy, 4 * k * sz * (2200 / M.max(1500, c.m))) } c.w += rnd(-2, 2) * k }
  for (const p of PROPS) { if (!p.on) continue; const dx = p.x - x, dz = p.z - z, d = M.hypot(dx, dz); if (d > R0 * 1.2) continue; const k = 1 - d / (R0 * 1.2);
-  if (p.k === 'barrel' && !p.lit) { p.lit = .15 + rnd(.15); p.by = by } else { p.vx += dx / (d || 1) * 14 * k; p.vz += dz / (d || 1) * 14 * k; p.vy += 8 * k; p.air = 1 } }
+  if (p.sm === 'parked') { p.hp -= dmg * k * 1.6 + 10 * k; if (!p.by || by) p.by = by } if (p.k === 'barrel' && !p.lit) { p.lit = .15 + rnd(.15); p.by = by } else { p.vx += dx / (d || 1) * 14 * k; p.vz += dz / (d || 1) * 14 * k; p.vy += 8 * k; p.air = 1 } }
 }
 
 // ================= CARTOON FX: flat 2D shapes drawn into the 3D world, animated on stepped frames so they snap =================
@@ -129,14 +129,14 @@ function muzzles(c) { const mz = c.md.muz; if (mz && mz.length >= 2) return mz.m
  const m = c.md.root.userData.meta, hx = (m.L || 2.5) * .62, hy = M.max(.9, (m.yb || .3) + (m.H || .7) * .9), wz = (m.W || .95) * .5; return [toWorld(c, hx, -wz).concat(hy), toWorld(c, hx, wz).concat(hy)] }
 function fireGuns(c, dt) {
  const g = c.gun; if (!g || !c.alive) return;
- const tgt = lockOn(c, c.me ? (S.set.aim ? .3 : .12) : .2, 85); if (c.me) G.lock = tgt;
+ const tgt = lockOn(c, c.me ? (S.set.aim ? .42 : .18) : .2, 90); if (c.me) G.lock = tgt;
  const f = fwd(c, _f); let ax = f.x, az = f.z, ay = 0;
  if (tgt) { const d = M.hypot(tgt.x - c.x, tgt.z - c.z), tl = d / g.sp; const tx = tgt.x + tgt.vx * tl - c.x, tz = tgt.z + tgt.vz * tl - c.z, l = M.hypot(tx, tz); ax = tx / l; az = tz / l; ay = clamp((tgt.y + .7 - (c.y + 1)) / d, -.3, .3) }
  c.spin2 = M.min(1, (c.spin2 || 0) + dt * 3); c.gunT -= dt; if (c.gunT > 0) return;
  c.gunT += g.rate / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; c.bar = ((c.bar || 0) + 1) % 2;
  // you fire both Gatlings every tick; rivals alternate barrels with heavier rounds, same damage, half the bullets to draw
  for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k], sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
-  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: .7, dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 2), o: c, g, hit: null, tr: c.bar});
+  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: .7, dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: c.me ? 0 : c.bar});
   if (near) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .055, s: rnd(.8, 1.25) * (c.me ? 1.15 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .05, c.me ? 2.4 : 1.8, 6, 1, .8, .4, .9) } }
  if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, 0xffa030, 55, .09, c);
   c.shellT = (c.shellT || 0) + 1; if (c.shellT % 2 === 0) { const [ex, ez] = toWorld(c, c.md.muz && c.md.muz[0] ? c.md.muz[0][0] - .5 : c.L * .35, (c.shellT % 4 ? 1 : -1) * c.Wd * .6); debris(c, ex, c.y + my, ez, 1, '#d9a83a', .032) } if (c.shellT % 3 === 0) shake(.07) }
@@ -177,12 +177,12 @@ function bulStep(dt) {
   if (!done) for (const c of G.cars) { if (c === b.o || c === b.hit) continue; const t = segObb(c, b.x, b.z, x1, z1); if (t === null) continue; const hy = b.y + (y1 - b.y) * t; if (hy < c.y - .2 || hy > c.y + c.Hh + .3) continue;
    const hx = b.x + (x1 - b.x) * t, hz = b.z + (z1 - b.z) * t;
    if (c.alive) { hurt(c, b.dmg, b.o, 'gun'); if (b.g.push) { c.vx += b.vx / b.g.sp * b.g.push / c.m * 3; c.vz += b.vz / b.g.sp * b.g.push / c.m * 3 } }
-   const nearH = camDist2(hx, hz) < 3000; if (nearH) impact(hx, hy, hz, b.vx / b.g.sp, b.vz / b.g.sp, 1, c.alive ? c.col : '#2a2420'); if (nearH) sfx.hit((b.o.me ? 1 : .6) * dv(hx, hz)); if (M.random() < .18) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 5);
-   if (c.alive && b.o.me) { c.vx += b.vx / b.g.sp * 220 / c.m; c.vz += b.vz / b.g.sp * 220 / c.m }
+   const nearH = camDist2(hx, hz) < 3000; if (nearH) impact(hx, hy, hz, b.vx / b.g.sp, b.vz / b.g.sp, b.o.me ? 1.25 : 1, c.alive ? c.col : '#2a2420'); if (nearH) sfx.hit((b.o.me ? 1 : .6) * dv(hx, hz)); if (M.random() < .05) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 4);
+   if (c.alive && b.o.me) { c.vx += b.vx / b.g.sp * 380 / c.m; c.vz += b.vz / b.g.sp * 380 / c.m }
    if (b.g.pierce && !b.hit) { b.hit = c; continue } done = 1; break }
   if (!done) { if (sdf(x1, z1) < 0) { if (camDist2(x1, z1) < 3000) impact(x1, y1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .8, '#a8a49c', 1); done = 1 } else if (y1 < hgt(x1, z1)) { if (camDist2(x1, z1) < 3000) { dust(x1, y1, z1, 2, .7); impact(x1, y1 + .1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .6, '#6a5a48', 1) } done = 1 }
    else { for (const o of STAT) if ((x1 - o.x) ** 2 + (z1 - o.z) ** 2 < o.r * o.r) { sparks(x1, y1, z1, 3, 0, 0); done = 1; break }
-    for (const p of PROPS) if (p.on && (x1 - p.x) ** 2 + (z1 - p.z) ** 2 < p.r * p.r * 1.4 && M.abs(y1 - p.y - .5) < 1) { p.hp -= b.dmg; p.vx += b.vx * .02; p.vz += b.vz * .02; sparks(x1, y1, z1, 3, 0, 0); if (p.k === 'barrel' && p.hp <= 0 && !p.lit) { p.lit = .05; p.by = b.o } done = 1; break } } }
+    for (const p of PROPS) if (p.on && propNear(p, x1, z1, p.r * 1.2) && M.abs(y1 - p.y - .5) < 1) { p.hp -= b.dmg; p.by = b.o; p.vx += b.vx * .02; p.vz += b.vz * .02; sparks(x1, y1, z1, 3, 0, 0); if (p.k === 'barrel' && p.hp <= 0 && !p.lit) { p.lit = .05; p.by = b.o } done = 1; break } } }
   b.x = x1; b.y = y1; b.z = z1; if (done) BUL.splice(i, 1) }
 }
 const hdP = new Float32Array(TRN * 3), hdG = new THREE.BufferGeometry(); hdG.setAttribute('position', new THREE.BufferAttribute(hdP, 3)); hdG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); hdG.setDrawRange(0, 0);
@@ -253,6 +253,8 @@ function propStep(dt) {
   else { p.y = gh; const f = 1 - M.min(1, 3.2 * dt); p.vx *= f; p.vz *= f; p.w *= f }
   const d = sdf(p.x, p.z); if (d < p.r) { sdfN(p.x, p.z, _n); p.x += _n.x * (p.r - d); p.z += _n.z * (p.r - d); const vn = p.vx * _n.x + p.vz * _n.z; if (vn < 0) { p.vx -= 1.4 * vn * _n.x; p.vz -= 1.4 * vn * _n.z } }
   if (p.k !== 'cone' && inLava(p.x, p.z) && p.k === 'barrel' && !p.lit) p.lit = .4 }
+ for (const p of PROPS) if (p.sm === 'parked' && p.on) { if (p.burnt) { if (p.fireT > 0) { p.fireT -= dt; if (M.random() < .35 && camDist2(p.x, p.z) < 2500) { fire(p.x + rnd(-1, 1), p.y + 1, p.z + rnd(-1, 1), 1.1); if (M.random() < .3) smoke(p.x, p.y + 1.8, p.z, 1, 1.2) } } }
+   else if (p.hp <= 0) { if (p.fuse === undefined) p.fuse = rnd(.08, .28); if ((p.fuse -= dt) <= 0) parkedBoom(p) } }
  // cars against props: the car barely notices, the prop goes flying
  for (const c of G.cars) for (const p of PROPS) for (let sg = -(p.seg ? 1 : 0); sg <= (p.seg ? 1 : 0); sg++) { if (!p.on) continue; const ox = p.x + M.cos(p.a) * (p.seg || 0) * sg, oz = p.z - M.sin(p.a) * (p.seg || 0) * sg, rr = c.L + p.r + .3; if ((c.x - ox) ** 2 + (c.z - oz) ** 2 > rr * rr || p.y > c.y + c.Hh) continue;
   const [u, v] = toLocal(c, ox, oz), cu = clamp(u, -c.L, c.L), cvv = clamp(v, -c.Wd, c.Wd), du = u - cu, dv = v - cvv, dd = M.hypot(du, dv); if (dd >= p.r) continue;
@@ -260,8 +262,13 @@ function propStep(dt) {
   p.x += nx * pen; p.z += nz * pen; const [px, pz] = toWorld(c, cu, cvv), rx = px - c.x, rz = pz - c.z, cvx = c.vx + c.w * rz, cvz = c.vz - c.w * rx, vn = (p.vx - cvx) * nx + (p.vz - cvz) * nz;
   if (vn < 0) { const j = -(1.3) * vn / (1 / p.m + 1 / c.m); p.vx += j * nx / p.m; p.vz += j * nz / p.m; if (sg) p.w += sg * (nx * -M.sin(p.a) - nz * M.cos(p.a)) * j / p.m * .35; c.vx -= j * nx / c.m; c.vz -= j * nz / c.m; const hit = j / p.m;
    if (hit > (p.seg ? 14 : 4)) { p.vy = M.min(p.seg ? 5 : 9, hit * (p.k === 'cone' ? .6 : p.seg ? .2 : .35)); p.air = 1; p.w = p.seg ? p.w + rnd(-2, 2) : rnd(-8, 8); p.moved = 1; G.props++; if (c.me && G.props % 12 === 0) announce('smashing') }
-   if (c.me && hit > 2.5 && G.mode === 'city') citySmash(p, hit);
+   if (p.sm === 'parked' && !p.burnt && hit > 2.5) { p.hp -= hit * 3.2; p.by = c } if (c.me && hit > 2.5 && G.mode === 'city') citySmash(p, hit);
    if (p.k === 'tires' && hit > 3) sfx.thud(M.min(1, hit / 12)); if (p.k === 'barrel' && hit > 9 && !p.lit) { p.lit = .25; p.by = c } if (p.k === 'crate' && hit > 5) { p.on = 0; p.moved = 1; debris(null, p.x, p.y + .6, p.z, 8, '#9a6a3a'); sfx.thud(.8); if (c.me) G.cashProp = (G.cashProp || 0) + 20 } if (p.k === 'barrel' && hit > 3) sfx.thud(.5) } }
  propDraw(0) }
-function propDraw(all) { const dirty = {}; for (const p of PROPS) { if (!p.moved && !all) continue; p.moved = 0; dirty[p.k] = 1; const im = PIM[p.k]; if (!p.on) { _o3.scale.set(0, 0, 0) } else { _o3.position.set(p.x, p.y, p.z); _o3.rotation.set(p.tx, p.a, 0); _o3.scale.set(1, 1, 1) } _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix) } for (const k in dirty) PIM[k].instanceMatrix.needsUpdate = true }
+function propNear(p, x, z, r) { if (!p.seg) return (x - p.x) ** 2 + (z - p.z) ** 2 < r * r; const ca = M.cos(p.a), sa = M.sin(p.a), u = clamp((x - p.x) * ca - (z - p.z) * sa, -p.seg, p.seg); return (x - p.x - ca * u) ** 2 + (z - p.z + sa * u) ** 2 < r * r }
+// a parked car that has taken enough blows: a fuel-tank blast, the shell flips, burns and turns black, and the blast can set off the next one
+function parkedBoom(p) { p.burnt = 1; p.fireT = 9; explode(p.x, .9, p.z, 1.6, p.by || null, 32, null, 'boom'); fireball({x: p.x, y: 0, z: p.z}); p.vy = 6 + rnd(3); p.air = 1; p.w += rnd(-3, 3); p.tx = rnd(-.4, .4); p.moved = 1; parkTint(p);
+ if (G.mode === 'city' && p.by && p.by.me) { cityCombo(180, 'CAR BOMB'); dropSalvage({x: p.x, y: .5, z: p.z}, 1) } }
+function parkTint(p) { const im = PIM[p.k]; if (!im || p.ix < 0) return; const a = im.geometry.attributes.itint; if (p.burnt) a.setXYZ(p.ix, .09, .08, .075); else a.setXYZ(p.ix, p.col[0], p.col[1], p.col[2]); a.needsUpdate = true }
+function propDraw(all) { const dirty = {}; for (const p of PROPS) { if ((!p.moved && !all) || p.ix < 0) continue; p.moved = 0; dirty[p.k] = 1; const im = PIM[p.k]; if (!p.on) { _o3.scale.set(0, 0, 0) } else { _o3.position.set(p.x, p.y, p.z); _o3.rotation.set(p.tx, p.a, 0); _o3.scale.set(1, 1, 1) } _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix) } for (const k in dirty) PIM[k].instanceMatrix.needsUpdate = true }
 
