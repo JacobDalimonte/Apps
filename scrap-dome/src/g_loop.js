@@ -4,7 +4,7 @@ const lastTap = {};
 function hold(id, k) { const b = $(id), up = () => { if (k !== 'rk' && k !== 'mn' && k !== 'sp' && k !== 'sw') inp[k] = 0; inp[k + 'H'] = 0; b.classList.remove('on') };
  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) {} const now = performance.now(); if (now - (lastTap[k] || 0) < 320) inp[k + 'C'] = 1; lastTap[k] = now; inp[k] = 1; inp[k + 'H'] = 1; b.classList.add('on'); audio() });
  for (const v of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(v, up) }
-[['bFire', 'fire'], ['bTurbo', 'boost'], ['bHb', 'hb'], ['bBack', 'back'], ['bRk', 'rk'], ['bMine', 'mn'], ['bSp', 'sp'], ['bSw', 'sw']].forEach(a => hold(a[0], a[1]));
+[['bFire', 'fire'], ['bTurbo', 'boost'], ['bHb', 'hb'], ['bBack', 'back'], ['bRk', 'rk'], ['bSp', 'sp']].forEach(a => hold(a[0], a[1]));
 // floating joystick under the left thumb
 const STK = {id: null, cx: 0, cy: 0, rest: [0, 0], R: 70};
 function appPt(e) { const q = $('app').getBoundingClientRect(); return ROT ? {x: e.clientY - q.top, y: q.right - e.clientX} : {x: e.clientX - q.left, y: e.clientY - q.top} }
@@ -13,8 +13,8 @@ function stickLayout() {
  const ap = $('app'), tab = ap.classList.contains('tab'), k = $('stick'), sz = tab ? 176 : clamp(H * .34, 116, 150); STK.R = sz / 2; k.style.width = k.style.height = sz + 'px';
  STK.rest = [STK.R + (tab ? 50 : 28) + (ROT ? 0 : 0), H - STK.R - (tab ? H * .07 : 18)]; if (STK.id == null) stkPlace(STK.rest[0], STK.rest[1]);
  // right thumb: the main button in the corner, the rest on two arcs around it
- const derby = ap.classList.contains('derby'), main = derby ? 'bTurbo' : 'bFire', arc = (derby ? ['bHb'] : ['bTurbo', 'bRk', 'bSw', 'bMine', 'bSp', 'bHb']).map(id => $(id));
- const mb = $(main); for (const id of ['bFire', 'bTurbo', 'bRk', 'bMine', 'bHb', 'bSp', 'bSw']) { const b = $(id); b.style.width = b.style.height = '' }
+ const derby = ap.classList.contains('derby'), main = derby ? 'bTurbo' : 'bFire', arc = (derby ? ['bHb'] : ['bTurbo', 'bSp', 'bRk', 'bHb']).map(id => $(id));
+ const mb = $(main); for (const id of ['bFire', 'bTurbo', 'bRk', 'bHb', 'bSp']) { const b = $(id); b.style.width = b.style.height = '' }
  if (derby) { const s = tab ? 124 : 96; mb.style.width = mb.style.height = s + 'px' }
  const F = mb.offsetWidth || 96, b0 = arc[0].offsetWidth || 66, gap = tab ? 14 : 8, r1 = F / 2 + gap + b0 / 2, r2 = r1 + b0 + gap, slots = [];
  for (const [r, a0, a1] of [[r1, 180, 78], [r2, 168, 108]]) { const st = 2 * M.asin(M.min(1, (b0 + gap) / (2 * r))) * 180 / M.PI; for (let g = a0; g >= a1 - .1; g -= st) slots.push([r, g]) }
@@ -28,13 +28,53 @@ function stickLayout() {
  const up = e => { if (e.pointerId !== STK.id) return; STK.id = null; inp.sm = 0; kn.style.transform = ''; k.classList.remove('act'); stkPlace(STK.rest[0], STK.rest[1]) };
  for (const v of ['pointerup', 'pointercancel', 'lostpointercapture']) z.addEventListener(v, up) }
 const kname = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
-addEventListener('keydown', e => { const k = kname(e); if (e.repeat) { if (k === 'q') kb.Q = 1; return } if (k === 'q' || k === 'e') { const now = performance.now(); if (now - (lastTap['k' + k] || 0) < 320) inp[k === 'q' ? 'rkC' : 'mnC'] = 1; lastTap['k' + k] = now } if (k === 'Tab') e.preventDefault(); kb[k] = 1; audio(); if ((k === 'p' || k === 'Escape') && G && !G.demo && !G.ended) paused ? resume() : pause(); if (k === 'c' && G && !G.demo) { S.set.cam = (S.set.cam + 1) % 3; save() } if (k.startsWith('Arrow') || k === ' ') e.preventDefault() });
+addEventListener('keydown', e => { const k = kname(e); if (e.repeat) { if (k === 'q') kb.Q = 1; return } if (k === 'q') { const now = performance.now(); if (now - (lastTap.kq || 0) < 320) inp.rkC = 1; lastTap.kq = now } if (k === 'Tab') e.preventDefault(); kb[k] = 1; audio(); if ((k === 'p' || k === 'Escape') && G && !G.demo && !G.ended) paused ? resume() : pause(); if (k === 'c' && G && !G.demo) camNext(); if (k.startsWith('Arrow') || k === ' ') e.preventDefault() });
 addEventListener('keyup', e => { const k = kname(e); kb[k] = 0; if (k === 'q') kb.Q = 0 });
 addEventListener('blur', () => { for (const k in kb) kb[k] = 0 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (musEl) musEl.pause() } else if (musEl && S.set.music) musEl.play().catch(() => {}) });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('pointerdown', () => audio(), {passive: true});
+// iPhones only count touchend and click as a real tap for starting sound
+addEventListener('touchend', () => audio(), {passive: true, capture: true}); addEventListener('click', () => audio(), {capture: true});
+
+// ================= GAMEPAD: drive with a controller, the touch buttons swap for a button map =================
+const GP = {on: 0, prev: [], ps: 0, sel: 0, navT: 0, map: ''};
+function gpOn(p) { GP.on = 1; GP.ps = !/xbox|xinput|045e/i.test(p.id) && /054c|playstation|dualsense|dualshock|wireless controller/i.test(p.id); $('app').classList.add('gp'); GP.map = ''; if (G && !G.demo) $('gpm').classList.remove('hide') }
+function gpOff() { if (!GP.on) return; GP.on = 0; $('app').classList.remove('gp'); $('gpm').classList.add('hide'); inp.gpS = inp.gpT = 0; document.querySelectorAll('.gpf').forEach(e => e.classList.remove('gpf')) }
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') gpOff() }, {passive: true});
+const GL = () => GP.ps ? {A: '✕', B: '○', X: '□', Y: '△', RB: 'R1', LB: 'L1', RT: 'R2', LT: 'L2'} : {A: 'A', B: 'B', X: 'X', Y: 'Y', RB: 'RB', LB: 'LB', RT: 'RT', LT: 'LT'};
+function gpHud(me) {
+ if (!GP.on || !G || G.demo) { $('gpm').classList.add('hide'); return } $('gpm').classList.remove('hide'); const g = GL(), sp = spOf(me.i), cd = me.spCD > 0 ? M.ceil(me.spCD) + 's' : 'READY';
+ const r = (k, cls, t) => `<div><i class="${cls}">${k}</i>${t}</div>`;
+ const h = r(g.RT, '', 'Gas') + r(g.LT, '', 'Brake · Reverse') + (G.guns ? r(g.RB, '', 'Twin Gatlings') + r(g.X, 'X', `Missile <b>${me.rk}</b> <em>double-tap: swarm</em>`) : '') + r(g.A, 'A', 'Boost') + r(g.B, 'B', 'E-Brake · Drift') + r(g.LB, '', 'Look Back') + r('◧', '', 'Camera')
+  + (G.guns ? `<div class="spc"><i class="Y">${g.Y}</i><span style="color:${sp[4]}">${sp[1]}</span>&nbsp;<b>${cd}</b></div>` : '');
+ if (h !== GP.map) { GP.map = h; $('gpm').innerHTML = h } }
+function gpPoll() {
+ const pads = navigator.getGamepads ? navigator.getGamepads() : []; let p = null; for (const q of pads) if (q && q.connected && q.buttons.length) { p = q; break }
+ if (!p) { if (GP.on) gpOff(); return }
+ const v = i => p.buttons[i] ? p.buttons[i].value : 0, on = i => v(i) > .45, hit = i => on(i) && !GP.prev[i], ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+ const any = p.buttons.some(b => b.value > .45) || M.abs(ax) > .35 || M.abs(ay) > .35; if (any && !GP.on) gpOn(p);
+ if (GP.on) {
+  const inMatch = G && !G.demo && !paused && !G.ended && $('sRes').classList.contains('hide');
+  if (inMatch) {
+   inp.gpS = M.abs(ax) > .12 ? M.sign(ax) * (M.abs(ax) - .12) / .88 : 0; inp.gpT = v(7) - v(6); if (M.abs(ay) > .5 && !v(7) && !v(6)) inp.gpT = -ay;
+   inp.fire = on(5) ? 1 : 0; inp.boost = on(0) ? 1 : 0; inp.hb = on(1) ? 1 : 0; inp.back = on(4) ? 1 : 0;
+   if (hit(2)) { const now = performance.now(); if (now - (GP.xT || 0) < 320) inp.rkC = 1; GP.xT = now; inp.rk = 1 }
+   if (hit(3)) inp.sp = 1; if (hit(8)) camNext(); if (hit(9)) pause()
+  } else {
+   // menus: the D-pad or stick moves between buttons, A presses, B goes back, Menu resumes
+   inp.gpS = inp.gpT = 0; inp.fire = 0;
+   const scrs = [...document.querySelectorAll('.scr')].filter(s => !s.classList.contains('hide')), top = scrs[scrs.length - 1];
+   if (top) { const bs = [...top.querySelectorAll('button:not([disabled])')].filter(b => b.offsetParent && !b.closest('.hide')); if (bs.length) { GP.sel = clamp(GP.sel, 0, bs.length - 1);
+     const dx = (on(15) || ax > .5) - (on(14) || ax < -.5), dy = (on(13) || ay > .5) - (on(12) || ay < -.5); GP.navT -= 1 / 60;
+     if ((dx || dy) && GP.navT <= 0) { GP.navT = .22; GP.sel = (GP.sel + (dx || dy) + bs.length) % bs.length; sfx.click() } if (!dx && !dy) GP.navT = 0;
+     document.querySelectorAll('.gpf').forEach(e => e.classList.remove('gpf')); bs[GP.sel].classList.add('gpf');
+     if (hit(0)) { const b = bs[GP.sel]; audio(); b.click(); GP.sel = 0 }
+     if (hit(1)) { const back = top.querySelector('[data-go=title],#gBack,#pRes,#mClose,#rNext'); if (back) { back.click(); GP.sel = 0 } }
+     if (hit(9) && paused) resume() } }
+  } }
+ GP.prev = p.buttons.map(b => b.value > .45) }
 
 // ================= SIZE: landscape only, edge to edge =================
 function vpSize() { const vv = window.visualViewport, ws = [innerWidth, document.documentElement.clientWidth], hs = [innerHeight, document.documentElement.clientHeight]; if (vv && M.abs((vv.scale || 1) - 1) < .01) { ws.push(vv.width); hs.push(vv.height) } return [M.round(M.min(...ws.filter(v => v > 50))), M.round(M.min(...hs.filter(v => v > 50)))] }
@@ -42,8 +82,8 @@ function resize() {
  const [iw, ih] = vpSize(), a = $('app'); ROT = ih > iw; W = ROT ? ih : iw; H = ROT ? iw : ih;
  a.style.width = W + 'px'; a.style.height = H + 'px'; a.style.transform = ROT ? `translateX(${iw}px) rotate(90deg)` : ''; a.classList.toggle('rot', ROT); a.classList.toggle('short', H < 520);
  a.classList.toggle('tab', M.min(iw, ih) >= 600 && !!(matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window)); a.style.setProperty('--vh', H / 100 + 'px');
- const base = M.min(window.devicePixelRatio || 1, IS_TAB ? 1.6 : 1.5); DPR = M.min(base, [base, 1.25, 1, .85][QL]); if (S.set.q === 1) DPR = M.min(DPR, 1); if (S.set.q === 2) DPR = base;
- if (RD) { RD.setPixelRatio(DPR); RD.setSize(W, H, false); RD.shadowMap.enabled = S.set.q === 2 || (S.set.q === 0 && QL < 3) } CAM.aspect = W / H; CAM.updateProjectionMatrix(); stickLayout() }
+ const base = M.min(window.devicePixelRatio || 1, IS_TAB ? 1.5 : 1.2); DPR = M.min(base, IS_TAB ? [base, 1.25, 1, .85][QL] : [base, 1, .85, .72][QL]); if (S.set.q === 1) DPR = M.min(DPR, 1); if (S.set.q === 2) DPR = base;
+ if (RD) { RD.setPixelRatio(DPR); RD.setSize(W, H, false); RD.shadowMap.enabled = S.set.q === 2 || (S.set.q === 0 && QL < (IS_TAB ? 3 : 2)) } CAM.aspect = W / H; CAM.updateProjectionMatrix(); stickLayout() }
 function applyQ() { resize(); SC.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true) } }) }
 addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300) }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); for (const t of [100, 600, 1500]) setTimeout(resize, t);
 
@@ -52,11 +92,12 @@ let last = performance.now(), slow = 1 / 60, qT = 0, fpsN = 0, fpsT = 0, fpsEl =
 function frame(now) {
  requestAnimationFrame(frame);
  const raw = (now - last) / 1000, dt = M.min(1 / 20, raw); last = now; if (!RD) return;
- const solid = ['sCareer', 'sQuick', 'sGar'].some(s => !$(s).classList.contains('hide'));
- if (garOn) garDraw(dt);
+ gpPoll();
+ const solid = ['sCareer', 'sQuick', 'sGar', 'sArc'].some(s => !$(s).classList.contains('hide'));
+ if (garOn || arcOn) garDraw(dt);
  if (solid) return;
  // auto quality: step the resolution (and then shadows) down if frames run slow, back up if there is room
- if (G && !paused && raw < .2 && S.set.q === 0) { slow += (raw - slow) * .05; qT += raw; if (qT > 2.5) { if (slow > .0195 && QL < 3) { QL++; qT = 0; slow = 1 / 60; applyQ() } else if (slow < .0145 && QL > 0 && qT > 12) { QL--; qT = 0; applyQ() } } }
+ if (G && !paused && raw < .2 && S.set.q === 0) { slow += (raw - slow) * .05; qT += raw; if (qT > (IS_PHONE ? 1.5 : 2.5)) { if (slow > .0195 && QL < 3) { QL++; qT = 0; slow = 1 / 60; applyQ() } else if (slow < .0145 && QL > 0 && qT > 12) { QL--; qT = 0; applyQ() } } }
  tick(dt);
  if (!G) camFollow(dt);
  RD.render(SC, CAM);

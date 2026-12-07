@@ -91,13 +91,24 @@ p{margin:3px 0}
 #bTurbo{background:radial-gradient(circle at 50% 30%,#2b6fd6,#0e2e66);border-color:#8fc4ffaa}
 #bTurbo.on{box-shadow:0 0 22px var(--cyan)}
 #bRk{background:radial-gradient(circle at 50% 30%,#d9851a,#6a3a06);border-color:#ffd08aaa}
-#bRk{--wc:#ff9a2a;border-color:var(--wc)}#bRk span{color:var(--wc)}
-#bSp{background:radial-gradient(circle at 50% 30%,#4a8a2a,#17330c);border-color:#a8e08aaa}
+#bRk span{color:#ffd08a}
+#bSp{--sc:#c04bff;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--sc) 70%,#000),color-mix(in srgb,var(--sc) 25%,#000));border-color:var(--sc);overflow:visible}
+#bSp::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000b var(--cd,0deg),transparent 0);pointer-events:none}
+#bSp.rdy{box-shadow:0 0 18px var(--sc),0 5px 14px #0008;animation:rdy 1.2s ease-in-out infinite}@keyframes rdy{50%{box-shadow:0 0 30px var(--sc),0 5px 14px #0008}}
+#bSp u{background:var(--sc);color:#fff;z-index:2}
+/* gamepad map: replaces the touch buttons while a controller is in use */
+#gpm{position:absolute;right:max(14px,var(--sr));bottom:max(12px,var(--sb));z-index:6;pointer-events:none;display:grid;grid-template-columns:auto auto;gap:5px 14px;background:#0b0c0ecc;padding:10px 14px;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%,0 10px);font:400 13px 'Russo One',sans-serif}
+#gpm div{display:flex;align-items:center;gap:8px;white-space:nowrap}#gpm i{font-style:normal;min-width:30px;height:24px;border-radius:12px;display:grid;place-items:center;font-size:12px;background:#2a2e35;color:#fff;padding:0 6px}
+#gpm .A{background:#3fae4a}#gpm .B{background:#d42a1e}#gpm .X{background:#2f7ff0}#gpm .Y{background:#e0b020;color:#1a1200}#gpm b{font-weight:400;color:var(--gold)}#gpm em{font-style:normal;color:var(--mut);font-size:11px}
+#gpm .spc{grid-column:1/-1;border-top:1px solid #ffffff22;padding-top:5px}
+.gp #ctl{display:none}
+.short #gpm{font-size:11px;gap:2px 10px;padding:6px 10px;opacity:.92}.short #gpm i{min-width:24px;height:19px;font-size:10px}.short #gpm em{display:none}
+.gpf{outline:3px solid var(--gold)!important;outline-offset:3px;box-shadow:0 0 18px #ffd23f88!important}
 .cb.sm2{transform:scale(.78)}.cb.sm2.on{transform:scale(.7)}
 #salvB{position:relative;height:5px;margin-top:4px;background:#ffffff14}#salvB i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#a08020,var(--gold));transform-origin:left;transform:scaleX(0)}#salvB b{position:absolute;right:0;top:-15px;font:400 10px 'Russo One';color:var(--gold)}
 #bMine{background:radial-gradient(circle at 50% 30%,#5a6a2a,#232a0c);border-color:#cfe08aaa}
 .tab .cb{width:84px;height:84px;font-size:11px}.tab #bFire{width:124px;height:124px;font-size:15px}.tab #stick{width:176px;height:176px}
-.derby #bFire,.derby #bRk,.derby #bMine,.derby #bSp,.derby #bSw{display:none}
+.derby #bFire,.derby #bRk,.derby #bSp{display:none}
 #ctl.noc{display:none}
 
 /* ---------- screens ---------- */
@@ -214,7 +225,7 @@ p{margin:3px 0}
 .short .tabs{margin-bottom:6px}.short .tabs button{min-height:36px;font-size:13px;padding:4px 6px}.short .tabs button small{display:none}
 .short .ev{padding:7px 9px}.short .ev h3{font-size:15px}.short .ev p{font-size:12px}.short .ev .pr .btn{min-height:32px;font-size:13px;padding:3px 12px}.short .ev .md{font-size:10px}
 .short .seg button{min-height:38px;font-size:13px;padding:4px}.short .seg button small{display:none}.short .qm{gap:6px 14px}.short .ql{margin-bottom:2px;font-size:10px}
-.short .menu{gap:6px}.short .menu .btn small{display:none}
+.short .menu{gap:6px}.short .menu .btn small{display:none}.short .logo{font-size:calc(var(--vh)*12.5)}.short .tag{font-size:12px;margin-bottom:2px}.short .menu .btn{min-height:40px;font-size:16px}.short #sTitle .tl{gap:6px}
 .short .up{padding:3px 8px}.short .up h4{font-size:12px}.short .up p{display:none}.short .up .btn{min-height:32px;font-size:12px;padding:2px 10px}
 .short .gn{padding:3px 6px}.short .gn span{display:none}.short .gn b{font-size:11px}
 .short .sw button{width:24px;height:24px}.short .op button{min-height:26px;font-size:10.5px;padding:2px 6px}.short .pnt{gap:3px}
@@ -242,16 +253,15 @@ p{margin:3px 0}
 </div>
 <div id="msg" class="rz"></div><div id="sub" class="rz"></div>
 
+<div id="gpm" class="hide"></div>
 <div id="ctl" class="hide">
   <div id="stickZ"></div>
   <div id="stick"><em><b>GAS</b><s>REVERSE</s></em><i></i></div>
   <div id="act">
     <button class="cb" id="bFire" aria-label="Fire guns"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="#fff" stroke-width="2.2"/></svg><span>FIRE</span></button>
     <button class="cb" id="bTurbo" aria-label="Turbo boost"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-2 8 9-12h-7z" fill="#fff"/></svg><span>BOOST</span></button>
-    <button class="cb" id="bRk" aria-label="Fire a homing rocket"><svg viewBox="0 0 24 24"><path d="M5 19l3-6 8-8c2-1 4-1 4-1s0 2-1 4l-8 8-6 3zM8 13l3 3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span id="wN">HOMING</span><u id="nRk">2</u></button>
-    <button class="cb sm2" id="bSw" aria-label="Swap weapon"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>SWAP</span></button>
-    <button class="cb" id="bSp" aria-label="Special weapon"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z" fill="#fff"/></svg><span id="spN">SPECIAL</span><u id="nSp">2</u></button>
-    <button class="cb" id="bMine" aria-label="Drop a mine"><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="6" fill="#fff"/><path d="M12 3v5M7 5l2 4M17 5l-2 4" stroke="#fff" stroke-width="2"/></svg><span>MINE</span><u id="nMn">2</u></button>
+    <button class="cb" id="bRk" aria-label="Fire a homing rocket"><svg viewBox="0 0 24 24"><path d="M5 19l3-6 8-8c2-1 4-1 4-1s0 2-1 4l-8 8-6 3zM8 13l3 3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span>MISSILE</span><u id="nRk">0</u></button>
+    <button class="cb" id="bSp" aria-label="Special weapon"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z" fill="#fff"/></svg><span id="spN">SPECIAL</span><u id="nSp">GO</u></button>
     <button class="cb" id="bHb" aria-label="Handbrake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.2"/><text x="12" y="16.5" text-anchor="middle" font-size="11" fill="#fff" font-family="Arial Black">P</text></svg><span>E-BRAKE</span></button>
 
   </div>
@@ -263,7 +273,8 @@ p{margin:3px 0}
     <div class="tag">Car combat · Demolition derby · Last car running wins</div>
     <div class="menu">
       <button class="btn" data-go="career">Career<small id="tCar">Fight your way up four circuits</small></button>
-      <button class="btn alt" data-go="quick">Quick Match<small>Pick a mode, an arena and how many cars</small></button>
+      <button class="btn gold" data-go="arcade">Arcade<small>Every car unlocked. Pick one and go</small></button>
+      <button class="btn alt" data-go="quick">Quick Match<small>Your garage car, any mode and arena</small></button>
       <button class="btn alt" data-go="garage">Garage<small>Cars, upgrades, guns and paint</small></button>
       <button class="btn alt" data-go="settings">Settings<small>Sound, camera, controls and graphics</small></button>
     </div>
@@ -277,6 +288,13 @@ p{margin:3px 0}
   <div class="evg" id="cEv"></div>
 </div>
 
+<div class="scr solid hide" id="sArc">
+  <div class="gh"><h2>Arcade <b>Mode</b></h2><span class="chip" style="color:var(--gold)" id="aWins"></span><button class="btn alt sm" data-go="title">Back</button></div>
+  <div class="gw" style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px">
+    <div class="hero"><canvas id="aCv"></canvas><div class="hcap"><h3 id="aName"></h3><p id="aBlurb"></p></div><div class="stats" id="aStats"></div></div>
+    <div class="gside"><div class="cars" id="aCars"></div><div class="gfoot"><div class="pager"><button id="aPrev" aria-label="Previous cars">◀</button><span id="aPg"></span><button id="aNext" aria-label="More cars">▶</button></div><p id="aNote">Every car is unlocked here, fully kitted. No cash, just wrecks.</p><button class="btn gold" id="aGo">Next ▶</button></div></div>
+  </div>
+</div>
 <div class="scr solid hide" id="sQuick">
   <div class="gh"><h2>Quick <b>Match</b></h2><span class="chip cash" id="qCash">$0</span><button class="btn alt sm" data-go="title">Back</button></div>
   <div class="qm" id="qBody"></div>

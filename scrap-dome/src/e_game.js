@@ -6,18 +6,19 @@ const ext = () => (AR.shape === 'circle' ? AR.R : M.min(AR.hx, AR.hz));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = M.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }
 function clearMatch() {
  if (!G) return; for (const c of G.cars) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove() } for (const h of G.hulks || []) SC.remove(h); wClear(); PADD.clear(); PSMK.clear(); skClear(); for (const d of DEB) d.t = 0; $('feed').innerHTML = ''; $('tags').innerHTML = ''; G = null }
-async function aiCar(tier, k, name, col) {
- const T = AIT[clamp(tier, 0, 3)], i = pick(T.cars), u = up0(); for (const key in u) u[key] = clamp(T.up + (M.random() < .4 ? 1 : 0) - (M.random() < .3 ? 1 : 0), 0, UPG.find(q => q.k === key).max);
+async function aiCar(tier, k, name, col, arc) {
+ const T = AIT[clamp(tier, 0, 3)], i = arc ? M.random() * CARS.length | 0 : pick(T.cars), u = up0(); for (const key in u) u[key] = clamp(T.up + (M.random() < .4 ? 1 : 0) - (M.random() < .3 ? 1 : 0), 0, UPG.find(q => q.k === key).max);
  const cs = cos0(i); cs.paint = col || pick(PAINT); cs.stripe = M.random() < .5 ? (1 + (M.random() * 3 | 0)) : 0; cs.decal = pick(['', 'num', 'flames', 'check', '']); cs.glow = tier >= 2 && M.random() < .5 ? pick(GLOW.slice(1)) : ''; cs.roof = pick(['', '', 'wing', 'bar', 'rack']); cs.front = pick(['', 'bull', 'plow', '']); cs.rim = pick(['', '', '#16181b', '#f2f2f2']);
- return {i, u, cs, gunK: pick(tier >= 2 ? GUNS.map(g => g.k) : ['mg', 'mg', 'mini', 'hmg', 'shred']), tier, name, col: cs.paint, style: pick(STYLES), skill: T.skill, aggr: T.aggr}
+ return {i, u, cs, gunK: 'mini', tier, name, col: cs.paint, style: pick(STYLES), skill: T.skill, aggr: T.aggr}
 }
 async function startMatch(o) {
  const tok = ++loadTok; audio(); showLoad(1, 'Building ' + ARENAS[o.arena].name);
  clearMatch(); if (!o.demo) hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
  const A = ARENAS[o.arena], guns = MODES[o.mode].guns; buildArena(A);
  const drivers = shuffle(DRV.slice()), tier = o.tier ?? 0, n = o.mode === 'survival' ? 3 : o.n;
- const specs = []; for (let k = 0; k < n; k++) specs.push(await aiCar(o.mode === 'survival' ? 0 : tier, k, drivers[k][0], drivers[k][1]));
- const me = o.demo ? null : {i: S.car, u: S.up[S.car], cs: S.cos[S.car], gunK: S.gun};
+ const specs = []; for (let k = 0; k < n; k++) { const sp = await aiCar(o.mode === 'survival' ? 0 : tier, k, drivers[k][0], drivers[k][1], o.arcade !== undefined); if (o.arcade !== undefined) { for (const key in sp.u) sp.u[key] = M.min(sp.u[key], 2); sp.skill *= .82; sp.aggr *= .78 } specs.push(sp) }
+ const ARCU = () => ({engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2});
+ const me = o.demo ? null : o.arcade !== undefined ? {i: o.arcade, u: ARCU(), cs: S.cos[o.arcade], gunK: 'mini'} : {i: S.car, u: S.up[S.car], cs: S.cos[S.car], gunK: 'mini'};
  let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { done++; showLoad(done / tot, 'Loading cars ' + done + '/' + tot) };
  let models;
  try { models = await Promise.all([me ? carModel(me.i, {up: me.u, cos: me.cs, gun: guns ? me.gunK : '', idx: 7}).then(m => (prog(), m)) : null, ...specs.map((s, k) => carModel(s.i, {up: s.u, cos: s.cs, gun: guns ? s.gunK : '', idx: k + 11}).then(m => (prog(), m)))]) }
@@ -27,11 +28,11 @@ async function startMatch(o) {
  const R0 = ext() * .58, N = specs.length + (me ? 1 : 0);
  const place = (k) => { const a = M.PI / 2 + k / N * TAU, x = M.cos(a) * R0, z = M.sin(a) * R0 * (AR.shape === 'rect' ? AR.hz / AR.hx : 1); return {x, z, h: M.atan2(z, -x)} };
  let slot = 0;
- if (me) { const p = place(slot++); G.me = mkCar(me.i, {me: 1, name: 'You', model: models[0], up: me.u, guns, gunK: me.gunK, col: me.cs.paint, ...p}); G.cars.push(G.me) }
- specs.forEach((s, k) => { if (o.mode === 'survival') return; const p = place(slot++); G.cars.push(mkCar(s.i, {name: s.name, model: models[k + 1], up: s.u, guns, gunK: s.gunK, col: s.col, ai: mkAI(s), ...p})) });
+ if (me) { const p = place(slot++); G.me = mkCar(me.i, {me: 1, name: 'You', model: models[0], up: me.u, guns, gunK: me.gunK, col: me.cs.paint, easy: o.arcade !== undefined, ...p}); G.cars.push(G.me) }
+ specs.forEach((s, k) => { if (o.mode === 'survival') return; const p = place(slot++); const ca = mkCar(s.i, {name: s.name, model: models[k + 1], up: s.u, guns, gunK: s.gunK, col: s.col, ai: mkAI(s), ...p}); if (o.arcade !== undefined) { ca.ai.wpT += 3; ca.ai.spT += 4 } G.cars.push(ca) });
  if (o.mode === 'survival') { G.wave = 0; G.waveT = null; G.pend = 0 }
  // burnt-out hulks from last week, built from the cars already loaded
- const hn = M.min(A.hulks, specs.length); for (let k = 0; k < hn; k++) { const md = await carModel(specs[k].i, {cos: Object.assign(cos0(specs[k].i), {paint: '#3a2a22'}), up: up0(), gun: ''}); if (tok !== loadTok) return;
+ const hn = IS_PHONE ? 0 : M.min(A.hulks, specs.length); for (let k = 0; k < hn; k++) { const md = await carModel(specs[k].i, {cos: Object.assign(cos0(specs[k].i), {paint: '#3a2a22'}), up: up0(), gun: ''}); if (tok !== loadTok) return;
   md.body.traverse(n => { if (n.isMesh) { const ms = Array.isArray(n.material) ? n.material : [n.material]; ms.forEach(m => { if (m.color) m.color.multiplyScalar(.22).lerp(new THREE.Color('#2a1c14'), .5); if (m.emissive) m.emissiveIntensity = 0; m.roughness = 1; m.metalness = .1 }) } });
   for (let t = 0; t < 30; t++) { const a = rnd(TAU), r = ext() - (A.bank || 3) - 2.5, x = M.cos(a) * r, z = M.sin(a) * r * (AR.shape === 'rect' ? AR.hz / AR.hx : 1); if (inLava(x, z) || hRamp(x, z) > 0 || STAT.some(s => (s.x - x) ** 2 + (s.z - z) ** 2 < 30) || M.abs(a - M.PI / 2) < .5) continue;
    const h = a + M.PI / 2 + rnd(-.4, .4); md.root.position.set(x, hgt(x, z) - .1, z); md.root.rotation.set(rnd(-.08, .08), h, M.random() < .3 ? M.PI : rnd(-.1, .1), 'YZX'); if (md.root.rotation.z > 3) md.root.position.y += 1.3;
@@ -52,7 +53,7 @@ function spawnWave() {
  for (let k = 0; k < n; k++) G.spawnQ.push({t: k * 1.4, tier, k});
 }
 async function spawnOne(q) {
- const g0 = G; g0.pend++; const d = pick(DRV), s = await aiCar(q.tier, q.k, d[0], d[1]); let model;
+ const g0 = G; g0.pend++; const d = pick(DRV), s = await aiCar(q.tier, q.k, d[0], d[1], G.o.arcade !== undefined); if (G.o.arcade !== undefined) { s.skill *= .82; s.aggr *= .78 } let model;
  try { model = await carModel(s.i, {up: s.u, cos: s.cs, gun: s.gunK, idx: G.wave * 10 + q.k}) } catch (e) { g0.pend--; return }
  g0.pend--; if (!G || G !== g0 || G.state === 'over') return; const a = rnd(TAU), r = ext() - (AR.bank || 0) - 6, x = M.cos(a) * r, z = M.sin(a) * r * (AR.shape === 'rect' ? AR.hz / AR.hx : 1);
  const c = mkCar(s.i, {name: s.name, model, up: s.u, guns: 1, gunK: s.gunK, col: s.col, ai: mkAI(s), x, z, h: M.atan2(z, -x)}); c.ai.aggr = M.min(1, .55 + G.wave * .06); c.ai.skill = M.min(c.ai.skill, .4 + G.wave * .06); c.ph = Object.assign({}, c.ph, {gun: c.ph.gun * M.min(1, .55 + G.wave * .07)}); c.hp = c.hpMax = c.hpMax * M.min(1, .6 + G.wave * .06); c.shield = 1.5; c.ai.wpT = G.t + rnd(3, 6); c.ai.spT = G.t + rnd(8, 14); G.cars.push(c); tagOne(c); dust(x, c.y, z, 14, 1.4) }
@@ -61,7 +62,7 @@ async function spawnOne(q) {
 function pickTarget(c) {
  let best = null, bs = 1e9; const onMe = G.cars.filter(o => o.ai && o.alive && o.ai.tg && o.ai.tg.me).length;
  for (const o of G.cars) { if (o === c || !o.alive) continue; if (G.mode === 'survival' && !o.me) continue; const d = M.hypot(o.x - c.x, o.z - c.z);
-  let s = d + rnd(12); if (o.me) s -= (6 + 10 * G.diff) * c.ai.aggr - (onMe >= 1 + G.diff ? 45 : 0); if (c.lastHit && c.lastHit.by === o && G.t - c.lastHit.t < 8) s -= 22; s -= (1 - o.hp / o.hpMax) * 14;
+  let s = d + rnd(12); if (o.me) s -= (6 + 10 * G.diff) * c.ai.aggr - (onMe >= (G.o.arcade !== undefined ? 1 : 1 + G.diff) ? 45 : 0); if (c.lastHit && c.lastHit.by === o && G.t - c.lastHit.t < 8) s -= 22; s -= (1 - o.hp / o.hpMax) * 14;
   if (s < bs) { bs = s; best = o } } return best }
 function aiThink(c, dt) {
  const ai = c.ai, ip = c.inp; ip.fire = 0; ip.boost = 0; ip.hb = 0; if (!c.alive) return;
@@ -101,14 +102,12 @@ function playerInput(c) {
   const a = M.atan2(inp.sx, -inp.sy), m = clamp((inp.sm - .12) / .7, 0, 1);
   if (M.abs(a) < 2.0) { th = m; st = clamp(a / 1.05, -1, 1) } else { th = -m; st = -clamp(angN(M.sign(a) * M.PI - a) / .9, -1, 1) }
   st = M.sign(st) * M.pow(M.abs(st), 1.25) }
+ if (GP.on && (inp.gpS || inp.gpT)) { st = inp.gpS; th = clamp(inp.gpT, -1, 1) }
  const kL = kb.ArrowLeft || kb.a, kR = kb.ArrowRight || kb.d, kU = kb.ArrowUp || kb.w, kD = kb.ArrowDown || kb.s;
  if (kL || kR || kU || kD) { st = (kR ? 1 : 0) - (kL ? 1 : 0); th = (kU ? 1 : 0) - (kD ? 1 : 0) }
  ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb[' '] || kb.f) && G.guns ? 1 : 0;
- if ((inp.rk || kb.q) && G.guns) { fireWeapon(c, inp.rkC); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
- if ((inp.rkH || kb.Q) && G.guns && c.ws === 'fl') flame(c, 1 / 60);
- if ((inp.mn || kb.e) && G.guns) { dropMine(c, inp.mnC); inp.mn = 0; inp.mnC = 0; kb.e = 0 }
- if ((inp.sp || kb.r) && G.guns) { special(c); inp.sp = 0; kb.r = 0 }
- if ((inp.sw || kb.z || kb.Tab) && G.guns) { cycleW(c); inp.sw = 0; kb.z = 0; kb.Tab = 0; sfx.click() }
+ if ((inp.rk || kb.q) && G.guns) { fireMissile(c, inp.rkC); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
+ if ((inp.sp || kb.e || kb.r) && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } inp.sp = 0; kb.e = 0; kb.r = 0 }
  if (c.boost && !c.wasB) sfx.turbo(); c.wasB = c.boost;
 }
 
@@ -125,9 +124,9 @@ function camFollow(dt) {
  let ty = c.h; if (vf < -4 && !c.air) ty = c.h; if (inp.back || kb.b) ty += M.PI;
  G.camYaw += angN(ty - G.camYaw) * M.min(1, dt * (c.air ? 1.8 : 3.6));
  const fx = M.cos(G.camYaw), fz = -M.sin(G.camYaw), mode = S.set.cam;
- if (mode === 2) { const [hx, hz] = toWorld(c, c.L * .15, 0); CAM.position.set(hx, c.y + c.Hh + .35, hz); cam.lx = hx + f.x * 20; cam.ly = c.y + 1; cam.lz = hz + f.z * 20; CAM.lookAt(cam.lx, cam.ly, cam.lz); CAM.fov = 70; }
+ if (mode === 4) { const [hx, hz] = toWorld(c, c.L * .15, 0); CAM.position.set(hx, c.y + c.Hh + .35, hz); cam.lx = hx + f.x * 20; cam.ly = c.y + 1; cam.lz = hz + f.z * 20; CAM.lookAt(cam.lx, cam.ly, cam.lz); CAM.fov = 70; }
  else {
-  const dist = (mode ? 9.8 : 7.2) * sz + v * .06, hh = (mode ? 3.9 : 2.8) * sz;
+  const cd = [.74, 1, 1.32, 1.7][mode] || 1, dist = 8.2 * cd * sz + v * .06, hh = (2.4 + 1.1 * cd) * sz;
   let dist2 = dist; for (const o of STAT) { const ox = o.x - c.x, oz = o.z - c.z, al = -(ox * fx + oz * fz); if (al < 0 || al > dist2 + o.r) continue; const lat = M.abs(-ox * fz + oz * fx); if (lat < o.r + .7) dist2 = M.max(3, al - o.r - .8) }
   let tx = c.x - fx * dist2, tz = c.z - fz * dist2; const dd = sdf(tx, tz); if (dd < 1.5) { sdfN(tx, tz, _n); tx += _n.x * (1.5 - dd); tz += _n.z * (1.5 - dd) }
   const ty2 = M.max(c.y + hh, hgt(tx, tz) + 1.2), k = M.min(1, dt * 9);
@@ -155,8 +154,10 @@ function hud(dt) {
  if (!G || G.demo) return; const me = G.me, hpF = clamp(me.hp / me.hpMax, 0, 1);
  hudT -= dt; if (hudT <= 0) { hudT = .1;
   $('hpN').textContent = CARS[me.i].name; $('hpP').textContent = M.ceil(hpF * 100) + '%'; $('hpI').style.transform = `scaleX(${hpF})`; $('hpS').style.transform = `scaleX(${hpF})`; $('hpBar').className = 'hpb' + (hpF < .25 ? ' low' : hpF < .5 ? ' mid' : '');
-  $('boostI').style.transform = `scaleX(${me.tank / me.ph.tank})`; autoSel(me); const wa = me.ws === 'hm' ? me.rk : M.ceil(me.am[me.ws] || 0); $('nRk').textContent = wa; $('wN').textContent = WPN[me.ws].n.toUpperCase(); $('bRk').style.setProperty('--wc', WPN[me.ws].c); $('nMn').textContent = me.mn; $('nSp').textContent = me.spN; $('spN').textContent = SPX[me.spK][2].toUpperCase(); $('bSp').classList.toggle('emp', !me.spN); $('bRk').classList.toggle('emp', !wa); $('bSw').classList.toggle('emp', WORD.filter(k => k === 'hm' ? me.rk > 0 : me.am[k] > 0).length < 2);
-  $('salvI').style.transform = `scaleX(${((me.salv || 0) - (me.salvLv || 0) * 50) / 50})`; $('salvL').textContent = me.salvLv ? 'LV ' + me.salvLv : ''; $('bMine').classList.toggle('emp', !me.mn); $('bTurbo').classList.toggle('emp', me.tank < .2);
+  $('boostI').style.transform = `scaleX(${me.tank / me.ph.tank})`; const sp = spOf(me.i); $('nRk').textContent = me.rk; $('bRk').classList.toggle('emp', !me.rk); $('spN').textContent = sp[5].toUpperCase(); $('bSp').style.setProperty('--sc', sp[4]);
+  const cd = me.spCD > 0 ? clamp(me.spCD / me.spMax, 0, 1) : 0; $('bSp').style.setProperty('--cd', (cd * 360) + 'deg'); $('bSp').classList.toggle('rdy', cd === 0); $('nSp').textContent = cd ? M.ceil(me.spCD) : 'GO';
+  gpHud(me);
+  $('salvI').style.transform = `scaleX(${((me.salv || 0) - (me.salvLv || 0) * 50) / 50})`; $('salvL').textContent = me.salvLv ? 'LV ' + me.salvLv : ''; $('bTurbo').classList.toggle('emp', me.tank < .2);
   const alive = G.cars.filter(c => c.alive).length;
   if (G.mode === 'survival') { $('mLeft').textContent = G.wave; $('mLab').textContent = 'Wave'; $('mTime').textContent = G.cars.filter(c => c.alive && !c.me).length + G.spawnQ.length; $('mTL').textContent = 'Enemies' }
   else { $('mLeft').textContent = alive; $('mLab').textContent = 'Cars Left'; const tl = M.max(0, G.limit - G.t); $('mTime').textContent = G.sd ? 'SUDDEN' : M.floor(tl / 60) + ':' + String(M.floor(tl % 60)).padStart(2, '0'); $('mTime').classList.toggle('sd', !!G.sd); $('mTL').textContent = G.sd ? 'Death' : 'Time' }
@@ -185,6 +186,7 @@ function tick(dt) {
  for (const c of G.cars) if (c.ai) aiThink(c, dt);
  const run = G.state === 'run' || G.state === 'over';
  if (run) {
+  if (G.hitStop > 0) { G.hitStop -= dt; dt *= .12 }
   simAcc += dt; let n = 0;
   while (simAcc >= DT && n < 8) { simAcc -= DT; n++; G.t += DT;
    for (const c of G.cars) carStep(c, DT);
@@ -194,7 +196,7 @@ function tick(dt) {
   bulStep(dt); rkStep(dt); mnStep(dt); propStep(dt); puStep(dt); v8Step(dt);
   rules(dt)
  }
- debStep(dt); flStep(dt); PADD.update(dt); PSMK.update(dt); skFade(dt);
+ trDraw(); debStep(dt); flStep(dt); PADD.update(dt); PSMK.update(dt); skFade(dt);
  if (LAVAT) LAVAT.offset.set(G.t * .02, G.t * .013);
  // car visuals
  for (const c of G.cars) {
@@ -202,8 +204,9 @@ function tick(dt) {
   const e = c.L * .7, pf = hgt(c.x + f.x * e, c.z + f.z * e) - hgt(c.x - f.x * e, c.z - f.z * e), rl = hgt(c.x + s.x * c.Wd, c.z + s.z * c.Wd) - hgt(c.x - s.x * c.Wd, c.z - s.z * c.Wd);
   const tp = c.air ? clamp(M.atan2(c.vy, M.max(4, v)) * .6, -.5, .5) : M.atan2(pf, 2 * e) + c.squat * .05, tr = c.air ? c.roll * .98 : -M.atan2(rl, 2 * c.Wd) + c.lean * .06;
   c.pitch += (tp - c.pitch) * M.min(1, dt * (c.air ? 2 : 12)); c.roll += (tr - c.roll) * M.min(1, dt * 10);
-  c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.set(c.roll, c.h, c.pitch, 'YZX');
-  for (const w of c.md.wheels) { w.spin.rotation.z = -c.spin; w.piv.rotation.y = w.front ? c.steer * .45 : 0; w.piv.rotation.x = w.bend || 0 }
+  const fr = c.flipR || 0; c.mesh.position.set(c.x, c.y + c.Hh * .5 * (1 - M.cos(fr)) + M.abs(M.sin(fr)) * c.Wd * .8 - (c.lost ? .12 * c.lost : 0), c.z); c.mesh.rotation.set(c.roll + fr + (c.lean2 || 0), c.h, c.pitch + (c.pitch2 || 0), 'YZX');
+  if (c.flipped > 0 && M.hypot(c.vx, c.vz) > 3 && M.random() < .5) sparks(c.x, c.y + .3, c.z, 2, c.vx / 10, c.vz / 10);
+  for (const w of c.md.wheels) { if (w.gone) continue; w.spin.rotation.z = -c.spin; w.piv.rotation.y = w.front ? c.steer * .45 : 0; w.piv.rotation.x = w.bend || 0 }
   fixNormals(c, dt);
   if (!c.air && (M.abs(vs) > 4 || (c.hb && v > 4) || (c.inp.thr < -.3 && c.vx * f.x + c.vz * f.z > 6))) { skid(c, clamp((M.abs(vs) - 2) / 8, .15, .55)); if (camDist2(c.x, c.z) < 900 && M.random() < .3) { const [dx2, dz2] = toWorld(c, -c.L, 0); dust(dx2, c.y, dz2, 1, .5) } } else skid(c, 0);
   // engine smoke, then fire, then a burning wreck

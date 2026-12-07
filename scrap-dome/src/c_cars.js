@@ -37,9 +37,9 @@ let CARSL = [];   // cars in the current match
 function mkCar(i, o) {
  const ph = phys(i, o.up), md = o.model, meta = md.root.userData.meta, L = (meta.L || 2.5) * .96, Wd = (meta.W || .95) * .98, Hh = M.max(1.2, (meta.gz || 1.4));
  const c = {i, name: o.name, me: !!o.me, ai: o.ai || null, ph, hp: ph.hp, hpMax: ph.hp, alive: 1, md, mesh: md.root, L, Wd, Hh, m: ph.mass, I: ph.mass * (L * L + Wd * Wd) / 3,
-  x: o.x, z: o.z, y: hgt(o.x, o.z), vx: 0, vz: 0, vy: 0, h: o.h, w: 0, air: 0, airT: 0, pitch: 0, roll: 0, squat: 0, lean: 0, steer: 0, thr: 0, hb: 0, boost: 0, tank: ph.tank, rk: o.guns ? ph.rk : 0, mn: o.guns ? ph.mn : 0,
+  x: o.x, z: o.z, y: hgt(o.x, o.z), vx: 0, vz: 0, vy: 0, h: o.h, w: 0, air: 0, airT: 0, pitch: 0, roll: 0, squat: 0, lean: 0, steer: 0, thr: 0, hb: 0, boost: 0, tank: ph.tank, rk: 0, mn: 0,
   gun: o.guns ? gunOf(o.gunK || 'mg') : null, gunT: 0, burst: 0, spin: 0, lastHit: null, dealt: 0, wrecks: 0, place: 0, deathT: 0, fx: 0, dentT: 0, dirty: new Set(), col: o.col || '#fff', team: o.team || 0, wsp: 0, lavaT: 0, sparkT: 0, idleT: 0,
-  inp: {thr: 0, steer: 0, hb: 0, fire: 0, boost: 0}, shield: 0, emp: 0, tagEl: null, am: {dt: 0, mo: 0, fl: 0}, ws: 'hm', spK: SPOF[CARS[i].name] || 'shock', spN: o.guns ? 2 : 0, salv: 0, hover: 0, tread: 0, slick: 0, burn: 0, ramT: 0};
+  inp: {thr: 0, steer: 0, hb: 0, fire: 0, boost: 0}, shield: 0, emp: 0, tagEl: null, spCD: o.guns ? 2.5 : 1e9, spMax: spOf(i)[3] * ph.sp * (o.easy ? .75 : 1), salv: 0, rollV: 0, flipR: 0, flipped: 0, lost: 0, pull: 0, lean2: 0, pitch2: 0, easy: o.easy, hover: 0, tread: 0, slick: 0, burn: 0, ramT: 0};
  c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.order = 'YZX'; c.mesh.rotation.y = c.h; SC.add(c.mesh);
  // the cabin glow and lights stay lit: collect paint materials to char when wrecked
  const mats = new Set(); c.md.meshes.forEach(m => mats.add(m.material)); c.mats = [...mats];
@@ -57,29 +57,42 @@ function carStep(c, dt) {
  c.boost = c.alive && ip.boost && c.tank > 0 ? 1 : 0; if (c.boost) c.tank = M.max(0, c.tank - dt); else c.tank = M.min(ph.tank, c.tank + ph.refill * dt * (c.alive ? 1 : 0));
  c.steer += ((c.alive ? ip.steer : 0) - c.steer) * M.min(1, dt * 9);
  const thr = c.alive ? ip.thr * emp : 0, hb = c.alive && ip.hb;
+ c.boost = c.boost || (c.alive && c.burnT > 0 ? 1 : 0); if (c.burnT > 0) c.tank = M.min(ph.tank, c.tank + dt);
+ const ARC = S.set.phys !== 1, frz = c.frz > 0 ? .45 : 1, flip = c.flipped > 0;
+ if (flip) { c.flipped -= dt; if (c.flipped <= 0) { c.air = 1; c.airT = 0; c.vy = 6.5; c.rollV = (c.flipR > 0 ? -1 : 1) * M.PI / .75; c.recover = 1; if (c.me) sub('Back on your wheels') } }
  if (!c.air) {
-  const mu = ph.grip * (c.tread > 0 ? M.max(1.05, AR.grip * 1.7) : AR.grip) * (c.alive ? 1 : .6) * (c.hover > 0 ? .4 : 1) * (c.slick > 0 ? .12 : 1);
+  const mu = ph.grip * (c.tread > 0 ? M.max(1.05, AR.grip * 1.7) : AR.grip) * (c.alive ? 1 : .6) * (c.hover > 0 ? .4 : 1) * (c.slick > 0 ? .12 : 1) * (flip ? .5 : 1) * (1 - .15 * c.lost) * (c.frz > 0 ? .55 : 1);
   if (c.slick > 0) c.w += M.sign(c.w || 1) * 3 * dt;
-  let a = 0; const vmax = ph.vmax * dmgF * (c.boost ? 1.38 : 1) * (c.hover > 0 ? 1.12 : 1) * (c.ramT > 0 ? 1.15 : 1), acc = ph.acc * dmgF * (c.boost ? 1.7 : 1);
-  if (thr > .05) { if (vf < -1) a = 15 * thr; else a = acc * thr * M.max(0, 1 - M.pow(M.max(0, vf) / vmax, 2.2)) }
-  else if (thr < -.05) { if (vf > 1) a = -15 * -thr; else a = acc * .7 * thr * M.max(0, 1 - M.pow(M.max(0, -vf) / (vmax * .42), 2)) }
-  else a = -M.sign(vf) * M.min(M.abs(vf) / dt, c.alive ? 1.6 : 4.5);
-  if (c.boost && !thr) a = acc * M.max(0, 1 - M.pow(M.max(0, vf) / vmax, 2));
-  if (hb) a -= M.sign(vf) * M.min(M.abs(vf) / dt, 4);
-  vf += a * dt;
-  // tires: kill sideways speed up to the grip limit; the handbrake lets the back step out
-  const lat = mu * GRAV * (hb ? .32 : 1.25) * dt; vs -= clamp(vs, -lat, lat);
-  // steering: aim the yaw rate at what the front wheels ask for; sliding hard loosens the grip on it
-  const sp = M.abs(vf), maxA = lerp(.62, .2, clamp(sp / 32, 0, 1)), wb = c.L * 1.25;
-  let wT = vf * M.tan(c.steer * maxA) / wb; if (hb) wT *= 1.7;
-  const sat = clamp(1 - (M.abs(vs) - 2.5) / 7, .18, 1), k = 8 * mu * sat * (c.alive ? 1 : .3);
-  c.w += (wT - c.w) * M.min(1, k * dt);
+  const thr2 = flip ? 0 : thr, burn = c.burnT > 0;
+  let a = 0; const vmax = ph.vmax * dmgF * (c.boost || burn ? (burn ? 1.6 : 1.38) : 1) * (c.hover > 0 ? 1.12 : 1) * (c.ramT > 0 ? 1.15 : 1) * frz * (ARC ? 1.1 : 1) * (1 - .1 * c.lost), acc = ph.acc * dmgF * (c.boost || burn ? 1.7 : 1) * frz * (ARC ? 1.45 : 1);
+  if (ARC) {   // arcade: linear pull, strong brakes, steering that works at any speed, a handbrake that drifts and charges boost
+   if (thr2 > .05) a = vf < -1 ? 24 * thr2 : acc * thr2 * M.max(0, 1 - M.max(0, vf) / vmax);
+   else if (thr2 < -.05) a = vf > 1 ? -24 * -thr2 : acc * .85 * thr2 * M.max(0, 1 - M.max(0, -vf) / (vmax * .5));
+   else a = -M.sign(vf) * M.min(M.abs(vf) / dt, c.alive ? 3 : 6);
+   if ((c.boost || burn) && thr2 <= .05) a = acc * M.max(0, 1 - vf / vmax);
+   const drift = hb && M.abs(vf) > 6; if (hb && !drift) a -= M.sign(vf) * M.min(M.abs(vf) / dt, 6);
+   vf += a * dt;
+   const lat = mu * GRAV * (drift ? .5 : c.slick > 0 ? .3 : 3.4) * dt; vs -= clamp(vs, -lat, lat);
+   const sp = M.abs(vf), sf = clamp(sp / 4, 0, 1), turn = lerp(2.5, 1.65, clamp(sp / 34, 0, 1)) * sf * (vf < -.5 ? -1 : 1) * (drift ? 1.5 : 1);
+   let wT = c.steer * turn + c.pull * clamp(vf / 15, -1, 1); c.w += (wT - c.w) * M.min(1, (c.slick > 0 ? 2 : flip ? 1 : 13) * dt);
+   if (drift && M.abs(vs) > 3 && c.alive) { c.tank = M.min(ph.tank, c.tank + dt * .55); c.driftT = (c.driftT || 0) + dt; if (c.me && c.driftT > 1.2 && !c.driftS) { c.driftS = 1; popTxt(c, 'DRIFT · BOOST CHARGING', '#2fd0ff') } } else { c.driftT = 0; c.driftS = 0 }
+  } else {
+   if (thr2 > .05) { if (vf < -1) a = 15 * thr2; else a = acc * thr2 * M.max(0, 1 - M.pow(M.max(0, vf) / vmax, 2.2)) }
+   else if (thr2 < -.05) { if (vf > 1) a = -15 * -thr2; else a = acc * .7 * thr2 * M.max(0, 1 - M.pow(M.max(0, -vf) / (vmax * .42), 2)) }
+   else a = -M.sign(vf) * M.min(M.abs(vf) / dt, c.alive ? 1.6 : 4.5);
+   if ((c.boost || burn) && !thr2) a = acc * M.max(0, 1 - M.pow(M.max(0, vf) / vmax, 2));
+   if (hb) a -= M.sign(vf) * M.min(M.abs(vf) / dt, 4);
+   vf += a * dt;
+   const lat = mu * GRAV * (hb ? .32 : 1.25) * dt; vs -= clamp(vs, -lat, lat);
+   const sp = M.abs(vf), maxA = lerp(.62, .2, clamp(sp / 32, 0, 1)), wb = c.L * 1.25;
+   let wT = vf * M.tan(c.steer * maxA) / wb + c.pull * clamp(vf / 15, -1, 1); if (hb) wT *= 1.7;
+   const sat = clamp(1 - (M.abs(vs) - 2.5) / 7, .18, 1), k = 8 * mu * sat * (c.alive ? 1 : .3);
+   c.w += (wT - c.w) * M.min(1, k * dt) }
   c.vx = f.x * vf + s.x * vs; c.vz = f.z * vf + s.z * vs;
-  // slopes: the banks and ramps pull cars down them
-  const e = .4, gx = (hgt(c.x + e, c.z) - hgt(c.x - e, c.z)) / (2 * e), gz = (hgt(c.x, c.z + e) - hgt(c.x, c.z - e)) / (2 * e);
-  c.vx -= GRAV * gx * .85 * dt; c.vz -= GRAV * gz * .85 * dt;
+  const e = .4, gx = (hgt(c.x + e, c.z) - hgt(c.x - e, c.z)) / (2 * e), gz = (hgt(c.x, c.z + e) - hgt(c.x, c.z - e)) / (2 * e), sl = ARC ? .5 : .85;
+  c.vx -= GRAV * gx * sl * dt; c.vz -= GRAV * gz * sl * dt;
   c.squat += ((-a / 14) - c.squat) * M.min(1, dt * 6); c.lean += ((-c.w * vf / 60) - c.lean) * M.min(1, dt * 6);
- } else { c.w *= 1 - .6 * dt; c.vy -= GRAV * 1.15 * dt; c.airT += dt }
+ } else { c.w *= 1 - .6 * dt; if (ARC && c.alive && !c.recover) c.w += (c.steer * 1.6 - c.w) * M.min(1, 2.5 * dt); c.vy -= GRAV * (ARC ? 1.5 : 1.15) * dt; c.airT += dt; c.flipR += c.rollV * dt; if (!c.recover) c.rollV *= 1 - .4 * dt }
  const v = M.hypot(c.vx, c.vz); if (v > 0) { const drag = 1 - (.012 + .0009 * v) * dt; c.vx *= drag; c.vz *= drag }
  c.x += c.vx * dt; c.z += c.vz * dt; c.h += c.w * dt;
  const gh = hgt(c.x, c.z);
@@ -88,6 +101,10 @@ function carStep(c, dt) {
  c.spin += vf * dt / .38;
 }
 function land(c, imp) {
+ // landed on the roof stays there a moment; on its side rolls back; otherwise it lands on its wheels
+ const r = angN(c.flipR); c.rollV = 0; c.recover = 0;
+ if (M.abs(r) > 2.1 && !c.flipped) { c.flipped = 2.2; c.flipR = r > 0 ? M.PI : -M.PI; sparks(c.x, c.y + .5, c.z, 20, 0, 0); if (c.me) { say('FLIPPED!', 1, 'bad') } else if (G && G.me && camDist2(c.x, c.z) < 1600) popTxt(c, 'FLIPPED!', '#ffd23f'); hurt(c, 6, null, 'land') }
+ else if (!c.flipped) c.flipR = 0;
  if (c.airT > 1.1 && c.me && c.alive) { announce('big air'); popTxt(c, (c.airT > 1.8 ? 'MEGA AIR ' : 'BIG AIR ') + '+' + fmt(M.round(c.airT * 150)), '#7fd0ff'); G && (G.cashAir = (G.cashAir || 0) + M.round(c.airT * 150)) }
  if (imp > 6) { const d = (imp - 6) * 2.2 * c.ph.land; if (d > 1) hurt(c, d, null, 'land'); sfx.thud(M.min(1, imp / 14)); if (c.me) shake(M.min(.6, imp / 25)); dust(c.x, c.y, c.z, 10, M.min(1.5, imp / 8)) }
  c.airT = 0 }
@@ -132,7 +149,7 @@ function obbOverlap(a, b) {
  return {o: best, nx: bn[0], nz: bn[1], px, pz} }
 function carHits(list) {
  for (let i = 0; i < list.length; i++) for (let k = i + 1; k < list.length; k++) {
-  const a = list[i], b = list[k]; if (M.abs(a.y - b.y) > 1.4) continue; const rr = a.L + b.L + .5; if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 > rr * rr) continue;
+  const a = list[i], b = list[k]; if (M.abs(a.y - b.y) > 1.4 || a.ghost > 0 || b.ghost > 0) continue; const rr = a.L + b.L + .5; if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 > rr * rr) continue;
   const h = obbOverlap(a, b); if (!h) continue;
   const ia = 1 / a.m, ib = 1 / b.m, sh = h.o / (ia + ib); a.x -= h.nx * sh * ia; a.z -= h.nz * sh * ia; b.x += h.nx * sh * ib; b.z += h.nz * sh * ib;
   const j = impulse(a, b, h.px, h.pz, h.nx, h.nz, E_CAR);
@@ -151,6 +168,10 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
   // the one moving into the other gets the credit for the hit
   hurt(b, dB, a, a.ramT > 0 ? 'total' : 'ram'); hurt(a, dA, b, b.ramT > 0 ? 'total' : 'ram');
   dent(a, px, pz, py, nx, nz, k); dent(b, px, pz, py, -nx, -nz, k);
+  if (S.set.phys !== 1 && k > 9) { const lt = a.m < b.m ? a : b, zl = zone(lt, px, pz), up = M.min(6.5, (k - 9) * .22), dir = lt === a ? -1 : 1;
+   if (!lt.air) { lt.vy = up * (zl === 'S' ? 1.2 : .7); lt.air = 1; lt.airT = 0 } if (zl === 'S' && k > 15) { const sd = side(lt, _s); lt.rollV += -M.sign((nx * sd.x + nz * sd.z) * dir || 1) * M.min(9, (k - 15) * .32) } lt.w += rnd(-1, 1) * k * .05 }
+  if ((a.me || b.me) && k > 16) G.hitStop = M.min(.11, .04 + k * .002);
+  wheelHit(a, px, pz, k); wheelHit(b, px, pz, k); if (k > 18) { panelHit(a, za, k); panelHit(b, zb, k) }
   if (a.me || b.me) { const other = a.me ? b : a, dealt = a.me ? dB : dA; if (k > 9) shake(M.min(1, k / 26)); if (dealt > 12 && other.alive) popTxt(other, (dealt > 30 ? 'MASSIVE HIT ' : 'HIT ') + M.round(dealt), dealt > 30 ? '#ffd23f' : '#fff'); if (k > 26) announce(pick(['demolition','smashing'])); buzz(k > 15 ? 40 : 15) }
  } else { hurt(a, dA, null, 'wall'); dent(a, px, pz, py, nx, nz, k * .8); if (a.me && k > 8) shake(M.min(.8, k / 30)) }
  const vol = clamp(k / 26, .15, 1), d2 = camDist2(px, pz); if (d2 < 3600) { (wall ? sfx.wall : sfx.crash)(vol * clamp(1 - M.sqrt(d2) / 70, .25, 1)) }
@@ -158,7 +179,7 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
 }
 function hurt(c, d, by, how) {
  if (!c.alive || d <= 0 || !G || G.state !== 'run') return;
- if (c.shield > 0) d *= .25; if (c.me) d *= [.6, .8, 1][G.diff] * (G.t < 4 ? .5 : 1);
+ if (c.shield > 0) d *= .25; if (c.me) d *= [.6, .8, 1][G.diff] * (G.t < 4 ? .5 : 1) * (G.o && G.o.arcade ? .65 : 1);
  c.hp -= d; if (by && by !== c) { c.lastHit = {by, t: G.t, how}; by.dealt += d; if (by.me) G.dealt += d }
  if (c.me) { flashHit(d); if (d > 25) announce('ouch') }
  if (c.hp <= 0) wreck(c, how);
@@ -178,13 +199,17 @@ function dent(c, px, pz, py, nx, nz, k) {
  // a hard hit on a corner bends the wheel there
  for (const w of c.md.wheels) if ((w.x - u) ** 2 + (w.z - v) ** 2 < 1.6) { w.bend = clamp((w.bend || 0) + k * .004 * (M.random() < .5 ? -1 : 1), -.28, .28) }
 }
+// a corner that keeps taking hits loses its wheel; big front or rear hits pop the hood or trunk
+function wheelHit(c, px, pz, k) { if (k < 6) return; const [u, v] = toLocal(c, px, pz); for (const w of c.md.wheels) { if (w.gone || (w.x - u) ** 2 + (w.z - v) ** 2 > 3.2) continue; w.dmg = (w.dmg || 0) + k; if (w.dmg > (c.me ? 95 : 70) && c.lost < 2 && c.hp < c.hpMax * .75) tearWheel(c, w) } }
+function panelHit(c, z, k) { if (z === 'S' || c.hp > c.hpMax * .7) return; if (M.random() < .5 + (k - 18) * .03) tearPanel(c, z === 'F') }
 function fixNormals(c, dt) { c.dentT -= dt; if (c.dentT > 0 || !c.dirty.size) return; for (const m of c.dirty) m.geometry.computeVertexNormals(); c.dirty.clear(); c.dentT = .3 }
 function wreck(c, how) {
  c.alive = 0; c.hp = 0; c.deathT = G.t; c.place = G.cars.filter(o => o.alive).length + 1;
  const lh = c.lastHit && G.t - c.lastHit.t < 6 ? c.lastHit : null, killer = lh ? lh.by : null;
  explode(c.x, c.y + .8, c.z, 1.3, killer && killer !== c ? killer : null, 14, c); c.vy = 7 + rnd(3); c.air = 1; c.airT = 0; c.w += rnd(-3, 3);
  for (const m of c.mats) { if (!m.color) continue; if (m.emissive && m.emissiveIntensity > .2) { m.emissiveIntensity = 0 } m.color.lerp(new THREE.Color('#1c1916'), .82); if (m.roughness !== undefined) m.roughness = .95; if (m.metalness !== undefined) m.metalness = .2; if (m.clearcoat) m.clearcoat = 0 }
- c.fireT = 9; const total = how === 'total'; dropSalvage(c, total ? 3 : 1);
+ c.fireT = 9; const total = how === 'total'; dropSalvage(c, total ? 3 : 1); if (c.flipped > 0) c.flipped = 99;
+ for (const w of c.md.wheels) if (!w.gone && M.random() < (total ? .5 : .25)) tearWheel(c, w); if (M.random() < .6) tearPanel(c, 1); if (total) tearPanel(c, 0);
  if (total) { setTimeout(() => { if (G) explode(c.x, c.y + 1.2, c.z, 1.6, null, 0, c) }, 180); debris(c, c.x, c.y + 1, c.z, 14) }
  if (killer && killer !== c) { killer.wrecks++; if (killer.me) { G.wrecks++; G.chain = G.t - (G.lastKill || -9) < 5 ? (G.chain || 1) + 1 : 1; G.lastKill = G.t;
    const n = ['','','double ','triple ','quad ','mega '][M.min(5, G.chain)] || '', wall = how === 'wall', rev = G.nemesis === c;

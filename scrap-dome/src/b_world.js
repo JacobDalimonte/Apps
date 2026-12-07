@@ -6,13 +6,13 @@ const IS_TAB = M.min(screen.width, screen.height) >= 600, IS_PHONE = !IS_TAB;
 try {
  RD = new THREE.WebGLRenderer({canvas: cv, antialias: true, powerPreference: 'high-performance'});
  RD.toneMapping = THREE.ACESFilmicToneMapping; RD.toneMappingExposure = 1.05; RD.outputColorSpace = THREE.SRGBColorSpace;
- RD.shadowMap.enabled = true; RD.shadowMap.type = THREE.PCFSoftShadowMap;
+ RD.shadowMap.enabled = true; RD.shadowMap.type = IS_PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
  cv.addEventListener('webglcontextlost', e => e.preventDefault());
 } catch (e) { $('ldT').textContent = 'This game needs 3D graphics (WebGL), and this device or browser has it turned off.' }
 SC = new THREE.Scene();
 CAM = new THREE.PerspectiveCamera(62, 1, .3, 900);
 if (RD) { PMREM = new THREE.PMREMGenerator(RD); ENVT = PMREM.fromScene(new RoomEnvironment(), .04).texture; SC.environment = ENVT }
-SUN = new THREE.DirectionalLight(0xffffff, 2.4); SUN.castShadow = true; SUN.shadow.mapSize.set(1024, 1024); SUN.shadow.bias = -.0008; SUN.shadow.normalBias = .03;
+SUN = new THREE.DirectionalLight(0xffffff, 2.4); SUN.castShadow = true; SUN.shadow.mapSize.set(IS_PHONE ? 512 : 1024, IS_PHONE ? 512 : 1024); SUN.shadow.bias = -.0008; SUN.shadow.normalBias = .03;
 Object.assign(SUN.shadow.camera, {left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 160}); SC.add(SUN); SC.add(SUN.target);
 HEMI = new THREE.HemisphereLight(0xcfe0ff, 0x6a5236, 1); SC.add(HEMI);
 const TL = new THREE.TextureLoader(), TEX = {};

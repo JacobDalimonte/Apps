@@ -38,20 +38,37 @@ const CARS = [
  {name:'Phantom',price:260000,spd:610,acc:520,grip:10.2,hp:260,col:'#19c7d4',stripe:'#16181b',blurb:'Nobody has seen it park. Nobody has seen it leave.'}];
 const CM = CARS.map(c => M.max(1, M.sqrt(c.price / 2000) * .9));
 const CLASS = i => { const p = CARS[i].price; return p < 5000 ? 'D' : p < 15000 ? 'C' : p < 40000 ? 'B' : p < 100000 ? 'A' : 'S' };
-const GUNS = [
- {k:'mg',n:'Machine Gun',d:'Twin hood guns. Steady, accurate, no overheating.',p:0,rate:.09,dmg:1.15,sp:170,spread:.02,col:'#ffae20'},
- {k:'mini',n:'Minigun',d:'Spins up, then sprays a wide cone of lead.',p:7500,rate:.035,dmg:.5,sp:180,spread:.075,col:'#ffd24a',spin:1},
- {k:'hmg',n:'Heavy MG',d:'Slow, fat rounds that shove cars off their line.',p:9000,rate:.24,dmg:3,sp:150,spread:.01,col:'#ff6a2a',push:2600},
- {k:'shred',n:'Shredder',d:'Twin shotguns. Brutal up close, useless far away.',p:9000,rate:.45,dmg:.85,sp:150,spread:.02,fan:6,fanW:.11,life:.22,col:'#ffe58a'},
- {k:'laser',n:'Pulse Laser',d:'Three-shot bursts that punch through one car into the next.',p:14000,rate:.06,burst:3,pause:.42,dmg:2.1,sp:320,spread:0,pierce:1,col:'#2fd0ff',las:1},
- {k:'beam',n:'Beam Laser',d:'A steady burning beam. Never misses, but it is short.',p:16000,beam:1,dps:11,range:34,col:'#ff2e4e'}];
-// pickup weapons (limited ammo, from crates in the arena) and each car's signature special
-const WPN = {hm: {n: 'Homing', c: '#ff9a2a', cb: 'Swarm', a: 3}, dt: {n: 'Darts', c: '#ff5a3a', cb: 'Fan', a: 4}, mo: {n: 'Mortar', c: '#d9b25a', cb: 'Barrage', a: 3}, fl: {n: 'Flamer', c: '#ffb020', cb: 'Fire Ring', a: 6}};
-const WORD = ['hm', 'dt', 'mo', 'fl'];
-const SPX = {oil: ['Slick Trick', 'Dumps a wide oil slick. Anyone behind you spins out.', 'Slick'], cluster: ['Cluster Bomb', 'Lobs a bomb that bursts into six bomblets.', 'Cluster'], rail: ['Rail Spike', 'One huge bolt that punches through every car in a line.', 'Rail'],
- shock: ['Ground Pound', 'Slams the ground. Everything close gets thrown.', 'Pound'], ram: ['Battering Ram', 'Four seconds of armour and boost. Rams hit three times harder.', 'Ram'], napalm: ['Napalm Trail', 'Leaves a river of fire behind you.', 'Napalm'], emp: ['EMP Burst', 'Kills every engine nearby for three seconds.', 'EMP']};
-const SPOF = {Rustbucket: 'oil', Gnat: 'cluster', Scoop: 'cluster', Stinger: 'rail', 'Soccer Mom': 'oil', Cabbie: 'oil', Brick: 'shock', Mule: 'shock', Hook: 'ram', Bulldog: 'ram', 'Dune Bug': 'cluster', Switchblade: 'rail', Rattler: 'napalm', Hearse: 'napalm', Fang: 'rail', Stretch: 'ram', Juggernaut: 'shock', 'Garbage King': 'shock', 'Thunder Bus': 'ram', Hellfire: 'napalm', Voidrunner: 'emp', Comet: 'emp', Warhorse: 'shock', 'Rocket Sled': 'napalm', Phantom: 'emp'};
-const gunOf = k => GUNS.find(g => g.k === k) || GUNS[0];
+// one gun for everyone: twin Gatlings on the hood. Bright, loud, never overheats
+const GUNS = [{k:'gat',n:'Twin Gatling',d:'Two spinning Gatlings on the hood.',p:0,rate:.034,dmg:.62,sp:200,spread:.03,col:'#ffd040',spin:1}];
+// every car has its own secondary fire: [mechanic, name, what it does, recharge seconds, colour, short label]
+const SPC = {
+ Rustbucket:['oil','Slick Trick','Dumps a wide oil slick. Anyone behind you spins out.',9,'#c9a27a','Slick'],
+ Gnat:['blink','Blink','Teleports 18 metres ahead, wrecking anything in between.',8,'#ff4a3a','Blink'],
+ Scoop:['freeze','Brain Freeze','Sprays a freezing cone. Frozen cars crawl and slide.',10,'#9fe8ff','Freeze'],
+ Stinger:['hornet','Hornet Nest','Six straight rockets in a wide fan.',9,'#ff7a1a','Hornets'],
+ 'Soccer Mom':['cluster','Snack Attack','Lobs a snack bag that bursts into six bomblets.',11,'#ffd23f','Snacks'],
+ Cabbie:['sticky','Meter Bomb','Sticks a bomb on the car ahead. The meter runs out fast.',10,'#ffd23f','Meter'],
+ Brick:['crate','Special Delivery','Fires a steel crate that flattens whatever it hits.',9,'#e0a050','Delivery'],
+ Mule:['buck','Buck Kick','A rear blast that throws anything behind you.',8,'#ffb020','Kick'],
+ Hook:['tow','Tow Line','Harpoons the car ahead and yanks it into your bumper.',9,'#e8eef4','Tow'],
+ Bulldog:['ram','Battering Ram','Four seconds of armour and boost. Rams hit three times harder.',12,'#ff4a3a','Ram'],
+ 'Dune Bug':['sand','Sand Storm','A dust storm: nobody can lock on, and you get a full boost.',12,'#e0b070','Storm'],
+ Switchblade:['spin','Blade Spin','Spins on the spot with blades out. Shreds anything close.',9,'#f2f2f2','Spin'],
+ Rattler:['venom','Venom Spit','Three acid globs that leave burning green pools.',10,'#7dff3a','Venom'],
+ Hearse:['ghost','Last Rites','Turns into a ghost for three seconds, then lets out a wailing blast.',13,'#b08cff','Ghost'],
+ Fang:['rail','Rail Spike','One huge bolt through every car in a line.',10,'#9fe8ff','Rail'],
+ Stretch:['fireworks','Afterparty','Eight homing fireworks in every colour.',12,'#ff5ad0','Fireworks'],
+ Juggernaut:['shock','Ground Pound','Slams the ground. Everything close gets thrown.',10,'#ffd23f','Pound'],
+ 'Garbage King':['trash','Trash Day','Dumps five trash bombs behind you.',11,'#9ac84a','Trash'],
+ 'Thunder Bus':['honk','Horn Of Doom','A sonic blast that blows cars out of your way.',9,'#ffe060','Horn'],
+ Hellfire:['hellmouth','Hellmouth','Three seconds of roaring flamethrower.',11,'#ff6a1a','Flames'],
+ Voidrunner:['tesla','Chain Lightning','Lightning that jumps between up to four cars.',10,'#8a7aff','Zap'],
+ Comet:['orbital','Orbital Strike','Marks a target. A beam from space lands a second later.',13,'#2fd0ff','Orbital'],
+ Warhorse:['artillery','Artillery','Four mortar shells on whoever you are locked onto.',12,'#e0c060','Artillery'],
+ 'Rocket Sled':['burner','Afterburner','A monster boost that leaves a river of fire.',11,'#ff8a2a','Burner'],
+ Phantom:['hole','Event Horizon','Drops a black hole that drags cars in, then implodes.',14,'#c04bff','Void']};
+const spOf = i => SPC[CARS[i].name];
+const gunOf = () => GUNS[0];
 const UPG = [
  {k:'engine',n:'Engine',d:'More top speed and pull. Hood scoop, ram-air, then a supercharger.',max:4,base:700},
  {k:'armor',n:'Armour',d:'Take more punishment. Side plates, window cage, bush guard, roof plate.',max:4,base:600},
@@ -59,11 +76,11 @@ const UPG = [
  {k:'spikes',n:'Ram Spikes',d:'Your rams hurt them more and you less. Hub spikes, bumper spikes, sill blades.',max:3,base:1200},
  {k:'exhaust',n:'Exhaust',d:'Quicker off the line. Tail pipes, side pipes, afterburner tips.',max:3,base:600},
  {k:'susp',n:'Suspension',d:'Lands jumps cleanly and grips on the banks. Visible coilovers.',max:3,base:550},
- {k:'guns',n:'Gun Damage',d:'30% more damage per level for your guns, on this car.',max:5,base:900,w:1},
- {k:'rockets',n:'Rockets',d:'Two more homing missiles at the start of every match. Roof pods you can see.',max:3,base:2500,w:1},
- {k:'mines',n:'Mines',d:'Two more mines per match. A dispenser on the back.',max:4,base:800,w:1},
+ {k:'guns',n:'Gatling Damage',d:'30% more damage per level for the twin Gatlings, on this car.',max:5,base:900,w:1},
+ {k:'rockets',n:'Missile Racks',d:'Every missile crate you grab gives one more homing missile per level. Roof pods you can see.',max:3,base:2500,w:1},
+ {k:'special',n:'Special Recharge',d:'Your car\'s special comes back 12% faster per level.',max:4,base:1100,w:1},
  {k:'turbo',n:'Turbo',d:'A bigger boost tank that refills faster. Nitro bottles.',max:4,base:700,w:1}];
-const up0 = () => ({engine:0,armor:0,tires:0,spikes:0,exhaust:0,susp:0,guns:0,rockets:0,mines:0,turbo:0});
+const up0 = () => ({engine:0,armor:0,tires:0,spikes:0,exhaust:0,susp:0,guns:0,rockets:0,special:0,turbo:0});
 const price = (u, lv, ci) => M.round(u.base * M.pow(2, lv) * (u.w ? 1 : CM[ci]) / 50) * 50;
 const PAINT = ['#e3261b','#b3120a','#ff7a1a','#ffd23f','#3fae4a','#19c7d4','#2f7ff0','#8e44d9','#e85fa8','#f2f2f2','#7a8088','#2a2d33','#16181b'];
 const GLOW = ['','#ff2a2a','#2f9bff','#3dff7a','#c04bff','#ffd23f','rainbow'];
@@ -80,7 +97,7 @@ function phys(i, u) {
  const c = CARS[i]; u = u || up0();
  return {mass:900 + c.hp * 7,vmax:(16.5 + (c.spd - 330) * .062) * (1 + .045 * u.engine),acc:(6.2 + (c.acc - 260) * .028) * (1 + .07 * u.engine) * (1 + .06 * u.exhaust),
   grip:(.95 + (c.grip - 7) * .085) * (1 + .06 * u.tires + .025 * u.susp),hp:c.hp * (1 + .22 * u.armor) * 1.1,ram:1 + .25 * u.spikes,ramT:1 - .1 * u.spikes,gun:1 + .3 * u.guns,
-  rk:2 + 2 * u.rockets,mn:2 + 2 * u.mines,tank:3 + .9 * u.turbo,refill:.14 + .03 * u.turbo,land:1 - .25 * u.susp}}
+  rk:0,rkP:3 + u.rockets,mn:0,sp:1 - .12 * (u.special || 0),tank:3 + .9 * u.turbo,refill:.14 + .03 * u.turbo,land:1 - .25 * u.susp}}
 const DRV = [['Greasy Pete','#7a8b3c'],['Skid Vicious','#8e5bd0'],['Mad Mabel','#e08a1e'],['Scrap Jack','#4d8fd6'],['Nitro Nina','#e85fa8'],['Diesel Dee','#3fae9a'],['Iron Ivan','#9aa3ad'],['Lady Havoc','#c9b037'],['Crusher Kowalski','#5b6ee0'],['Baron Blitz','#2fb84f'],['Hot Rod Hank','#f2f2f2'],['Vera Venom','#19c7d4'],['Tiny Tina Tanker','#ff7a1a'],['Dr. Dent','#c04bff']];
 const STYLES = ['ram','gun','tank','mine','speed'];
 // AI strength by tier: which cars they bring, how upgraded, how sharp
@@ -104,7 +121,7 @@ const ARENAS = [
  {id:'neon',name:'Neon Dome',blurb:'A glowing grid under a black dome. Four ramps, one way out.',shape:'rect',hx:50,hz:50,r:16,bank:6,bh:2.4,grip:1.05,tex:'',tint:'#10141f',rep:1,grid:1,
   sky:['#02030a','#090c20','#1a0a2a'],fog:'#0a0c1a',sun:[.3,2,.4],sunC:'#b8c8ff',sunI:.7,hemi:['#5a6aff','#1a0a2a',.7],night:1,wall:'#2fd0ff',wall2:'#ff2fd0',
   ramps:[[-14,0,0,6,8,1.7],[14,0,M.PI,6,8,1.7],[0,-14,M.PI/2,6,8,1.7],[0,14,-M.PI/2,6,8,1.7]],obs:[[0,0,3,'pylon']],hulks:0,props:{barrel:6,tires:0,crate:6,cone:0},lava:[]}];
-const MODES = {brawl:{n:'Brawl',d:'Guns, rockets, mines and rams. Last car running wins.',guns:1},derby:{n:'Derby',d:'No weapons. Pure demolition derby. Ram them till they stop.',guns:0},survival:{n:'Survival',d:'Endless waves of cars, all after you. How long can you last?',guns:1}};
+const MODES = {brawl:{n:'Brawl',d:'Gatlings, specials, missiles and rams. Last car running wins.',guns:1},derby:{n:'Derby',d:'No weapons. Pure demolition derby. Ram them till they stop.',guns:0},survival:{n:'Survival',d:'Endless waves of cars, all after you. How long can you last?',guns:1}};
 const TIERS = [{n:'Backyard Brawl',tag:'Easy',prize:[1500,700,300]},{n:'Street Wars',tag:'Medium',prize:[4000,2000,900]},{n:'Death Circuit',tag:'Hard',prize:[11000,5500,2500]},{n:'Legend Circuit',tag:'Legend',prize:[24000,12000,5500]}];
 const EVENTS = [
  [['First Blood','brawl','junk',3],['Dirt Nap','derby','junk',4],['Lot Lizards','brawl','lot',4],['Ice Breaker','derby','ice',3],['Hold The Line','survival','junk',0]],
@@ -116,10 +133,10 @@ const EVENTS = [
 const KEY = 'scrapdome1';
 const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
- set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0}});
+ set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1}});
 let S = def0();
 function load() {
- try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.owned) { const d = def0(); S = Object.assign(d, j); for (const k of ['st','q','set']) S[k] = Object.assign(def0()[k], j[k] || {});
+ try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.owned) { const d = def0(); S = Object.assign(d, j); if (j.set && !j.set.camv) { j.set.cam = j.set.cam === 2 ? 4 : j.set.cam === 0 ? 0 : 2; j.set.camv = 1 } for (const k of ['st','q','set','aq']) S[k] = Object.assign(def0()[k], j[k] || {});
   for (let i = 0; i < CARS.length; i++) { if (S.owned[i] === undefined) S.owned[i] = 0; S.up[i] = Object.assign(up0(), S.up[i] || {}); S.cos[i] = Object.assign(cos0(i), S.cos[i] || {}) } return } } catch (e) {}
  // first run: bring the Wreck Rally garage over (same site, same browser), cars and paint jobs, not the money
  try { const w = JSON.parse(localStorage.getItem('wreckrally1')); if (w && w.owned) { let n = 0; CARS.forEach((c, i) => { const wi = WR_IDX[c.name]; if (wi !== undefined && w.owned[wi] && i) { S.owned[i] = 1; n++ } if (wi !== undefined && w.cos && w.cos[wi]) S.cos[i] = Object.assign(cos0(i), w.cos[wi]) });
@@ -132,6 +149,7 @@ load();
 
 // ================= SOUND =================
 let ac = null, mg = null, sfxG = null, nb = null, eng = null;
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) {}
 const SB = {}, ST = {};
 function audio() {
  if (!S.set.sound) return;
@@ -142,7 +160,7 @@ function audio() {
    try { navigator.audioSession && (navigator.audioSession.type = 'playback') } catch (e) {}
    const sil = ac.createBufferSource(); sil.buffer = ac.createBuffer(1, 1, 22050); sil.connect(ac.destination); sil.start(0);
    loadSnd() }
-  if (ac.state !== 'running') ac.resume().catch(() => {});
+  if (ac.state !== 'running') { ac.resume().catch(() => {}); try { const s2 = ac.createBufferSource(); s2.buffer = ac.createBuffer(1, 1, 22050); s2.connect(ac.destination); s2.start(0) } catch (e) {} }
  } catch (e) {}
 }
 function b64buf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer }

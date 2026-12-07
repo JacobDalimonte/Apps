@@ -1,14 +1,14 @@
 
 // ================= SCREENS =================
-const SCRS = ['sTitle', 'sCareer', 'sQuick', 'sGar', 'sPause', 'sRes', 'sModal'];
-function hideAll() { for (const s of SCRS) $(s).classList.add('hide'); garOn = 0 }
+const SCRS = ['sTitle', 'sCareer', 'sQuick', 'sGar', 'sArc', 'sPause', 'sRes', 'sModal'];
+function hideAll() { for (const s of SCRS) $(s).classList.add('hide'); garOn = 0; arcOn = 0 }
 function show(id) { hideAll(); $(id).classList.remove('hide'); cashChips() }
 function cashChips() { for (const k of ['tCash', 'cCash', 'qCash', 'gCash']) $(k).textContent = fmt(S.money) }
 function showLoad(f, t) { const l = $('load'); if (G && G.demo) return; l.classList.remove('out', 'hide'); $('ldI').style.width = (f * 100) + '%'; if (t) $('ldT').textContent = t }
 function hideLoad() { $('load').classList.add('out') }
 function modal(h) { $('mBody').innerHTML = h; $('sModal').classList.remove('hide') }
 $('mClose').onclick = () => { sfx.click(); $('sModal').classList.add('hide'); if (paused && G && !G.demo) $('sPause').classList.remove('hide') };
-document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; audio(); sfx.click(); const g = b.dataset.go; if (g === 'title') toTitle(); else if (g === 'career') career(); else if (g === 'quick') quick(); else if (g === 'garage') garage(); else if (g === 'settings') settings() });
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; audio(); sfx.click(); const g = b.dataset.go; if (g === 'title') toTitle(); else if (g === 'career') career(); else if (g === 'quick') quick(); else if (g === 'arcade') arcade(); else if (g === 'garage') garage(); else if (g === 'settings') settings() });
 function toTitle() {
  paused = false; show('sTitle'); $('hud').classList.add('hide'); $('ctl').classList.add('hide'); $('tags').innerHTML = '';
  const w = Object.values(S.ev).filter(p => p === 1).length; $('tCar').textContent = S.tier >= 3 && w >= 18 ? 'Every circuit beaten. Go again for the cash.' : TIERS[S.tier].n + ': ' + Object.keys(S.ev).filter(k => k[0] == S.tier && S.ev[k] === 1).length + ' of 5 won';
@@ -31,27 +31,30 @@ $('cTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b
 $('cEv').onclick = e => { const b = e.target.closest('[data-ev]'); if (!b) return; audio(); sfx.click(); const i = +b.dataset.ev, ev = EVENTS[cTier][i]; startMatch({mode: ev[1], arena: ARENAS.findIndex(a => a.id === ev[2]), n: ev[3], tier: cTier, diff: 1, ev: [cTier, i, ev[0]]}) };
 
 // ---------- quick match ----------
-function quick() { show('sQuick'); quickDraw() }
+let qArc = 0;
+function quick(arc) { qArc = arc ? 1 : 0; show('sQuick'); $('sQuick').querySelector('h2').innerHTML = qArc ? 'Arcade <b>' + CARS[aSel].name + '</b>' : 'Quick <b>Match</b>'; $('sQuick').querySelector('[data-go=garage]').classList.toggle('hide', !!qArc); quickDraw() }
 function quickDraw() {
- const q = S.q, seg = (k, opts) => `<div class="seg">${opts.map(o => `<button data-q="${k}" data-v="${o[0]}" class="${q[k] == o[0] ? 'on' : ''}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}</div>`;
+ const q = qArc ? S.aq : S.q, seg = (k, opts) => `<div class="seg">${opts.map(o => `<button data-q="${k}" data-v="${o[0]}" class="${q[k] == o[0] ? 'on' : ''}">${o[1]}${o[2] ? `<small>${o[2]}</small>` : ''}</button>`).join('')}</div>`;
  $('qBody').innerHTML = `<div class="full"><div class="ql">Mode</div>${seg('mode', Object.entries(MODES).map(([k, m]) => [k, m.n, m.d]))}</div>
  <div class="full"><div class="ql">Arena</div><div class="ar">${ARENAS.map((A, i) => `<button data-q="arena" data-v="${i}" class="${q.arena == i ? 'on' : ''}" style="--art:${artOf(A)}"><span>${A.name}</span></button>`).join('')}</div></div>
  <div><div class="ql">Opponents</div>${seg('n', [[3, '3'], [5, '5'], [7, '7']])}</div><div><div class="ql">Difficulty</div>${seg('diff', [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']])}</div>`;
- $('qNote').textContent = ARENAS[q.arena].blurb + (q.mode === 'survival' ? ' Opponents do not apply: they keep coming.' : '');
+ $('qNote').textContent = (qArc ? 'Easier than Career. ' : '') + ARENAS[q.arena].blurb + (q.mode === 'survival' ? ' Opponents do not apply: they keep coming.' : '');
 }
-$('qBody').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; sfx.click(); const k = b.dataset.q; S.q[k] = k === 'mode' ? b.dataset.v : +b.dataset.v; save(); quickDraw() };
-$('qGo').onclick = () => { audio(); sfx.click(); const q = S.q; startMatch({mode: q.mode, arena: q.arena, n: q.n, tier: clamp(q.diff + (S.tier >= 2 ? 1 : 0), 0, 3), diff: q.diff}) };
+$('qBody').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; sfx.click(); const k = b.dataset.q; (qArc ? S.aq : S.q)[k] = k === 'mode' ? b.dataset.v : +b.dataset.v; save(); quickDraw() };
+$('qGo').onclick = () => { audio(); sfx.click(); if (qArc) { const q = S.aq; startMatch({mode: q.mode, arena: q.arena, n: q.n, tier: clamp(q.diff, 0, 2), diff: q.diff, arcade: aSel}); return } const q = S.q; startMatch({mode: q.mode, arena: q.arena, n: q.n, tier: clamp(q.diff + (S.tier >= 2 ? 1 : 0), 0, 3), diff: q.diff}) };
 
 // ---------- garage ----------
 let garOn = 0, gSel = 0, gTab = 'cars', gYaw = -2.3, gBack = 'title';
-const gObj = i => { const u = S.up[i], cs = S.cos[i]; return {name: CARS[i].name, look: look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes}, gun: S.gun, kit: null, idx: 7} };
+const gObj = i => { const u = S.up[i], cs = S.cos[i]; return {name: CARS[i].name, look: look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {rk: u.rockets, tb: u.turbo, spk: u.spikes}, gun: 'mini', kit: null, idx: 7} };
+const AU = {engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2};
+const aObj = i => ({name: CARS[i].name, look: look(S.cos[i]), up: {engine: 2, tires: 2, armor: 2, exhaust: 2, guns: 2, susp: 2}, vis: {rk: 0, tb: 2, spk: 1}, gun: 'mini', kit: null, idx: 7});
 function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(CARS.map(c => c.name)); gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
 $('gTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; sfx.click(); gTab = b.dataset.t; for (const x of $('gTabs').children) x.classList.toggle('on', x === b); gTabDraw() };
 function statsDraw() {
  const i = gSel, p = phys(i, S.up[i]), b = phys(i, up0()), row = (n, v, v0, mx) => `<div class="st">${n}<i><s style="left:${v0 / mx * 100}%;width:${M.max(0, (v - v0) / mx * 100)}%"></s><u style="width:${v0 / mx * 100}%"></u></i></div>`;
- $('gStats').innerHTML = row('Speed', p.vmax, b.vmax, 42) + row('Pull', p.acc, b.acc, 26) + row('Armour', p.hp, b.hp, 880) + row('Grip', p.grip, b.grip, 1.8) + row('Weight', p.mass, p.mass, 4200) + row('Rockets', p.rk, b.rk, 8);
- $('gName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('gBlurb').innerHTML = CARS[i].blurb + `<br><b style="color:var(--gold)">Special: ${SPX[SPOF[CARS[i].name]][0]}</b> · ${SPX[SPOF[CARS[i].name]][1]}` }
+ $('gStats').innerHTML = row('Speed', p.vmax, b.vmax, 42) + row('Pull', p.acc, b.acc, 26) + row('Armour', p.hp, b.hp, 880) + row('Grip', p.grip, b.grip, 1.8) + row('Weight', p.mass, p.mass, 4200) + row('Recharge', 14 - spOf(i)[3] * p.sp, 14 - spOf(i)[3], 10);
+ $('gName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('gBlurb').innerHTML = CARS[i].blurb + `<br><b style="color:${spOf(i)[4]}">Special: ${spOf(i)[1]}</b> · ${spOf(i)[2]}` }
 function gTabDraw() {
  statsDraw(); const i = gSel, own = S.owned[i], B = $('gBody');
  if (gTab === 'cars') {
@@ -62,7 +65,7 @@ function gTabDraw() {
   if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to upgrade it.</p></div>`; return }
   const list = UPG.filter(u => gTab === 'up' ? !u.w : u.w), u = S.up[i];
   const tiles = list.map(q => { const lv = u[q.k], mx = lv >= q.max, pr = price(q, lv, i); return `<div class="up"><div><h4>${q.n}</h4><p>${q.d}</p><div class="pips">${Array.from({length: q.max}, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div></div><button class="btn ${mx ? 'alt' : ''}" data-u="${q.k}" ${mx || S.money < pr ? 'disabled' : ''}>${mx ? 'Maxed' : fmt(pr)}</button></div>` }).join('');
-  const guns = gTab === 'wpn' ? `<div class="guns">${GUNS.map(g => { const ow = S.gunOwn.includes(g.k); return `<button class="gn ${S.gun === g.k ? 'on' : ''}" data-g="${g.k}"><b>${g.n} ${S.gun === g.k ? '<i>✓</i>' : ''}</b><span>${g.d}</span>${ow ? '' : `<em>${fmt(g.p)}</em>`}</button>` }).join('')}</div>` : '';
+  const sp = spOf(i), guns = gTab === 'wpn' ? `<div class="guns" style="grid-template-columns:1fr 1fr"><div class="gn on" style="cursor:default"><b>Twin Gatlings <i>✓</i></b><span>Every car runs two spinning Gatlings. Never overheats.</span></div><div class="gn" style="cursor:default;border-color:${sp[4]}"><b style="color:${sp[4]}">${sp[1]}</b><span>${sp[2]} Recharges in ${M.round(sp[3] * phys(i, u).sp)}s.</span></div></div>` : '';
   B.innerHTML = guns + `<div class="ups" style="grid-template-rows:repeat(${M.ceil(list.length / 2)},minmax(0,1fr))">${tiles}</div>` }
  else if (gTab === 'paint') {
   const cs = S.cos[i], sw = (k, arr) => `<div class="sw">${arr.map(c => `<button data-p="${k}" data-v="${c}" class="${cs[k] === c ? 'on' : ''}" style="background:${c === 'rainbow' ? 'linear-gradient(90deg,#f33,#fb0,#3f6,#39f,#c4f)' : c || '#2a2d33'}">${c ? '' : '✕'}</button>`).join('')}</div>`;
@@ -78,7 +81,7 @@ $('gBody').onclick = e => {
  if (t.closest('#gBuy')) { const p = CARS[i].price; if (S.money >= p) { S.money -= p; S.owned[i] = 1; S.car = i; save(); sfx.cash(); cashChips(); gTabDraw() } return }
  if (t.closest('#gUse')) { S.car = i; save(); sfx.click(); gTabDraw(); return }
  const u = t.closest('[data-u]'); if (u) { const q = UPG.find(x => x.k === u.dataset.u), lv = S.up[i][q.k], pr = price(q, lv, i); if (lv < q.max && S.money >= pr) { S.money -= pr; S.up[i][q.k]++; save(); sfx.cash(); cashChips(); gTabDraw() } return }
- const g = t.closest('[data-g]'); if (g) { const k = g.dataset.g, gg = gunOf(k); if (!S.gunOwn.includes(k)) { if (S.money < gg.p) { sfx.click(); return } S.money -= gg.p; S.gunOwn.push(k); sfx.cash() } else sfx.click(); S.gun = k; save(); cashChips(); gTabDraw(); return }
+ const g = 0 && t.closest('[data-g]'); if (g) { const k = g.dataset.g, gg = gunOf(k); if (!S.gunOwn.includes(k)) { if (S.money < gg.p) { sfx.click(); return } S.money -= gg.p; S.gunOwn.push(k); sfx.cash() } else sfx.click(); S.gun = k; save(); cashChips(); gTabDraw(); return }
  const p = t.closest('[data-p]'); if (p) { const k = p.dataset.p; let v = p.dataset.v; if (k === 'stripe') v = +v; S.cos[i][k] = v; save(); sfx.click(); gTabDraw(); return }
  if (t.closest('#gRst')) { S.cos[i] = cos0(i); save(); sfx.click(); gTabDraw() }
 };
@@ -95,15 +98,44 @@ function carPage() {
 addEventListener('resize', () => { if (garOn && gTab === 'cars') setTimeout(carPage, 120) });
 let thumbQ = [];
 function thumbs() { thumbQ = [...$('gBody').querySelectorAll('canvas[data-th]')] }
-function thumbStep() { if (!thumbQ.length || !garOn) return; const cvs = thumbQ[0], k = +cvs.dataset.th; const o = gObj(k); if (W3.ready(o)) { const g2 = cvs.getContext('2d'); g2.clearRect(0, 0, 200, 96); if (W3.draw(g2, 200, 96, o, {yaw: -2.4, fit: 1, bloom: false})) thumbQ.shift() } else { thumbQ.push(thumbQ.shift()) } }
+function thumbStep() { if (!thumbQ.length || !(garOn || arcOn)) return; const cvs = thumbQ[0], k = +cvs.dataset.th; const o = arcOn ? aObj(k) : gObj(k); if (W3.ready(o)) { const g2 = cvs.getContext('2d'); g2.clearRect(0, 0, 200, 96); if (W3.draw(g2, 200, 96, o, {yaw: -2.4, fit: 1, bloom: false})) thumbQ.shift() } else { thumbQ.push(thumbQ.shift()) } }
 // drag to spin the car in the garage
 { const h = $('gCv'); let on = 0, lx = 0; h.addEventListener('pointerdown', e => { on = 1; lx = ROT ? e.clientY : e.clientX; try { h.setPointerCapture(e.pointerId) } catch (_) {} }); h.addEventListener('pointermove', e => { if (!on) return; const x = ROT ? e.clientY : e.clientX; gYaw += (x - lx) * .012; lx = x }); for (const v of ['pointerup', 'pointercancel']) h.addEventListener(v, () => on = 0) }
 let gT = 0;
 function garDraw(dt) {
- if (!garOn) return; gT += dt; thumbStep(); const cvs = $('gCv'), r = cvs.getBoundingClientRect(), d = M.min(1.5, window.devicePixelRatio || 1), w = M.round((ROT ? r.height : r.width) * d), h = M.round((ROT ? r.width : r.height) * d); if (w < 10 || h < 10) return;
+ if (!garOn && !arcOn) return; gT += dt; thumbStep(); const cvs = $(arcOn ? 'aCv' : 'gCv'), r = cvs.getBoundingClientRect(), d = M.min(1.5, window.devicePixelRatio || 1), w = M.round((ROT ? r.height : r.width) * d), h = M.round((ROT ? r.width : r.height) * d); if (w < 10 || h < 10) return;
  if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h }
- gYaw += dt * .25; const o = gObj(gSel), g2 = cvs.getContext('2d'); g2.clearRect(0, 0, w, h); if (!W3.draw(g2, w, h, o, {yaw: gYaw, t: gT, zoom: .82, pit: .3})) { g2.fillStyle = '#9aa3ad'; g2.font = '600 15px Barlow'; g2.textAlign = 'center'; g2.fillText('Rolling it out of the shed…', w / 2, h / 2) }
+ gYaw += dt * .25; aYaw += dt * .25; const o = arcOn ? aObj(aSel) : gObj(gSel), g2 = cvs.getContext('2d'); g2.clearRect(0, 0, w, h); if (!W3.draw(g2, w, h, o, {yaw: arcOn ? aYaw : gYaw, t: gT, zoom: .82, pit: .3})) { g2.fillStyle = '#9aa3ad'; g2.font = '600 15px Barlow'; g2.textAlign = 'center'; g2.fillText('Rolling it out of the shed…', w / 2, h / 2) }
 }
+
+// ---------- arcade: every car, fully kitted, scores not cash ----------
+let arcOn = 0, aSel = 0, aPage = -1, aYaw = -2.3;
+function arcade() { aSel = S.arcSel ?? S.car; show('sArc'); arcOn = 1; W3.preload(CARS.map(c => c.name)); arcDraw() }
+function arcDraw() { const i = aSel, sp = spOf(i), p = phys(i, AU), row = (n, v, mx) => `<div class="st">${n}<i><u style="width:${clamp(v / mx, 0, 1) * 100}%"></u></i></div>`;
+ $('aName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('aBlurb').innerHTML = `<b style="color:${sp[4]}">${sp[1]}</b> · ${sp[2]}`;
+ $('aStats').innerHTML = row('Speed', p.vmax, 42) + row('Pull', p.acc, 26) + row('Armour', p.hp, 880) + row('Grip', p.grip, 1.8) + row('Weight', p.mass, 4200) + row('Recharge', 14 - sp[3] * p.sp, 10);
+ const w = Object.values(S.arc).reduce((a, r) => a + (r.w ? 1 : 0), 0); $('aWins').textContent = `🏆 ${w} / ${CARS.length} cars have a win`; arcPage() }
+function arcPage() { const box = $('aCars'), r = box.getBoundingClientRect(), w = ROT ? r.height : r.width, h = ROT ? r.width : r.height, sh = $('app').classList.contains('short');
+ const tw = sh ? 104 : 128, th = sh ? 74 : 96, cols = M.max(2, M.floor((w + 6) / (tw + 6))), rows = M.max(1, M.floor((h + 6) / (th + 6))), per = cols * rows, pages = M.ceil(CARS.length / per);
+ if (aPage < 0 || aPage >= pages) aPage = M.floor(aSel / per); box.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; box.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
+ box.innerHTML = CARS.map((c, k) => k).slice(aPage * per, aPage * per + per).map(k => { const rr = S.arc[k] || {}; return `<button class="ct ${k === aSel ? 'on' : ''}" data-a="${k}"><canvas width="200" height="96" data-th="${k}"></canvas><b>${CARS[k].name}</b><em class="own" style="color:${spOf(k)[4]}">${rr.w ? '🏆 ' + rr.w + ' · ' : ''}${spOf(k)[5]}</em></button>` }).join('');
+ $('aPg').textContent = (aPage + 1) + '/' + pages; $('aPrev').disabled = aPage === 0; $('aNext').disabled = aPage >= pages - 1; thumbQ = [...box.querySelectorAll('canvas[data-th]')] }
+$('aCars').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; sfx.click(); aSel = +b.dataset.a; S.arcSel = aSel; save(); arcDraw() };
+$('aPrev').onclick = () => { sfx.click(); aPage--; arcPage() }; $('aNext').onclick = () => { sfx.click(); aPage++; arcPage() };
+$('aGo').onclick = () => { audio(); sfx.click(); quick(1) };
+addEventListener('resize', () => { if (arcOn) setTimeout(arcPage, 120) });
+{ const h = $('aCv'); let on = 0, lx = 0; h.addEventListener('pointerdown', e => { on = 1; lx = ROT ? e.clientY : e.clientX; try { h.setPointerCapture(e.pointerId) } catch (_) {} }); h.addEventListener('pointermove', e => { if (!on) return; const x = ROT ? e.clientY : e.clientX; aYaw += (x - lx) * .012; lx = x }); for (const v of ['pointerup', 'pointercancel']) h.addEventListener(v, () => on = 0) }
+function arcResults(me, sv, place) {
+ const rows = []; let tot = 0; const add = (t, v) => { if (v > 0) { rows.push([t, v]); tot += v } };
+ if (sv) add('Waves survived: ' + M.max(0, G.wave - (me.alive ? 0 : 1)), 500 * G.wave); else add(ord(place) + ' place', [3000, 1500, 700][place - 1] || 200);
+ add(G.wrecks + ' wreck' + (G.wrecks === 1 ? '' : 's'), G.wrecks * 500); add('Damage dealt: ' + M.round(G.dealt), M.round(G.dealt * 4)); add('Salvage: ' + (me.salv || 0), (me.salv || 0) * 10); add('Stunts', G.cashAir || 0);
+ const r = S.arc[me.i] = S.arc[me.i] || {w: 0, best: 0}; if (place === 1) r.w++; const nb = tot > r.best; r.best = M.max(r.best, tot); save(); sfx.cash();
+ const pl = $('rPlace'); pl.textContent = sv ? 'Wave ' + G.wave : ord(place); pl.className = 'place' + (place === 1 || (sv && G.wave >= 5) ? '' : ' bad');
+ $('rHead').textContent = place === 1 ? 'Last car running' : sv ? 'They got you' : 'Wrecked'; $('rSub').textContent = 'Arcade · ' + CARS[me.i].name + ' · ' + G.arena.name + (nb ? ' · New best score' : '');
+ const st = G.cars.slice().sort((a, b) => (b.alive - a.alive) || (b.deathT - a.deathT)).slice(0, 8);
+ $('rStand').innerHTML = st.map((c, k) => `<li class="${c.me ? 'me' : ''}"><b>${k + 1}</b><span>${c.me ? 'You' : c.name} · ${CARS[c.i].name}</span><b>${c.wrecks} ✖</b></li>`).join('');
+ $('rEarn').innerHTML = rows.map(x => `<tr><td>${x[0]}</td><td>${x[1].toLocaleString('en-CA')} pts</td></tr>`).join('') + `<tr class="tot"><td>Score</td><td>${tot.toLocaleString('en-CA')}</td></tr><tr><td class="mut">Best with this car</td><td>${r.best.toLocaleString('en-CA')}</td></tr>`;
+ $('rNext').textContent = 'Pick Car'; show('sRes'); $('hud').classList.add('hide'); $('ctl').classList.add('hide'); engSet(0, 0, false) }
 
 // ---------- pause ----------
 function pause() { if (!G || G.demo || G.ended || paused) return; paused = true; $('pInfo').textContent = MODES[G.mode].n + ' · ' + G.arena.name; $('sPause').classList.remove('hide'); engSet(0, 0, false); if (musEl) musEl.volume = .15 * mVol() }
@@ -117,12 +149,14 @@ $('pQuit').onclick = () => { sfx.click(); paused = false; clearMatch(); toTitle(
 function settings() {
  const s = S.set, seg = (k, opts) => `<div class="seg">${opts.map(([v, n]) => `<button data-s="${k}" data-v="${v}" class="${s[k] == v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
  modal(`<h2>Settings</h2><div class="setg"><div class="sl"><h4>Sound</h4>${seg('sound', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Music</h4>${seg('music', [[1, 'On'], [0, 'Off']])}</div>
- <div class="sl"><h4>Announcer</h4>${seg('voice', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Camera</h4>${seg('cam', [[0, 'Near'], [1, 'Far'], [2, 'Hood']])}</div>
- <div class="sl"><h4>Aim Assist</h4>${seg('aim', [[1, 'Strong'], [0, 'Light']])}</div><div class="sl"><h4>Screen Shake</h4>${seg('shake', [[1, 'Full'], [0, 'Soft']])}</div>
+ <div class="sl"><h4>Announcer</h4>${seg('voice', [[1, 'On'], [0, 'Off']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera</h4>${seg('cam', [[0, 'Close'], [1, 'Normal'], [2, 'Far'], [3, 'Very Far'], [4, 'Hood']])}</div>
+ <div class="sl"><h4>Handling</h4>${seg('phys', [[0, 'Arcade'], [1, 'Sim']])}</div><div class="sl"><h4>Aim Assist</h4>${seg('aim', [[1, 'Strong'], [0, 'Light']])}</div><div class="sl"><h4>Screen Shake</h4>${seg('shake', [[1, 'Full'], [0, 'Soft']])}</div>
  <div class="sl"><h4>Graphics</h4>${seg('q', [[0, 'Auto'], [1, 'Fast'], [2, 'Pretty']])}</div><div class="sl"><h4>Frame Counter</h4>${seg('fps', [[0, 'Off'], [1, 'On']])}</div></div>
- <p class="mut" style="font-size:13px">Keyboard: arrows or WASD drive, Space fires, Q rocket, E mine, Shift boost, X handbrake, B look back, C camera, P pause.</p>`) }
+ <p class="mut" style="font-size:13px">Keyboard: arrows or WASD drive, Space fires the Gatlings, Q missile (double-tap for three), E special, Shift boost, X handbrake, B look back, C camera, P pause. Controllers work too.</p>`) }
 $('mBody').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s; S.set[k] = +b.dataset.v; save(); audio(); sfx.click(); if (k === 'music' || k === 'sound') { if (!S.set.music || !S.set.sound) { if (musEl) musEl.pause() } else { musK = ''; music(G && !G.demo ? 'race' : 'menu') } } if (k === 'q') { QL = 0; applyQ() } settings() });
-$('bCam').onclick = () => { audio(); S.set.cam = (S.set.cam + 1) % 3; save(); sfx.click() };
+const CAMN = ['Close', 'Normal', 'Far', 'Very Far', 'Hood'];
+function camNext() { S.set.cam = (S.set.cam + 1) % 5; save(); sfx.click(); sub('Camera: ' + CAMN[S.set.cam], 1) }
+$('bCam').onclick = () => { audio(); camNext() };
 $('tCred').onclick = () => { audio(); modal(`<h2>Credits</h2><div class="cred"><p><b>Scrap Dome</b> was built from the Wreck Rally and Crumple Zone garages.</p>
  <p>Car models: low-poly cars by Daniel Zhabotinsky (Sketchfab, CC BY 4.0), "Fictional supercar - V12 Goblin" by ollitei (CC BY 4.0), Quaternius LowPoly Cars and Free Low Poly Vehicles Pack by Rgsdev (CC0), Scitizia Rally Fleet 64 by kayquer (CC0). Re-centred, repainted and fitted with the Wreck Rally weapon and upgrade kit.</p>
  <p>Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Tracks: Hitman, Volatile Reaction, Cut And Run, Iron Horse, Movement Proposition, Shiny Tech, Cipher, Enter The Party.</p>
@@ -131,7 +165,8 @@ $('tCred').onclick = () => { audio(); modal(`<h2>Credits</h2><div class="cred"><
 // ---------- results ----------
 function results() {
  if (!G) return; const me = G.me, sv = G.mode === 'survival', n = G.cars.length, place = sv ? 0 : (me.alive ? 1 : me.place || n), ev = G.o.ev, tier = G.tier;
- const rows = []; let tot = 0; const add = (t, v) => { if (v > 0) { rows.push([t, v]); tot += v } };
+ const rows = []; let tot = 0; const add = (t, v) => { if (v > 0) { rows.push([t, v]); tot += v } }, arc = G.o.arcade !== undefined;
+ if (arc) return arcResults(me, sv, place);
  if (sv) { const w = M.max(0, G.wave - (me.alive ? 0 : 1)); add('Waves survived: ' + w, G.cashWave || 0) }
  else if (ev) add(ord(place) + ' place', TIERS[tier].prize[place - 1] || 0);
  else add(ord(place) + ' place', M.round(([900, 450, 200][place - 1] || 0) * (1 + n * .12) * [.7, 1, 1.4][G.diff] / 10) * 10);
@@ -153,6 +188,7 @@ function results() {
  $('rNext').textContent = ev ? 'Career' : 'Menu'; show('sRes'); $('hud').classList.add('hide'); $('ctl').classList.add('hide'); engSet(0, 0, false);
  if (unlock) setTimeout(() => modal(`<h2>New Circuit</h2><p><b>${unlock}</b> is open. Tougher cars, bigger guns, bigger prizes.</p>`), 700);
 }
-$('rNext').onclick = () => { sfx.click(); const ev = G && G.o.ev; clearMatch(); if (ev) { toTitle(); cTier = M.min(S.tier, ev[0] + (S.tier > ev[0] ? 1 : 0)); career() } else toTitle() };
+$('rNext').onclick = () => { sfx.click(); const ev = G && G.o.ev, arc = G && G.o.arcade !== undefined; clearMatch(); if (arc) { toTitle(); arcade(); return } if (ev) { toTitle(); cTier = M.min(S.tier, ev[0] + (S.tier > ev[0] ? 1 : 0)); career() } else toTitle() };
 $('rAgain').onclick = () => { sfx.click(); startMatch(G.o) };
 $('rGar').onclick = () => { sfx.click(); garage('res') };
+new MutationObserver(() => $('rGar').classList.toggle('hide', !!(G && G.o.arcade !== undefined))).observe($('sRes'), {attributes: true});
