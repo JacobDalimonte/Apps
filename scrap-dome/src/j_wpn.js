@@ -47,10 +47,15 @@ const WK = {}; for (const w of WPN) WK[w.k] = w;
 const wOf = k => WK[k] || null;
 const lo0 = i => { const o = {hood: 'gat'}; return o };
 // your mounts for a car; anything on a mount the car does not have is left off
-function loOf(i) { if (!S.lo) S.lo = {}; const l = S.lo[i] || (S.lo[i] = lo0(i)), ok = slotsOf(i), out = {}; for (const s of ok) if (l[s] && WK[l[s]] && (WK[l[s]].p === 0 || (S.wOwn || []).includes(l[s]))) out[s] = l[s]; if (!out.hood) out.hood = 'gat'; out.fin = FINK.includes(l.fin) ? l.fin : 'gun'; return out }
+// weapon upgrades: every weapon has Mk I, Mk II and Mk III. Each stage fires faster (and packs more pellets or range) and bolts more hardware onto the model
+const MKN = ['Mk I', 'Mk II', 'Mk III'], MKR = [1, .84, .7];
+const mkCost = (w, L) => M.max(1500, M.round((w.p || 3000) * (L === 1 ? .6 : 1.1) / 500) * 500);
+const wLv = k => M.min(2, (S.wLv && S.wLv[k]) || 0);
+function mkW(w, L) { if (!w || !L) return w; const o = Object.assign({}, w, {mk: L, rate: w.rate ? w.rate * MKR[L] : w.rate, cd: w.cd ? w.cd * MKR[L] : w.cd, range: w.range ? w.range * (1 + .12 * L) : w.range, n: w.n + ' ' + MKN[L]}); if (w.pellets) o.pellets = w.pellets + L * 2; return o }
+function loOf(i) { if (!S.lo) S.lo = {}; const l = S.lo[i] || (S.lo[i] = lo0(i)), ok = slotsOf(i), out = {}; for (const s of ok) if (l[s] && WK[l[s]] && (WK[l[s]].p === 0 || (S.wOwn || []).includes(l[s]))) out[s] = l[s]; if (!out.hood) out.hood = 'gat'; out.fin = FINK.includes(l.fin) ? l.fin : 'gun'; out.lv = {}; for (const s of SLOTK) if (out[s] && wLv(out[s])) out.lv[s] = wLv(out[s]); return out }
 // rivals: a random loadout that gets fuller with the tier
 const FINK = ['gun', 'blk', 'stl', 'brz', 'ti', 'gld', 'tan', 'red'], FINN = {gun: 'Gunmetal', blk: 'Black Chrome', stl: 'Brushed Steel', brz: 'Bronze', ti: 'Titanium Blue', gld: 'Gold', tan: 'Desert', red: 'Candy Red'}, FINC = {gun: '#5a6068', blk: '#1c1e22', stl: '#a8aeb6', brz: '#9a6834', ti: '#4a6a96', gld: '#d4a43c', tan: '#a89068', red: '#a82420'};
-function loRand(i, tier) { const out = {fin: pick(FINK), hood: tier < 1 ? 'gat' : pick(WPN.filter(w => w.s === 'hood').map(w => w.k))}; for (const s of slotsOf(i)) { if (s === 'hood') continue; if (M.random() < .35 + tier * .18) out[s] = pick(WPN.filter(w => w.s === s).map(w => w.k)) } return out }
+function loRand(i, tier) { const out = {fin: pick(FINK), hood: tier < 1 ? 'gat' : pick(WPN.filter(w => w.s === 'hood').map(w => w.k))}; for (const s of slotsOf(i)) { if (s === 'hood') continue; if (M.random() < .35 + tier * .18) out[s] = pick(WPN.filter(w => w.s === s).map(w => w.k)) } out.lv = {}; for (const s of SLOTK) if (out[s]) { const L = M.min(2, M.floor(rnd(0, tier + .9) / 1.4)); if (L) out.lv[s] = L } return out }
 
 // ---------------- firing ----------------
 const _tp = new THREE.Vector3(), WSTAT = {}; const wst = (c, g) => { if (c.me && g) WSTAT[g.k] = (WSTAT[g.k] || 0) + 1 };
@@ -125,4 +130,4 @@ function bumpHit(a, b, px, pz, nx, nz, k) {
  else if (g.t === 'magnet') { ringFx(px, py, pz, g.col, 4, .35) }
 }
 // arm a car with its loadout when it is made
-function arm(c, lo) { c.lo = lo || {hood: 'gat'}; const h = wOf(c.lo.hood) || WK.gat; c.gun = c.gun ? Object.assign({}, GUNS[0], h, {dmg: GUNS[0].dmg * (h.t === 'bul' ? (h.rate / .065) * (h.pellets ? 1 / h.pellets * .6 : 1) : 1)}) : null; const on = !!c.gun; c.roofW = on ? wOf(c.lo.roof) : null; c.rearW = on ? wOf(c.lo.rear) : null; c.bumpW = on ? wOf(c.lo.bump) : null; c.rearCD = 1; c.rearMax = 1 }
+function arm(c, lo) { c.lo = lo || {hood: 'gat'}; const lv = c.lo.lv || {}, h0 = wOf(c.lo.hood) || WK.gat, h = mkW(h0, lv.hood); c.gun = c.gun ? Object.assign({}, GUNS[0], h, {dmg: GUNS[0].dmg * (h.t === 'bul' ? (h0.rate / .065) * (h0.pellets ? 1 / h0.pellets * .6 : 1) : 1)}) : null; const on = !!c.gun; c.roofW = on ? mkW(wOf(c.lo.roof), lv.roof) : null; c.rearW = on ? mkW(wOf(c.lo.rear), lv.rear) : null; c.bumpW = on ? mkW(wOf(c.lo.bump), lv.bump) : null; c.rearCD = 1; c.rearMax = 1 }
