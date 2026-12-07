@@ -211,7 +211,7 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
  sparks(px, py, pz, M.min(40, 6 + k * 1.3), nx, nz); if (k > 12) debris(a, px, py, pz, M.min(6, k / 8 | 0)); if (k > 12 && b) debris(b, px, py, pz, M.min(4, k / 10 | 0));
 }
 function hurt(c, d, by, how) {
- if (!c.alive || d <= 0 || !G || G.state !== 'run') return; if (c.me && S.set.dev && S.set.dGod) return;
+ if (!c.alive || d <= 0 || !G || G.state !== 'run') return; if (c.me && DEV && S.set.dGod) return;
  if (c.shield > 0) d *= .25; if (how === 'gun') d *= c.ph.dodge || 1; if (c.me) d *= [.6, .8, 1][G.diff] * (G.t < 4 ? .5 : 1) * (G.o && G.o.arcade ? .65 : 1) * (G.mode === 'city' ? .7 : 1) * .75;
  c.hp -= d; if (by && by !== c) { c.lastHit = {by, t: G.t, how}; by.dealt += d; if (by.me) G.dealt += d }
  if (c.me) { flashHit(d); if (d > 25) announce('ouch') }

@@ -238,7 +238,7 @@ function tick(dt) {
    if (!c.alive) { if ((c.fireT -= .07) > 0) { fire(ex, c.y + 1, ez, 1.2); fire(c.x, c.y + 1, c.z, 1); smoke(c.x, c.y + 1.6, c.z, 1, 1.2) } else if (M.random() < .4) smoke(c.x, c.y + 1, c.z, 1, .9) }
    else if (hf < .22) { fire(ex, c.y + c.Hh * .7, ez, .7); smoke(ex, c.y + c.Hh, ez, 1) } else if (hf < .5 && M.random() < .7) smoke(ex, c.y + c.Hh * .8, ez, hf < .35) }
   if (c.boost && c.alive) { const [bx, bz] = toWorld(c, -c.L - .2, 0); PADD.add(bx, c.y + .45, bz, -f.x * 8 + c.vx, rnd(.5), -f.z * 8 + c.vz, .14, .7, 1, .3, .7, 1, 1) }
-  if (c.shield > 0) c.shield -= dt; if (c.emp > 0) c.emp -= dt; if (c.aoeCD > 0) c.aoeCD -= dt; if (c.me && S.set.dev && S.set.dCd) { c.aoeCD = M.min(c.aoeCD || 0, 0); c.spCD = M.min(c.spCD, 0); c.rearCD = M.min(c.rearCD || 0, .15); c.roofT = M.min(c.roofT || 0, .05); c.tank = c.ph.tank }
+  if (c.shield > 0) c.shield -= dt; if (c.emp > 0) c.emp -= dt; if (c.aoeCD > 0) c.aoeCD -= dt; if (c.me && DEV && S.set.dCd) { c.aoeCD = M.min(c.aoeCD || 0, 0); c.spCD = M.min(c.spCD, 0); c.rearCD = M.min(c.rearCD || 0, .15); c.roofT = M.min(c.roofT || 0, .05); c.tank = c.ph.tank }
  }
  if (G.me && G.me.alive && !G.demo) { const v = M.hypot(G.me.vx, G.me.vz); engSet(v, G.me.inp.thr > 0 || G.me.boost, true, G.me.boost) } else engSet(0, 0, false);
  // keep the sun's shadow box on the action
