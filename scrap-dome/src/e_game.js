@@ -111,8 +111,10 @@ function playerInput(c) {
  const ip = c.inp; let st = 0, th = 0;
  if (inp.sm > .12) { // the stick: up drives, down reverses, sideways steers; any forward-ish push still drives
   const a = M.atan2(inp.sx, -inp.sy), m = clamp((inp.sm - .12) / .7, 0, 1);
-  if (M.abs(a) < 2.0) { th = m; st = clamp(a / 1.05, -1, 1) } else { th = -m; st = -clamp(angN(M.sign(a) * M.PI - a) / .9, -1, 1) }
-  st = M.sign(st) * M.pow(M.abs(st), 1.25) }
+  // steering feel: Gentle reaches full lock only with the stick pushed fully sideways, and small pushes barely turn; Sharp is the old feel
+  const SF = [[1.75, 1.8], [1.4, 1.5], [1.05, 1.25]][S.set.steer ?? 1] || [1.4, 1.5];
+  if (M.abs(a) < 2.0) { th = m; st = clamp(a / SF[0], -1, 1) } else { th = -m; st = -clamp(angN(M.sign(a) * M.PI - a) / (SF[0] * .86), -1, 1) }
+  st = M.sign(st) * M.pow(M.abs(st), SF[1]) }
  if (GP.on && (inp.gpS || inp.gpT)) { st = inp.gpS; th = clamp(inp.gpT, -1, 1) }
  const kL = kb.ArrowLeft || kb.a, kR = kb.ArrowRight || kb.d, kU = kb.ArrowUp || kb.w, kD = kb.ArrowDown || kb.s;
  if (kL || kR || kU || kD) { st = (kR ? 1 : 0) - (kL ? 1 : 0); th = (kU ? 1 : 0) - (kD ? 1 : 0) }
