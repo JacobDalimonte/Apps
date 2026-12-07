@@ -23,7 +23,7 @@ async function startMatch(o) {
  let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { if (tok !== loadTok) return; done++; showLoad(.1 + done / tot * .8, 'Loading cars ' + done + ' of ' + tot) };
  let models;
  try { models = await Promise.all([me ? carModel(me.i, {up: me.u, cos: me.cs, sv: me.sv, ff: me.ff, gun: guns ? me.gunK : '', idx: 7}).then(m => (prog(), m)) : null, ...specs.map((s, k) => carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: guns ? s.gunK : '', idx: k + 11}).then(m => (prog(), m)))]) }
- catch (e) { console.error(e); if (tok === loadTok) { showLoad(0, ''); hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
+ catch (e) { console.error(e); if (o.demo) return; if (tok === loadTok) { showLoad(0, ''); hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return;
  G = {mode: o.mode, o, arena: A, guns, cars: [], t: 0, state: 'intro', introT: o.demo ? 0 : 2.6, cd: 3, demo: !!o.demo, diff: o.diff ?? S.q.diff, tier, wrecks: 0, dealt: 0, props: 0, wave: 0, waveT: 0, hulks: [], limit: o.mode === 'derby' ? 180 : 150, sd: 0, lock: null, spawnQ: [], won: 0, ended: 0, me: null};
  const R0 = ext() * .58, N = specs.length + (me ? 1 : 0);

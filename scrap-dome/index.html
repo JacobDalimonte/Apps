@@ -539,7 +539,7 @@ function loadSnd() {
  // the Scrap Dome sound set: one file, every gun, hit, crash and special in it
  engLoad();
  fetch('sfx2.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => FXB = x, () => {})).catch(() => {});
- fetch('../wreck-rally/vox.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => voxB = x, () => {})).catch(() => {});
+ fetch('assets/vox.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => voxB = x, () => {})).catch(() => {});
 }
 function fx(n, v = 1, rate = 1, gap = .05) {
  const q = FXI[n]; if (!q || !FXB || !ac || !S.set.sound || v <= .01) return false; const t = ac.currentTime; if (t - (ST['fx' + n] || -9) < gap) return true; ST['fx' + n] = t;
@@ -603,7 +603,7 @@ function music(k) {
  if (k === musK && musEl && !musEl.paused) return; musK = k;
  const tr = k === 'menu' ? 'enter-the-party' : pick(TRACKS.slice(0, 7));
  try { if (!musEl) { musEl = new Audio(); musEl.loop = false; musEl.addEventListener('ended', () => { musK = ''; music(G && !G.demo ? 'race' : 'menu') }) }
-  musEl.src = '../crumple-zone/assets/music/' + tr + '.mp3'; musEl.volume = .4 * mVol(); musEl.play().catch(() => {}) } catch (e) {}
+  musEl.src = 'assets/music/' + tr + '.mp3'; musEl.volume = .4 * mVol(); musEl.play().catch(() => {}) } catch (e) {}
 }
 
 
@@ -630,7 +630,7 @@ SUN = new THREE.DirectionalLight(0xffffff, 2.4); SUN.castShadow = true; SUN.shad
 Object.assign(SUN.shadow.camera, {left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 160}); SC.add(SUN); SC.add(SUN.target);
 HEMI = new THREE.HemisphereLight(0xcfe0ff, 0x6a5236, 1); SC.add(HEMI);
 const TL = new THREE.TextureLoader(), TEX = {};
-function tex(n, rep) { const k = n + rep; if (TEX[k]) return TEX[k]; const t = TL.load('../crumple-zone/assets/tex/' + n + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return TEX[k] = t }
+function tex(n, rep) { const k = n + rep; if (TEX[k]) return TEX[k]; const t = TL.load('assets/tex/' + n + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return TEX[k] = t }
 function cvTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]) } return t }
 const glowTex = cvTex(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.25, '#ffffffcc'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 64, 64) });
 const SPONSORS = ['GRAVY-TEK', 'TURBO DINGUS', 'BIG SAUCE DYNAMICS', 'HONK SYSTEMS', 'CRUNCHO 2099', 'NAP KING', 'MEAT TORNADO', 'SOGGY TOAST', 'BUMPER BOYS', 'CHAIR WAX CORP', 'SCRAP DOME', 'DENT CITY'];
@@ -1859,7 +1859,7 @@ function cityPropSpot(k, minD, maxD) { const s = citySpot(minD, maxD); if (!s) r
  const off = road ? rnd(-lo + .5, half - lo - 1) : half + rnd(.7, CT.SW - .5) - lo, x = s.x - ln.dz * off, z = s.z + ln.dx * off; return citySdf(x, z) > .5 ? {x, z} : null }
 // parked cars: the four low-poly town cars from Crumple Zone, instanced, tinted per car, real size (about 4.6 m by 2 m)
 let PKD = null;
-async function parkedLoad() { if (PKD) return PKD; const J = await fetch('../crumple-zone/assets/parked.json').then(r => r.json()), b64 = (x, T) => { const b = atob(x), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer) };
+async function parkedLoad() { if (PKD) return PKD; const J = await fetch('assets/parked.json').then(r => r.json()), b64 = (x, T) => { const b = atob(x), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer) };
  const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .45, metalness: .35}); mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float paint;attribute vec3 itint;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=mix(vec3(1.),itint,paint);') }; mat.customProgramCacheKey = () => 'parked';
  PKD = Object.keys(J).map((n, k) => { const D = J[n], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b64(D.p, Float32Array), 3)); const cu = b64(D.c, Uint8Array), cf = new Float32Array(cu.length); for (let i = 0; i < cu.length; i++) cf[i] = cu[i] / 255;
   g.setAttribute('color', new THREE.BufferAttribute(cf, 3)); g.setAttribute('paint', new THREE.BufferAttribute(Float32Array.from(b64(D.k, Uint8Array)), 1)); g.setIndex(new THREE.BufferAttribute(b64(D.i, Uint16Array), 1)); g.rotateY(M.PI / 2); g.computeVertexNormals();
@@ -1960,7 +1960,7 @@ async function startMatch(o) {
  let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { if (tok !== loadTok) return; done++; showLoad(.1 + done / tot * .8, 'Loading cars ' + done + ' of ' + tot) };
  let models;
  try { models = await Promise.all([me ? carModel(me.i, {up: me.u, cos: me.cs, sv: me.sv, ff: me.ff, gun: guns ? me.gunK : '', idx: 7}).then(m => (prog(), m)) : null, ...specs.map((s, k) => carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: guns ? s.gunK : '', idx: k + 11}).then(m => (prog(), m)))]) }
- catch (e) { console.error(e); if (tok === loadTok) { showLoad(0, ''); hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
+ catch (e) { console.error(e); if (o.demo) return; if (tok === loadTok) { showLoad(0, ''); hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return;
  G = {mode: o.mode, o, arena: A, guns, cars: [], t: 0, state: 'intro', introT: o.demo ? 0 : 2.6, cd: 3, demo: !!o.demo, diff: o.diff ?? S.q.diff, tier, wrecks: 0, dealt: 0, props: 0, wave: 0, waveT: 0, hulks: [], limit: o.mode === 'derby' ? 180 : 150, sd: 0, lock: null, spawnQ: [], won: 0, ended: 0, me: null};
  const R0 = ext() * .58, N = specs.length + (me ? 1 : 0);

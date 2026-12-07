@@ -7,7 +7,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 
 const W3 = window.W3 = window.W3 || {};
-const base = W3.base || '../wreck-rally/models/';
+const base = W3.base || 'models/';
 const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
 const files = {}, cars = {}, parts = {};
 const tops = {};
