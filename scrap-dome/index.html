@@ -531,11 +531,12 @@ function audio() {
  } catch (e) {}
 }
 function b64buf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer }
-const FXI = {"gat1": [0.15, 0.2], "gat2": [0.5, 0.2012], "gat3": [0.8511, 0.2081], "hit1": [1.2092, 0.1994], "hit2": [1.5586, 0.22], "hit3": [1.9286, 0.22], "crash1": [2.2986, 0.2865], "crash2": [2.7351, 0.36], "crash3": [3.2451, 0.8], "crash4": [4.1951, 0.8366], "wall": [5.1817, 0.55], "thud": [5.8817, 0.14], "wheel": [6.1717, 0.32], "boom1": [6.6417, 1.3], "boom2": [8.0917, 1.46], "boom3": [9.7017, 0.5916], "missile": [10.4433, 0.7], "salvo": [11.2933, 0.75], "toomp": [12.1933, 0.38], "thunk": [12.7233, 0.42], "fwpop": [13.2933, 0.75], "zap": [14.1933, 0.6], "freeze": [14.9433, 0.9], "horn": [15.9933, 1.0], "pound": [17.1433, 0.68], "blink": [17.9733, 0.47], "rail": [18.5933, 0.96], "lock": [19.7033, 0.94], "strike": [20.7933, 1.61], "hole": [22.5533, 3.0], "implode": [25.7033, 1.26], "flame": [27.1133, 1.1], "tow": [28.3633, 0.6], "splat": [29.1133, 0.5], "spit": [29.7633, 0.44], "ghost": [30.3533, 1.5], "wail": [32.0033, 0.9], "spin": [33.0533, 1.4], "wind": [34.6033, 1.6], "roar": [36.3533, 1.2], "jet": [37.7033, 2.0], "shield": [39.8533, 0.5], "boost": [40.5033, 0.6], "flip": [41.2533, 0.5], "boing": [41.9033, 0.55]}; let FXB = null;
+const FXI = {"gat1": [0.15, 0.2], "gat2": [0.5, 0.2012], "gat3": [0.8511, 0.2081], "hit1": [1.2092, 0.1994], "hit2": [1.5586, 0.22], "hit3": [1.9286, 0.22], "crash1": [2.2986, 0.2865], "crash2": [2.7351, 0.36], "crash3": [3.2451, 0.8], "crash4": [4.1951, 0.8366], "wall": [5.1817, 0.55], "thud": [5.8817, 0.3], "wheel": [6.3317, 0.4199], "boom1": [6.9016, 1.3], "boom2": [8.3516, 1.46], "boom3": [9.9616, 0.5916], "missile": [10.7032, 0.7], "salvo": [11.5532, 0.77], "toomp": [12.4732, 0.45], "thunk": [13.0732, 0.45], "fwpop": [13.6732, 0.8], "zap": [14.6232, 0.6], "freeze": [15.3732, 0.9], "horn": [16.4232, 1.0], "pound": [17.5732, 0.9], "blink": [18.6232, 0.47], "rail": [19.2432, 0.96], "lock": [20.3532, 0.94], "strike": [21.4432, 1.61], "hole": [23.2032, 3.0], "implode": [26.3532, 1.26], "flame": [27.7632, 0.8], "tow": [28.7132, 0.6], "splat": [29.4632, 0.5], "spit": [30.1132, 0.44], "ghost": [30.7032, 1.5], "wail": [32.3532, 0.9], "spin": [33.4032, 1.4], "wind": [34.9532, 1.6], "roar": [36.7032, 1.2], "jet": [38.0532, 2.0], "shield": [40.2032, 0.5], "boost": [40.8532, 0.6], "flip": [41.6032, 0.9], "boing": [42.6532, 0.55]}; let FXB = null;
 function loadSnd() {
  if (window.SND) for (const k in SND) { try { ac.decodeAudioData(b64buf(SND[k]), b => SB[k] = b, () => {}) } catch (e) {} }
  // the Scrap Dome sound set: one file, every gun, hit, crash and special in it
- fetch('sfx.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => FXB = x, () => {})).catch(() => {});
+ engLoad();
+ fetch('sfx2.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => FXB = x, () => {})).catch(() => {});
  fetch('../wreck-rally/vox.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => voxB = x, () => {})).catch(() => {});
 }
 function fx(n, v = 1, rate = 1, gap = .05) {
@@ -563,17 +564,22 @@ const sfx = {
  rocket: () => fx('missile', .75, rnd(.95, 1.1), .1),
  rank: () => { if (!smp('rank', .7)) [659, 784, 988, 1319].forEach((f, i) => tone(f, .25, 'square', .04, 0, i * .12)) },
  beep: (hi) => tone(hi ? 880 : 440, hi ? .45 : .18, 'square', .06)};
-// engine: a rumbling synth that follows the player car's speed and throttle
+// engine: three recorded-style V8 loops (idle, mid, high revs) rendered from firing pulses; crossfaded and pitched with revs
+const ENGI = {lo:[0, 28800, 1100], mid:[28800, 28800, 2600], hi:[57600, 28800, 5200]}, ENGSR = 24000; let ENGB = null;
+function engLoad() { fetch('eng.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => ENGB = x, () => {})).catch(() => {}) }
 function engSet(v, thr, on, boost) {
- if (!ac) return;
+ if (!ac || !ENGB) return;
  try {
-  if (!eng) { const mk = ty => { const o = ac.createOscillator(); o.type = ty; o.start(); return o }, o1 = mk('sawtooth'), o2 = mk('sawtooth'), o3 = mk('sine'), f = ac.createBiquadFilter(), g = ac.createGain();
-   f.type = 'lowpass'; f.Q.value = 3; g.gain.value = 0; o1.connect(f); o2.connect(f); o3.connect(f); f.connect(g); g.connect(mg); eng = {o1, o2, o3, f, g, gear:0} }
-  const t = ac.currentTime, G = [0, 9, 17, 26, 36, 1e9]; let gi = 0; while (v > G[gi + 1]) gi++; const lo = G[gi], hi = gi < 4 ? G[gi + 1] : lo + 20, r = clamp((v - lo) / (hi - lo), 0, 1), rpm = gi === 0 ? .16 + .8 * r : .38 + .62 * r;
-  if (gi !== eng.gear) { eng.gear = gi; eng.g.gain.setValueAtTime(eng.g.gain.value * .4, t) }
-  const fq = 32 + rpm * 66 + (boost ? 12 : 0);
-  eng.o1.frequency.setTargetAtTime(fq, t, .04); eng.o2.frequency.setTargetAtTime(fq * 1.505, t, .04); eng.o3.frequency.setTargetAtTime(fq * .5, t, .04);
-  eng.f.frequency.setTargetAtTime(170 + rpm * (thr ? 950 : 420) + (boost ? 600 : 0), t, .06); eng.g.gain.setTargetAtTime(on && S.set.sound ? (thr ? .034 : .02) : 0, t, .09);
+  if (!eng) { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 6000; g.gain.value = 0; f.connect(g); g.connect(mg); eng = {g, f, gear:0, L:{}};
+   for (const k in ENGI) { const q = ENGI[k], s = ac.createBufferSource(), gg = ac.createGain(); s.buffer = ENGB; s.loop = true; s.loopStart = q[0] / ENGSR; s.loopEnd = (q[0] + q[1]) / ENGSR; gg.gain.value = 0; s.connect(gg); gg.connect(f); s.start(0, q[0] / ENGSR + M.random() * .5); eng.L[k] = {s, g:gg, rpm:q[2]} } }
+  const t = ac.currentTime, G = [0, 9, 17, 26, 36, 1e9]; let gi = 0; while (v > G[gi + 1]) gi++; const lo = G[gi], hi = gi < 4 ? G[gi + 1] : lo + 20, r = clamp((v - lo) / (hi - lo), 0, 1), rr = gi === 0 ? .12 + .85 * r : .4 + .6 * r;
+  if (gi !== eng.gear) { eng.gear = gi; eng.g.gain.setValueAtTime(eng.g.gain.value * .45, t) }
+  const rpm = 900 + rr * 5000 + (boost ? 500 : 0) + (thr ? 150 : 0);
+  // weights: idle loop below 1800, mid around 2600-3800, high above 4500
+  const wl = clamp((2600 - rpm) / 1500, 0, 1), wh = clamp((rpm - 3600) / 1600, 0, 1), wm = M.max(0, 1 - wl - wh);
+  for (const [k, w] of [['lo', wl], ['mid', wm], ['hi', wh]]) { const L = eng.L[k]; L.s.playbackRate.setTargetAtTime(clamp(rpm / L.rpm, .5, 1.9), t, .05); L.g.gain.setTargetAtTime(M.sqrt(w), t, .07) }
+  eng.f.frequency.setTargetAtTime(thr ? 7000 : 2200 + rpm * .4, t, .08);
+  eng.g.gain.setTargetAtTime(on && S.set.sound ? (thr ? .08 : .05) : 0, t, .09);
  } catch (e) {}
 }
 // announcer: the Wreck Rally voice lines
@@ -1159,8 +1165,7 @@ function beam(c, ax, ay, az, dt, tgt) {
  if (hit) { hurt(hit, c.gun.dps * c.ph.gun * dt, c, 'gun'); if (M.random() < .5) sparks(mx + ax * len, my + ay * len, mz + az * len, 2, ax, az) }
  let b = c.beamMesh; if (!b) { b = c.beamMesh = beamM.clone(); b.material = beamM.material.clone(); SC.add(b); BEAMS.push(c) }
  b.visible = true; b.position.set(mx, my, mz); _d.set(ax, ay, az).normalize(); _q.setFromUnitVectors(_u, _d); b.quaternion.copy(_q); b.scale.set(len, 1 + rnd(.5), 1 + rnd(.5)); c.beamOn = .06;
- if (M.random() < .4) PADD.add(mx + ax * len, my + ay * len, mz + az * len, 0, 1, 0, .15, 1.2, 0, 1, .3, .4, 1);
- if (camDist2(c.x, c.z) < 1600 && M.random() < .25) tone(rnd(180, 220), .08, 'sawtooth', c.me ? .02 : .008)
+ if (M.random() < .4) PADD.add(mx + ax * len, my + ay * len, mz + az * len, 0, 1, 0, .15, 1.2, 0, 1, .3, .4, 1)
 }
 function segObb(c, x0, z0, x1, z1) {   // where along the segment it enters the car's box, 0..1, or null
  const [u0, v0] = toLocal(c, x0, z0), [u1, v1] = toLocal(c, x1, z1); let t0 = 0, t1 = 1; const du = u1 - u0, dv = v1 - v0;

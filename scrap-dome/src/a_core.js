@@ -185,7 +185,8 @@ const FXI = /*FXI*/{}; let FXB = null;
 function loadSnd() {
  if (window.SND) for (const k in SND) { try { ac.decodeAudioData(b64buf(SND[k]), b => SB[k] = b, () => {}) } catch (e) {} }
  // the Scrap Dome sound set: one file, every gun, hit, crash and special in it
- fetch('sfx.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => FXB = x, () => {})).catch(() => {});
+ engLoad();
+ fetch('sfx2.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => FXB = x, () => {})).catch(() => {});
  fetch('../wreck-rally/vox.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => voxB = x, () => {})).catch(() => {});
 }
 function fx(n, v = 1, rate = 1, gap = .05) {
@@ -213,17 +214,22 @@ const sfx = {
  rocket: () => fx('missile', .75, rnd(.95, 1.1), .1),
  rank: () => { if (!smp('rank', .7)) [659, 784, 988, 1319].forEach((f, i) => tone(f, .25, 'square', .04, 0, i * .12)) },
  beep: (hi) => tone(hi ? 880 : 440, hi ? .45 : .18, 'square', .06)};
-// engine: a rumbling synth that follows the player car's speed and throttle
+// engine: three recorded-style V8 loops (idle, mid, high revs) rendered from firing pulses; crossfaded and pitched with revs
+const ENGI = {lo:[0, 28800, 1100], mid:[28800, 28800, 2600], hi:[57600, 28800, 5200]}, ENGSR = 24000; let ENGB = null;
+function engLoad() { fetch('eng.wav').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => ENGB = x, () => {})).catch(() => {}) }
 function engSet(v, thr, on, boost) {
- if (!ac) return;
+ if (!ac || !ENGB) return;
  try {
-  if (!eng) { const mk = ty => { const o = ac.createOscillator(); o.type = ty; o.start(); return o }, o1 = mk('sawtooth'), o2 = mk('sawtooth'), o3 = mk('sine'), f = ac.createBiquadFilter(), g = ac.createGain();
-   f.type = 'lowpass'; f.Q.value = 3; g.gain.value = 0; o1.connect(f); o2.connect(f); o3.connect(f); f.connect(g); g.connect(mg); eng = {o1, o2, o3, f, g, gear:0} }
-  const t = ac.currentTime, G = [0, 9, 17, 26, 36, 1e9]; let gi = 0; while (v > G[gi + 1]) gi++; const lo = G[gi], hi = gi < 4 ? G[gi + 1] : lo + 20, r = clamp((v - lo) / (hi - lo), 0, 1), rpm = gi === 0 ? .16 + .8 * r : .38 + .62 * r;
-  if (gi !== eng.gear) { eng.gear = gi; eng.g.gain.setValueAtTime(eng.g.gain.value * .4, t) }
-  const fq = 32 + rpm * 66 + (boost ? 12 : 0);
-  eng.o1.frequency.setTargetAtTime(fq, t, .04); eng.o2.frequency.setTargetAtTime(fq * 1.505, t, .04); eng.o3.frequency.setTargetAtTime(fq * .5, t, .04);
-  eng.f.frequency.setTargetAtTime(170 + rpm * (thr ? 950 : 420) + (boost ? 600 : 0), t, .06); eng.g.gain.setTargetAtTime(on && S.set.sound ? (thr ? .034 : .02) : 0, t, .09);
+  if (!eng) { const g = ac.createGain(), f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 6000; g.gain.value = 0; f.connect(g); g.connect(mg); eng = {g, f, gear:0, L:{}};
+   for (const k in ENGI) { const q = ENGI[k], s = ac.createBufferSource(), gg = ac.createGain(); s.buffer = ENGB; s.loop = true; s.loopStart = q[0] / ENGSR; s.loopEnd = (q[0] + q[1]) / ENGSR; gg.gain.value = 0; s.connect(gg); gg.connect(f); s.start(0, q[0] / ENGSR + M.random() * .5); eng.L[k] = {s, g:gg, rpm:q[2]} } }
+  const t = ac.currentTime, G = [0, 9, 17, 26, 36, 1e9]; let gi = 0; while (v > G[gi + 1]) gi++; const lo = G[gi], hi = gi < 4 ? G[gi + 1] : lo + 20, r = clamp((v - lo) / (hi - lo), 0, 1), rr = gi === 0 ? .12 + .85 * r : .4 + .6 * r;
+  if (gi !== eng.gear) { eng.gear = gi; eng.g.gain.setValueAtTime(eng.g.gain.value * .45, t) }
+  const rpm = 900 + rr * 5000 + (boost ? 500 : 0) + (thr ? 150 : 0);
+  // weights: idle loop below 1800, mid around 2600-3800, high above 4500
+  const wl = clamp((2600 - rpm) / 1500, 0, 1), wh = clamp((rpm - 3600) / 1600, 0, 1), wm = M.max(0, 1 - wl - wh);
+  for (const [k, w] of [['lo', wl], ['mid', wm], ['hi', wh]]) { const L = eng.L[k]; L.s.playbackRate.setTargetAtTime(clamp(rpm / L.rpm, .5, 1.9), t, .05); L.g.gain.setTargetAtTime(M.sqrt(w), t, .07) }
+  eng.f.frequency.setTargetAtTime(thr ? 7000 : 2200 + rpm * .4, t, .08);
+  eng.g.gain.setTargetAtTime(on && S.set.sound ? (thr ? .08 : .05) : 0, t, .09);
  } catch (e) {}
 }
 // announcer: the Wreck Rally voice lines

@@ -161,8 +161,7 @@ function beam(c, ax, ay, az, dt, tgt) {
  if (hit) { hurt(hit, c.gun.dps * c.ph.gun * dt, c, 'gun'); if (M.random() < .5) sparks(mx + ax * len, my + ay * len, mz + az * len, 2, ax, az) }
  let b = c.beamMesh; if (!b) { b = c.beamMesh = beamM.clone(); b.material = beamM.material.clone(); SC.add(b); BEAMS.push(c) }
  b.visible = true; b.position.set(mx, my, mz); _d.set(ax, ay, az).normalize(); _q.setFromUnitVectors(_u, _d); b.quaternion.copy(_q); b.scale.set(len, 1 + rnd(.5), 1 + rnd(.5)); c.beamOn = .06;
- if (M.random() < .4) PADD.add(mx + ax * len, my + ay * len, mz + az * len, 0, 1, 0, .15, 1.2, 0, 1, .3, .4, 1);
- if (camDist2(c.x, c.z) < 1600 && M.random() < .25) tone(rnd(180, 220), .08, 'sawtooth', c.me ? .02 : .008)
+ if (M.random() < .4) PADD.add(mx + ax * len, my + ay * len, mz + az * len, 0, 1, 0, .15, 1.2, 0, 1, .3, .4, 1)
 }
 function segObb(c, x0, z0, x1, z1) {   // where along the segment it enters the car's box, 0..1, or null
  const [u0, v0] = toLocal(c, x0, z0), [u1, v1] = toLocal(c, x1, z1); let t0 = 0, t1 = 1; const du = u1 - u0, dv = v1 - v0;

@@ -115,6 +115,17 @@ if os.path.isdir(REC):
     S['boom2'] = sat(lay((0, trim(ld('explosion-w2.opus'), 1.3, fade=.3)), (0, S['boom2'] * .3)), 1.3)
     S['boom3'] = trim(ld('explosion-t1.opus'), .6, fade=.15)
     S['wall'] = sat(lay((0, trim(ld('metal_06.opus'), .55)), (0, S['wall'] * .4)), 1.3)
+    # weapons, specials and thumps: recorded launches, cannons and falling metal instead of synth
+    S['missile'] = sat(lay((0, trim(ld('fw_01.opus'), .7, fade=.2)), (0, trim(ld('cannon_03.opus'), .3) * .5)), 1.3)
+    S['salvo'] = sat(lay(*[(i * .09, trim(ld('fw_02.opus'), .5, fade=.2) * (.9 - i * .1)) for i in range(4)]), 1.3)
+    S['toomp'] = trim(ld('cannon_03.opus'), .45, fade=.15)
+    S['thunk'] = sat(lay((0, trim(ld('cannon_04.opus'), .45, fade=.15)), (0, trim(ld('metal_hit_02.opus'), .3) * .5)), 1.3)
+    S['fwpop'] = sat(lay((0, trim(ld('fw_02.opus'), .75, fade=.25)), (.05, S['fwpop'] * .25)), 1.3)
+    S['pound'] = sat(lay((0, trim(ld('cannon_02.opus'), .9, fade=.3)), (0, trim(ld('metal_06.opus'), .5) * .5)), 1.4)
+    S['thud'] = trim(ld('metal_hit_04.opus'), .3, fade=.08)
+    S['wheel'] = sat(lay((0, trim(ld('bfh1_metal_falling_03.opus'), .42, fade=.1)), (0, trim(ld('metal_hit_02.opus'), .2) * .6)), 1.3)
+    S['flip'] = trim(ld('bfh1_metal_falling_01.opus'), .9, fade=.25)
+    S['flame'] = trim(ld('flame-thrower.opus'), .8, fade=.2)
 # --- a cartoon spring: a fast rising twang with a wobble
 bo = t(.55); S['boing'] = sat(mix((0, np.sin(2 * np.pi * np.cumsum(260 + 520 * (1 - np.exp(-bo / .05)) + 90 * np.sin(2 * np.pi * 14 * bo) * np.exp(-bo / .2)) / SR) * ex(.55, .2, .004) * .9), (0, bp(noise(.05), 2000, 7000) * ex(.05, .008) * .5)), 1.6)
 # --- pack: one sprite file with silent gaps, plus a JSON index
@@ -127,5 +138,5 @@ for k, x in S.items():
     idx[k] = [round(pos / SR, 4), round(len(x) / SR, 4)]; out += [x, np.zeros(GAP)]; pos += len(x) + GAP
 pcm = (np.concatenate(out) * 32767).astype(np.int16)
 w = wave.open('sfx.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes()); w.close()
-subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', 'sfx.wav', '-ac', '1', '-ar', '32000', '-b:a', '80k', 'sfx.mp3'], check=True)
+subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', 'sfx.wav', '-ac', '1', '-ar', '32000', '-b:a', '80k', '../sfx2.mp3'], check=True)
 json.dump(idx, open('sfx.json', 'w')); print(len(S), 'sounds', round(len(pcm) / SR, 1), 's')
