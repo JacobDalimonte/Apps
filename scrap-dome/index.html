@@ -945,7 +945,7 @@ function carStep(c, dt) {
  const v = M.hypot(c.vx, c.vz); if (v > 0) { const drag = 1 - (.012 + .0009 * v) * dt; c.vx *= drag; c.vz *= drag }
  c.x += c.vx * dt; c.z += c.vz * dt; c.h += c.w * dt;
  const gh = hgt(c.x, c.z);
- if (!c.air) { const gr = (gh - c.y) / dt; if (c.vy - gr > (sdf(c.x, c.z) < (AR.bank || 0) + 1 ? 99 : 3.6) && v > 9) { c.air = 1; c.airT = 0; c.y += c.vy * dt } else { c.vy = clamp(gr, -30, 30); c.y = gh } }
+ if (!c.air) { const gr = (gh - c.y) / dt; if (c.vy - gr > (sdf(c.x, c.z) < (AR.bank || 0) + 1 ? 99 : 3.6) && v > 9) { c.air = 1; c.airT = 0; if (AR.ramps && AR.ramps.length && hRamp(c.x - c.vx * dt * 2, c.z - c.vz * dt * 2) > .05) c.vy *= .68; c.y += c.vy * dt } else { c.vy = clamp(gr, -30, 30); c.y = gh } }
  else { c.y += c.vy * dt; if (c.y <= gh) { const imp = -c.vy; c.y = gh; c.air = 0; c.vy = 0; land(c, imp) } }
  c.spin += vf * dt / .38;
 }
