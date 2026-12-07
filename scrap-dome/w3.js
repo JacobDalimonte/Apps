@@ -190,8 +190,8 @@ function dress(src, o) {
   if (front === 'opt_bull' && a >= 3) show.delete('opt_bull');
   g.traverse(n => { if (n.name.startsWith('opt_')) n.visible = show.has(n.name) });
   // tires: bigger and wider every level, the body rides up on them
-  const TK = 1 + (([1, 1.03, 1.06, 1.08, 1.1][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.04, 1.07, 1.1, 1.12][tl] || 1) - 1) * (PF.tk ?? 1);
-  g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * TK, s0.y * TK, s0.z * TW) } });
+  const TK = 1 + (([1, 1.07, 1.14, 1.21, 1.28][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.14, 1.26, 1.38, 1.5][tl] || 1) - 1) * (PF.tk ?? 1);
+  g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * TK, s0.y * TK, s0.z * TW); const p0 = n.userData.p0 || (n.userData.p0 = n.position.clone()); n.position.z = p0.z + Math.sign(p0.z || 1) * (meta.ww || .25) * (TW - 1) * .5 } });
   // a bigger tyre lifts the body twice as far as the hub, so the tyre top never pokes up through the fender
   const grow = (meta.wr || .35) * (TK - 1), lift = grow + [0, .06, .12, .2][sl];
   // part builders
@@ -329,8 +329,19 @@ function dress(src, o) {
   // the body rides up on bigger tires and lifted suspension
   if (lift) for (const ch of g.children) ch.position.y += lift + (ch.name.startsWith('wheel_') ? 0 : grow);
   // fender flares: once the tyres grow, a body-coloured arch hugs each one so the wider tread is covered
-  const flM = pm.clone(); flM.side = THREE.DoubleSide;
+  const flM = pm.clone(); flM.side = THREE.DoubleSide; const flT = new THREE.MeshStandardMaterial({color: '#1d1f22', roughness: .85, metalness: .1, side: THREE.DoubleSide});
   const WH = []; g.traverse(n => { if (n.name.startsWith('wheel_')) WH.push(n) });
+  // widened arches: where the bigger tyre sticks out past the body, a paint-coloured fender shell covers the top of the tread
+  if (tl >= 1) WH.forEach(n => { if (n.userData.flare) return; n.userData.flare = 1; g.updateMatrixWorld(true); const P = g.worldToLocal(n.getWorldPosition(new THREE.Vector3())), sd = P.z < 0 ? -1 : 1;
+    const trk = PF.whl === 'bead', R = wr * TK + (trk ? .11 : .05), out = Math.abs(P.z) + ww * TW * .5 + .035, inn = Math.min(W - .1, Math.abs(P.z) - ww * TW * .25), wd = out - inn; if (wd < .05) return;
+    const fl = mesh(new THREE.CylinderGeometry(R, R, wd, 28, 1, true, Math.PI * (trk ? .6 : .45), Math.PI * (trk ? .8 : 1.1)), trk ? flT : flM, P.x, P.y, sd * (inn + wd / 2), Math.PI / 2, 0, 0); fl.castShadow = true;
+    const a0 = trk ? .1 : -.05, lip = mesh(new THREE.TorusGeometry(R, trk ? .03 : .022, 6, 28, Math.PI * (1 - 2 * a0)), trk ? flT : flM, P.x, P.y, sd * out); lip.rotation.set(0, 0, Math.PI * a0) });
+  // cooler tyres: 1 white-letter style sidewall band, 2 accent pinstripe, 3+ chunky tread lugs on trucks and off-roaders, slick shoulder ring on road cars
+  if (tl >= 1) WH.forEach(n => { if (n.userData.tyre) return; n.userData.tyre = 1; const s0 = n.userData.s0 || n.scale, rr = wr / s0.x;
+    for (const f of [-1, 1]) { const zf = f * ww * .5 / s0.z * 1.01;
+      const band = mesh(new THREE.TorusGeometry(rr * .84, .018 / s0.x, 6, 36), tl >= 2 ? glowM(PF.acc || '#ffffff', .35) : lmat('tyreband'), 0, 0, zf, 0, 0, 0, n); band.castShadow = false;
+      if (tl >= 2) { const pin = mesh(new THREE.TorusGeometry(rr * .93, .007 / s0.x, 4, 40), glowM(PF.acc || '#ffd23f', .8), 0, 0, zf, 0, 0, 0, n); pin.castShadow = false } }
+    if (tl >= 3 && PF.whl === 'bead') { const nl = 18; for (let k = 0; k < nl; k++) { const an = k / nl * Math.PI * 2; for (const f of [-1, 1]) { const lug = mesh(new THREE.BoxGeometry(.09 / s0.x, .05 / s0.x, ww * .42 / s0.z), lmat('tyre'), Math.cos(an) * rr * 1.0, Math.sin(an) * rr * 1.0, f * ww * .22 / s0.z, 0, 0, an + f * .25, n); lug.castShadow = false } } } });
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
 }
@@ -338,7 +349,7 @@ function dress(src, o) {
 // visible gun damage levels, stacked onto each hood gun: ammo box, shield, cooling fins, barrel shroud, glowing muzzle
 const GUNCOL = {mg: '#ffae20', mini: '#ffd24a', hmg: '#ff6a2a', shred: '#ffe58a', laser: '#2fd0ff', beam: '#ff2e4e'};
 const LM = {};
-function lmat(k) { if (LM[k]) return LM[k]; const d = {ammo: ['#4d5a2c', .2, .7], plate: ['#3a3f46', .8, .4], fin: ['#9aa3ad', .9, .25], shroud: ['#24272c', .7, .35], hz: ['#f2c230', .1, .5], patch: ['#8a8f96', .6, .6], patch2: ['#4a3a2e', .4, .8]}[k]; return LM[k] = new THREE.MeshStandardMaterial({color: d[0], metalness: d[1], roughness: d[2]}) }
+function lmat(k) { if (LM[k]) return LM[k]; const d = {ammo: ['#4d5a2c', .2, .7], plate: ['#3a3f46', .8, .4], fin: ['#9aa3ad', .9, .25], shroud: ['#24272c', .7, .35], hz: ['#f2c230', .1, .5], patch: ['#8a8f96', .6, .6], patch2: ['#4a3a2e', .4, .8], tyreband: ['#e8e4da', 0, .7], tyre: ['#1b1c1e', 0, .95]}[k]; return LM[k] = new THREE.MeshStandardMaterial({color: d[0], metalness: d[1], roughness: d[2]}) }
 function gunLayers(gun, lv, sd, gk) {
   if (!lv) return;
   gun.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gun), inv = gun.matrixWorld.clone().invert();
