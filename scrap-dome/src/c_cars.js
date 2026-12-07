@@ -47,7 +47,7 @@ async function carModel(i, o) {
  const md = bake(g); if (o.ff) finalForm(md, i); return md }
 // the Final Form: lower, wider, neon sills and an underglow in the car's own colour
 function finalForm(md, i) { const col = spOf(i)[4], m = md.root.userData.meta, L = m.L || 2.5, W = m.W || .95; md.body.scale.set(1.03, .92, 1.08); md.ff = 1;
- const nm = new THREE.MeshBasicMaterial({color: col, toneMapped: false}); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(L * 1.5, .05, .05), nm); b.position.set(0, (m.yb || .35) + .02, s * (W + .02)); md.body.add(b) }
+ const nm = new THREE.MeshBasicMaterial({color: col, toneMapped: false}); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(L * .78, .04, .04), nm); b.position.set(0, (m.yb || .35) + .06, s * (W + .015)); md.body.add(b) }
  }
 
 // ================= CAR STATE =================
