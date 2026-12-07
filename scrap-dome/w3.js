@@ -334,7 +334,7 @@ function dress(src, o) {
   // exhaust: 1 chrome tail tips, 2 side pipes, 3 afterburner tips with glowing rings and heat shields
   if (xl >= 1) for (const sz of [-1, 1]) {
     const r = xl >= 3 ? .085 : .06; cylX(r, .2, CH, R0.x + .02, yb + .12, sz * W * .45, r * .9);
-    if (xl >= 3) { mesh(new THREE.TorusGeometry(r * .8, .018, 8, 20), glowM('#ff6a1a'), R0.x - .085, yb + .12, sz * W * .45, 0, Math.PI / 2) }
+    if (xl >= 3) { mesh(new THREE.TorusGeometry(r * .8, .018, 8, 20), CH, R0.x - .085, yb + .12, sz * W * .45, 0, Math.PI / 2) }
   }
   // armour extras by style
   if (a && PF.arm === 'heavy') {

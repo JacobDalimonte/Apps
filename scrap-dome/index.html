@@ -375,7 +375,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import './w3.js?v=83c38187';
+import './w3.js?v=fb595349';
 const W3 = window.W3; window.__sdOK = 1;
 const $ = i => document.getElementById(i), M = Math, TAU = M.PI * 2, GRAV = 9.81;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? M.random() * a : a + M.random() * (b - a), pick = a => a[M.random() * a.length | 0];
@@ -479,7 +479,7 @@ function visUp(u, sv, ff) { if (ff) return {engine: 0, tires: 4, armor: 0, exhau
 function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: '', decal: '', flame: '', kit: ''}} }
 function phys(i, u, sv) {
  const c = CARS[i]; u = u || up0(); sv = sv || sv0(); const k = sv.map(v => v / 100), p = physB(c, u);
- p.vmax *= 1 + .1 * k[0]; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
+ p.vmax *= (1 + .1 * k[0]) * .88; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
 function physB(c, u) {
  return {mass:900 + c.hp * 7,vmax:(16.5 + (c.spd - 330) * .062) * (1 + .045 * u.engine),acc:(6.2 + (c.acc - 260) * .028) * (1 + .07 * u.engine) * (1 + .06 * u.exhaust),
   grip:(.95 + (c.grip - 7) * .085) * (1 + .06 * u.tires + .025 * u.susp),hp:c.hp * (1 + .22 * u.armor) * 1.1,ram:1 + .25 * u.spikes,ramT:1 - .1 * u.spikes,gun:1 + .3 * u.guns,
@@ -521,7 +521,7 @@ const KEY = 'scrapdome1';
 function retire() { for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i] && i) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 } }
 const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],wOwn:[],lo:{},tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
- set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0,afH:1,afR:1,afB:1},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
+ set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0,afH:1,afR:1,afB:1,camZ:1,camH:0},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
 let S = def0();
 function load() {
  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.owned) { const d = def0(); S = Object.assign(d, j); if (j.set && !j.set.camv) { j.set.cam = j.set.cam === 2 ? 4 : j.set.cam === 0 ? 0 : 2; j.set.camv = 1 } for (const k of ['st','q','set','aq']) S[k] = Object.assign(def0()[k], j[k] || {});
@@ -824,6 +824,9 @@ function bake(g) {
  g.traverse(n => { if (!n.isMesh || !vis(n) || under(n)) return; const mat = Array.isArray(n.material) ? n.material[0] : n.material; if (!mat) return;
   const rel = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld); const vc = vcKey(mat), k = vc || matKey(mat); if (!groups.has(k)) groups.set(k, {mat: vc ? vcMat(mat, vc) : mat.clone(), geos: []}); const fg = toFloat(n.geometry, rel); if (vc) tint(fg, vc[0] === 'g' ? glowCol(mat) : mat.color); groups.get(k).geos.push(fg) });
  const muz = []; g.traverse(n => { if (n.name === 'sd_gun' && n.userData.muz && vis(n)) muz.push(n.userData.muz) });
+ // no glowing strips along the very bottom of the body: from the chase camera they read as a coloured line under the car
+ { let y0 = 1e9, y1 = -1e9; for (const {geos} of groups.values()) for (const ge of geos) { ge.computeBoundingBox(); y0 = M.min(y0, ge.boundingBox.min.y); y1 = M.max(y1, ge.boundingBox.max.y) } const cut = y0 + (y1 - y0) * .24;
+  for (const [k, gr] of groups) { if (k[0] !== 'g') continue; gr.geos = gr.geos.map(ge => { const g2 = ge.index ? ge.toNonIndexed() : ge, pa = g2.attributes.position, keep = []; for (let t = 0; t < pa.count; t += 3) if (M.max(pa.getY(t), pa.getY(t + 1), pa.getY(t + 2)) > cut) keep.push(t); if (keep.length * 3 === pa.count) return g2; const o = new THREE.BufferGeometry(); for (const an in g2.attributes) { const a = g2.attributes[an], n = a.itemSize, arr = new a.array.constructor(keep.length * 3 * n); keep.forEach((t, j) => arr.set(a.array.subarray(t * n, (t + 3) * n), j * 3 * n)); o.setAttribute(an, new THREE.BufferAttribute(arr, n, a.normalized)) } return o }).filter(g2 => g2.attributes.position.count) } }
  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); const meshes = [];
  for (const {mat, geos} of groups.values()) { let mg = geos.length > 1 ? mergeGeometries(geos, false) : geos[0]; if (!mg) continue; const m = new THREE.Mesh(mg, mat); m.castShadow = true; m.receiveShadow = !mat.transparent;
   m.userData.rest = mg.attributes.position.array.slice(); body.add(m); meshes.push(m) }
@@ -2390,6 +2393,18 @@ function playerInput(c) {
 // ================= CAMERA =================
 const cam = {x: 0, y: 30, z: 60, sh: 0, mode: 1, lx: 0, ly: 0, lz: 0};
 function shake(k) { cam.sh = M.max(cam.sh, k * (S.set.shake ? 1 : .25)) }
+// adjustable camera: mouse wheel or pinch zooms, drag (mouse, or two fingers) swings round the car and tilts up and down; it all sticks except the swing, which eases back behind the car
+const camAdj = {orb: 0, idle: 9};
+{ const zc = v => clamp(v, .55, 2.4), hc = v => clamp(v, -1.2, 4);
+ const z = (k) => { S.set.camZ = zc((S.set.camZ || 1) * k); camAdj.save = 1 }, h = (d) => { S.set.camH = hc((S.set.camH || 0) + d); camAdj.save = 1 };
+ cv.addEventListener('wheel', e => { if (!G || G.demo) return; e.preventDefault(); if (e.shiftKey || e.ctrlKey) h(-M.sign(e.deltaY) * .3); else z(e.deltaY > 0 ? 1.1 : 1 / 1.1) }, {passive: false});
+ let md = null; cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && G && !G.demo) { md = {x: e.clientX, y: e.clientY}; try { cv.setPointerCapture(e.pointerId) } catch (_) {} } });
+ cv.addEventListener('pointermove', e => { if (!md || e.pointerType !== 'mouse') return; const dx = e.clientX - md.x, dy = e.clientY - md.y; md = {x: e.clientX, y: e.clientY}; camAdj.orb = angN(camAdj.orb - dx * .008); camAdj.idle = 0; h(dy * .015) });
+ cv.addEventListener('pointerup', () => { md = null }); cv.addEventListener('dblclick', () => { S.set.camZ = 1; S.set.camH = 0; camAdj.orb = 0; camAdj.save = 1 });
+ let tp = null; const t2 = e => { const a = e.touches[0], b = e.touches[1]; return {d: M.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2} };
+ cv.addEventListener('touchstart', e => { if (e.touches.length === 2 && e.target === cv) tp = t2(e) }, {passive: true});
+ cv.addEventListener('touchmove', e => { if (!tp || e.touches.length !== 2) return; const n = t2(e); if (n.d > 20 && tp.d > 20) z(tp.d / n.d); camAdj.orb = angN(camAdj.orb - (n.x - tp.x) * .01); camAdj.idle = 0; h((n.y - tp.y) * .02); tp = n }, {passive: true});
+ cv.addEventListener('touchend', e => { if (e.touches.length < 2) tp = null }, {passive: true}) }
 function camDist2(x, z) { return (x - CAM.position.x) ** 2 + (z - CAM.position.z) ** 2 }
 function camFollow(dt) {
  const e = ext();
@@ -2399,15 +2414,16 @@ function camFollow(dt) {
  const sz = clamp(c.L / 2.6, .9, 1.35), v = M.hypot(c.vx, c.vz), f = fwd(c, _f), vf = c.vx * f.x + c.vz * f.z;
  let ty = c.h; if (vf < -4 && !c.air) ty = c.h; if (inp.back || kb.b) ty += M.PI;
  G.camYaw += angN(ty - G.camYaw) * M.min(1, dt * (c.air ? 1.8 : 3.6));
- const fx = M.cos(G.camYaw), fz = -M.sin(G.camYaw), mode = S.set.cam;
+ camAdj.idle += dt; if (camAdj.idle > 1.2) camAdj.orb *= M.pow(.15, dt); if (camAdj.save && camAdj.idle > .5) { camAdj.save = 0; save() }
+ const fx = M.cos(G.camYaw + camAdj.orb), fz = -M.sin(G.camYaw + camAdj.orb), mode = S.set.cam;
  if (mode === 4) { const [hx, hz] = toWorld(c, c.L * .15, 0); CAM.position.set(hx, c.y + c.Hh + .35, hz); cam.lx = hx + f.x * 20; cam.ly = c.y + 1; cam.lz = hz + f.z * 20; CAM.lookAt(cam.lx, cam.ly, cam.lz); CAM.fov = 70; }
  else {
-  const cd = [.74, 1, 1.32, 1.7][mode] || 1, dist = 8.2 * cd * sz + v * .06, hh = (2.4 + 1.1 * cd) * sz;
+  const cd = ([.74, 1, 1.32, 1.7][mode] || 1) * (S.set.camZ || 1), dist = 8.2 * cd * sz + v * .06, hh = (2.4 + 1.1 * cd) * sz + (S.set.camH || 0) * cd;
   let dist2 = dist; for (const o of STAT) { const ox = o.x - c.x, oz = o.z - c.z, al = -(ox * fx + oz * fz); if (al < 0 || al > dist2 + o.r) continue; const lat = M.abs(-ox * fz + oz * fx); if (lat < o.r + .7) dist2 = M.max(3, al - o.r - .8) }
   let tx = c.x - fx * dist2, tz = c.z - fz * dist2; const dd = sdf(tx, tz); if (dd < 1.5) { sdfN(tx, tz, _n); tx += _n.x * (1.5 - dd); tz += _n.z * (1.5 - dd) }
   const ty2 = M.max(c.y + hh, hgt(tx, tz) + 1.2), k = M.min(1, dt * 9);
   cam.x = lerp(cam.x, tx, k); cam.y = lerp(cam.y, ty2, M.min(1, dt * 5)); cam.z = lerp(cam.z, tz, k);
-  CAM.position.set(cam.x, cam.y, cam.z); cam.lx = c.x + fx * 3.5; cam.ly = c.y + 1.3 * sz; cam.lz = c.z + fz * 3.5; CAM.lookAt(cam.lx, cam.ly, cam.lz);
+  CAM.position.set(cam.x, cam.y, cam.z); cam.lx = c.x + fx * 3.5; cam.ly = c.y + 1.3 * sz - (S.set.camH || 0) * .18; cam.lz = c.z + fz * 3.5; CAM.lookAt(cam.lx, cam.ly, cam.lz);
   CAM.fov = lerp(CAM.fov, 60 + M.min(14, v * .28) + (c.boost ? 7 : 0), M.min(1, dt * 3)) }
  if (cam.sh > .01) { const s = cam.sh * .35; CAM.position.x += rnd(-s, s); CAM.position.y += rnd(-s, s) * .6; CAM.position.z += rnd(-s, s); cam.sh *= M.pow(.02, dt) }
  CAM.updateProjectionMatrix();
@@ -2720,7 +2736,7 @@ $('pQuit').onclick = () => { sfx.click(); veil(() => { paused = false; $('sPause
 function settings() {
  const s = S.set, seg = (k, opts) => `<div class="seg">${opts.map(([v, n]) => `<button data-s="${k}" data-v="${v}" class="${s[k] == v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
  modal(`<h2>Settings</h2><div class="setg"><div class="sl"><h4>Sound</h4>${seg('sound', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Music</h4>${seg('music', [[1, 'On'], [0, 'Off']])}</div>
- <div class="sl"><h4>Announcer</h4>${seg('voice', [[1, 'On'], [0, 'Off']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera</h4>${seg('cam', [[0, 'Close'], [1, 'Normal'], [2, 'Far'], [3, 'Very Far'], [4, 'Hood']])}</div>
+ <div class="sl"><h4>Announcer</h4>${seg('voice', [[1, 'On'], [0, 'Off']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera</h4>${seg('cam', [[0, 'Close'], [1, 'Normal'], [2, 'Far'], [3, 'Very Far'], [4, 'Hood']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera Height</h4>${seg('camH', [[-1, 'Low'], [0, 'Normal'], [1.5, 'High'], [3.5, 'Overhead']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera Zoom</h4>${seg('camZ', [[.7, 'Closer'], [1, 'Normal'], [1.35, 'Wider'], [1.8, 'Widest']])}<p style="margin:4px 0 0;font-size:12px;color:var(--mut)">In game: mouse wheel or pinch to zoom, drag (or two fingers) to swing round and tilt. Double-click resets.</p></div>
  <div class="sl"><h4>Handling</h4>${seg('phys', [[0, 'Arcade'], [1, 'Sim']])}</div><div class="sl"><h4>Auto Fire: Hood</h4>${seg('afH', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Auto Fire: Turret</h4>${seg('afR', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Auto Fire: Rear</h4>${seg('afB', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Aim Assist</h4>${seg('aim', [[1, 'Strong'], [0, 'Light']])}</div><div class="sl"><h4>Screen Shake</h4>${seg('shake', [[1, 'Full'], [0, 'Soft']])}</div>
  <div class="sl"><h4>Graphics</h4>${seg('q', [[0, 'Auto'], [1, 'Fast'], [2, 'Pretty'], [3, 'Ultra']])}</div><div class="sl"><h4>Frame Counter</h4>${seg('fps', [[0, 'Off'], [1, 'On']])}</div></div>
  <p class="mut khint" style="font-size:13px">Keyboard: arrows or WASD drive, F fires the hood guns, Space or E fires the turret (or the special without one), Q rear weapon, Shift boost, X handbrake, B look back, C camera, P pause. Controllers work too.</p>`) }

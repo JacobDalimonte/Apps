@@ -121,6 +121,18 @@ function playerInput(c) {
 // ================= CAMERA =================
 const cam = {x: 0, y: 30, z: 60, sh: 0, mode: 1, lx: 0, ly: 0, lz: 0};
 function shake(k) { cam.sh = M.max(cam.sh, k * (S.set.shake ? 1 : .25)) }
+// adjustable camera: mouse wheel or pinch zooms, drag (mouse, or two fingers) swings round the car and tilts up and down; it all sticks except the swing, which eases back behind the car
+const camAdj = {orb: 0, idle: 9};
+{ const zc = v => clamp(v, .55, 2.4), hc = v => clamp(v, -1.2, 4);
+ const z = (k) => { S.set.camZ = zc((S.set.camZ || 1) * k); camAdj.save = 1 }, h = (d) => { S.set.camH = hc((S.set.camH || 0) + d); camAdj.save = 1 };
+ cv.addEventListener('wheel', e => { if (!G || G.demo) return; e.preventDefault(); if (e.shiftKey || e.ctrlKey) h(-M.sign(e.deltaY) * .3); else z(e.deltaY > 0 ? 1.1 : 1 / 1.1) }, {passive: false});
+ let md = null; cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && G && !G.demo) { md = {x: e.clientX, y: e.clientY}; try { cv.setPointerCapture(e.pointerId) } catch (_) {} } });
+ cv.addEventListener('pointermove', e => { if (!md || e.pointerType !== 'mouse') return; const dx = e.clientX - md.x, dy = e.clientY - md.y; md = {x: e.clientX, y: e.clientY}; camAdj.orb = angN(camAdj.orb - dx * .008); camAdj.idle = 0; h(dy * .015) });
+ cv.addEventListener('pointerup', () => { md = null }); cv.addEventListener('dblclick', () => { S.set.camZ = 1; S.set.camH = 0; camAdj.orb = 0; camAdj.save = 1 });
+ let tp = null; const t2 = e => { const a = e.touches[0], b = e.touches[1]; return {d: M.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2} };
+ cv.addEventListener('touchstart', e => { if (e.touches.length === 2 && e.target === cv) tp = t2(e) }, {passive: true});
+ cv.addEventListener('touchmove', e => { if (!tp || e.touches.length !== 2) return; const n = t2(e); if (n.d > 20 && tp.d > 20) z(tp.d / n.d); camAdj.orb = angN(camAdj.orb - (n.x - tp.x) * .01); camAdj.idle = 0; h((n.y - tp.y) * .02); tp = n }, {passive: true});
+ cv.addEventListener('touchend', e => { if (e.touches.length < 2) tp = null }, {passive: true}) }
 function camDist2(x, z) { return (x - CAM.position.x) ** 2 + (z - CAM.position.z) ** 2 }
 function camFollow(dt) {
  const e = ext();
@@ -130,15 +142,16 @@ function camFollow(dt) {
  const sz = clamp(c.L / 2.6, .9, 1.35), v = M.hypot(c.vx, c.vz), f = fwd(c, _f), vf = c.vx * f.x + c.vz * f.z;
  let ty = c.h; if (vf < -4 && !c.air) ty = c.h; if (inp.back || kb.b) ty += M.PI;
  G.camYaw += angN(ty - G.camYaw) * M.min(1, dt * (c.air ? 1.8 : 3.6));
- const fx = M.cos(G.camYaw), fz = -M.sin(G.camYaw), mode = S.set.cam;
+ camAdj.idle += dt; if (camAdj.idle > 1.2) camAdj.orb *= M.pow(.15, dt); if (camAdj.save && camAdj.idle > .5) { camAdj.save = 0; save() }
+ const fx = M.cos(G.camYaw + camAdj.orb), fz = -M.sin(G.camYaw + camAdj.orb), mode = S.set.cam;
  if (mode === 4) { const [hx, hz] = toWorld(c, c.L * .15, 0); CAM.position.set(hx, c.y + c.Hh + .35, hz); cam.lx = hx + f.x * 20; cam.ly = c.y + 1; cam.lz = hz + f.z * 20; CAM.lookAt(cam.lx, cam.ly, cam.lz); CAM.fov = 70; }
  else {
-  const cd = [.74, 1, 1.32, 1.7][mode] || 1, dist = 8.2 * cd * sz + v * .06, hh = (2.4 + 1.1 * cd) * sz;
+  const cd = ([.74, 1, 1.32, 1.7][mode] || 1) * (S.set.camZ || 1), dist = 8.2 * cd * sz + v * .06, hh = (2.4 + 1.1 * cd) * sz + (S.set.camH || 0) * cd;
   let dist2 = dist; for (const o of STAT) { const ox = o.x - c.x, oz = o.z - c.z, al = -(ox * fx + oz * fz); if (al < 0 || al > dist2 + o.r) continue; const lat = M.abs(-ox * fz + oz * fx); if (lat < o.r + .7) dist2 = M.max(3, al - o.r - .8) }
   let tx = c.x - fx * dist2, tz = c.z - fz * dist2; const dd = sdf(tx, tz); if (dd < 1.5) { sdfN(tx, tz, _n); tx += _n.x * (1.5 - dd); tz += _n.z * (1.5 - dd) }
   const ty2 = M.max(c.y + hh, hgt(tx, tz) + 1.2), k = M.min(1, dt * 9);
   cam.x = lerp(cam.x, tx, k); cam.y = lerp(cam.y, ty2, M.min(1, dt * 5)); cam.z = lerp(cam.z, tz, k);
-  CAM.position.set(cam.x, cam.y, cam.z); cam.lx = c.x + fx * 3.5; cam.ly = c.y + 1.3 * sz; cam.lz = c.z + fz * 3.5; CAM.lookAt(cam.lx, cam.ly, cam.lz);
+  CAM.position.set(cam.x, cam.y, cam.z); cam.lx = c.x + fx * 3.5; cam.ly = c.y + 1.3 * sz - (S.set.camH || 0) * .18; cam.lz = c.z + fz * 3.5; CAM.lookAt(cam.lx, cam.ly, cam.lz);
   CAM.fov = lerp(CAM.fov, 60 + M.min(14, v * .28) + (c.boost ? 7 : 0), M.min(1, dt * 3)) }
  if (cam.sh > .01) { const s = cam.sh * .35; CAM.position.x += rnd(-s, s); CAM.position.y += rnd(-s, s) * .6; CAM.position.z += rnd(-s, s); cam.sh *= M.pow(.02, dt) }
  CAM.updateProjectionMatrix();
