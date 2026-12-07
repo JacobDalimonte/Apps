@@ -159,12 +159,12 @@ function camFollow(dt) {
 
 // ================= HUD =================
 let msgT = 0, subT = 0;
-function say(t, d = 1.6, cls = '') { const m = $('msg'); m.textContent = t; m.className = 'rz pop ' + cls; m.style.opacity = 1; void m.offsetWidth; msgT = d * 1.6 + .6 }
-function sub(t, d = 2.4) { const e = $('sub'); e.textContent = t; e.style.opacity = 1; subT = d * 1.6 + .8 }
-function feed(h) { const f = $('feed'), d = document.createElement('div'); d.innerHTML = h; f.appendChild(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => d.classList.add('out'), 6000); setTimeout(() => d.remove(), 7200) }
+function say(t, d = 1.6, cls = '') { const m = $('msg'); m.textContent = t; m.className = 'rz pop ' + cls; m.style.opacity = 1; void m.offsetWidth; msgT = d }
+function sub(t, d = 2.4) { const e = $('sub'); e.textContent = t; e.style.opacity = 1; subT = d }
+function feed(h) { const f = $('feed'), d = document.createElement('div'); d.innerHTML = h; f.appendChild(d); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => d.classList.add('out'), 3400); setTimeout(() => d.remove(), 4200) }
 const _p3 = new THREE.Vector3();
 function scr(x, y, z) { _p3.set(x, y, z).project(CAM); return [(_p3.x + 1) / 2 * W, (1 - _p3.y) / 2 * H, _p3.z < 1] }
-function popTxt(c, t, col = '#fff') { if (!G || G.demo) return; const [x, y, ok] = scr(c.x, c.y + c.Hh + 1, c.z); if (!ok) return; const d = document.createElement('div'); d.className = 'pp'; d.textContent = t; d.style.color = col; d.style.left = clamp(x, 60, W - 60) + 'px'; d.style.top = clamp(y, 60, H - 60) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 2100) }
+function popTxt(c, t, col = '#fff') { if (!G || G.demo) return; const [x, y, ok] = scr(c.x, c.y + c.Hh + 1, c.z); if (!ok) return; const d = document.createElement('div'); d.className = 'pp'; d.textContent = t; d.style.color = col; d.style.left = clamp(x, 60, W - 60) + 'px'; d.style.top = clamp(y, 60, H - 60) + 'px'; $('pops').appendChild(d); setTimeout(() => d.remove(), 1150) }
 let flT = 0; function flashHit(d) { flT = M.min(.8, flT + d / 30) }
 function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms) } catch (e) {} }
 function tagsBuild() { $('tags').innerHTML = ''; if (!G || G.demo) return; for (const c of G.cars) if (!c.me) tagOne(c) }
@@ -244,7 +244,7 @@ function tick(dt) {
  // keep the sun's shadow box on the action
  const fc = G.me && G.me.alive ? G.me : {x: cam.lx || 0, z: cam.lz || 0}; SUN.target.position.set(fc.x, 0, fc.z); SUN.position.set(fc.x + AR.sun[0] * 40, AR.sun[1] * 40, fc.z + AR.sun[2] * 40);
  camFollow(dt); hud(dt);
- if (msgT > 0) { msgT -= dt; const m = $('msg'); if (msgT <= 0) { m.textContent = ''; m.style.opacity = 1 } else if (msgT < 1.1) m.style.opacity = (msgT / 1.1).toFixed(2) } if (subT > 0) { subT -= dt; const e = $('sub'); if (subT <= 0) { e.textContent = ''; e.style.opacity = 1 } else if (subT < 1.3) e.style.opacity = (subT / 1.3).toFixed(2) }
+ if (msgT > 0) { msgT -= dt; const m = $('msg'); if (msgT <= 0) { m.textContent = ''; m.style.opacity = 1 } else if (msgT < .45) m.style.opacity = (msgT / .45).toFixed(2) } if (subT > 0) { subT -= dt; const e = $('sub'); if (subT <= 0) { e.textContent = ''; e.style.opacity = 1 } else if (subT < .5) e.style.opacity = (subT / .5).toFixed(2) }
 }
 function rules(dt) {
  if (G.demo) { if (G.cars.filter(c => c.alive).length <= 1) { G.demoEnd = (G.demoEnd || 0) + dt; if (G.demoEnd > 4) demo() } return }
