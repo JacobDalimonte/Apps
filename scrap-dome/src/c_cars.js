@@ -56,7 +56,14 @@ async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
  let u = o.up || up0(), vu = visUp(u, o.sv || sv0(), o.ff); const cs = o.cos || cos0(i); if (o.idx === 7) { vu = lookCap(i, vu); u = lookCap(i, u) }
  const g = W3.dress(src, {name: CARS[i].name, look: o.ff ? ffLook(i) : look(cs), up: {engine: vu.engine, tires: vu.tires, armor: vu.armor, exhaust: vu.exhaust, guns: o.gun ? u.guns : 0, susp: vu.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', lo: o.gun ? o.lo : null, kit: null, idx: o.idx || 0});
- const md = bake(g); if (o.ff) finalForm(md, i); return md }
+ prune(g, CARS[i].name); const md = bake(g); if (o.ff) finalForm(md, i); return md }
+// parts a model brings from the factory that clash with ours: drop every triangle wholly inside the box (car space: x back..front, y up)
+const PRUNE = {Voidrunner: [[-9, -1.75, 1.3, 9, -9, 9]]};
+function prune(g, nm) { const B = PRUNE[nm]; if (!B) return; g.updateMatrixWorld(true); const v = new THREE.Vector3(), inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
+ g.traverse(n => { if (!n.isMesh || !n.geometry || n.name === 'sd_gun') return; for (let p = n; p; p = p.parent) if ((p.name || '').startsWith('wheel_')) return; const geo = n.geometry, P = geo.attributes.position, m = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld);
+  const inB = new Uint8Array(P.count); for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k).applyMatrix4(m); inB[k] = B.some(b => v.x > b[0] && v.x < b[1] && v.y > b[2] && v.y < b[3] && v.z > b[4] && v.z < b[5]) ? 1 : 0 }
+  const I = geo.index ? geo.index.array : Array.from({length: P.count}, (_, k) => k), keep = []; for (let t = 0; t < I.length; t += 3) if (!(inB[I[t]] && inB[I[t + 1]] && inB[I[t + 2]])) keep.push(I[t], I[t + 1], I[t + 2]);
+  if (keep.length < I.length) { const g2 = geo.clone(); g2.setIndex(keep); n.geometry = g2; if (!keep.length) n.visible = false } }) }
 // the Final Form: lower, wider, neon sills and an underglow in the car's own colour
 function finalForm(md, i) { const col = spOf(i)[4], m = md.root.userData.meta, L = m.L || 2.5, W = m.W || .95; md.body.scale.set(1.03, .92, 1.08); md.ff = 1;
  // (the old Final Form side light bars sat below the lifted body as orange lines on the ground: removed)

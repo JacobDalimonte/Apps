@@ -59,7 +59,8 @@ function careerDraw() {
   return `<div class="ev ${boss ? 'boss' : ''} ${open ? '' : 'lock'}" style="--art:${artOf(A)}"><span class="res">${won ? '🏆 Won' : bb ? 'Best ' + ord(bb) : ''}</span><span class="md ${e[1]}">${boss ? 'Boss' : 'Round ' + (i + 1)}</span><h3>${boss ? '☠ ' : ''}${e[0]}</h3><p>${MODES[e[1]].n} · ${A.name} · ${boss ? e[4] + ', ' + e[5] + (e[3] ? ' + ' + e[3] + ' escorts' : '') : e[3] + ' rivals'}</p><p class="mut" style="font-size:12px">${boss ? 'A giant armoured truck that soaks up bullets and hits like a train. Wreck it to win the circuit.' : MODES[e[1]].d}</p><div class="pr"><span>${fmt(TIERS[cTier].prize[0] * (boss ? 2 : 1))}</span><button class="btn" data-ev="${i}" ${open ? '' : 'disabled'}>${open ? (boss ? 'Fight' : 'Start') : '🔒 Win round ' + i}</button></div></div>` }).join('');
 }
 $('cTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b || b.disabled) return; sfx.click(); cTier = +b.dataset.t; careerDraw() };
-$('cEv').onclick = e => { const b = e.target.closest('[data-ev]'); if (!b) return; audio(); sfx.click(); const i = +b.dataset.ev, ev = EVENTS[cTier][i]; startMatch({mode: ev[1], arena: ARENAS.findIndex(a => a.id === ev[2]), n: ev[3], tier: cTier, diff: 1, ev: [cTier, i, ev[0]], boss: ev[4] ? {car: ev[4], title: ev[5], name: ev[0]} : null}) };
+$('cEv').onclick = e => { const b = e.target.closest('[data-ev]'); if (!b) return; audio(); sfx.click(); startEv(cTier, +b.dataset.ev) };
+function startEv(t, i) { const ev = EVENTS[t][i]; startMatch({mode: ev[1], arena: ARENAS.findIndex(a => a.id === ev[2]), n: ev[3], tier: t, diff: 1, ev: [t, i, ev[0]], boss: ev[4] ? {car: ev[4], title: ev[5], name: ev[0]} : null}) }
 
 // ---------- quick match ----------
 let qArc = 0;
@@ -248,23 +249,24 @@ function results() {
  add('Damage dealt: ' + M.round(G.dealt), M.round(G.dealt * 2.5 * (1 + tier * .3)));
  add('Salvage: ' + (me.salv || 0), (me.salv || 0) * 8); add('Stunts', G.cashAir || 0); add('Pickups', G.cashPick || 0); add('Smashed crates', G.cashProp || 0);
  S.money += tot; S.st.wrecks += G.wrecks; S.st.dmg += M.round(G.dealt); if (place === 1) S.st.wins++; if (sv) S.st.wave = M.max(S.st.wave, G.wave);
- let unlock = '';
+ let unlock = '', ban = null;
  if (ev) { const isB = !!EVENTS[ev[0]][ev[1]][4], k = evKey(ev[0], isB ? 'boss' : ev[1]); if (sv) { S.ev[k] = M.max(S.ev[k] || 0, G.wave - (me.alive ? 0 : 1)) } else S.ev[k] = M.min(S.ev[k] || 99, place);
-  if (isB && place === 1) { S.money += TIERS[ev[0]].prize[0]; unlock = 'Boss beaten! +' + fmt(TIERS[ev[0]].prize[0]) }
-  if (ev[0] === S.tier && isB && place === 1 && S.tier < 3) { S.tier++; unlock += (unlock ? ' · ' : '') + 'Unlocked: ' + TIERS[S.tier].n }
-  else if (!isB && place === 1 && ev[1] < 4) unlock = 'Next: ' + (EVENTS[ev[0]][ev[1] + 1][4] ? 'the Boss' : 'Round ' + (ev[1] + 2)) }
+  if (isB && place === 1) { S.money += TIERS[ev[0]].prize[0]; ban = ['boss', '☠ Boss beaten · +' + fmt(TIERS[ev[0]].prize[0])] }
+  if (ev[0] === S.tier && isB && place === 1 && S.tier < 3) { S.tier++; ban = ['circ', '🏆 New circuit open: ' + TIERS[S.tier].n]; G.nextEv = [S.tier, 0] }
+  else if (!isB && place === 1 && ev[1] < 4) { const nb = !!EVENTS[ev[0]][ev[1] + 1][4]; ban = ['next', nb ? '☠ The Boss is ready for you' : '✓ Round ' + (ev[1] + 2) + ' unlocked']; G.nextEv = [ev[0], ev[1] + 1] } }
  save(); sfx.cash();
  const pl = $('rPlace'); pl.textContent = sv ? 'Wave ' + G.wave : ord(place); pl.className = 'place' + (place === 1 || (sv && G.wave >= 5) ? '' : ' bad');
  $('rHead').textContent = sv ? (G.wave >= 5 ? 'Still standing, sort of' : 'They got you') : place === 1 ? 'Last car running' : place === 2 ? 'So close' : 'Wrecked';
- $('rSub').textContent = MODES[G.mode].n + ' · ' + G.arena.name + (unlock ? ' · ' + unlock : '');
+ $('rSub').textContent = MODES[G.mode].n + ' · ' + G.arena.name + '';
  const st = G.cars.slice().sort((a, b) => (b.alive - a.alive) || (b.deathT - a.deathT)).slice(0, 8);
  $('rStand').innerHTML = sv ? `<li class="me"><b>W${G.wave}</b><span>Best wave ever</span><b>${S.st.wave}</b></li>` : st.map((c, k) => `<li class="${c.me ? 'me' : ''}"><b>${k + 1}</b><span>${c.me ? 'You' : c.name} · ${CARS[c.i].name}</span><b>${c.wrecks} ✖</b></li>`).join('');
  $('rEarn').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>+${fmt(r[1])}</td></tr>`).join('') + `<tr class="tot"><td>Total</td><td>${fmt(tot)}</td></tr><tr><td class="mut">Cash now</td><td>${fmt(S.money)}</td></tr>`;
- $('rNext').textContent = ev ? 'Career' : 'Menu'; show('sRes'); $('hud').classList.add('hide'); $('ctl').classList.add('hide'); engSet(0, 0, false);
+ { const b2 = $('rBan'); b2.className = 'rban ' + (ban ? ban[0] : 'hide'); b2.textContent = ban ? ban[1] : '' }
+ $('rNext').textContent = G.nextEv ? (G.nextEv[1] === 0 ? 'Next Circuit ▶' : EVENTS[G.nextEv[0]][G.nextEv[1]][4] ? 'Fight The Boss ▶' : 'Next Round ▶') : ev ? 'Career' : 'Menu'; $('rCar').classList.toggle('hide', !(ev && G.nextEv && G.nextEv[1] > 0)); show('sRes'); $('msg').style.opacity = 0; msgT = 0; { const r = $('sRes'); r.classList.remove('in'); void r.offsetWidth; r.classList.add('in'); [...r.querySelectorAll('.stand li, .earn tr')].forEach((e, k) => e.style.setProperty('--i', k)) } $('hud').classList.add('hide'); $('ctl').classList.add('hide'); engSet(0, 0, false);
  ffReveal(me.i);
- if (unlock) setTimeout(() => modal(`<h2>New Circuit</h2><p><b>${unlock}</b> is open. Tougher cars, bigger guns, bigger prizes.</p>`), 700);
 }
-$('rNext').onclick = () => { sfx.click(); const ev = G && G.o.ev, arc = G && G.o.arcade !== undefined; veil(() => { clearMatch(); if (arc) { toTitle(); arcade(); return } if (ev) { toTitle(); cTier = M.min(S.tier, ev[0] + (S.tier > ev[0] ? 1 : 0)); career() } else toTitle() }) };
+$('rCar').onclick = () => { sfx.click(); const ev = G && G.o.ev; veil(() => { clearMatch(); toTitle(); if (ev) { cTier = M.min(S.tier, ev[0]); career() } }) };
+$('rNext').onclick = () => { sfx.click(); const ev = G && G.o.ev, arc = G && G.o.arcade !== undefined, nx = G && G.nextEv; if (nx && nx[1] > 0) { startEv(nx[0], nx[1]); return } veil(() => { clearMatch(); if (arc) { toTitle(); arcade(); return } if (ev) { toTitle(); cTier = M.min(S.tier, ev[0] + (S.tier > ev[0] ? 1 : 0)); career() } else toTitle() }) };
 $('rAgain').onclick = () => { sfx.click(); startMatch(G.o) };
 $('rGar').onclick = () => { sfx.click(); garage('res') };
 new MutationObserver(() => $('rGar').classList.toggle('hide', !!(G && G.o.arcade !== undefined))).observe($('sRes'), {attributes: true});

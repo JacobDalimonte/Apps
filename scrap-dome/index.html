@@ -247,6 +247,11 @@ p{margin:3px 0}
 .gfoot{display:flex;gap:8px;align-items:center;margin-top:8px;flex:none}.gfoot .btn{flex:1}.gfoot p{flex:1.4;font-size:13px;color:var(--mut);line-height:1.2}
 
 /* results */
+.rban{display:inline-block;margin-top:8px;padding:6px 14px;font:400 clamp(13px,1.6vw,17px) 'Russo One';text-transform:uppercase;letter-spacing:.05em;background:#3fae4a26;border:1px solid #3fae4a;color:#9dffb0;box-shadow:0 0 18px #3fae4a55}.rban.boss{background:#ff2a1a22;border-color:#ff2a1a;color:#ffb0a8;box-shadow:0 0 18px #ff2a1a55}.rban.circ{background:#ffd23f22;border-color:var(--gold);color:var(--gold);box-shadow:0 0 22px #ffd23f66}
+#sRes.in{animation:rsIn .45s ease-out both}@keyframes rsIn{from{opacity:0}}#sRes.in .place{animation:rsPl .7s cubic-bezier(.2,1.4,.3,1) .15s both}@keyframes rsPl{from{opacity:0;transform:scale(1.8) translateY(-10px)}}
+#sRes.in .rh,#sRes.in #rSub{animation:rsUp .5s ease-out .35s both}#sRes.in .rban{animation:rsBan .6s cubic-bezier(.2,1.3,.3,1) .7s both}@keyframes rsBan{from{opacity:0;transform:scale(.6)}}
+#sRes.in .stand li,#sRes.in .earn tr{animation:rsUp .4s ease-out both;animation-delay:calc(.45s + var(--i,0) * .07s)}#sRes.in .foot{animation:rsUp .5s ease-out 1s both}@keyframes rsUp{from{opacity:0;transform:translateY(14px)}}
+#sRes .foot{flex-wrap:wrap;gap:8px}#sRes .foot .btn{padding:8px 16px;font-size:16px;min-height:46px}#sRes .foot #rNext{flex-basis:100%;font-size:19px}
 #sRes .rw{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
 .place{font-size:clamp(60px,calc(var(--vh)*24),150px);line-height:.9;font-style:italic;color:var(--gold);text-shadow:0 6px 0 #6a4a00}.place.bad{color:#ff6a5a;text-shadow:0 6px 0 #4a0a05}
 .rh{font-size:24px;text-transform:uppercase;font-style:italic}
@@ -383,8 +388,8 @@ p{margin:3px 0}
 
 <div class="scr dim hide" id="sRes">
   <div class="rw">
-    <div><div class="place" id="rPlace">1st</div><div class="rh" id="rHead"></div><p class="mut" id="rSub"></p><ol class="stand" id="rStand" style="margin-top:10px"></ol></div>
-    <div><table class="earn" id="rEarn"></table><div class="foot"><button class="btn alt" id="rGar">Garage</button><button class="btn alt" id="rAgain">Again</button><button class="btn" id="rNext">Continue</button></div></div>
+    <div><div class="place" id="rPlace">1st</div><div class="rh" id="rHead"></div><p class="mut" id="rSub"></p><div class="rban hide" id="rBan"></div><ol class="stand" id="rStand" style="margin-top:10px"></ol></div>
+    <div><table class="earn" id="rEarn"></table><div class="foot"><button class="btn alt" id="rGar">Garage</button><button class="btn alt" id="rAgain">Again</button><button class="btn alt hide" id="rCar">Career</button><button class="btn" id="rNext">Continue</button></div></div>
   </div>
 </div>
 
@@ -403,7 +408,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import './w3.js?v=50e67438';
+import './w3.js?v=43bbef2c';
 const W3 = window.W3; window.__sdOK = 1;
 const $ = i => document.getElementById(i), M = Math, TAU = M.PI * 2, GRAV = 9.81;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? M.random() * a : a + M.random() * (b - a), pick = a => a[M.random() * a.length | 0];
@@ -886,7 +891,14 @@ async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
  let u = o.up || up0(), vu = visUp(u, o.sv || sv0(), o.ff); const cs = o.cos || cos0(i); if (o.idx === 7) { vu = lookCap(i, vu); u = lookCap(i, u) }
  const g = W3.dress(src, {name: CARS[i].name, look: o.ff ? ffLook(i) : look(cs), up: {engine: vu.engine, tires: vu.tires, armor: vu.armor, exhaust: vu.exhaust, guns: o.gun ? u.guns : 0, susp: vu.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', lo: o.gun ? o.lo : null, kit: null, idx: o.idx || 0});
- const md = bake(g); if (o.ff) finalForm(md, i); return md }
+ prune(g, CARS[i].name); const md = bake(g); if (o.ff) finalForm(md, i); return md }
+// parts a model brings from the factory that clash with ours: drop every triangle wholly inside the box (car space: x back..front, y up)
+const PRUNE = {Voidrunner: [[-9, -1.75, 1.3, 9, -9, 9]]};
+function prune(g, nm) { const B = PRUNE[nm]; if (!B) return; g.updateMatrixWorld(true); const v = new THREE.Vector3(), inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
+ g.traverse(n => { if (!n.isMesh || !n.geometry || n.name === 'sd_gun') return; for (let p = n; p; p = p.parent) if ((p.name || '').startsWith('wheel_')) return; const geo = n.geometry, P = geo.attributes.position, m = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld);
+  const inB = new Uint8Array(P.count); for (let k = 0; k < P.count; k++) { v.fromBufferAttribute(P, k).applyMatrix4(m); inB[k] = B.some(b => v.x > b[0] && v.x < b[1] && v.y > b[2] && v.y < b[3] && v.z > b[4] && v.z < b[5]) ? 1 : 0 }
+  const I = geo.index ? geo.index.array : Array.from({length: P.count}, (_, k) => k), keep = []; for (let t = 0; t < I.length; t += 3) if (!(inB[I[t]] && inB[I[t + 1]] && inB[I[t + 2]])) keep.push(I[t], I[t + 1], I[t + 2]);
+  if (keep.length < I.length) { const g2 = geo.clone(); g2.setIndex(keep); n.geometry = g2; if (!keep.length) n.visible = false } }) }
 // the Final Form: lower, wider, neon sills and an underglow in the car's own colour
 function finalForm(md, i) { const col = spOf(i)[4], m = md.root.userData.meta, L = m.L || 2.5, W = m.W || .95; md.body.scale.set(1.03, .92, 1.08); md.ff = 1;
  // (the old Final Form side light bars sat below the lifted body as orange lines on the ground: removed)
@@ -1713,7 +1725,7 @@ function pullStep(dt) { for (let i = PULLS.length - 1; i >= 0; i--) { const P = 
   for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = x - o.x, dz = z - o.z, d = M.hypot(dx, dz); if (d > P.R || d < c.L * 1.4) continue; const f = 34 * dt * (1 - d / P.R * .5); o.vx += dx / d * f; o.vz += dz / d * f }
   for (let n = 0; n < 6; n++) { const a = rnd(TAU), r = P.R * rnd(.5, 1); PADD.add(x + M.cos(a) * r, c.y + rnd(.3, 2), z + M.sin(a) * r, -M.cos(a) * r * 2.2 - M.sin(a) * 8, 0, -M.sin(a) * r * 2.2 + M.cos(a) * 8, .4, .35, -.3, .7, .42, 1, 1, 0, 0) }
   if (P.t >= P.T) { ringFx(x, c.y, z, '#e0b8ff', P.R * .7, .35); for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d < P.R) { const k = 1 - d / P.R, push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m)); o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; o.vy = M.max(o.vy, 5 + 6 * k); if (!o.air) { o.air = 1; o.airT = 0 } o.w += rnd(-3, 3) * k; o.lastHit = {by: c, t: G.t, how: 'boom'} } } PULLS.splice(i, 1) } } }
-function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const bt = c.me ? (BLK.includes(S.set.blast) ? S.set.blast : 'spring') : c.boss ? 'spring' : 'spring'; if (bt !== 'spring') { blastOther(c, bt); return true } const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
+function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD * (c.boss ? 1.8 : 1); const bt = c.me ? (BLK.includes(S.set.blast) ? S.set.blast : 'spring') : c.boss ? 'spring' : 'spring'; if (bt !== 'spring') { blastOther(c, bt); return true } const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
  for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m));
   o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 5 + 6 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
   hurt(o, o.civ ? 999 : blastDmg() * (.4 + .6 * k), c, 'total'); o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 } }
@@ -2459,7 +2471,7 @@ async function startMatch(o) {
  clearMatch(); if (!o.demo) hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
  const A = ARENAS[o.arena], guns = MODES[o.mode].guns; buildArena(A);
  const drivers = shuffle(DRV.slice()), tier = o.tier ?? 0, n = o.mode === 'survival' ? 3 : o.n;
- const specs = []; if (o.boss) { const bi = CARS.findIndex(c => c.name === o.boss.car), sp = await aiCar(tier, 0, o.boss.name, '#2a2d33', false); sp.i = bi; for (const key in sp.u) sp.u[key] = UPG.find(q => q.k === key).max; const cs = cos0(bi); cs.paint = ['#5a1a14', '#1e2a14', '#14181e', '#2a0a0a'][tier] || '#14181e'; cs.stripe = 2; cs.sc = '#ff2a1a'; cs.glow = '#ff2a1a'; cs.decal = 'flames'; cs.front = 'plow'; cs.rim = '#16181b'; sp.cs = cs; sp.col = cs.paint; sp.sv = [100, 100, 100, 100]; sp.ff = 0; sp.lo = {hood: pick(['hmg', 'mini', 'shred']), roof: pick(['mortar', 'tgun', 'lturret', 'rkpod']), rear: 'mines', bump: 'plow', fin: 'blk', lv: {hood: 2, roof: 2, rear: 2, bump: 2}, vl: {hood: 2, roof: 2, rear: 2, bump: 2}}; sp.style = 'ram'; sp.skill = M.min(1, sp.skill + .1); sp.aggr = 1; sp.boss = 1; specs.push(sp) }
+ const specs = []; if (o.boss) { const bi = CARS.findIndex(c => c.name === o.boss.car), sp = await aiCar(tier, 0, o.boss.name, '#2a2d33', false); sp.i = bi; for (const key in sp.u) sp.u[key] = M.min(UPG.find(q => q.k === key).max, 2 + tier); const cs = cos0(bi); cs.paint = ['#5a1a14', '#1e2a14', '#14181e', '#2a0a0a'][tier] || '#14181e'; cs.stripe = 2; cs.sc = '#ff2a1a'; cs.glow = '#ff2a1a'; cs.decal = 'flames'; cs.front = 'plow'; cs.rim = '#16181b'; sp.cs = cs; sp.col = cs.paint; sp.sv = [100, 100, 100, 100]; sp.ff = 0; sp.lo = {hood: pick(['hmg', 'mini', 'shred']), roof: pick(['mortar', 'tgun', 'lturret', 'rkpod']), rear: 'mines', bump: 'plow', fin: 'blk', lv: {hood: M.min(2, tier), roof: M.min(2, tier), rear: M.min(2, tier), bump: M.min(2, tier)}, vl: {hood: 2, roof: 2, rear: 2, bump: 2}}; sp.style = 'ram'; sp.skill = M.min(1, sp.skill + .1); sp.aggr = 1; sp.boss = 1; specs.push(sp) }
  for (let k = 0; k < n; k++) { const sp = await aiCar(o.mode === 'survival' ? 0 : tier, k, drivers[k][0], drivers[k][1], o.arcade !== undefined); if (o.arcade !== undefined) { for (const key in sp.u) sp.u[key] = M.min(sp.u[key], 2); sp.skill *= .82; sp.aggr *= .78 } specs.push(sp) }
  const ARCU = () => ({engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2});
  const me = o.demo ? null : o.arcade !== undefined ? {i: o.arcade, u: ARCU(), cs: S.cos[o.arcade], gunK: 'mini', lo: loOf(o.arcade)} : {i: S.car, u: S.up[S.car], cs: S.cos[S.car], gunK: 'mini', lo: loOf(S.car)}; if (me) { me.sv = S.sv[me.i].slice(); me.ff = S.ff[me.i] }
@@ -2489,7 +2501,7 @@ async function startMatch(o) {
  tagsBuild();
 }
 // a boss: the truck grows by half, weighs four times as much, carries six to ten times the armour and hits much harder
-function bossify(c, tier) { const K = 1.5; c.boss = 1; c.mesh.scale.setScalar(K); c.L *= K; c.Wd *= K; c.Hh *= K; c.m *= 4; c.I *= 4 * K * K; c.hp = c.hpMax = c.hpMax * (3.5 + tier * 1.2); c.ph = Object.assign({}, c.ph, {gun: c.ph.gun * 1.5, ram: (c.ph.ram || 1) * 2.2, vmax: c.ph.vmax * .92}); c.bossName = c.name; G.boss = c;
+function bossify(c, tier) { const K = 1.5; c.boss = 1; c.mesh.scale.setScalar(K); c.L *= K; c.Wd *= K; c.Hh *= K; c.m *= 3; c.I *= 3 * K * K; c.hp = c.hpMax = c.hpMax * (2.3 + tier * 1.1); c.ph = Object.assign({}, c.ph, {gun: c.ph.gun * (1 + tier * .15), ram: (c.ph.ram || 1) * (1.4 + tier * .25), vmax: c.ph.vmax * .92}); c.bossName = c.name; G.boss = c;
  c.mesh.traverse(n => { if (n.isMesh && n.material && !Array.isArray(n.material) && n.material.emissive && n.material.emissiveIntensity > .3) { n.material = n.material.clone(); n.material.emissive.set('#ff2a1a') } }) }
 // the title card that plays over the intro sweep: letterbox bars, the round, the event and the arena
 function introCard(on, o, A) { const el = $('intro'); $('app').classList.toggle('intro', !!on); if (!on) { el.classList.remove('on'); return } const ev = o.ev, boss = o.boss;
@@ -2787,7 +2799,8 @@ function careerDraw() {
   return `<div class="ev ${boss ? 'boss' : ''} ${open ? '' : 'lock'}" style="--art:${artOf(A)}"><span class="res">${won ? '🏆 Won' : bb ? 'Best ' + ord(bb) : ''}</span><span class="md ${e[1]}">${boss ? 'Boss' : 'Round ' + (i + 1)}</span><h3>${boss ? '☠ ' : ''}${e[0]}</h3><p>${MODES[e[1]].n} · ${A.name} · ${boss ? e[4] + ', ' + e[5] + (e[3] ? ' + ' + e[3] + ' escorts' : '') : e[3] + ' rivals'}</p><p class="mut" style="font-size:12px">${boss ? 'A giant armoured truck that soaks up bullets and hits like a train. Wreck it to win the circuit.' : MODES[e[1]].d}</p><div class="pr"><span>${fmt(TIERS[cTier].prize[0] * (boss ? 2 : 1))}</span><button class="btn" data-ev="${i}" ${open ? '' : 'disabled'}>${open ? (boss ? 'Fight' : 'Start') : '🔒 Win round ' + i}</button></div></div>` }).join('');
 }
 $('cTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b || b.disabled) return; sfx.click(); cTier = +b.dataset.t; careerDraw() };
-$('cEv').onclick = e => { const b = e.target.closest('[data-ev]'); if (!b) return; audio(); sfx.click(); const i = +b.dataset.ev, ev = EVENTS[cTier][i]; startMatch({mode: ev[1], arena: ARENAS.findIndex(a => a.id === ev[2]), n: ev[3], tier: cTier, diff: 1, ev: [cTier, i, ev[0]], boss: ev[4] ? {car: ev[4], title: ev[5], name: ev[0]} : null}) };
+$('cEv').onclick = e => { const b = e.target.closest('[data-ev]'); if (!b) return; audio(); sfx.click(); startEv(cTier, +b.dataset.ev) };
+function startEv(t, i) { const ev = EVENTS[t][i]; startMatch({mode: ev[1], arena: ARENAS.findIndex(a => a.id === ev[2]), n: ev[3], tier: t, diff: 1, ev: [t, i, ev[0]], boss: ev[4] ? {car: ev[4], title: ev[5], name: ev[0]} : null}) }
 
 // ---------- quick match ----------
 let qArc = 0;
@@ -2976,23 +2989,24 @@ function results() {
  add('Damage dealt: ' + M.round(G.dealt), M.round(G.dealt * 2.5 * (1 + tier * .3)));
  add('Salvage: ' + (me.salv || 0), (me.salv || 0) * 8); add('Stunts', G.cashAir || 0); add('Pickups', G.cashPick || 0); add('Smashed crates', G.cashProp || 0);
  S.money += tot; S.st.wrecks += G.wrecks; S.st.dmg += M.round(G.dealt); if (place === 1) S.st.wins++; if (sv) S.st.wave = M.max(S.st.wave, G.wave);
- let unlock = '';
+ let unlock = '', ban = null;
  if (ev) { const isB = !!EVENTS[ev[0]][ev[1]][4], k = evKey(ev[0], isB ? 'boss' : ev[1]); if (sv) { S.ev[k] = M.max(S.ev[k] || 0, G.wave - (me.alive ? 0 : 1)) } else S.ev[k] = M.min(S.ev[k] || 99, place);
-  if (isB && place === 1) { S.money += TIERS[ev[0]].prize[0]; unlock = 'Boss beaten! +' + fmt(TIERS[ev[0]].prize[0]) }
-  if (ev[0] === S.tier && isB && place === 1 && S.tier < 3) { S.tier++; unlock += (unlock ? ' · ' : '') + 'Unlocked: ' + TIERS[S.tier].n }
-  else if (!isB && place === 1 && ev[1] < 4) unlock = 'Next: ' + (EVENTS[ev[0]][ev[1] + 1][4] ? 'the Boss' : 'Round ' + (ev[1] + 2)) }
+  if (isB && place === 1) { S.money += TIERS[ev[0]].prize[0]; ban = ['boss', '☠ Boss beaten · +' + fmt(TIERS[ev[0]].prize[0])] }
+  if (ev[0] === S.tier && isB && place === 1 && S.tier < 3) { S.tier++; ban = ['circ', '🏆 New circuit open: ' + TIERS[S.tier].n]; G.nextEv = [S.tier, 0] }
+  else if (!isB && place === 1 && ev[1] < 4) { const nb = !!EVENTS[ev[0]][ev[1] + 1][4]; ban = ['next', nb ? '☠ The Boss is ready for you' : '✓ Round ' + (ev[1] + 2) + ' unlocked']; G.nextEv = [ev[0], ev[1] + 1] } }
  save(); sfx.cash();
  const pl = $('rPlace'); pl.textContent = sv ? 'Wave ' + G.wave : ord(place); pl.className = 'place' + (place === 1 || (sv && G.wave >= 5) ? '' : ' bad');
  $('rHead').textContent = sv ? (G.wave >= 5 ? 'Still standing, sort of' : 'They got you') : place === 1 ? 'Last car running' : place === 2 ? 'So close' : 'Wrecked';
- $('rSub').textContent = MODES[G.mode].n + ' · ' + G.arena.name + (unlock ? ' · ' + unlock : '');
+ $('rSub').textContent = MODES[G.mode].n + ' · ' + G.arena.name + '';
  const st = G.cars.slice().sort((a, b) => (b.alive - a.alive) || (b.deathT - a.deathT)).slice(0, 8);
  $('rStand').innerHTML = sv ? `<li class="me"><b>W${G.wave}</b><span>Best wave ever</span><b>${S.st.wave}</b></li>` : st.map((c, k) => `<li class="${c.me ? 'me' : ''}"><b>${k + 1}</b><span>${c.me ? 'You' : c.name} · ${CARS[c.i].name}</span><b>${c.wrecks} ✖</b></li>`).join('');
  $('rEarn').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>+${fmt(r[1])}</td></tr>`).join('') + `<tr class="tot"><td>Total</td><td>${fmt(tot)}</td></tr><tr><td class="mut">Cash now</td><td>${fmt(S.money)}</td></tr>`;
- $('rNext').textContent = ev ? 'Career' : 'Menu'; show('sRes'); $('hud').classList.add('hide'); $('ctl').classList.add('hide'); engSet(0, 0, false);
+ { const b2 = $('rBan'); b2.className = 'rban ' + (ban ? ban[0] : 'hide'); b2.textContent = ban ? ban[1] : '' }
+ $('rNext').textContent = G.nextEv ? (G.nextEv[1] === 0 ? 'Next Circuit ▶' : EVENTS[G.nextEv[0]][G.nextEv[1]][4] ? 'Fight The Boss ▶' : 'Next Round ▶') : ev ? 'Career' : 'Menu'; $('rCar').classList.toggle('hide', !(ev && G.nextEv && G.nextEv[1] > 0)); show('sRes'); $('msg').style.opacity = 0; msgT = 0; { const r = $('sRes'); r.classList.remove('in'); void r.offsetWidth; r.classList.add('in'); [...r.querySelectorAll('.stand li, .earn tr')].forEach((e, k) => e.style.setProperty('--i', k)) } $('hud').classList.add('hide'); $('ctl').classList.add('hide'); engSet(0, 0, false);
  ffReveal(me.i);
- if (unlock) setTimeout(() => modal(`<h2>New Circuit</h2><p><b>${unlock}</b> is open. Tougher cars, bigger guns, bigger prizes.</p>`), 700);
 }
-$('rNext').onclick = () => { sfx.click(); const ev = G && G.o.ev, arc = G && G.o.arcade !== undefined; veil(() => { clearMatch(); if (arc) { toTitle(); arcade(); return } if (ev) { toTitle(); cTier = M.min(S.tier, ev[0] + (S.tier > ev[0] ? 1 : 0)); career() } else toTitle() }) };
+$('rCar').onclick = () => { sfx.click(); const ev = G && G.o.ev; veil(() => { clearMatch(); toTitle(); if (ev) { cTier = M.min(S.tier, ev[0]); career() } }) };
+$('rNext').onclick = () => { sfx.click(); const ev = G && G.o.ev, arc = G && G.o.arcade !== undefined, nx = G && G.nextEv; if (nx && nx[1] > 0) { startEv(nx[0], nx[1]); return } veil(() => { clearMatch(); if (arc) { toTitle(); arcade(); return } if (ev) { toTitle(); cTier = M.min(S.tier, ev[0] + (S.tier > ev[0] ? 1 : 0)); career() } else toTitle() }) };
 $('rAgain').onclick = () => { sfx.click(); startMatch(G.o) };
 $('rGar').onclick = () => { sfx.click(); garage('res') };
 new MutationObserver(() => $('rGar').classList.toggle('hide', !!(G && G.o.arcade !== undefined))).observe($('sRes'), {attributes: true});

@@ -328,10 +328,11 @@ function dress(src, o) {
       boxM(.05, .03, .1, upMat('gun'), sx, by + (top - by) * .3, sz * (zz - r - .02)); boxM(.05, .03, .1, upMat('gun'), sx, by + (top - by) * .72, sz * (zz - r - .02));
       if (e >= 3) for (let k = 0; k < 3; k++) mesh(new THREE.TorusGeometry(r * 1.3, .012, 6, 16), CH, sx, by + (top - by) * (.4 + k * .12), sz * zz, Math.PI / 2);
       if (e >= 4) cylY(r * .8, .02, glowM('#ff8a2a', 1.8), sx - .07, top + .1, sz * zz) } }
-  if (e && PF.eng === 'vent') { const vx = PF.vx != null ? PF.vx : cabR - .45, w = .34 + e * .05, n = 2 + e, col = PF.acc || '#19c7d4';
-    const vy = topY(vx, 0, yb + .5); boxM(w + .1, .04, .62, upMat('gun'), vx, vy + .012, 0);
+  if (e && PF.eng === 'vent') { const w = .34 + e * .05, vx = Math.max(PF.vx != null ? PF.vx : cabR - .45, -L * .5 + w / 2 + .3), n = 2 + e, col = PF.acc || '#19c7d4', dk = topAt(vx, 0);
+    // no rear deck under it (wing, open bed or a gap in the model): leave the vent off rather than float it
+    if (dk && dk.y > yb + .25) { const vy = dk.y; boxM(w + .1, .04, .62, upMat('gun'), vx, vy + .012, 0);
     for (let k = 0; k < n; k++) { const x = vx - w / 2 + (k + .5) * w / n; const sl = boxM(.035, .05, .54, upMat('gun'), x, vy + .05, 0); sl.rotation.z = .5; if (e >= 3 || k % 2 === 0) boxM(.012, .012, .5, glowM(col, e >= 4 ? 2 : 1.3), x - .02, vy + .034, 0) }
-    if (e >= 3) for (const sz of [-1, 1]) { cylX(.07, .24, CH, vx - w / 2 - .16, vy + .09, sz * .2, .05); mesh(new THREE.CircleGeometry(.045, 14), upMat('gun'), vx - w / 2 - .281, vy + .09, sz * .2, 0, -Math.PI / 2) } }
+    if (e >= 3) for (const sz of [-1, 1]) { cylX(.07, .24, CH, vx - w / 2 - .16, vy + .09, sz * .2, .05); mesh(new THREE.CircleGeometry(.045, 14), upMat('gun'), vx - w / 2 - .281, vy + .09, sz * .2, 0, -Math.PI / 2) } } }
   // exhaust: 1 chrome tail tips, 2 side pipes, 3 afterburner tips with glowing rings and heat shields
   if (xl >= 1) for (const sz of [-1, 1]) {
     const r = xl >= 3 ? .085 : .06; cylX(r, .2, CH, R0.x + .02, yb + .12, sz * W * .45, r * .9);
