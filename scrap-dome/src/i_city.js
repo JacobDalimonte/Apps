@@ -310,7 +310,7 @@ function cityRules(dt) { citySignals(dt); cityPoolTop();
  const z = T.zoneAt(me.x, me.z); if (z !== G.zone && z <= 5) { G.zone = z; if (!S.disc.includes(z)) { S.disc.push(z); cityPay(500, 'New district: ' + DIST[z]); sfx.cash() } say(DIST[z].toUpperCase(), 1.6, ''); sub(S.turf.includes(z) ? 'Your turf' : GANGS[z][0] + ' turf') }
  // tidy up what is far behind, then top the streets back up
  for (const c of G.cars.slice()) { if (c === me) continue; const d2 = (c.x - me.x) ** 2 + (c.z - me.z) ** 2; if (c.alive ? d2 > (c.civ ? 190 : 260) ** 2 : (d2 > 130 * 130 || (G.t - c.deathT > 45 && d2 > 55 * 55))) cityGone(c) }
- if (G.pend > 1) return; const live = G.cars.filter(c => c.alive), nCiv = live.filter(c => c.civ).length, cops = live.filter(c => c.cop), wantC = IS_PHONE ? 4 : IS_TAB ? 6 : 8;
+ if (G.pend > 1) return; const live = G.cars.filter(c => c.alive), nCiv = live.filter(c => c.civ).length, cops = live.filter(c => c.cop), wantC = IS_PHONE ? 7 : IS_TAB ? 10 : 13;
  if (cops.length < G.heat) citySpawn('cop', {big: G.heat >= 4 && !cops.some(c => c.big), minD: 60, maxD: 120});
  else if (G.cars.length < wantC + 12 && nCiv < wantC) citySpawn('civ', G.t < 3 ? {minD: 30, maxD: 120} : {});
  G.gT -= .5; if (G.gT <= 0) { G.gT = 2.5; if (z <= 5 && !S.turf.includes(z)) { const n = live.filter(c => c.gang && c.gz === z).length; if (n < ((G.gh[z] || 0) >= 2 ? (IS_PHONE ? 3 : 4) : 2)) citySpawn('gang', {z, minD: 60, maxD: 150}) } }
@@ -386,7 +386,7 @@ function cityProps() {
   for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: s.a !== undefined && FACE[k] ? s.a : rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
  if (PKD) { const {out} = cityParked(), pc = ['#c41c12', '#2456c8', '#e8e8e8', '#16181b', '#7a8088', '#3f7a4a', '#d8c070', '#8a4a2a', '#b8bcc4', '#3a3f6a', '#6a1a1a', '#f2f2f2'], cc = new THREE.Color(), byK = {};
   // only the parked cars near you are real: a fixed number of slots per model, handed to the closest cars as you drive
-  const NS = IS_PHONE ? 8 : IS_PC && !WEAK ? 18 : 13;
+  const NS = IS_PHONE ? 10 : IS_PC && !WEAK ? 22 : 16;
   for (const p of out) { const k = PKD[(M.random() * PKD.length) | 0]; (byK[k] = byK[k] || []).push(p) }
   for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b }
    g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, NS); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);

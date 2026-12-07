@@ -319,11 +319,12 @@ const PULLS = [];
 function blastDmg() { return G.mode === 'city' ? 46 : G.guns ? 20 : 8 }
 function blastOther(c, t) { const x = c.x, y = c.y, z = c.z, R = AOE_R * (t === 'grav' ? 1.25 : 1), col = {emp: '#7fd0ff', grav: '#b36bff', flame: '#ff7a1a', frost: '#bfefff'}[t];
  const hit = []; for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > R) continue; hit.push([o, dx, dz, d, 1 - d / R]) }
- for (const [o, dx, dz, d, k] of hit) { o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 }
+ const shove = (o, dx, dz, d, k) => { const push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m)); o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 5 + 6 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k };
+ for (const [o, dx, dz, d, k] of hit) { o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 } if (t !== 'grav') shove(o, dx, dz, d, k);
   if (t === 'emp') { o.emp = M.max(o.emp || 0, 2.2 + 1.3 * k); o.spCD = M.max(o.spCD || 0, 3); hurt(o, o.civ ? 999 : blastDmg() * .45 * (.4 + .6 * k), c, 'total'); if (typeof bolt === 'function') bolt(x, y + 1.2, z, o.x, o.y + 1, o.z, '#9fe0ff'); sparks(o.x, o.y + 1, o.z, 12, 0, 0) }
   else if (t === 'grav') { hurt(o, o.civ ? 999 : blastDmg() * .35 * (.4 + .6 * k), c, 'total') }
-  else if (t === 'flame') { o.burn = M.max(o.burn || 0, 2.5 + 1.5 * k); o.burnBy = c; const p = 9 * k; o.vx += dx / (d || 1) * p; o.vz += dz / (d || 1) * p; hurt(o, o.civ ? 999 : blastDmg() * .4 * (.4 + .6 * k), c, 'fire') }
-  else if (t === 'frost') { o.frz = M.max(o.frz || 0, 3 + 1.5 * k); o.vx *= .35; o.vz *= .35; hurt(o, o.civ ? 999 : blastDmg() * .4 * (.4 + .6 * k), c, 'total') } }
+  else if (t === 'flame') { o.burn = M.max(o.burn || 0, 2.5 + 1.5 * k); o.burnBy = c; hurt(o, o.civ ? 999 : blastDmg() * .4 * (.4 + .6 * k), c, 'fire') }
+  else if (t === 'frost') { o.frz = M.max(o.frz || 0, 3 + 1.5 * k); hurt(o, o.civ ? 999 : blastDmg() * .4 * (.4 + .6 * k), c, 'total') } }
  if (t === 'grav') PULLS.push({c, t: 0, T: .9, R, x, z});
  ringFx(x, y, z, col, R, .5); ringFx(x, y, z, '#ffffff', R * .5, .3); kfx('flash', x, y + 1, z, 3, 12, .14, col, {add: 1, pop: .3, hold: .3});
  const n = t === 'grav' ? 0 : 40; for (let i = 0; i < n; i++) { const a = i / n * TAU, v = rnd(16, 26), cc = new THREE.Color(col); PADD.add(x + M.cos(a), y + .6, z + M.sin(a), M.cos(a) * v, rnd(.5, 2), M.sin(a) * v, rnd(.4, .7), t === 'frost' ? .5 : .7, 1, cc.r, cc.g, cc.b, 1, 0, 2.5) }
@@ -333,7 +334,7 @@ function blastOther(c, t) { const x = c.x, y = c.y, z = c.z, R = AOE_R * (t === 
 function pullStep(dt) { for (let i = PULLS.length - 1; i >= 0; i--) { const P = PULLS[i]; P.t += dt; const c = P.c, x = c.x, z = c.z;
   for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = x - o.x, dz = z - o.z, d = M.hypot(dx, dz); if (d > P.R || d < c.L * 1.4) continue; const f = 34 * dt * (1 - d / P.R * .5); o.vx += dx / d * f; o.vz += dz / d * f }
   for (let n = 0; n < 6; n++) { const a = rnd(TAU), r = P.R * rnd(.5, 1); PADD.add(x + M.cos(a) * r, c.y + rnd(.3, 2), z + M.sin(a) * r, -M.cos(a) * r * 2.2 - M.sin(a) * 8, 0, -M.sin(a) * r * 2.2 + M.cos(a) * 8, .4, .35, -.3, .7, .42, 1, 1, 0, 0) }
-  if (P.t >= P.T) { ringFx(x, c.y, z, '#e0b8ff', P.R * .7, .35); for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d < P.R * .6) { o.vx += dx / (d || 1) * 14; o.vz += dz / (d || 1) * 14; o.vy = M.max(o.vy, 4); if (!o.air) { o.air = 1; o.airT = 0 } } } PULLS.splice(i, 1) } } }
+  if (P.t >= P.T) { ringFx(x, c.y, z, '#e0b8ff', P.R * .7, .35); for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d < P.R) { const k = 1 - d / P.R, push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m)); o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; o.vy = M.max(o.vy, 5 + 6 * k); if (!o.air) { o.air = 1; o.airT = 0 } o.w += rnd(-3, 3) * k; o.lastHit = {by: c, t: G.t, how: 'boom'} } } PULLS.splice(i, 1) } } }
 function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const bt = c.me ? (BLK.includes(S.set.blast) ? S.set.blast : 'spring') : c.boss ? 'spring' : 'spring'; if (bt !== 'spring') { blastOther(c, bt); return true } const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
  for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m));
   o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 5 + 6 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
