@@ -114,13 +114,18 @@ const base = W3.base || 'models/';
 const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
 const files = {}, cars = {}, parts = {};
 let R = null, scene, cam, turn, key, glowL, shadowPlane;
+// a failed start or a draw error is not final: try again every few seconds, a handful of times
+let w3tries = 0; setInterval(() => { if (W3.fail && w3tries < 8) { w3tries++; W3.fail = 0 } }, 4000);
 
 function boot() {
   if (R) return true;
   try {
     const cv = document.createElement('canvas');
     R = new THREE.WebGLRenderer({canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true});
-  } catch (e) { W3.fail = 1; return false }
+  } catch (e) { R = null; W3.fail = 1; return false }
+  // if the browser drops the 3D context (too many tabs, GPU reset), keep the page alive and let it come back
+  R.domElement.addEventListener('webglcontextlost', ev => { ev.preventDefault(); W3.lost = 1 }, false);
+  R.domElement.addEventListener('webglcontextrestored', () => { W3.lost = 0; for (const k in tops) delete tops[k] }, false);
   R.toneMapping = THREE.NeutralToneMapping; R.toneMappingExposure = 1.06;
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   R.setClearColor(0x000000, 0);
@@ -402,7 +407,7 @@ W3.ready = o => { if (!boot()) return false; return !!carFor(o) };
 
 // draw the car into a 2D context; o: {name, look, up, vis, gun, kit, idx}, view: {yaw, t, zoom, lift}
 W3.draw = (g2, W, H, o, view) => {
-  if (!boot()) return false;
+  if (W3.lost || !boot()) return false;
   const c = carFor(o); if (!c) return false;
   const dpr = 1;
   if (R.domElement.width !== W || R.domElement.height !== H) { R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix() }
@@ -449,6 +454,8 @@ topCam.position.set(0, 30, 0); topCam.up.set(0, 0, -1); topCam.lookAt(0, 0, 0);
 let lastTop = 0;
 W3.top = (o, ppu) => {
   if (W3.fail) return null;
+  const k0 = keyOf(o) + '|' + (ppu || 40); if (tops[k0]) { tops[k0].used = performance.now(); return tops[k0] }
+  if (W3.lost || !boot()) return null;
   ppu = ppu || 40;
   const k = keyOf(o) + '|' + ppu; let t = tops[k];
   if (t) { t.used = performance.now(); return t }
