@@ -84,10 +84,14 @@ function resize() {
  const [iw, ih] = vpSize(), a = $('app'); ROT = ih > iw; W = ROT ? ih : iw; H = ROT ? iw : ih;
  a.style.width = W + 'px'; a.style.height = H + 'px'; a.style.transform = ROT ? `translateX(${iw}px) rotate(90deg)` : ''; a.classList.toggle('rot', ROT); a.classList.toggle('short', H < 520);
  a.classList.toggle('tab', M.min(iw, ih) >= 600 && !!(matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window)); a.style.setProperty('--vh', H / 100 + 'px');
- const base = M.min(window.devicePixelRatio || 1, IS_TAB ? 1.5 : 1.2); DPR = M.min(base, IS_TAB ? [base, 1.25, 1, .85][QL] : [base, 1, .85, .72][QL]); if (S.set.q === 1) DPR = M.min(DPR, 1); if (S.set.q === 2) DPR = base;
- if (RD) { RD.setPixelRatio(DPR); RD.setSize(W, H, false); RD.shadowMap.enabled = S.set.q === 2 || (S.set.q === 0 && QL < (IS_TAB ? 3 : 2)) } CAM.aspect = W / H; CAM.updateProjectionMatrix(); stickLayout() }
+ const base = M.min(window.devicePixelRatio || 1, IS_PC ? 2 : IS_TAB ? 1.5 : 1.2); DPR = M.min(base, IS_TAB ? [base, 1.25, 1, .85][QL] : [base, 1, .85, .72][QL]); if (S.set.q === 1) DPR = M.min(DPR, 1); if (S.set.q >= 2) DPR = base;
+ if (RD) { RD.setPixelRatio(DPR); RD.setSize(W, H, false); RD.shadowMap.enabled = S.set.q >= 2 || (S.set.q === 0 && QL < (IS_TAB ? 3 : 2)); if (COMP) { COMP.setPixelRatio(DPR); COMP.setSize(W, H) } } CAM.aspect = W / H; CAM.updateProjectionMatrix(); stickLayout() }
 function applyQ() { resize(); SC.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true) } }) }
 addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300) }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); for (const t of [100, 600, 1500]) setTimeout(resize, t);
+
+// glow pass for capable hardware: bright things bleed light (tracers, fire, neon, lava)
+let COMP = null;
+function mkComp() { const rt = new THREE.WebGLRenderTarget(W * DPR, H * DPR, {type: THREE.HalfFloatType, samples: 4}); COMP = new EffectComposer(RD, rt); COMP.setPixelRatio(DPR); COMP.setSize(W, H); COMP.addPass(new RenderPass(SC, CAM)); COMP.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .55, .5, .82)); COMP.addPass(new OutputPass()) }
 
 // ================= LOOP =================
 let last = performance.now(), slow = 1 / 60, qT = 0, fpsN = 0, fpsT = 0, fpsEl = null;
@@ -102,7 +106,7 @@ function frame(now) {
  if (G && !paused && raw < .2 && S.set.q === 0) { slow += (raw - slow) * .05; qT += raw; if (qT > (IS_PHONE ? 1.5 : 2.5)) { if (slow > .0195 && QL < 3) { QL++; qT = 0; slow = 1 / 60; applyQ() } else if (slow < .0145 && QL > 0 && qT > 12) { QL--; qT = 0; applyQ() } } }
  tick(dt);
  if (!G) camFollow(dt);
- RD.render(SC, CAM);
+ if (HI() && QL < 2) { if (!COMP) mkComp(); COMP.render() } else RD.render(SC, CAM);
  if (S.set.fps) { fpsN++; fpsT += raw; if (fpsT > .5) { if (!fpsEl) { fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:absolute;left:50%;bottom:4px;z-index:50;font:12px monospace;color:#0f0;background:#000a;padding:2px 6px;transform:translateX(-50%);pointer-events:none'; $('app').appendChild(fpsEl) } fpsEl.textContent = M.round(fpsN / fpsT) + ' fps · Q' + QL + ' · ' + RD.info.render.calls + ' calls · ' + (RD.info.render.triangles / 1000 | 0) + 'k tris'; fpsN = fpsT = 0 } } else if (fpsEl) { fpsEl.remove(); fpsEl = null }
 }
 resize(); buildArena(ARENAS[M.random() * ARENAS.length | 0]); requestAnimationFrame(frame);

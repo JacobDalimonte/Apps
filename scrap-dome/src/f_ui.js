@@ -45,16 +45,17 @@ $('qGo').onclick = () => { audio(); sfx.click(); if (qArc) { const q = S.aq; sta
 
 // ---------- garage ----------
 let garOn = 0, gSel = 0, gTab = 'cars', gYaw = -2.3, gBack = 'title';
-const gObj = i => { const u = S.up[i], cs = S.cos[i]; return {name: CARS[i].name, look: look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {rk: u.rockets, tb: u.turbo, spk: u.spikes}, gun: 'mini', kit: null, idx: 7} };
+const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i], u = Object.assign({}, u0, visUp(u0, S.owned[i] ? S.sv[i] : sv0(), ff)); return {name: CARS[i].name, look: ff ? ffLook(i) : look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {rk: u.rockets, tb: u.turbo, spk: u.spikes}, gun: 'mini', kit: null, idx: 7} };
 const AU = {engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2};
-const aObj = i => ({name: CARS[i].name, look: look(S.cos[i]), up: {engine: 2, tires: 2, armor: 2, exhaust: 2, guns: 2, susp: 2}, vis: {rk: 0, tb: 2, spk: 1}, gun: 'mini', kit: null, idx: 7});
+const aObj = i => { const u = visUp(AU, S.sv[i], S.ff[i]); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {rk: 0, tb: 2, spk: 1}, gun: 'mini', kit: null, idx: 7} };
+const svHtml = i => `<span class="svg">${SVK.map((k, n) => `<span title="${k[2]}"><b style="color:${k[1]}">${k[0]}</b><i><u style="width:${S.sv[i][n]}%;background:${k[1]}"></u><em></em></i></span>`).join('')}</span>` + (S.ff[i] ? `<b class="ffb" style="color:${spOf(i)[4]}">★ Final Form</b>` : '');
 function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(CARS.map(c => c.name)); gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
 $('gTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; sfx.click(); gTab = b.dataset.t; for (const x of $('gTabs').children) x.classList.toggle('on', x === b); gTabDraw() };
 function statsDraw() {
- const i = gSel, p = phys(i, S.up[i]), b = phys(i, up0()), row = (n, v, v0, mx) => `<div class="st">${n}<i><s style="left:${v0 / mx * 100}%;width:${M.max(0, (v - v0) / mx * 100)}%"></s><u style="width:${v0 / mx * 100}%"></u></i></div>`;
+ const i = gSel, p = phys(i, S.up[i], S.sv[i]), b = phys(i, up0()), row = (n, v, v0, mx) => `<div class="st">${n}<i><s style="left:${v0 / mx * 100}%;width:${M.max(0, (v - v0) / mx * 100)}%"></s><u style="width:${v0 / mx * 100}%"></u></i></div>`;
  $('gStats').innerHTML = row('Speed', p.vmax, b.vmax, 42) + row('Pull', p.acc, b.acc, 26) + row('Armour', p.hp, b.hp, 880) + row('Grip', p.grip, b.grip, 1.8) + row('Weight', p.mass, p.mass, 4200) + row('Recharge', 14 - spOf(i)[3] * p.sp, 14 - spOf(i)[3], 10);
- $('gName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('gBlurb').innerHTML = CARS[i].blurb + `<br><b style="color:${spOf(i)[4]}">Special: ${spOf(i)[1]}</b> · ${spOf(i)[2]}` }
+ $('gName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('gBlurb').innerHTML = CARS[i].blurb + `<br><b style="color:${spOf(i)[4]}">Special: ${spOf(i)[1]}</b> · ${spOf(i)[2]}`; $('gSv').innerHTML = svHtml(i) }
 function gTabDraw() {
  statsDraw(); const i = gSel, own = S.owned[i], B = $('gBody');
  if (gTab === 'cars') {
@@ -111,14 +112,14 @@ function garDraw(dt) {
 // ---------- arcade: every car, fully kitted, scores not cash ----------
 let arcOn = 0, aSel = 0, aPage = -1, aYaw = -2.3;
 function arcade() { aSel = S.arcSel ?? S.car; show('sArc'); arcOn = 1; W3.preload(CARS.map(c => c.name)); arcDraw() }
-function arcDraw() { const i = aSel, sp = spOf(i), p = phys(i, AU), row = (n, v, mx) => `<div class="st">${n}<i><u style="width:${clamp(v / mx, 0, 1) * 100}%"></u></i></div>`;
- $('aName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('aBlurb').innerHTML = `<b style="color:${sp[4]}">${sp[1]}</b> · ${sp[2]}`;
+function arcDraw() { const i = aSel, sp = spOf(i), p = phys(i, AU, S.sv[i]), row = (n, v, mx) => `<div class="st">${n}<i><u style="width:${clamp(v / mx, 0, 1) * 100}%"></u></i></div>`;
+ $('aName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('aBlurb').innerHTML = `<b style="color:${sp[4]}">${sp[1]}</b> · ${sp[2]}`; $('aSv').innerHTML = svHtml(i);
  $('aStats').innerHTML = row('Speed', p.vmax, 42) + row('Pull', p.acc, 26) + row('Armour', p.hp, 880) + row('Grip', p.grip, 1.8) + row('Weight', p.mass, 4200) + row('Recharge', 14 - sp[3] * p.sp, 10);
  const w = Object.values(S.arc).reduce((a, r) => a + (r.w ? 1 : 0), 0); $('aWins').textContent = `🏆 ${w} / ${CARS.length} cars have a win`; arcPage() }
 function arcPage() { const box = $('aCars'), r = box.getBoundingClientRect(), w = ROT ? r.height : r.width, h = ROT ? r.width : r.height, sh = $('app').classList.contains('short');
  const tw = sh ? 104 : 128, th = sh ? 74 : 96, cols = M.max(2, M.floor((w + 6) / (tw + 6))), rows = M.max(1, M.floor((h + 6) / (th + 6))), per = cols * rows, pages = M.ceil(CARS.length / per);
  if (aPage < 0 || aPage >= pages) aPage = M.floor(aSel / per); box.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; box.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
- box.innerHTML = CARS.map((c, k) => k).slice(aPage * per, aPage * per + per).map(k => { const rr = S.arc[k] || {}; return `<button class="ct ${k === aSel ? 'on' : ''}" data-a="${k}"><canvas width="200" height="96" data-th="${k}"></canvas><b>${CARS[k].name}</b><em class="own" style="color:${spOf(k)[4]}">${rr.w ? '🏆 ' + rr.w + ' · ' : ''}${spOf(k)[5]}</em></button>` }).join('');
+ box.innerHTML = CARS.map((c, k) => k).slice(aPage * per, aPage * per + per).map(k => { const rr = S.arc[k] || {}; return `<button class="ct ${k === aSel ? 'on' : ''}" data-a="${k}"><canvas width="200" height="96" data-th="${k}"></canvas><b>${CARS[k].name}</b><em class="own" style="color:${spOf(k)[4]}">${S.ff[k] ? '★ ' : ''}${rr.w ? '🏆 ' + rr.w + ' · ' : ''}${spOf(k)[5]}</em></button>` }).join('');
  $('aPg').textContent = (aPage + 1) + '/' + pages; $('aPrev').disabled = aPage === 0; $('aNext').disabled = aPage >= pages - 1; thumbQ = [...box.querySelectorAll('canvas[data-th]')] }
 $('aCars').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; sfx.click(); aSel = +b.dataset.a; S.arcSel = aSel; save(); arcDraw() };
 $('aPrev').onclick = () => { sfx.click(); aPage--; arcPage() }; $('aNext').onclick = () => { sfx.click(); aPage++; arcPage() };
@@ -135,7 +136,9 @@ function arcResults(me, sv, place) {
  const st = G.cars.slice().sort((a, b) => (b.alive - a.alive) || (b.deathT - a.deathT)).slice(0, 8);
  $('rStand').innerHTML = st.map((c, k) => `<li class="${c.me ? 'me' : ''}"><b>${k + 1}</b><span>${c.me ? 'You' : c.name} · ${CARS[c.i].name}</span><b>${c.wrecks} ✖</b></li>`).join('');
  $('rEarn').innerHTML = rows.map(x => `<tr><td>${x[0]}</td><td>${x[1].toLocaleString('en-CA')} pts</td></tr>`).join('') + `<tr class="tot"><td>Score</td><td>${tot.toLocaleString('en-CA')}</td></tr><tr><td class="mut">Best with this car</td><td>${r.best.toLocaleString('en-CA')}</td></tr>`;
- $('rNext').textContent = 'Pick Car'; show('sRes'); $('hud').classList.add('hide'); $('ctl').classList.add('hide'); engSet(0, 0, false) }
+ $('rNext').textContent = 'Pick Car'; show('sRes'); ffReveal(me.i); $('hud').classList.add('hide'); $('ctl').classList.add('hide'); engSet(0, 0, false) }
+
+function ffReveal(i) { if (!G || !G.ffNew) return; G.ffNew = 0; setTimeout(() => modal(`<h2 style="color:${spOf(i)[4]}">Final Form</h2><p><b>${CARS[i].name}</b> is fully salvaged. It has rebuilt itself into its Final Form: lower, wider, and glowing. You will drive it from the next match on.</p>`), 900) }
 
 // ---------- pause ----------
 function pause() { if (!G || G.demo || G.ended || paused) return; paused = true; $('pInfo').textContent = MODES[G.mode].n + ' · ' + G.arena.name; $('sPause').classList.remove('hide'); engSet(0, 0, false); if (musEl) musEl.volume = .15 * mVol() }
@@ -151,12 +154,17 @@ function settings() {
  modal(`<h2>Settings</h2><div class="setg"><div class="sl"><h4>Sound</h4>${seg('sound', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Music</h4>${seg('music', [[1, 'On'], [0, 'Off']])}</div>
  <div class="sl"><h4>Announcer</h4>${seg('voice', [[1, 'On'], [0, 'Off']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera</h4>${seg('cam', [[0, 'Close'], [1, 'Normal'], [2, 'Far'], [3, 'Very Far'], [4, 'Hood']])}</div>
  <div class="sl"><h4>Handling</h4>${seg('phys', [[0, 'Arcade'], [1, 'Sim']])}</div><div class="sl"><h4>Auto Fire</h4>${seg('auto', [[0, 'Off'], [1, 'On']])}</div><div class="sl"><h4>Aim Assist</h4>${seg('aim', [[1, 'Strong'], [0, 'Light']])}</div><div class="sl"><h4>Screen Shake</h4>${seg('shake', [[1, 'Full'], [0, 'Soft']])}</div>
- <div class="sl"><h4>Graphics</h4>${seg('q', [[0, 'Auto'], [1, 'Fast'], [2, 'Pretty']])}</div><div class="sl"><h4>Frame Counter</h4>${seg('fps', [[0, 'Off'], [1, 'On']])}</div></div>
+ <div class="sl"><h4>Graphics</h4>${seg('q', [[0, 'Auto'], [1, 'Fast'], [2, 'Pretty'], [3, 'Ultra']])}</div><div class="sl"><h4>Frame Counter</h4>${seg('fps', [[0, 'Off'], [1, 'On']])}</div></div>
  <p class="mut khint" style="font-size:13px">Keyboard: arrows or WASD drive, Space fires the Gatlings, Q missile (double-tap for three), E special, Shift boost, X handbrake, B look back, C camera, P pause. Controllers work too.</p>`) }
 $('mBody').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s; S.set[k] = +b.dataset.v; save(); audio(); sfx.click(); if (k === 'music' || k === 'sound') { if (!S.set.music || !S.set.sound) { if (musEl) musEl.pause() } else { musK = ''; music(G && !G.demo ? 'race' : 'menu') } } if (k === 'q') { QL = 0; applyQ() } settings() });
 const CAMN = ['Close', 'Normal', 'Far', 'Very Far', 'Hood'];
 function camNext() { S.set.cam = (S.set.cam + 1) % 5; save(); sfx.click(); sub('Camera: ' + CAMN[S.set.cam], 1) }
 $('bCam').onclick = () => { audio(); camNext() };
+// progress lives on each device. A save code carries it from one to another
+$('tXfer').onclick = () => { audio(); let code = ''; try { code = btoa(unescape(encodeURIComponent(JSON.stringify(S)))) } catch (e) {}
+ modal(`<h2>Move Progress</h2><p class="mut" style="font-size:14px">Each device keeps its own progress. To carry it over: copy this code here, open the game on the other device, paste it in this same box and tap Load.</p><textarea id="xCode" spellcheck="false" style="width:100%;height:76px;background:#0b0c0e;color:#cfd4da;border:1px solid #ffffff33;font:12px monospace;padding:6px;user-select:text;-webkit-user-select:text;touch-action:auto">${code}</textarea><div style="display:flex;gap:8px"><button class="btn alt sm" id="xCopy" style="flex:1">Copy Code</button><button class="btn gold sm" id="xLoad" style="flex:1">Load Pasted Code</button></div><p id="xMsg" class="mut" style="font-size:13px;min-height:18px"></p>`);
+ $('xCopy').onclick = () => { const t = $('xCode'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => $('xMsg').textContent = 'Copied.', () => { document.execCommand('copy'); $('xMsg').textContent = 'Copied.' }) } catch (e) { document.execCommand('copy'); $('xMsg').textContent = 'Copied.' } };
+ $('xLoad').onclick = () => { try { const j = JSON.parse(decodeURIComponent(escape(atob($('xCode').value.trim())))); if (!j || !Array.isArray(j.owned) || !j.set) throw 0; localStorage.setItem(KEY, JSON.stringify(j)); $('xMsg').textContent = 'Loaded. Restarting…'; setTimeout(() => location.reload(), 700) } catch (e) { $('xMsg').textContent = 'That code did not work. Copy the whole thing and try again.' } } };
 $('tCred').onclick = () => { audio(); modal(`<h2>Credits</h2><div class="cred"><p><b>Scrap Dome</b> was built from the Wreck Rally and Crumple Zone garages.</p>
  <p>Car models: low-poly cars by Daniel Zhabotinsky (Sketchfab, CC BY 4.0), "Fictional supercar - V12 Goblin" by ollitei (CC BY 4.0), Quaternius LowPoly Cars and Free Low Poly Vehicles Pack by Rgsdev (CC0), Scitizia Rally Fleet 64 by kayquer (CC0). Re-centred, repainted and fitted with the Wreck Rally weapon and upgrade kit.</p>
  <p>Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Tracks: Hitman, Volatile Reaction, Cut And Run, Iron Horse, Movement Proposition, Shiny Tech, Cipher, Enter The Party.</p>
@@ -186,6 +194,7 @@ function results() {
  $('rStand').innerHTML = sv ? `<li class="me"><b>W${G.wave}</b><span>Best wave ever</span><b>${S.st.wave}</b></li>` : st.map((c, k) => `<li class="${c.me ? 'me' : ''}"><b>${k + 1}</b><span>${c.me ? 'You' : c.name} · ${CARS[c.i].name}</span><b>${c.wrecks} ✖</b></li>`).join('');
  $('rEarn').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>+${fmt(r[1])}</td></tr>`).join('') + `<tr class="tot"><td>Total</td><td>${fmt(tot)}</td></tr><tr><td class="mut">Cash now</td><td>${fmt(S.money)}</td></tr>`;
  $('rNext').textContent = ev ? 'Career' : 'Menu'; show('sRes'); $('hud').classList.add('hide'); $('ctl').classList.add('hide'); engSet(0, 0, false);
+ ffReveal(me.i);
  if (unlock) setTimeout(() => modal(`<h2>New Circuit</h2><p><b>${unlock}</b> is open. Tougher cars, bigger guns, bigger prizes.</p>`), 700);
 }
 $('rNext').onclick = () => { sfx.click(); const ev = G && G.o.ev, arc = G && G.o.arcade !== undefined; clearMatch(); if (arc) { toTitle(); arcade(); return } if (ev) { toTitle(); cTier = M.min(S.tier, ev[0] + (S.tier > ev[0] ? 1 : 0)); career() } else toTitle() };

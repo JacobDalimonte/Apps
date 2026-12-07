@@ -39,7 +39,7 @@ p{margin:3px 0}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;z-index:5;pointer-events:none}
-#hpBox{position:absolute;left:max(12px,var(--sl));top:max(10px,var(--st));width:clamp(180px,26vw,300px);background:linear-gradient(90deg,#0b0c0ee6,#0b0c0e99);padding:7px 12px 9px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
+#hpBox{position:absolute;left:max(12px,var(--sl));top:max(10px,var(--st));width:clamp(180px,26vw,300px);background:linear-gradient(90deg,#0b0c0ee6,#0b0c0e99);padding:7px 12px 20px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 #hpName{font-size:14px;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px}#hpName span{color:var(--mut)}
 .hpb{position:relative;height:14px;margin-top:5px;background:#ffffff14;overflow:hidden;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
 .hpb i,.hpb s{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left;text-decoration:none}
@@ -105,7 +105,7 @@ p{margin:3px 0}
 .short #gpm{font-size:11px;gap:2px 10px;padding:6px 10px;opacity:.92}.short #gpm i{min-width:24px;height:19px;font-size:10px}.short #gpm em{display:none}
 .gpf{outline:3px solid var(--gold)!important;outline-offset:3px;box-shadow:0 0 18px #ffd23f88!important}
 
-#salvB{position:relative;height:5px;margin-top:4px;background:#ffffff14}#salvB i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#a08020,var(--gold));transform-origin:left;transform:scaleX(0)}#salvB b{position:absolute;right:0;top:-15px;font:400 10px 'Russo One';color:var(--gold)}
+#salvB{position:relative;height:5px;margin-top:4px;background:#ffffff14}#salvB i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#a08020,var(--gold));transform-origin:left;transform:scaleX(0)}#salvB b{position:absolute;right:0;top:7px;text-shadow:0 1px 2px #000;font:400 10px 'Russo One';color:var(--gold)}
 #bMine{background:radial-gradient(circle at 50% 30%,#5a6a2a,#232a0c);border-color:#cfe08aaa}
 .tab .cb{font-size:11px}.tab #bFire{font-size:15px}.tab #stick{width:176px;height:176px}
 .derby #bFire,.derby #bRk,.derby #bSp{display:none}
@@ -176,6 +176,9 @@ p{margin:3px 0}
 .stats{position:absolute;left:14px;right:14px;bottom:10px;display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;pointer-events:none}
 .st{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:8px;font:400 11px "Russo One";letter-spacing:.06em;color:#cfd4da;text-transform:uppercase}
 .st i{height:7px;background:#ffffff18;position:relative;overflow:hidden}.st i u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--red),#ff6a4a)}.st i s{position:absolute;top:0;bottom:0;background:var(--gold);text-decoration:none}
+.svg{display:flex;gap:10px;margin-top:5px}.svg>span{display:flex;flex-direction:column;gap:2px;width:62px}.svg b{font:400 10px 'Russo One';letter-spacing:.06em;text-transform:uppercase}.svg i{position:relative;height:6px;background:#ffffff1c;display:block}.svg u{position:absolute;left:0;top:0;bottom:0}.svg em{position:absolute;left:50%;top:-1px;bottom:-1px;width:2px;background:#0b0c0e}
+.ffb{display:inline-block;margin-top:4px;font:400 13px 'Russo One';letter-spacing:.08em;text-transform:uppercase;text-shadow:0 0 10px currentColor}
+.short .svg>span{width:50px}.short .svg b{font-size:9px}
 .gside{display:flex;flex-direction:column;min-height:0}
 .gbody{flex:1;min-height:0;display:flex;flex-direction:column}
 .cars{flex:1;min-height:0;display:grid;gap:6px}
@@ -279,7 +282,7 @@ p{margin:3px 0}
       <button class="btn alt" data-go="garage">Garage<small>Cars, upgrades, guns and paint</small></button>
       <button class="btn alt" data-go="settings">Settings<small>Sound, camera, controls and graphics</small></button>
     </div>
-    <div class="tfoot">Cash <b id="tCash">$0</b> · <span id="tStat"></span> · <a id="tCred" class="mut" style="text-decoration:underline;pointer-events:auto;cursor:pointer">Credits</a></div>
+    <div class="tfoot">Cash <b id="tCash">$0</b> · <span id="tStat"></span> · <a id="tXfer" class="mut" style="text-decoration:underline;pointer-events:auto;cursor:pointer">Move Progress</a> · <a id="tCred" class="mut" style="text-decoration:underline;pointer-events:auto;cursor:pointer">Credits</a></div>
   </div>
 </div>
 
@@ -292,7 +295,7 @@ p{margin:3px 0}
 <div class="scr solid hide" id="sArc">
   <div class="gh"><h2>Arcade <b>Mode</b></h2><span class="chip" style="color:var(--gold)" id="aWins"></span><button class="btn alt sm" data-go="title">Back</button></div>
   <div class="gw" style="flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px">
-    <div class="hero"><canvas id="aCv"></canvas><div class="hcap"><h3 id="aName"></h3><p id="aBlurb"></p></div><div class="stats" id="aStats"></div></div>
+    <div class="hero"><canvas id="aCv"></canvas><div class="hcap"><h3 id="aName"></h3><p id="aBlurb"></p><div id="aSv"></div></div><div class="stats" id="aStats"></div></div>
     <div class="gside"><div class="cars" id="aCars"></div><div class="gfoot"><div class="pager"><button id="aPrev" aria-label="Previous cars">◀</button><span id="aPg"></span><button id="aNext" aria-label="More cars">▶</button></div><p id="aNote">Every car is unlocked here, fully kitted. No cash, just wrecks.</p><button class="btn gold" id="aGo">Next ▶</button></div></div>
   </div>
 </div>
@@ -305,7 +308,7 @@ p{margin:3px 0}
 <div class="scr solid hide" id="sGar">
   <div class="gh"><h2>The <b>Garage</b></h2><span class="chip cash" id="gCash">$0</span><button class="btn alt sm" id="gBack">Back</button></div>
   <div class="gw">
-    <div class="hero" id="gHero"><canvas id="gCv"></canvas><div class="hcap"><h3 id="gName"></h3><p id="gBlurb"></p></div><div class="stats" id="gStats"></div></div>
+    <div class="hero" id="gHero"><canvas id="gCv"></canvas><div class="hcap"><h3 id="gName"></h3><p id="gBlurb"></p><div id="gSv"></div></div><div class="stats" id="gStats"></div></div>
     <div class="gside"><div class="tabs" id="gTabs"><button data-t="cars" class="on">Cars</button><button data-t="up">Upgrade</button><button data-t="wpn">Weapons</button><button data-t="paint">Paint</button></div><div class="gbody" id="gBody"></div></div>
   </div>
 </div>

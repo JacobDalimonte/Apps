@@ -125,7 +125,7 @@ function v8Step(dt) {
   if (c.slick > 0) c.slick -= dt;
   if (c.hover > 0) { c.hover -= dt; if (c.hover <= 0 && c.me) say('HOVER GONE', .8, 'bad') }
   if (c.tread > 0) { c.tread -= dt; if (c.tread <= 0 && c.me) say('TREADS GONE', .8, 'bad') }
-  hoverVis(c, dt); shieldVis(c) }
+  hoverVis(c, dt); treadVis(c, dt); shieldVis(c) }
  salvStep(dt); puAnim(dt); partStep(dt);
 }
 const shGeo = new THREE.SphereGeometry(1, 28, 18), shMat = new THREE.MeshBasicMaterial({color: '#2fe0ff', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false});
@@ -135,19 +135,22 @@ function hoverVis(c, dt) { const on = c.hover > 0; c.hk = clamp((c.hk || 0) + (o
  if (!c.hoverG) { const g = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: '#2fd0ff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true})); g.scale.set(c.L * 2.6, c.Wd * 3, 1); c.mesh.add(g); c.hoverG = g }
  c.hoverG.visible = c.hk > 0; c.hoverG.material.opacity = c.hk * (.6 + .3 * M.sin(G.t * 20)); for (const w of c.md.wheels) if (!w.gone) w.piv.rotation.x = (w.bend || 0) + (w.z > 0 ? 1 : -1) * c.hk * M.PI / 2;
  c.md.body.position.y = c.hk * (.45 + M.sin(G.t * 4 + c.i) * .08) }
+function treadVis(c, dt) { const on = c.tread > 0; c.tk = clamp((c.tk || 0) + (on ? dt : -dt) * 3, 0, 1); if (c.tk === c.tk0) return; c.tk0 = c.tk; const k = 1 + .32 * c.tk * (1 + .15 * M.sin(c.tk * M.PI)); for (const w of c.md.wheels) w.spin.scale.setScalar(k); c.md.body.position.y = M.max(c.md.body.position.y, .12 * c.tk) }
 
 // ================= SALVAGE =================
 const salvTex = cvTex(64, 64, (g) => { g.translate(32, 32); g.fillStyle = '#c9ccd0'; for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); g.fillRect(-5, -26, 10, 12) } g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill(); g.fillStyle = '#5a4a1a'; g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill() });
 const SALV = [], salvMat = new THREE.SpriteMaterial({map: salvTex, depthWrite: false, transparent: true});
-function dropSalvage(c, n) { for (let k = 0; k < n; k++) { const s = new THREE.Sprite(salvMat); s.scale.set(1.2, 1.2, 1); SC.add(s); const a = rnd(TAU), v = rnd(3, 7); SALV.push({x: c.x, z: c.z, y: c.y + 1.5, vx: M.cos(a) * v, vz: M.sin(a) * v, vy: rnd(5, 9), t: 25, s}) } }
+function dropSalvage(c, n) { for (let k = 0; k < n; k++) { const ty = M.random() * 4 | 0, s = new THREE.Sprite(new THREE.SpriteMaterial({map: salvTex, color: SVK[ty][1], depthWrite: false, transparent: true})); s.scale.set(1.3, 1.3, 1); SC.add(s); const a = rnd(TAU), v = rnd(3, 7); SALV.push({x: c.x, z: c.z, y: c.y + 1.5, vx: M.cos(a) * v, vz: M.sin(a) * v, vy: rnd(5, 9), t: 25, s, ty}) } }
 function salvStep(dt) {
  for (let i = SALV.length - 1; i >= 0; i--) { const p = SALV[i]; p.t -= dt; p.vy -= GRAV * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; const gh = hgt(p.x, p.z) + .8; if (p.y < gh) { p.y = gh; p.vy = M.abs(p.vy) > 2 ? -p.vy * .4 : 0; p.vx *= .6; p.vz *= .6 } if (sdf(p.x, p.z) < 1) { sdfN(p.x, p.z, _n); p.x += _n.x; p.z += _n.z; p.vx = p.vz = 0 }
-  p.s.position.set(p.x, p.y + M.sin(G.t * 4 + i) * .12, p.z); p.s.material.rotation = G.t * 2; let got = null;
+  p.s.position.set(p.x, p.y + M.sin(G.t * 4 + i) * .12, p.z); p.s.material.rotation = G.t * 2 + i; let got = null;
   if (p.vy === 0 || p.t < 24) for (const c of G.cars) if (c.alive && (c.x - p.x) ** 2 + (c.z - p.z) ** 2 < 7) { got = c; break }
-  if (got || p.t <= 0) { SC.remove(p.s); SALV.splice(i, 1); if (got) salvGet(got) } } }
-function salvGet(c) { c.salv = (c.salv || 0) + 10; if (c.me) { G.salv = c.salv; sfx.pick(); popTxt(c, 'SALVAGE +10', '#ffd23f') }
- if (c.salv >= (c.salvLv || 0) * 50 + 50) { c.salvLv = (c.salvLv || 0) + 1; c.hpMax *= 1.12; c.hp = M.min(c.hpMax, c.hp + c.hpMax * .2); c.ph = Object.assign({}, c.ph, {gun: c.ph.gun * 1.1, ram: c.ph.ram * 1.1});
-  if (c.me) { say('SALVAGE UPGRADE ' + c.salvLv, 1.6, 'good'); sub('Tougher, harder hitting, partly repaired'); sfx.rank() } } }
+  if (got || p.t <= 0) { SC.remove(p.s); SALV.splice(i, 1); if (got) salvGet(got, p.ty) } } }
+function salvGet(c, ty) { c.salv = (c.salv || 0) + 8; if (!c.me) { c.hp = M.min(c.hpMax, c.hp + c.hpMax * .04); return }
+ const sv = S.sv[c.i], was = sv[ty], l0 = svLv(was); sv[ty] = M.min(100, was + 8); save(); sfx.pick(); popTxt(c, SVK[ty][0].toUpperCase() + ' ' + sv[ty] + '/100', SVK[ty][1]);
+ if (was < 100) { c.ph = Object.assign({}, c.ph, phys(c.i, c.up0, sv), {gun: c.ph.gun, ram: c.ph.ram}); const r = c.ph.hp / c.hpMax; c.hpMax = c.ph.hp; c.hp *= r }
+ if (svLv(sv[ty]) > l0) { say('NEW PART', 1.6, 'good'); sub(SVPART[ty][svLv(sv[ty]) - 1] + ' fitted. It shows on the car next match'); sfx.rank(); c.hp = M.min(c.hpMax, c.hp + c.hpMax * .2); ringFx(c.x, c.y, c.z, SVK[ty][1], 7, .5) }
+ if (!S.ff[c.i] && sv.every(v => v >= 100)) { S.ff[c.i] = 1; save(); G.ffNew = 1; say('FINAL FORM', 2.4, 'good'); sub(CARS[c.i].name + ' is fully salvaged'); announce('demolition'); for (let k = 0; k < 4; k++) ringFx(c.x, c.y, c.z, spOf(c.i)[4], 6 + k * 5, .5 + k * .15); lightAt(c.x, c.y + 2, c.z, spOf(c.i)[4], 200, .8) } }
 
 // ================= LOOSE PARTS: wheels and panels torn off in the crash =================
 const PARTS = [];

@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import './w3.js';
 const W3 = window.W3; window.__sdOK = 1;
 const $ = i => document.getElementById(i), M = Math, TAU = M.PI * 2, GRAV = 9.81;
@@ -93,8 +97,18 @@ const DECAL = [['','None'],['num','Number'],['flames','Flames'],['check','Checke
 const cos0 = i => ({paint:CARS[i].col,fin:'',stripe:CARS[i].stripe ? 1 : 0,glow:'',rim:'',roof:'',front:'',decal:'',flame:'',kit:''});
 function look(cs) { const h = cs.paint, l = parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .6 + parseInt(h.slice(5, 7), 16) * .1; return {col:h,cos:{stripe:cs.stripe,sc:l > 150 ? '#16181b' : '#f4f4f4',glow:cs.glow,rim:cs.rim,fin:cs.fin || '',roof:cs.roof || '',front:cs.front || '',decal:cs.decal || '',flame:cs.flame || '',kit:cs.kit || ''}} }
 // physics from the Wreck Rally numbers: speed, pull, grip and health become metres, seconds and kilograms
-function phys(i, u) {
- const c = CARS[i]; u = u || up0();
+// salvage: four permanent tracks per car (0-100). A new part bolts on at 50 and at 100; all four at 100 unlocks the Final Form
+const SVK = [['Speed', '#ff5a3a', 'Top speed'], ['Armour', '#4a9fff', 'Health'], ['Accel', '#ffd23f', 'Pull'], ['Dodge', '#5fe08a', 'Grip, and less gun damage taken']];
+const SVPART = [['Hood scoop', 'Supercharger'], ['Side plates', 'Full armour'], ['Tail pipes', 'Afterburners'], ['Wide tires', 'Race suspension']];
+const sv0 = () => [0, 0, 0, 0], svLv = v => v >= 100 ? 2 : v >= 50 ? 1 : 0;
+// what the car shows: the better of what was bought and what was salvaged. The Final Form absorbs the bolt-ons
+function visUp(u, sv, ff) { if (ff) return {engine: 0, tires: 4, armor: 0, exhaust: 3, guns: u.guns, susp: 3};
+ const l = sv.map(svLv); return {engine: M.max(u.engine, [0, 1, 3][l[0]]), armor: M.max(u.armor, [0, 2, 4][l[1]]), exhaust: M.max(u.exhaust, [0, 2, 3][l[2]]), tires: M.max(u.tires, [0, 2, 4][l[3]]), susp: M.max(u.susp, [0, 1, 3][l[3]]), guns: u.guns} }
+function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: 'jaw', decal: '', flame: '', kit: ''}} }
+function phys(i, u, sv) {
+ const c = CARS[i]; u = u || up0(); sv = sv || sv0(); const k = sv.map(v => v / 100), p = physB(c, u);
+ p.vmax *= 1 + .1 * k[0]; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
+function physB(c, u) {
  return {mass:900 + c.hp * 7,vmax:(16.5 + (c.spd - 330) * .062) * (1 + .045 * u.engine),acc:(6.2 + (c.acc - 260) * .028) * (1 + .07 * u.engine) * (1 + .06 * u.exhaust),
   grip:(.95 + (c.grip - 7) * .085) * (1 + .06 * u.tires + .025 * u.susp),hp:c.hp * (1 + .22 * u.armor) * 1.1,ram:1 + .25 * u.spikes,ramT:1 - .1 * u.spikes,gun:1 + .3 * u.guns,
   rk:0,rkP:3 + u.rockets,mn:0,sp:1 - .12 * (u.special || 0),tank:3 + .9 * u.turbo,refill:.14 + .03 * u.turbo,land:1 - .25 * u.susp}}
@@ -108,16 +122,16 @@ const AIT = [{cars:[0,1,2,3,4,5],up:0,skill:.45,aggr:.55},{cars:[3,5,6,7,8,9,10]
 const ARENAS = [
  {id:'junk',name:'Junk Bowl',blurb:'A dirt bowl ringed with tire walls and the cars that lost last week.',shape:'circle',R:50,bank:9,bh:3.2,grip:1,tex:'dry_ground_01',tint:'#d9b48a',rep:9,
   sky:['#5e8fc4','#cfe0ec','#f2d8b0'],fog:'#d8c9b0',sun:[1,1.6,.7],sunC:'#fff1d6',sunI:2.6,hemi:['#cfe0ff','#6a5236',1.1],night:0,wall:'#c45a1a',wall2:'#e9e2d2',
-  ramps:[[-14,0,0,6,9,1.6],[14,0,M.PI,6,9,1.6]],obs:[[0,0,3.4,'tires']],hulks:3,props:{barrel:6,tires:10,crate:6,cone:0},lava:[]},
+  ramps:[[-14,0,0,6,9,1.6],[14,0,M.PI,6,9,1.6]],obs:[],hulks:0,props:{barrel:6,tires:10,crate:6,cone:0},lava:[]},
  {id:'lot',name:'Night Lot',blurb:'An empty mall car park after closing. Concrete pillars, no witnesses.',shape:'rect',hx:58,hz:40,r:10,bank:0,bh:0,grip:1.02,tex:'asphalt_02',tint:'#8b8f96',rep:12,lines:1,
   sky:['#05070d','#121a2c','#2a2438'],fog:'#121620',sun:[.4,1.8,.9],sunC:'#9fb4ff',sunI:.9,hemi:['#5a6a9a','#202020',.75],night:1,wall:'#f2c230',wall2:'#2b2e32',
-  ramps:[[0,-20,M.PI/2,6,8,1.5],[0,20,-M.PI/2,6,8,1.5]],obs:[[-24,-14,1.3,'pillar'],[24,-14,1.3,'pillar'],[-24,14,1.3,'pillar'],[24,14,1.3,'pillar'],[-8,0,1.3,'pillar'],[8,0,1.3,'pillar']],hulks:2,props:{barrel:6,tires:4,crate:4,cone:16},lava:[]},
+  ramps:[[0,-20,M.PI/2,6,8,1.5],[0,20,-M.PI/2,6,8,1.5]],obs:[[-24,-14,1.3,'pillar'],[24,-14,1.3,'pillar'],[-24,14,1.3,'pillar'],[24,14,1.3,'pillar'],[-8,0,1.3,'pillar'],[8,0,1.3,'pillar']],hulks:0,props:{barrel:6,tires:4,crate:4,cone:16},lava:[]},
  {id:'ice',name:'Frozen Lake',blurb:'Glare ice and snowbanks. Brakes are more of a suggestion here.',shape:'circle',R:54,bank:10,bh:2.6,grip:.62,tex:'concrete_floor_02',tint:'#dfefff',rep:7,ice:1,
   sky:['#3a5a8a','#a9c4e0','#f4d4c0'],fog:'#c4d6e6',sun:[-1,1,.6],sunC:'#ffe0c8',sunI:2.2,hemi:['#d8ecff','#8aa4c0',1.2],night:0,wall:'#2f7ff0',wall2:'#ffffff',
-  ramps:[[0,-16,M.PI/2,6,9,1.4]],obs:[[-12,10,2.2,'ice'],[13,8,2.4,'ice'],[0,18,2,'ice']],hulks:2,props:{barrel:4,tires:6,crate:4,cone:8},lava:[]},
+  ramps:[[0,-16,M.PI/2,6,9,1.4]],obs:[[-12,10,2.2,'ice'],[13,8,2.4,'ice'],[0,18,2,'ice']],hulks:0,props:{barrel:4,tires:6,crate:4,cone:8},lava:[]},
  {id:'lava',name:'Fire Pit',blurb:'Volcanic rock, pools of lava and barrels that really want to explode.',shape:'circle',R:48,bank:8,bh:3,grip:.98,tex:'rock_ground',tint:'#6a4a40',rep:8,
   sky:['#1a0806','#5a1a0e','#d0501a'],fog:'#3a1a10',sun:[.6,1.1,-.8],sunC:'#ffb080',sunI:1.6,hemi:['#ff9a6a','#2a0a06',.9],night:.6,wall:'#ffb020',wall2:'#3b1a13',
-  ramps:[[-16,-10,.6,6,9,1.6],[16,10,M.PI+.6,6,9,1.6]],obs:[[-20,14,2.6,'rock'],[20,-14,2.8,'rock'],[0,-24,2.2,'rock']],hulks:2,props:{barrel:14,tires:4,crate:2,cone:0},lava:[[0,0,7.5],[-26,-4,4],[24,6,4.2]]},
+  ramps:[[-16,-10,.6,6,9,1.6],[16,10,M.PI+.6,6,9,1.6]],obs:[[-20,14,2.6,'rock'],[20,-14,2.8,'rock'],[0,-24,2.2,'rock']],hulks:0,props:{barrel:14,tires:4,crate:2,cone:0},lava:[[0,0,7.5],[-26,-4,4],[24,6,4.2]]},
  {id:'neon',name:'Neon Dome',blurb:'A glowing grid under a black dome. Four ramps, one way out.',shape:'rect',hx:50,hz:50,r:16,bank:6,bh:2.4,grip:1.05,tex:'',tint:'#10141f',rep:1,grid:1,
   sky:['#02030a','#090c20','#1a0a2a'],fog:'#0a0c1a',sun:[.3,2,.4],sunC:'#b8c8ff',sunI:.7,hemi:['#5a6aff','#1a0a2a',.7],night:1,wall:'#2fd0ff',wall2:'#ff2fd0',
   ramps:[[-14,0,0,6,8,1.7],[14,0,M.PI,6,8,1.7],[0,-14,M.PI/2,6,8,1.7],[0,14,-M.PI/2,6,8,1.7]],obs:[[0,0,3,'pylon']],hulks:0,props:{barrel:6,tires:0,crate:6,cone:0},lava:[]}];
@@ -133,11 +147,11 @@ const EVENTS = [
 const KEY = 'scrapdome1';
 const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
- set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1}});
+ set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
 let S = def0();
 function load() {
  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.owned) { const d = def0(); S = Object.assign(d, j); if (j.set && !j.set.camv) { j.set.cam = j.set.cam === 2 ? 4 : j.set.cam === 0 ? 0 : 2; j.set.camv = 1 } for (const k of ['st','q','set','aq']) S[k] = Object.assign(def0()[k], j[k] || {});
-  for (let i = 0; i < CARS.length; i++) { if (S.owned[i] === undefined) S.owned[i] = 0; S.up[i] = Object.assign(up0(), S.up[i] || {}); S.cos[i] = Object.assign(cos0(i), S.cos[i] || {}) } return } } catch (e) {}
+  for (let i = 0; i < CARS.length; i++) { if (S.owned[i] === undefined) S.owned[i] = 0; S.up[i] = Object.assign(up0(), S.up[i] || {}); S.cos[i] = Object.assign(cos0(i), S.cos[i] || {}); if (!Array.isArray(S.sv[i])) S.sv[i] = sv0(); if (S.ff[i] === undefined) S.ff[i] = 0 } return } } catch (e) {}
  // first run: bring the Wreck Rally garage over (same site, same browser), cars and paint jobs, not the money
  try { const w = JSON.parse(localStorage.getItem('wreckrally1')); if (w && w.owned) { let n = 0; CARS.forEach((c, i) => { const wi = WR_IDX[c.name]; if (wi !== undefined && w.owned[wi] && i) { S.owned[i] = 1; n++ } if (wi !== undefined && w.cos && w.cos[wi]) S.cos[i] = Object.assign(cos0(i), w.cos[wi]) });
   if (n) S.imported = n } } catch (e) {}

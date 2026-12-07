@@ -18,7 +18,7 @@ class PS {
   const g = this.pts.geometry; g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = g.attributes.size.needsUpdate = true;
   this.u.scale.value = (H * DPR) / (2 * M.tan(CAM.fov * M.PI / 360)) }
  clear() { this.l.fill(0) } }
-const PADD = new PS(1400, 1, glowTex), PSMK = new PS(900, 0, smokeTex), PFX = new PS(260, 1, glowTex), PFLM = new PS(520, 1, glowTex);
+const PK2 = IS_PC ? 2 : 1, PADD = new PS(1400 * PK2, 1, glowTex), PSMK = new PS(900 * PK2, 0, smokeTex), PFX = new PS(260 * PK2, 1, glowTex), PFLM = new PS(520 * PK2, 1, glowTex);
 // Kenney Particle Pack textures (CC0) swap in as they load
 const FXT = (n, done) => { const t = TL.load('fx/' + n + '.webp', done); t.colorSpace = THREE.SRGBColorSpace; return t };
 FXT('smoke_04', t => PSMK.u.map.value = t); FXT('scorch_01', t => PFX.u.map.value = t); FXT('flame_04', t => PFLM.u.map.value = t);
@@ -54,7 +54,7 @@ function skFade(dt) { if (!skDirty) return; skG.attributes.position.needsUpdate 
 function skClear() { skA.fill(0); skP.fill(0); skDirty = 1 }
 
 // ================= FLASH LIGHTS (pooled) =================
-const LN = IS_PHONE ? 3 : 5, LP = []; for (let i = 0; i < LN; i++) { const l = new THREE.PointLight(0xff8a3a, 0, 26, 1.7); SC.add(l); LP.push({l, t: 0, T: 1, k: 0, key: null}) }
+const LN = IS_PHONE ? 3 : IS_PC ? 8 : 5, LP = []; for (let i = 0; i < LN; i++) { const l = new THREE.PointLight(0xff8a3a, 0, 26, 1.7); SC.add(l); LP.push({l, t: 0, T: 1, k: 0, key: null}) }
 const _lc = new THREE.Color();
 function lightAt(x, y, z, col, power, life, key) {
  let s = key ? LP.find(q => q.key === key && q.t > 0) : null; if (!s) { s = LP.reduce((a, b) => a.k * a.t / a.T <= b.k * b.t / b.T ? a : b); if (s.t > 0 && s.k * s.t / s.T > power) return }

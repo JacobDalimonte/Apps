@@ -28,19 +28,23 @@ function bake(g) {
  root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz} }
 async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
- const u = o.up || up0(), cs = o.cos || cos0(i);
- const g = W3.dress(src, {name: CARS[i].name, look: look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: o.gun ? u.guns : 0, susp: u.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', kit: null, idx: o.idx || 0});
- return bake(g) }
+ const u = o.up || up0(), cs = o.cos || cos0(i), vu = visUp(u, o.sv || sv0(), o.ff);
+ const g = W3.dress(src, {name: CARS[i].name, look: o.ff ? ffLook(i) : look(cs), up: {engine: vu.engine, tires: vu.tires, armor: vu.armor, exhaust: vu.exhaust, guns: o.gun ? u.guns : 0, susp: vu.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', kit: null, idx: o.idx || 0});
+ const md = bake(g); if (o.ff) finalForm(md, i); return md }
+// the Final Form: lower, wider, neon sills and an underglow in the car's own colour
+function finalForm(md, i) { const col = spOf(i)[4], m = md.root.userData.meta, L = m.L || 2.5, W = m.W || .95; md.body.scale.set(1.03, .92, 1.08); md.ff = 1;
+ const nm = new THREE.MeshBasicMaterial({color: col, toneMapped: false}); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(L * 1.5, .05, .05), nm); b.position.set(0, (m.yb || .35) + .02, s * (W + .02)); md.body.add(b) }
+ const g = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55, toneMapped: false})); g.scale.set(L * 3, W * 3.4, 1); g.position.y = .15; md.root.add(g) }
 
 // ================= CAR STATE =================
 const DT = 1 / 120;
 let CARSL = [];   // cars in the current match
 function mkCar(i, o) {
- const ph = phys(i, o.up), md = o.model, meta = md.root.userData.meta, L = (meta.L || 2.5) * .96, Wd = (meta.W || .95) * .98, Hh = M.max(1.2, (meta.gz || 1.4));
+ const ph = phys(i, o.up, o.sv), md = o.model, meta = md.root.userData.meta, L = (meta.L || 2.5) * .96, Wd = (meta.W || .95) * .98, Hh = M.max(1.2, (meta.gz || 1.4));
  const c = {i, name: o.name, me: !!o.me, ai: o.ai || null, ph, hp: ph.hp, hpMax: ph.hp, alive: 1, md, mesh: md.root, L, Wd, Hh, m: ph.mass, I: ph.mass * (L * L + Wd * Wd) / 3,
   x: o.x, z: o.z, y: hgt(o.x, o.z), vx: 0, vz: 0, vy: 0, h: o.h, w: 0, air: 0, airT: 0, pitch: 0, roll: 0, squat: 0, lean: 0, steer: 0, thr: 0, hb: 0, boost: 0, tank: ph.tank, rk: 0, mn: 0,
   gun: o.guns ? gunOf(o.gunK || 'mg') : null, gunT: 0, burst: 0, spin: 0, lastHit: null, dealt: 0, wrecks: 0, place: 0, deathT: 0, fx: 0, dentT: 0, dirty: new Set(), col: o.col || '#fff', team: o.team || 0, wsp: 0, lavaT: 0, sparkT: 0, idleT: 0,
-  inp: {thr: 0, steer: 0, hb: 0, fire: 0, boost: 0}, shield: 0, emp: 0, tagEl: null, spCD: o.guns ? 2.5 : 1e9, spMax: spOf(i)[3] * ph.sp * (o.easy ? .75 : 1), salv: 0, rollV: 0, flipR: 0, flipped: 0, lost: 0, pull: 0, lean2: 0, pitch2: 0, easy: o.easy, hover: 0, tread: 0, slick: 0, burn: 0, ramT: 0};
+  up0: o.up, inp: {thr: 0, steer: 0, hb: 0, fire: 0, boost: 0}, shield: 0, emp: 0, tagEl: null, spCD: o.guns ? 2.5 : 1e9, spMax: spOf(i)[3] * ph.sp * (o.easy ? .75 : 1), salv: 0, rollV: 0, flipR: 0, flipped: 0, lost: 0, pull: 0, lean2: 0, pitch2: 0, easy: o.easy, hover: 0, tread: 0, slick: 0, burn: 0, ramT: 0};
  c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.order = 'YZX'; c.mesh.rotation.y = c.h; SC.add(c.mesh);
  // the cabin glow and lights stay lit: collect paint materials to char when wrecked
  const mats = new Set(); c.md.meshes.forEach(m => mats.add(m.material)); c.mats = [...mats];
@@ -182,7 +186,7 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
 }
 function hurt(c, d, by, how) {
  if (!c.alive || d <= 0 || !G || G.state !== 'run') return;
- if (c.shield > 0) d *= .25; if (c.me) d *= [.6, .8, 1][G.diff] * (G.t < 4 ? .5 : 1) * (G.o && G.o.arcade ? .65 : 1);
+ if (c.shield > 0) d *= .25; if (how === 'gun') d *= c.ph.dodge || 1; if (c.me) d *= [.6, .8, 1][G.diff] * (G.t < 4 ? .5 : 1) * (G.o && G.o.arcade ? .65 : 1);
  c.hp -= d; if (by && by !== c) { c.lastHit = {by, t: G.t, how}; by.dealt += d; if (by.me) G.dealt += d }
  if (c.me) { flashHit(d); if (d > 25) announce('ouch') }
  if (c.hp <= 0) wreck(c, how);
