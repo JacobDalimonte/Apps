@@ -206,6 +206,8 @@ function dress(src, o) {
   const cylY = (r, len, mat, x, y, z, r2) => mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, 18), mat, x, y, z);
   const boxM = (w, h, d, mat, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
   const accM = c => UPM['a' + c] || (UPM['a' + c] = new THREE.MeshStandardMaterial({color: c, roughness: .35, metalness: .1}));
+  // which side of a wheel faces out of the car (+1 or -1 along its own axle), so sidewall trim goes on the outside only
+  const outF = n => { g.updateMatrixWorld(true); const c0 = g.worldToLocal(n.getWorldPosition(new THREE.Vector3())), c1 = g.worldToLocal(n.localToWorld(new THREE.Vector3(0, 0, 1))); return ((c1.z - c0.z) * (c0.z || 1)) >= 0 ? 1 : -1 };
   const glowM = (c, k = 2.4) => UPM['g' + c + k] || (UPM['g' + c + k] = new THREE.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: k}));
   const CH = upMat('chrome'), GM = upMat('gun'), BL = upMat('nos'), RD = upMat('coilR'), YL = upMat('coilY'), HZ = upMat('hz');
   let ok = 1;
@@ -314,7 +316,7 @@ function dress(src, o) {
     cylY(.045, .05, GM, n.position.x, n.position.y + h, zo) });
   // tires 3+: a rim finish that suits the car. beadlock rings on trucks, chrome lip and redline on road cars, one thin light ring on the hypercars
   if (tl >= 3) g.traverse(n => { if (!n.name.startsWith('wheel_')) return; const s0 = n.userData.s0 || n.scale;
-    for (const f of [-1, 1]) { const zf = f * ww * .5 / s0.z;
+    for (const f of [outF(n)]) { const zf = f * ww * .5 / s0.z;
       if (PF.whl === 'neon') { const t = mesh(new THREE.TorusGeometry(wr * .6 / s0.x, .014 / s0.x, 8, 32), glowM(PF.acc || '#19c7d4', tl >= 4 ? 1.5 : 1), 0, 0, zf, 0, 0, 0, n); t.castShadow = false }
       else if (PF.whl === 'bead') { const t = mesh(new THREE.TorusGeometry(wr * .62 / s0.x, .028 / s0.x, 8, 28), upMat('gun'), 0, 0, zf, 0, 0, 0, n); t.castShadow = false; const nb = tl >= 4 ? 12 : 8; for (let k = 0; k < nb; k++) { const an = k / nb * 6.283; const bm = mesh(new THREE.CylinderGeometry(.022 / s0.x, .022 / s0.x, .03 / s0.z, 6), CH, Math.cos(an) * wr * .62 / s0.x, Math.sin(an) * wr * .62 / s0.x, zf + f * .012 / s0.z, Math.PI / 2, 0, 0, n); bm.castShadow = false } }
       else { const t = mesh(new THREE.TorusGeometry(wr * .58 / s0.x, .016 / s0.x, 8, 30), CH, 0, 0, zf, 0, 0, 0, n); t.castShadow = false; if (tl >= 4) { const r2 = mesh(new THREE.TorusGeometry(wr * .8 / s0.x, .009 / s0.x, 6, 36), RD, 0, 0, zf * .96, 0, 0, 0, n); r2.castShadow = false } } } });
@@ -339,7 +341,7 @@ function dress(src, o) {
     const a0 = trk ? .1 : 0, lip = mesh(new THREE.TorusGeometry(R, trk ? .03 : .022, 6, 28, Math.PI * (1 - 2 * a0)), trk ? flT : flM, P.x, P.y, sd * out); lip.rotation.set(0, 0, Math.PI * a0) });
   // cooler tyres: 1 white-letter style sidewall band, 2 accent pinstripe, 3+ chunky tread lugs on trucks and off-roaders, slick shoulder ring on road cars
   if (tl >= 1) WH.forEach(n => { if (n.userData.tyre) return; n.userData.tyre = 1; const s0 = n.userData.s0 || n.scale, rr = wr / s0.x;
-    for (const f of [-1, 1]) { const zf = f * ww * .5 / s0.z * 1.01;
+    for (const f of [outF(n)]) { const zf = f * ww * .5 / s0.z * 1.01;
       const band = mesh(new THREE.TorusGeometry(rr * .84, .018 / s0.x, 6, 36), lmat('tyreband'), 0, 0, zf, 0, 0, 0, n); band.castShadow = false;
       if (tl >= 2) { const pin = mesh(new THREE.TorusGeometry(rr * .93, .007 / s0.x, 4, 40), accM(PF.acc || '#ffd23f'), 0, 0, zf, 0, 0, 0, n); pin.castShadow = false } }
     if (tl >= 3 && PF.whl === 'bead') { const nl = 18; for (let k = 0; k < nl; k++) { const an = k / nl * Math.PI * 2; for (const f of [-1, 1]) { const lug = mesh(new THREE.BoxGeometry(.09 / s0.x, .05 / s0.x, ww * .42 / s0.z), lmat('tyre'), Math.cos(an) * rr * 1.0, Math.sin(an) * rr * 1.0, f * ww * .22 / s0.z, 0, 0, an + f * .25, n); lug.castShadow = false } } } });

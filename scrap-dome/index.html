@@ -1147,7 +1147,9 @@ const _q = new THREE.Quaternion(), _u = new THREE.Vector3(1, 0, 0), _d = new THR
 // what the guns aim at: the nearest enemy inside a cone in front
 const AIM_ARC = M.PI / 6, GUN_RANGE = 55;   // metres: guns lock on and reach this far   // auto-aim: the guns swing up to 30 degrees either side of straight ahead
 function lockOn(c, cone, range) { let best = null, bs = 1e9; const f = fwd(c, _f); for (const o of G.cars) { if (o === c || !o.alive || o.ghost > 0 || o.cloak > 0 || (G.mode === 'survival' && !c.me && !o.me)) continue; const dx = o.x - c.x, dz = o.z - c.z, d = M.hypot(dx, dz); if (d > range || d < 1) continue;
-  const a = M.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)); if (a > cone) continue; const s = d * (1 + a * 2.5); if (s < bs) { bs = s; best = o } } return best }
+  const a = M.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)); if (a > cone) continue; const s = d * (1 + a * 2.5); if (s < bs && clearLine(c.x, c.z, o.x, o.z, d)) { bs = s; best = o } } return best }
+// line of sight: no lock-on through buildings, walls or pillars
+function clearLine(x0, z0, x1, z1, d) { const n = M.ceil(d / 1.8); for (let i = 1; i < n; i++) { const t = i / n; if (sdf(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) < -.2) return false } return true }
 function muzzles(c) { const mz = c.md.muz; if (mz && mz.length >= 2) return mz.map(m => { const [x, z] = toWorld(c, m[0], m[2]); return [x, z, m[1]] });
  const m = c.md.root.userData.meta, hx = (m.L || 2.5) * .62, hy = M.max(.9, (m.yb || .3) + (m.H || .7) * .9), wz = (m.W || .95) * .5; return [toWorld(c, hx, -wz).concat(hy), toWorld(c, hx, wz).concat(hy)] }
 function fireGuns(c, dt) {
