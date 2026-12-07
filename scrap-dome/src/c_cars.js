@@ -54,7 +54,7 @@ function bake(g) {
  root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz, turret, spins, guns} }
 async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
- const u = o.up || up0(), cs = o.cos || cos0(i), vu = visUp(u, o.sv || sv0(), o.ff);
+ let u = o.up || up0(), vu = visUp(u, o.sv || sv0(), o.ff); const cs = o.cos || cos0(i); if (o.idx === 7) { vu = lookCap(i, vu); u = lookCap(i, u) }
  const g = W3.dress(src, {name: CARS[i].name, look: o.ff ? ffLook(i) : look(cs), up: {engine: vu.engine, tires: vu.tires, armor: vu.armor, exhaust: vu.exhaust, guns: o.gun ? u.guns : 0, susp: vu.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', lo: o.gun ? o.lo : null, kit: null, idx: o.idx || 0});
  const md = bake(g); if (o.ff) finalForm(md, i); return md }
 // the Final Form: lower, wider, neon sills and an underglow in the car's own colour

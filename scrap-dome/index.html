@@ -220,7 +220,8 @@ p{margin:3px 0}
 .lw{background:#16181c;border:1px solid var(--line);border-left:4px solid var(--wc);color:#fff;padding:5px 7px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-height:56px}
 .lw b{font:400 12.5px "Russo One";text-transform:uppercase}.lw span{font-size:11px;color:var(--mut);line-height:1.15}.lw em{font:700 12px Barlow;font-style:normal;color:var(--cash);margin-top:auto}
 .lw.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.lw.on em{color:var(--gold)}.lw.no em{color:#ff8a7a}
-.lw .mk{display:inline-flex;gap:3px;margin-left:7px;vertical-align:middle}.lw .mk s{width:7px;height:7px;transform:skewX(-14deg);background:#ffffff22}.lw .mk s.on{background:var(--wc)}
+.ulk{display:inline-block;margin-left:6px;font:400 9.5px 'Russo One';text-transform:uppercase;padding:2px 6px;background:#23262c;color:#cfd3da;border:1px solid #ffffff22;cursor:pointer;vertical-align:middle}.ulk.old{background:var(--gold);color:#1a1200;border-color:var(--gold)}
+.lw .mk{display:inline-flex;gap:3px;margin-left:7px;vertical-align:middle}.lw .mk s{width:7px;height:7px;transform:skewX(-14deg);background:#ffffff22}.lw .mk s.on{background:var(--wc)}.lw .mk s[data-wl]{cursor:pointer;width:11px;height:11px}.lw .mk s.lk{outline:2px solid #fff;outline-offset:1px}
 .lw u{text-decoration:none;font:400 11px 'Russo One';text-transform:uppercase;margin-top:3px;padding:3px 6px;background:#ffd23f;color:#1a1200;align-self:flex-start;cursor:pointer}.lw u.no{background:#3a3d44;color:#999}.lw u.max{background:none;color:var(--mut);padding:3px 0;cursor:default}
 .short .lw span{display:none}.short .lw{min-height:38px}
 .guns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:none;margin-bottom:6px}
@@ -380,7 +381,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import './w3.js?v=e160d8dd';
+import './w3.js?v=c0907db5';
 const W3 = window.W3; window.__sdOK = 1;
 const $ = i => document.getElementById(i), M = Math, TAU = M.PI * 2, GRAV = 9.81;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? M.random() * a : a + M.random() * (b - a), pick = a => a[M.random() * a.length | 0];
@@ -479,6 +480,9 @@ const SVK = [['Speed', '#ff5a3a', 'Top speed'], ['Armour', '#4a9fff', 'Health'],
 const SVPART = [['Hood scoop', 'Supercharger'], ['Side plates', 'Full armour'], ['Tail pipes', 'Afterburners'], ['Wide tires', 'Race suspension']];
 const sv0 = () => [0, 0, 0, 0], svLv = v => v >= 100 ? 2 : v >= 50 ? 1 : 0;
 // what the car shows: the better of what was bought and what was salvaged. The Final Form absorbs the bolt-ons
+// part looks: after an upgrade you can keep showing an older part on the car; the stats stay at the level you bought
+const LOOKK = ['engine', 'tires', 'armor', 'exhaust', 'susp', 'turbo', 'spikes'];
+function lookCap(i, o) { const L = S.uLook && S.uLook[i]; if (!L) return o; const r = Object.assign({}, o); for (const k of LOOKK) if (L[k] != null && r[k] != null) r[k] = M.min(r[k], L[k]); return r }
 function visUp(u, sv, ff) { if (ff) return {engine: 0, tires: 4, armor: 0, exhaust: 3, guns: u.guns, susp: 3};
  const l = sv.map(svLv); return {engine: M.max(u.engine, [0, 1, 3][l[0]]), armor: M.max(u.armor, [0, 2, 4][l[1]]), exhaust: M.max(u.exhaust, [0, 2, 3][l[2]]), tires: M.max(u.tires, [0, 2, 4][l[3]]), susp: M.max(u.susp, [0, 1, 3][l[3]]), guns: u.guns} }
 function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: '', decal: '', flame: '', kit: ''}} }
@@ -524,7 +528,7 @@ const EVENTS = [
 const KEY = 'scrapdome1';
 // retired cars: refund their price once and move the driver to a car that is still in the game
 function retire() { for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i] && i) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 } }
-const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],wOwn:[],wLv:{},lo:{},tier:0,ev:{},best:{},
+const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],wOwn:[],wLv:{},uLook:{},wLook:{},lo:{},tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
  set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0,afH:1,afR:1,afB:1,camZ:1,camH:0},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
 let S = def0();
@@ -853,7 +857,7 @@ function bake(g) {
  root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz, turret, spins, guns} }
 async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
- const u = o.up || up0(), cs = o.cos || cos0(i), vu = visUp(u, o.sv || sv0(), o.ff);
+ let u = o.up || up0(), vu = visUp(u, o.sv || sv0(), o.ff); const cs = o.cos || cos0(i); if (o.idx === 7) { vu = lookCap(i, vu); u = lookCap(i, u) }
  const g = W3.dress(src, {name: CARS[i].name, look: o.ff ? ffLook(i) : look(cs), up: {engine: vu.engine, tires: vu.tires, armor: vu.armor, exhaust: vu.exhaust, guns: o.gun ? u.guns : 0, susp: vu.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', lo: o.gun ? o.lo : null, kit: null, idx: o.idx || 0});
  const md = bake(g); if (o.ff) finalForm(md, i); return md }
 // the Final Form: lower, wider, neon sills and an underglow in the car's own colour
@@ -1717,10 +1721,10 @@ const MKN = ['Mk I', 'Mk II', 'Mk III'], MKR = [1, .84, .7];
 const mkCost = (w, L) => M.max(1500, M.round((w.p || 3000) * (L === 1 ? .6 : 1.1) / 500) * 500);
 const wLv = k => M.min(2, (S.wLv && S.wLv[k]) || 0);
 function mkW(w, L) { if (!w || !L) return w; const o = Object.assign({}, w, {mk: L, rate: w.rate ? w.rate * MKR[L] : w.rate, cd: w.cd ? w.cd * MKR[L] : w.cd, range: w.range ? w.range * (1 + .12 * L) : w.range, n: w.n + ' ' + MKN[L]}); if (w.pellets) o.pellets = w.pellets + L * 2; return o }
-function loOf(i) { if (!S.lo) S.lo = {}; const l = S.lo[i] || (S.lo[i] = lo0(i)), ok = slotsOf(i), out = {}; for (const s of ok) if (l[s] && WK[l[s]] && (WK[l[s]].p === 0 || (S.wOwn || []).includes(l[s]))) out[s] = l[s]; if (!out.hood) out.hood = 'gat'; out.fin = FINK.includes(l.fin) ? l.fin : 'gun'; out.lv = {}; for (const s of SLOTK) if (out[s] && wLv(out[s])) out.lv[s] = wLv(out[s]); return out }
+function loOf(i) { if (!S.lo) S.lo = {}; const l = S.lo[i] || (S.lo[i] = lo0(i)), ok = slotsOf(i), out = {}; for (const s of ok) if (l[s] && WK[l[s]] && (WK[l[s]].p === 0 || (S.wOwn || []).includes(l[s]))) out[s] = l[s]; if (!out.hood) out.hood = 'gat'; out.fin = FINK.includes(l.fin) ? l.fin : 'gun'; out.lv = {}; out.vl = {}; for (const s of SLOTK) if (out[s] && wLv(out[s])) { const k = out[s], L = wLv(k), v = S.wLook && S.wLook[k] != null ? M.min(S.wLook[k], L) : L; out.lv[s] = L; if (v) out.vl[s] = v } return out }
 // rivals: a random loadout that gets fuller with the tier
 const FINK = ['gun', 'blk', 'stl', 'brz', 'ti', 'gld', 'tan', 'red'], FINN = {gun: 'Gunmetal', blk: 'Black Chrome', stl: 'Brushed Steel', brz: 'Bronze', ti: 'Titanium Blue', gld: 'Gold', tan: 'Desert', red: 'Candy Red'}, FINC = {gun: '#5a6068', blk: '#1c1e22', stl: '#a8aeb6', brz: '#9a6834', ti: '#4a6a96', gld: '#d4a43c', tan: '#a89068', red: '#a82420'};
-function loRand(i, tier) { const out = {fin: pick(FINK), hood: tier < 1 ? 'gat' : pick(WPN.filter(w => w.s === 'hood').map(w => w.k))}; for (const s of slotsOf(i)) { if (s === 'hood') continue; if (M.random() < .35 + tier * .18) out[s] = pick(WPN.filter(w => w.s === s).map(w => w.k)) } out.lv = {}; for (const s of SLOTK) if (out[s]) { const L = M.min(2, M.floor(rnd(0, tier + .9) / 1.4)); if (L) out.lv[s] = L } return out }
+function loRand(i, tier) { const out = {fin: pick(FINK), hood: tier < 1 ? 'gat' : pick(WPN.filter(w => w.s === 'hood').map(w => w.k))}; for (const s of slotsOf(i)) { if (s === 'hood') continue; if (M.random() < .35 + tier * .18) out[s] = pick(WPN.filter(w => w.s === s).map(w => w.k)) } out.lv = {}; for (const s of SLOTK) if (out[s]) { const L = M.min(2, M.floor(rnd(0, tier + .9) / 1.4)); if (L) out.lv[s] = L } out.vl = out.lv; return out }
 
 // ---------------- firing ----------------
 const _tp = new THREE.Vector3(), WSTAT = {}; const wst = (c, g) => { if (c.me && g) WSTAT[g.k] = (WSTAT[g.k] || 0) + 1 };
@@ -2682,9 +2686,9 @@ $('qGo').onclick = () => { audio(); sfx.click(); if (qArc) { const q = S.aq; sta
 
 // ---------- garage ----------
 let loSlot = 'hood', garOn = 0, gSel = 0, gTab = 'cars', gYaw = -2.3, gBack = 'title';
-const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i], u = Object.assign({}, u0, visUp(u0, S.owned[i] ? S.sv[i] : sv0(), ff)); return {name: CARS[i].name, look: ff ? ffLook(i) : look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {tb: u.turbo}, gun: 'mini', lo: loOf(i), kit: null, idx: 7} };
+const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i], u = lookCap(i, Object.assign({}, u0, visUp(u0, S.owned[i] ? S.sv[i] : sv0(), ff))); return {name: CARS[i].name, look: ff ? ffLook(i) : look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {tb: u.turbo}, gun: 'mini', lo: loOf(i), kit: null, idx: 7} };
 const AU = {engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2};
-const aObj = i => { const u = visUp(AU, S.sv[i], S.ff[i]); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {tb: 2}, gun: 'mini', lo: loOf(i), kit: null, idx: 7} };
+const aObj = i => { const u = lookCap(i, visUp(AU, S.sv[i], S.ff[i])); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {tb: 2}, gun: 'mini', lo: loOf(i), kit: null, idx: 7} };
 const svHtml = i => `<span class="svg">${SVK.map((k, n) => `<span title="${k[2]}"><b style="color:${k[1]}">${k[0]}</b><i><u style="width:${S.sv[i][n]}%;background:${k[1]}"></u><em></em></i></span>`).join('')}</span>` + (S.ff[i] ? `<b class="ffb" style="color:${spOf(i)[4]}">★ Final Form</b>` : '');
 function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(IDS.map(i => CARS[i].name)); gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
@@ -2705,12 +2709,12 @@ function gTabDraw() {
   const tile = s => { const ok = sl.includes(s), w = ok && lo[s] ? WK[lo[s]] : null; return `<button class="lt ${ok ? '' : 'lock'} ${w ? 'full' : ''} ${s === loSlot ? 'sel' : ''}" data-ls="${s}" data-s="${s}" style="${w ? '--wc:' + w.col : ''}" ${ok ? '' : 'disabled'}>${SLOTN[s]}<small>${ok ? (w ? w.n : 'Empty') : 'Bigger cars'}</small></button>` };
   const own2 = k => WK[k].p === 0 || (S.wOwn || []).includes(k), list = WPN.filter(w => w.s === loSlot);
   const rows = (loSlot === 'hood' ? '' : `<button class="lw ${!lo[loSlot] ? 'on' : ''}" data-lw="" style="--wc:#555"><b>Nothing</b><span>Leave this mount empty.</span><em>${!lo[loSlot] ? 'Fitted' : 'Free'}</em></button>`) +
-   list.map(w => { const on = lo[loSlot] === w.k, has = own2(w.k); const L = wLv(w.k), pips = `<i class="mk">${[0, 1, 2].map(q => `<s class="${q <= L ? 'on' : ''}"></s>`).join('')}</i>`, upb = has && L < 2 ? `<u data-mk="${w.k}" class="${S.money < mkCost(w, L + 1) ? 'no' : ''}">Upgrade to ${MKN[L + 1]} · ${fmt(mkCost(w, L + 1))}</u>` : has ? '<u class="max">Mk III · maxed</u>' : ''; return `<button class="lw ${on ? 'on' : ''} ${!has && S.money < w.p ? 'no' : ''}" data-lw="${w.k}" style="--wc:${w.col}"><b>${w.n}${pips}</b><span>${w.d}</span><em>${on ? 'Fitted' : has ? 'Owned · fit it' : fmt(w.p)}</em>${upb}</button>` }).join('');
+   list.map(w => { const on = lo[loSlot] === w.k, has = own2(w.k); const L = wLv(w.k), VL = S.wLook && S.wLook[w.k] != null ? M.min(S.wLook[w.k], L) : L, pips = `<i class="mk">${[0, 1, 2].map(q => `<s class="${q <= L ? 'on' : ''}${q === VL && L ? ' lk' : ''}" ${has && q <= L && L ? `data-wl="${w.k}" data-v="${q}" title="Show the ${MKN[q]} look"` : ''}></s>`).join('')}</i>`, upb = has && L < 2 ? `<u data-mk="${w.k}" class="${S.money < mkCost(w, L + 1) ? 'no' : ''}">Upgrade to ${MKN[L + 1]} · ${fmt(mkCost(w, L + 1))}</u>` : has ? '<u class="max">Mk III · maxed</u>' : ''; return `<button class="lw ${on ? 'on' : ''} ${!has && S.money < w.p ? 'no' : ''}" data-lw="${w.k}" style="--wc:${w.col}"><b>${w.n}${pips}</b><span>${w.d}</span><em>${on ? 'Fitted' : has ? 'Owned · fit it' : fmt(w.p)}</em>${upb}</button>` }).join('');
   B.innerHTML = `<div class="lo"><div class="lomap"><div class="lcar">${['bump', 'hood', 'roof', 'rear'].map(tile).join('')}</div></div><div class="lolist"><div class="lofin"><span>Weapon finish</span>${FINK.map(f => `<button data-lf="${f}" class="${lo.fin === f ? 'on' : ''}" title="${FINN[f]}" style="background:linear-gradient(135deg,${FINC[f]},#fff8 55%,${FINC[f]})"></button>`).join('')}<b>${FINN[lo.fin]}</b></div><div class="lofin losh"><span>Shockwave heads</span>${SPH.map(h => `<button data-sh="${h}" class="${(S.set.sprH || 'mace') === h ? 'on' : ''}" title="${SPHN[h]}">${{mace: '✹', star: '✦', saw: '⚙', axe: '🪓', lance: '➤', pad: '●'}[h]}</button>`).join('')}<b>${SPHN[S.set.sprH || 'mace']}</b></div><div class="lohd"><h4>${SLOTN[loSlot]}</h4><p>${SLOTD[loSlot]} Buy a weapon once and fit it to any car.</p></div><div class="lows">${rows}</div></div></div>` }
  else if (gTab === 'up') {
   if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to upgrade it.</p></div>`; return }
   const list = UPG.filter(u => u.k !== 'rockets'), u = S.up[i];
-  const tiles = list.map(q => { const lv = u[q.k], mx = lv >= q.max, pr = price(q, lv, i); return `<div class="up"><div><h4>${q.n}</h4><p>${q.d}</p><div class="pips">${Array.from({length: q.max}, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div></div><button class="btn ${mx ? 'alt' : ''}" data-u="${q.k}" ${mx || S.money < pr ? 'disabled' : ''}>${mx ? 'Maxed' : fmt(pr)}</button></div>` }).join('');
+  const tiles = list.map(q => { const lv = u[q.k], mx = lv >= q.max, pr = price(q, lv, i); return `<div class="up"><div><h4>${q.n}</h4><p>${q.d}</p><div class="pips">${Array.from({length: q.max}, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div>${LOOKK.includes(q.k) && lv > 0 ? (() => { const cur = S.uLook && S.uLook[i] && S.uLook[i][q.k] != null ? M.min(S.uLook[i][q.k], lv) : lv; return `<button class="ulk ${cur < lv ? 'old' : ''}" data-lk="${q.k}" data-v="${(cur + 1) % (lv + 1)}">Look: ${cur ? 'Level ' + cur : 'Stock'} ⟳</button>` })() : ''}</div><button class="btn ${mx ? 'alt' : ''}" data-u="${q.k}" ${mx || S.money < pr ? 'disabled' : ''}>${mx ? 'Maxed' : fmt(pr)}</button></div>` }).join('');
   const sp = spOf(i), guns = 0 ? `<div class="guns" style="grid-template-columns:1fr 1fr"><div class="gn on" style="cursor:default"><b>Twin Gatlings <i>✓</i></b><span>Every car runs two spinning Gatlings. Never overheats.</span></div><div class="gn" style="cursor:default;border-color:${sp[4]}"><b style="color:${sp[4]}">${sp[1]}</b><span>${sp[2]} Recharges in ${M.round(sp[3] * phys(i, u).sp)}s.</span></div></div>` : '';
   B.innerHTML = guns + `<div class="ups" style="grid-template-rows:repeat(${M.ceil(list.length / 2)},minmax(0,1fr))">${tiles}</div>` }
  else if (gTab === 'paint') {
@@ -2726,12 +2730,14 @@ $('gBody').onclick = e => {
  const c = t.closest('[data-c]'); if (c) { sfx.click(); gSel = +c.dataset.c; gTabDraw(); return }
  if (t.closest('#gBuy')) { const p = CARS[i].price; if (S.money >= p) { S.money -= p; S.owned[i] = 1; S.car = i; save(); sfx.cash(); cashChips(); gTabDraw() } return }
  if (t.closest('#gUse')) { S.car = i; save(); sfx.click(); gTabDraw(); return }
- const u = t.closest('[data-u]'); if (u) { const q = UPG.find(x => x.k === u.dataset.u), lv = S.up[i][q.k], pr = price(q, lv, i); if (lv < q.max && S.money >= pr) { S.money -= pr; S.up[i][q.k]++; save(); sfx.cash(); cashChips(); gTabDraw() } return }
+ const lk = t.closest('[data-lk]'); if (lk) { const k = lk.dataset.lk, v = +lk.dataset.v; S.uLook = S.uLook || {}; const L = S.uLook[i] || (S.uLook[i] = {}); if (v >= S.up[i][k]) delete L[k]; else L[k] = v; save(); sfx.click(); gTabDraw(); return }
+ const u = t.closest('[data-u]'); if (u) { const q = UPG.find(x => x.k === u.dataset.u), lv = S.up[i][q.k], pr = price(q, lv, i); if (lv < q.max && S.money >= pr) { S.money -= pr; S.up[i][q.k]++; if (S.uLook && S.uLook[i]) delete S.uLook[i][q.k]; save(); sfx.cash(); cashChips(); gTabDraw() } return }
  const g = 0 && t.closest('[data-g]'); if (g) { const k = g.dataset.g, gg = gunOf(k); if (!S.gunOwn.includes(k)) { if (S.money < gg.p) { sfx.click(); return } S.money -= gg.p; S.gunOwn.push(k); sfx.cash() } else sfx.click(); S.gun = k; save(); cashChips(); gTabDraw(); return }
  const ls = t.closest('[data-ls]'); if (ls && !ls.disabled) { sfx.click(); loSlot = ls.dataset.ls; gTabDraw(); return }
  const sh = t.closest('[data-sh]'); if (sh) { S.set.sprH = sh.dataset.sh; save(); sfx.click(); gTabDraw(); return }
  const lf = t.closest('[data-lf]'); if (lf) { if (!S.lo) S.lo = {}; (S.lo[i] || (S.lo[i] = lo0(i))).fin = lf.dataset.lf; save(); sfx.click(); gTabDraw(); return }
- const mk = t.closest('[data-mk]'); if (mk) { const k = mk.dataset.mk, w = WK[k], L = wLv(k); if (L >= 2) return; const cst = mkCost(w, L + 1); if (S.money < cst) { sfx.click(); return } S.money -= cst; (S.wLv = S.wLv || {})[k] = L + 1; sfx.cash(); cashChips(); save(); gTabDraw(); return }
+ const wl = t.closest('[data-wl]'); if (wl) { const k = wl.dataset.wl, v = +wl.dataset.v; S.wLook = S.wLook || {}; if (v >= wLv(k)) delete S.wLook[k]; else S.wLook[k] = v; save(); sfx.click(); gTabDraw(); return }
+ const mk = t.closest('[data-mk]'); if (mk) { const k = mk.dataset.mk, w = WK[k], L = wLv(k); if (L >= 2) return; const cst = mkCost(w, L + 1); if (S.money < cst) { sfx.click(); return } S.money -= cst; (S.wLv = S.wLv || {})[k] = L + 1; if (S.wLook) delete S.wLook[k]; sfx.cash(); cashChips(); save(); gTabDraw(); return }
  const lw = t.closest('[data-lw]'); if (lw) { const k = lw.dataset.lw, w = WK[k]; if (!S.lo) S.lo = {}; const cur = S.lo[i] || (S.lo[i] = lo0(i));
   if (k && w.p > 0 && !(S.wOwn || []).includes(k)) { if (S.money < w.p) { sfx.click(); return } S.money -= w.p; (S.wOwn = S.wOwn || []).push(k); sfx.cash(); cashChips() } else sfx.click();
   if (k) cur[loSlot] = k; else delete cur[loSlot]; save(); gTabDraw(); return }
