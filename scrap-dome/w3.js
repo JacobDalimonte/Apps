@@ -230,9 +230,10 @@ function dress(src, o) {
   g.traverse(n => { if (n.name.startsWith('opt_')) n.visible = show.has(n.name) });
   // tires: bigger and wider every level, the body rides up on them
   const TK = 1 + (([1, 1.035, 1.07, 1.1, 1.13][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.2, 1.4, 1.6, 1.8][tl] || 1) - 1) * (PF.tk ?? 1);
-  g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * TK, s0.y * TK, s0.z * TW); const p0 = n.userData.p0 || (n.userData.p0 = n.position.clone()); n.position.z = p0.z + Math.sign(p0.z || 1) * (meta.ww || .25) * (TW - 1) * .5 } });
+  g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * TK, s0.y * TK, s0.z * TW); const p0 = n.userData.p0 || (n.userData.p0 = n.position.clone()); n.position.z = p0.z + Math.sign(p0.z || 1) * ((meta.ww || .25) * (TW - 1) * .5 - [0, .02, .04, .06][sl]) } });
   // a bigger tyre lifts the body twice as far as the hub, so the tyre top never pokes up through the fender
-  const grow = (meta.wr || .35) * (TK - 1), lift = grow + [0, .06, .12, .2][sl];
+  // suspension lowers the body down over the wheels (a slammed stance) and tucks the wheels in toward the body
+  const grow = (meta.wr || .35) * (TK - 1), lift = grow, drop = [0, .035, .065, .095][sl];
   // part builders
   const A = {}; g.traverse(n => { if (n.name.startsWith('A_')) A[n.name] = n.position.clone() });
   const add = (name, at, dx = 0, dy = 0, dz = 0, s = 1, ry = 0, rx = 0) => {
@@ -364,7 +365,7 @@ function dress(src, o) {
   if (sl >= 1) g.traverse(n => { if (!n.name.startsWith('wheel_') || n.userData.coil) return; n.userData.coil = 1;
     const side = n.position.z < 0 ? -1 : 1, mat = sl >= 3 ? accM('#19c7d4') : sl >= 2 ? YL : RD;
     // coilover tucked just inside the tire, under the fender, never outside the body
-    const zo = n.position.z - side * (ww * TW * .5 + .06), h = wr * TK * .95 + [0, .06, .12, .2][sl], cm = mat;
+    const zo = n.position.z - side * (ww * TW * .5 + .06), h = wr * TK * .95 - drop * .5, cm = mat;
     cylY(.022, h, CH, n.position.x, n.position.y + h / 2, zo);
     for (let k = 0; k < 6; k++) mesh(new THREE.TorusGeometry(.05, .014, 6, 14), cm, n.position.x, n.position.y + h * (.28 + k * .1), zo, Math.PI / 2, 0, 0);
     cylY(.045, .05, GM, n.position.x, n.position.y + h, zo) });
@@ -416,12 +417,12 @@ function dress(src, o) {
     if (LO.bump && LO.vl && LO.vl.bump && g.children.length > nB0) { const bb = new THREE.Box3(); for (let i = nB0; i < g.children.length; i++) { const c2 = g.children[i]; if (c2.name === 'sd_spin') continue; c2.updateMatrixWorld(true); bb.expandByObject(c2) } g.updateMatrixWorld(true); bb.applyMatrix4(g.matrixWorld.clone().invert()); mkDeco(g, bb, LO.vl.bump, WCOL[LO.bump] || '#ff8a2a', F0, glowM, 1) }
   }
   // the body rides up on bigger tires and lifted suspension
-  if (lift) for (const ch of g.children) ch.position.y += lift + (ch.name.startsWith('wheel_') ? 0 : grow);
+  if (lift || drop) for (const ch of g.children) ch.position.y += lift + (ch.name.startsWith('wheel_') ? 0 : grow - drop);
   // fender flares: once the tyres grow, a body-coloured arch hugs each one so the wider tread is covered
   const flM = pm.clone(); flM.side = THREE.DoubleSide; const flT = new THREE.MeshStandardMaterial({color: '#1d1f22', roughness: .85, metalness: .1, side: THREE.DoubleSide});
   const WH = []; g.traverse(n => { if (n.name.startsWith('wheel_')) WH.push(n) });
   // widened arches: where the bigger tyre sticks out past the body, a paint-coloured fender shell covers the top of the tread
-  if (tl >= 1) WH.forEach(n => { if (n.userData.flare) return; n.userData.flare = 1; g.updateMatrixWorld(true); const P = g.worldToLocal(n.getWorldPosition(new THREE.Vector3())), sd = P.z < 0 ? -1 : 1;
+  if (tl >= 1 || sl >= 1) WH.forEach(n => { if (n.userData.flare) return; n.userData.flare = 1; g.updateMatrixWorld(true); const P = g.worldToLocal(n.getWorldPosition(new THREE.Vector3())), sd = P.z < 0 ? -1 : 1;
     const trk = PF.whl === 'bead', R = wr * TK + (trk ? .11 : .05), out = Math.abs(P.z) + ww * TW * .5 + .035, inn = Math.min(W - .1, Math.abs(P.z) - ww * TW * .25), wd = out - inn; if (wd < .05) return;
     const fl = mesh(new THREE.CylinderGeometry(R, R, wd, 28, 1, true, Math.PI * (trk ? .6 : .5), Math.PI * (trk ? .8 : 1)), trk ? flT : flM, P.x, P.y, sd * (inn + wd / 2), Math.PI / 2, 0, 0); fl.castShadow = true;
     const a0 = trk ? .1 : 0, lip = mesh(new THREE.TorusGeometry(R, trk ? .03 : .022, 6, 28, Math.PI * (1 - 2 * a0)), trk ? flT : flM, P.x, P.y, sd * out); lip.rotation.set(0, 0, Math.PI * a0) });
