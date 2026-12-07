@@ -97,7 +97,7 @@ let COMP = null;
 function mkComp() { const rt = new THREE.WebGLRenderTarget(W * DPR, H * DPR, {type: THREE.HalfFloatType, samples: 4}); COMP = new EffectComposer(RD, rt); COMP.setPixelRatio(DPR); COMP.setSize(W, H); COMP.addPass(new RenderPass(SC, CAM)); COMP.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .55, .5, .82)); COMP.addPass(new OutputPass()) }
 
 // ================= LOOP =================
-let HOLD = 0, PROF = null, RS = WEAK ? .85 : IS_PHONE ? .9 : 1, upT = 0;  // RS: auto-resolution scale // HOLD: the loading screen is up, draw but don't run the match
+let HOLD = 0, PROF = null, RS = WEAK ? .9 : IS_PHONE ? .92 : 1, upT = 0;  // RS: auto-resolution scale // HOLD: the loading screen is up, draw but don't run the match
 let last = performance.now(), slow = 1 / 60, qT = 0, fpsN = 0, fpsT = 0, fpsEl = null;
 function frame(now) {
  requestAnimationFrame(frame);
@@ -110,7 +110,7 @@ function frame(now) {
  // auto resolution: every second, nudge the drawing resolution down when frames run slow and back up when there is room.
  // small steps, so the picture softens gradually instead of jumping
  if (G && !paused && !HOLD && raw < .2 && S.set.q === 0) { slow += (raw - slow) * .08; qT += raw; if (qT > 1) { qT = 0;
-  if (slow > 1 / 52 && RS > .55) { RS = M.max(.55, RS - (slow > 1 / 35 ? .12 : .06)); upT = 0; applyQ() } else if (slow < 1 / 58.5) { upT++; if (upT >= 4 && RS < 1) { RS = M.min(1, RS + .05); upT = 0; applyQ() } } else upT = 0; QL = RS > .9 ? 0 : RS > .75 ? 1 : 2 } }
+  if (slow > 1 / 52 && RS > .72) { RS = M.max(.72, RS - (slow > 1 / 35 ? .08 : .04)); upT = 0; applyQ() } else if (slow < 1 / 58.5) { upT++; if (upT >= 4 && RS < 1) { RS = M.min(1, RS + .05); upT = 0; applyQ() } } else upT = 0; QL = RS > .9 ? 0 : RS > .75 ? 1 : 2 } }
  const t0 = PROF ? performance.now() : 0;
  if (HOLD) { if (G && G.me) camFollow(1 / 30) } else tick(dt);
  if (!G) camFollow(dt);

@@ -67,16 +67,16 @@ let MTX = null;
 function metalTex() { if (MTX) return MTX; const N = 256, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c };
   const a = mk(), g = a.getContext('2d'), r = mk(), q = r.getContext('2d'); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   g.fillStyle = '#d4d4d4'; g.fillRect(0, 0, N, N); q.fillStyle = '#8a8a8a'; q.fillRect(0, 0, N, N);
-  for (let i = 0; i < 900; i++) { const y = rn() * N, l = 20 + rn() * 140, x = rn() * N, v = 175 + rn() * 70 | 0; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(x, y, l, 1); q.fillStyle = `rgba(${v - 40},${v - 40},${v - 40},.25)`; q.fillRect(x, y, l, 1) }
-  for (let i = 0; i < 160; i++) { const x = rn() * N, y = rn() * N, l = 4 + rn() * 26, an = rn() * Math.PI; g.strokeStyle = `rgba(255,255,255,${.25 + rn() * .35})`; g.lineWidth = .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); g.stroke(); q.strokeStyle = 'rgba(40,40,40,.7)'; q.lineWidth = .8; q.beginPath(); q.moveTo(x, y); q.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); q.stroke() }
-  for (let i = 0; i < 700; i++) { const x = rn() * N, y = rn() * N, s = rn() * 2.2; g.fillStyle = `rgba(30,30,30,${rn() * .25})`; g.fillRect(x, y, s, s); q.fillStyle = `rgba(220,220,220,${rn() * .3})`; q.fillRect(x, y, s, s) }
+  for (let i = 0; i < 900; i++) { const y = rn() * N, l = 20 + rn() * 140, x = rn() * N, v = 175 + rn() * 70 | 0; g.fillStyle = `rgba(${v},${v},${v},.18)`; g.fillRect(x, y, l, 2); q.fillStyle = `rgba(${v - 40},${v - 40},${v - 40},.25)`; q.fillRect(x, y, l, 1) }
+  for (let i = 0; i < 70; i++) { const x = rn() * N, y = rn() * N, l = 6 + rn() * 30, an = rn() * Math.PI; g.strokeStyle = `rgba(255,255,255,${.25 + rn() * .35})`; g.lineWidth = .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); g.stroke(); q.strokeStyle = 'rgba(40,40,40,.7)'; q.lineWidth = .8; q.beginPath(); q.moveTo(x, y); q.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); q.stroke() }
+  for (let i = 0; i < 120; i++) { const x = rn() * N, y = rn() * N, s = rn() * 2.2; g.fillStyle = `rgba(30,30,30,${rn() * .25})`; g.fillRect(x, y, s, s); q.fillStyle = `rgba(220,220,220,${rn() * .3})`; q.fillRect(x, y, s, s) }
   const T = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t };
   const map = T(a); map.colorSpace = THREE.SRGBColorSpace; return MTX = {map, rough: T(r), bump: T(a)} }
 const FMC = {};
 W3.finMat = finMat;
 function finMat(fin, part, acc) { const k = fin + part + (part === 'acc' ? acc : ''); if (FMC[k]) return FMC[k]; const F = WFIN[fin] || WFIN.gun, t = metalTex();
   const col = part === 'dark' ? F[1] : part === 'light' ? F[2] : part === 'mid' ? '#' + new THREE.Color(F[1]).lerp(new THREE.Color(F[2]), .5).getHexString() : acc || '#ff7a1a';
-  const m = new THREE.MeshStandardMaterial({color: col, metalness: part === 'acc' ? .55 : F[3], roughness: part === 'acc' ? .32 : F[4], map: t.map, roughnessMap: t.rough, bumpMap: t.bump, bumpScale: part === 'acc' ? .4 : 1.1});
+  const m = new THREE.MeshStandardMaterial({color: col, metalness: part === 'acc' ? .55 : F[3], roughness: part === 'acc' ? .32 : F[4], map: t.map, roughnessMap: t.rough, bumpMap: t.bump, bumpScale: part === 'acc' ? .15 : .35});
   if (part === 'acc') { m.emissive = new THREE.Color(acc || '#ff7a1a'); m.emissiveIntensity = .12 } return FMC[k] = m }
 // the models have no texture coordinates: project them on the box axis each face points along
 const UVD = new WeakSet();
@@ -88,7 +88,7 @@ const QMAP = {Black: 'dark', Grey: 'mid', White: 'light', LightGrey: 'light', Ma
 // clone some Quaternius parts, reskin them in the chosen finish, and return them in one group pointing +x
 function qBuild(names, fin, acc) { const g = new THREE.Group();
   for (const n of names) { const p = have('p_q_' + n + '.json'); if (!p) return null; const c = p.clone(true);
-    c.traverse(m => { if (!m.isMesh) return; boxUV(m.geometry, 90); const swap = mt => finMat(fin, QMAP[mt && mt.name] || 'dark', acc); m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material); m.castShadow = true; m.userData.keep = 1 }); g.add(c) }
+    c.traverse(m => { if (!m.isMesh) return; boxUV(m.geometry, 45); const swap = mt => finMat(fin, QMAP[mt && mt.name] || 'dark', acc); m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material); m.castShadow = true; m.userData.keep = 1 }); g.add(c) }
   return g }
 // fit a built group to a length along x, sitting on y = 0, centred on x and z
 function qFit(g, len) { const b = new THREE.Box3().setFromObject(g), s = len / Math.max(.001, b.max.x - b.min.x); g.scale.setScalar(s); g.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(g), c = b2.getCenter(new THREE.Vector3()); g.position.set(-c.x, -b2.min.y, -c.z); const w = new THREE.Group(); w.add(g); return w }
@@ -195,7 +195,7 @@ function dress(src, o) {
   const decal = cs.decal || '';
   const replace = {paint: pm, paint2: p2, stripeC: sC, stripeT: sT, stripeS: sS, kitP: kp, kitA: ka, kitR: kr, rim: rimM, livery: st ? (neon ? sC : stripe(true)) : p2};
   g.traverse(m => {
-    if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
+    if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true; if (m.userData.mn === undefined) { const m0 = Array.isArray(m.material) ? m.material[0] : m.material; m.userData.mn = (m0 && m0.name) || '' }
     const swap = mt => {
       if (!mt) return mt; const n = mt.name;
       const nb = n.split('.')[0];
@@ -219,7 +219,8 @@ function dress(src, o) {
   g.traverse(m => { if (m.isMesh) for (const mt of (Array.isArray(m.material) ? m.material : [m.material])) if (mt && EI[mt.name] && !mt.userData.ei) { mt.emissiveIntensity = EI[mt.name]; mt.userData.ei = 1 } });
   // ---------- upgrades: every level adds its own visible part, each one bigger than the last ----------
   const show = new Set();
-  const roof = {wing: 'opt_wing', bar: 'opt_bar', rack: 'opt_rack', scoop: 'opt_rscoop', jet: 'opt_jet'}[cs.roof]; if (roof) show.add(roof);
+  // a roof turret clears the roof: only a rear wing may stay
+  const roof = o.lo && o.lo.roof && cs.roof && cs.roof !== 'wing' ? null : {wing: 'opt_wing', bar: 'opt_bar', rack: 'opt_rack', scoop: 'opt_rscoop', jet: 'opt_jet'}[cs.roof]; if (roof) show.add(roof);
   const front = {bull: 'opt_bull', plow: 'opt_plow'}[cs.front]; if (front && meta.xt !== 'plow') show.add(front);
   const e = up.engine || 0, a = up.armor || 0, xl = up.exhaust || 0, tl = up.tires || 0, sl = up.susp || 0;
   const rkl = +vis.rk || 0, mnl = +vis.mn || 0, tbl = +vis.tb || 0, spl = +vis.spk || 0;
@@ -255,6 +256,16 @@ function dress(src, o) {
   const W = meta.W || .9, L = meta.L || 2.4, yb = meta.yb || .4, wr = meta.wr || .35, ww = meta.ww || .25;
   const R0 = A.A_rear || new THREE.Vector3(-L, yb + .2, 0);
   // where the hood really is: cast down the centre line, back to the windshield and forward to the nose
+  // and takes off whatever the car carries up there from the factory (cargo box, rails, taxi sign, light bar), so the turret sits on the roof itself
+  if (o.lo && o.lo.roof && A.A_roof) { g.updateMatrixWorld(true); const cut = A.A_roof.y - .08, xr = meta.gx ?? A.A_roof.x, cl = ((meta.fit && meta.fit.cabin_length) || 1.4) / 2 + .45;
+    // the painted roof skin: anything above it, over the cabin, is roof gear
+    const skin = []; g.traverse(n => { if (!n.isMesh || !/paint|livery/i.test(n.userData.mn || '')) return; for (let p = n; p; p = p.parent) if (!p.visible || (p.name || '').startsWith('opt_')) return; skin.push(n) }); const rc = new THREE.Raycaster(new THREE.Vector3(xr, 20, 0), new THREE.Vector3(0, -1, 0)), hit = rc.intersectObjects(skin, false)[0], top = hit ? hit.point.y : A.A_roof.y;
+    g.traverse(n => { if (!n.isMesh || !n.visible) return; for (let p = n; p; p = p.parent) if (p.name.startsWith('opt_') || p.name.startsWith('wheel_') || p.name.startsWith('decal')) return; const b = new THREE.Box3().setFromObject(n); if (b.min.y > cut && b.max.x - b.min.x < L * 1.6) { n.visible = false; return }
+      // gear merged into a bigger mesh (light bars, racks, rails, signs): drop just its triangles above the roof skin, over the cabin
+      if (/paint|stripe|livery|^glassX|^glass$/i.test(n.userData.mn || '') || b.max.y < top + .05) return;
+      const geo = n.geometry.clone(), P = geo.attributes.position, v = new THREE.Vector3(), wy = new Float32Array(P.count), wx = new Float32Array(P.count); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(n.matrixWorld); wy[i] = v.y; wx[i] = v.x }
+      const I = geo.index ? geo.index.array : Array.from({length: P.count}, (_, i) => i), keep = []; for (let t = 0; t < I.length; t += 3) { const a0 = I[t], a1 = I[t + 1], a2 = I[t + 2]; if (Math.min(wy[a0], wy[a1], wy[a2]) > top + .02 && Math.abs((wx[a0] + wx[a1] + wx[a2]) / 3 - xr) < cl) continue; keep.push(a0, a1, a2) }
+      if (keep.length < I.length) { geo.setIndex(keep); n.geometry = geo } }) }
   const bodyMs = []; g.updateMatrixWorld(true);
   g.traverse(n => { if (!n.isMesh || !n.visible) return; for (let p = n; p; p = p.parent) if (p.name.startsWith('opt_') || p.name.startsWith('wheel_')) return; bodyMs.push(n) });
   const RC = new THREE.Raycaster(), DN = new THREE.Vector3(0, -1, 0), RO = new THREE.Vector3();
@@ -380,7 +391,7 @@ function dress(src, o) {
       const fin = LO.fin || 'gun', k = LO.roof, acc = WCOL[k], dk = finMat(fin, 'dark'), lt = finMat(fin, 'light'), ac = finMat(fin, 'acc', acc), TQ = {tgun: 'Turret_Gun', lturret: 'Turret_GunDouble', flak: 'Turret_Cannon', mortar: 'Turret_Cannon'}[k];
       const raw = qBuild([TQ || 'Turret_Gun'], fin, acc); if (!raw) ok = 0; else {
         raw.traverse(n => { if (n.name && /_Top$/.test(n.name)) { if (!TQ) n.visible = false; else if (k === 'mortar') n.rotation.x -= .6 } });
-        const tw = qFit(raw, roofW * .95); tw.rotation.y = QTY; t.add(tw); tw.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(tw).max.y * (TQ ? .45 : 1);
+        const tw = qFit(raw, roofW * .95); tw.rotation.y = QTY; t.add(tw); tw.updateMatrixWorld(true); const vb = new THREE.Box3(); tw.traverse(n => { if (!n.isMesh) return; for (let p = n; p && p !== t; p = p.parent) if (!p.visible) return; vb.expandByObject(n) }); const hb = (vb.isEmpty() ? .1 : vb.max.y) * (TQ ? .45 : 1);
         const tube = (len, x, y, z, pitch) => { const q2 = qBuild(['Body_Grenade_1', 'Barrel_Grenade_1'], fin, acc); if (!q2) { ok = 0; return } const w2 = qFit(q2, len); w2.position.set(x, y, z); w2.rotation.z = pitch; t.add(w2) };
         if (k === 'rkpod') { for (const z of [-.13, .13]) tube(.55, -.02, hb - .02, z, .22) }
         else if (k === 'swarm') { for (const z of [-.15, -.05, .05, .15]) tube(.42, -.02, hb - .02 + (Math.abs(z) < .1 ? .1 : 0), z, .3) }

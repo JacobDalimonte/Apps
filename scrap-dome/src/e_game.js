@@ -109,8 +109,9 @@ function playerInput(c) {
  if (kL || kR || kU || kD) { st = (kR ? 1 : 0) - (kL ? 1 : 0); th = (kU ? 1 : 0) - (kD ? 1 : 0) }
  ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb.f) && G.guns ? 1 : 0;
  // forward guns always fire on their own when a car is in your sights
- if (G.guns && !ip.fire && lockOn(c, AIM_ARC, GUN_RANGE * .85)) ip.fire = 1;
- const sec = !!(inp.sp || inp.gpSp || kb[' '] || kb.e || kb.r); ip.roof = c.roofW && G.guns ? sec : 0;
+ if (G.guns && !ip.fire && S.set.afH !== 0 && lockOn(c, AIM_ARC, GUN_RANGE * .85)) ip.fire = 1;
+ const sec = !!(inp.sp || inp.gpSp || kb[' '] || kb.e || kb.r); ip.roof = c.roofW && G.guns ? (sec || (S.set.afR !== 0 && !!turretTarget(c, c.roofW.range || 50))) : 0;
+ if (G.guns && c.rearW && S.set.afB !== 0 && (c.rearCD || 0) <= 0 && rearWants(c)) rearFire(c);
  if ((inp.rk || kb.q) && G.guns) { if (!rearFire(c) && inp.rk) sfx.click(); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
  if (inp.aoe || kb.g) { if (!shockwave(c) && inp.aoe) sfx.click(); inp.aoe = 0; kb.g = 0 }
  if (!c.roofW && sec && !c.secWas && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } } c.secWas = sec;

@@ -3,7 +3,7 @@
 // rear (the REAR button, on a cooldown) and bumper (works on contact). Small cars get hood + rear, mid cars add the roof,
 // big cars add the bumper.
 const SLOTK = ['hood', 'roof', 'rear', 'bump'], SLOTN = {hood: 'Hood', roof: 'Roof Turret', rear: 'Rear', bump: 'Bumper'};
-const SLOTD = {hood: 'Fires on its own whenever a car is in front of you. Auto-aim swings it 30° either side.', roof: 'A turret: turns all the way round and fires at the nearest car you can see while you hold the turret button (Space on a keyboard). Replaces the car\'s special.', rear: 'Press REAR. Recharges after every use.', bump: 'Works on its own whenever you hit a car with your front end.'};
+const SLOTD = {hood: 'Fires on its own whenever a car is in front of you. Auto-aim swings it 30° either side.', roof: 'A turret: turns all the way round and fires on its own at the nearest car it can see (Space or the turret button fires it by hand). Replaces the car\'s special.', rear: 'Fires on its own when a car is right behind you, or press REAR. Recharges after every use.', bump: 'Works on its own whenever you hit a car with your front end.'};
 const CSIZE = {Rustbucket: 3, Gnat: 2, Scoop: 3, Stinger: 3, 'Soccer Mom': 3, Cabbie: 3, Brick: 4, Mule: 4, Bulldog: 4, 'Dune Bug': 2, Switchblade: 2, Rattler: 3, Hearse: 3, Fang: 3, 'Garbage King': 4, Hellfire: 2, Voidrunner: 2, Comet: 2, Warhorse: 4, 'Rocket Sled': 2, Phantom: 2};
 const slotsOf = i => { const n = CSIZE[CARS[i].name] || 3; return n >= 4 ? SLOTK.slice() : n === 3 ? ['hood', 'roof', 'rear'] : ['hood', 'rear'] };
 // t: how it works · m: what sits on the car · col: its colour · p: price
@@ -103,6 +103,8 @@ function rearFire(c) {
  else if (g.t === 'junk') { for (let n = 0; n < 5; n++) { const [tx, tz] = toWorld(c, -c.L - rnd(6, 15), rnd(-6, 6)); shell(c, c.x, c.y + 1.4, c.z, tx, tz, rnd(.6, .9), {grav: 1, dmg: 20, sz: .9, how: 'total', geo: bagGeo, mat: bagMat}) } fx('toomp', c.me ? .8 : .5 * dv(c.x, c.z), 1, .1) }
  else if (g.t === 'rmsl') { for (const s of [-.25, .25]) { const ca = M.cos(s), sa = M.sin(s), dx = ax * ca - az * sa, dz = ax * sa + az * ca; let best = null, bd = 60; for (const o of enemies(c)) { const [u] = toLocal(c, o.x, o.z), d = M.hypot(o.x - c.x, o.z - c.z); if (u < 0 && d < bd) { bd = d; best = o } } shell(c, bx, by + .4, bz, 0, 0, 1, {vx: dx * 30 + c.vx, vy: 3, vz: dz * 30 + c.vz, tg: best, dmg: 24, sz: 1, how: 'total'}) } sfx.rocket() }
  return 1 }
+// auto-fire for the rear: something close behind you (or, for the smoke screen, anything chasing hard)
+function rearWants(c) { for (const o of enemies(c)) { if (o.civ && !o.cop) continue; const [u, v] = toLocal(c, o.x, o.z); if (u < -1 && u > -(c.rearW.t === 'rmsl' ? 40 : 18) && M.abs(v) < (c.rearW.t === 'rmsl' ? 12 : 5)) return true } return false }
 // rear gun burst and the bumper's always-on parts, every frame
 function loStep(c, dt) {
  if (c.rearCD > 0) c.rearCD -= dt; if (c.od > 0) c.od -= dt;
