@@ -602,8 +602,8 @@ function loopNoise(type,f,q){const s=ac.createBufferSource(),fl=ac.createBiquadF
 const ENGP={i4:{n:4,fl:185,fh:1150,tl:.0042,th:.0016,nz:.28,amp:[1,.94,1,.96]},i6:{n:6,fl:150,fh:820,tl:.005,th:.0018,nz:.18,amp:[1,.97,.99,1,.96,.98]},
  v8:{n:8,fl:96,fh:540,tl:.0075,th:.0022,nz:.16,amp:[1,.6,.96,.72,1,.58,.9,.74],jit:[0,.14,-.06,.1,0,.1,-.07,.12]},v10:{n:10,fl:230,fh:1550,tl:.0036,th:.0013,nz:.22,amp:[1,.9,1,.92,.98,.9,1,.93,.97,.9]}};
 const EBUF={};
-let V8B=null;const V8I={1100:[0,28800],2600:[28800,28800],5200:[57600,28800]};
-function v8Load(){if(V8B||!ac)return;V8B=1;fetch('assets/snd/eng_v8.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>ac.decodeAudioData(b,x=>{V8B={};for(const k in V8I){const[o,n]=V8I[k],sr=x.sampleRate,bb=ac.createBuffer(1,n,sr);bb.copyToChannel(x.getChannelData(0).subarray(o,o+n),0);V8B[k]=bb}},()=>{V8B=null})).catch(()=>{V8B=null})}
+let V8B=null,V8RAW=null;const V8I={1100:[0,28800],2600:[28800,28800],5200:[57600,28800]};
+function v8Load(){if(V8B||!ac)return;V8B=1;(V8RAW?Promise.resolve(V8RAW.slice(0)):fetch('assets/snd/eng_v8.wav').then(r=>r.ok?r.arrayBuffer():Promise.reject())).then(b=>ac.decodeAudioData(b,x=>{V8B={};for(const k in V8I){const[o,n]=V8I[k],sr=x.sampleRate,bb=ac.createBuffer(1,n,sr);bb.copyToChannel(x.getChannelData(0).subarray(o,o+n),0);V8B[k]=bb}},()=>{V8B=null})).catch(()=>{V8B=null})}
 function engBuf(kind,rpm){const key=kind+rpm;if(EBUF[key])return EBUF[key];const P=ENGP[kind],sr=ac.sampleRate,cyc=120/rpm,N=M.round(cyc*16*sr),b=ac.createBuffer(1,N,sr),D=b.getChannelData(0);let sd=7;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
  for(let k=0;k<16;k++)for(let j=0;j<P.n;j++){const t0=(k+(j+(P.jit?P.jit[j]*.5:0))/P.n)*cyc,a=P.amp[j]*(.9+rn()*.2),st=M.round(t0*sr),L=M.round(.03*sr);
   for(let i=0;i<L;i++){const t=i/sr,v=a*(M.exp(-t/P.tl)*M.sin(TAU*P.fl*t)+.45*M.exp(-t/P.th)*M.sin(TAU*P.fh*t)+P.nz*M.exp(-t/.0012)*(rn()*2-1));D[(st+i)%N]+=v}}
@@ -2039,9 +2039,11 @@ function stepParked(dt){for(const pk of PKA){const sp=M.hypot(pk.vx,pk.vz);if(sp
   pk.dirty=1;if(sp<.05&&M.abs(pk.w)<.03){if((pk.st+=dt)>.5){pk.vx=pk.vz=pk.w=0;PKA.delete(pk)}}else pk.st=0}}
 function drawParked(){const ims=new Set();for(const pk of PK){if(!pk.dirty||!pk.im)continue;pk.dirty=0;_po.position.set(pk.x,0,pk.z);_po.rotation.set(0,pk.r0-pk.yaw,0);_po.updateMatrix();pk.im.setMatrixAt(pk.ii,_po.matrix);ims.add(pk.im)}for(const im of ims)im.instanceMatrix.needsUpdate=true}
 function resetParked(){for(const pk of PK){if(pk.x===pk.home[0]&&pk.z===pk.home[1]&&!pk.yaw)continue;pk.x=pk.home[0];pk.z=pk.home[1];pk.yaw=0;pk.vx=pk.vz=pk.w=0;const b=pk.b;b.x=pk.x;b.z=pk.z;b.yaw=0;b.c=1;b.s=0;moveStatic(b);pk.dirty=1}PKA.clear();drawParked()}
-function stepProps(dt){const all=PR.concat(DEB);for(const p of all)stepProp(p,dt);
- PH.clear();for(const p of all){const k=((p.p.x/3|0)+1000)*4000+((p.p.z/3|0)+1000);let a=PH.get(k);if(!a)PH.set(k,a=[]);a.push(p)}
- for(const p of all){if(p.sl)continue;const cx=(p.p.x/3|0)+1000,cz=(p.p.z/3|0)+1000;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=PH.get((cx+i)*4000+cz+j);if(a)for(const o of a)if(o!==p)propPair(p,o)}}}
+// props: no new arrays each step (less garbage collection), and the neighbour grid is only built while something is moving
+function stepProps(dt){let aw=0;for(const p of PR){stepProp(p,dt);if(!p.sl)aw++}for(const p of DEB){stepProp(p,dt);if(!p.sl)aw++}if(!aw)return;
+ for(const a of PH.values())a.length=0;const put=p=>{const k=((p.p.x/3|0)+1000)*4000+((p.p.z/3|0)+1000);let a=PH.get(k);if(!a)PH.set(k,a=[]);a.push(p)};for(const p of PR)put(p);for(const p of DEB)put(p);
+ const near=p=>{const cx=(p.p.x/3|0)+1000,cz=(p.p.z/3|0)+1000;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=PH.get((cx+i)*4000+cz+j);if(a)for(const o of a)if(o!==p)propPair(p,o)}};
+ for(const p of PR)if(!p.sl)near(p);for(const p of DEB)if(!p.sl)near(p)}
 function updProps(all){for(const t in PI)PI[t].dirty=0;for(const p of PR){if(!p.dirty&&!all)continue;p.dirty=0;_m.compose(p.p,p.q,_s);p.im.setMatrixAt(p.ii,_m);PI[p.t].dirty=1}for(const t in PI)if(PI[t].dirty||all)PI[t].im.instanceMatrix.needsUpdate=true;
  for(const d of DEB){d.mesh.position.copy(d.p);d.mesh.quaternion.copy(d.q)}}
 
@@ -2099,8 +2101,8 @@ const HDRC={},HDRF={day:'city',sunset:'sunset',night:'night'};let HDRK='';
 function envHDR(tod){const k=HDRF[tod]||'city';if(HDRK===k)return;HDRK=k;
  const use=t=>{if(HDRK!==k||ENVT===t)return;const old=ENVT;ENVT=t;const sw=m=>{if(m&&m.envMap===old)m.envMap=t};
   scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(sw)});for(const m of LIBMC.values())sw(m)};
- if(HDRC[k]){use(HDRC[k]);return}
- new EXRLoader().load('assets/hdri/'+k+'.exr',tx=>{tx.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(renderer),t=pm.fromEquirectangular(tx).texture;pm.dispose();tx.dispose();HDRC[k]=t;use(t)},undefined,()=>{})}
+ hdrLoad(k).then(use).catch(()=>{})}
+const HDRP={};function hdrLoad(k){if(HDRC[k])return Promise.resolve(HDRC[k]);return HDRP[k]=HDRP[k]||new Promise((res,rej)=>new EXRLoader().load('assets/hdri/'+k+'.exr',tx=>{tx.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(renderer),t=pm.fromEquirectangular(tx).texture;pm.dispose();tx.dispose();HDRC[k]=t;res(t)},undefined,e=>{delete HDRP[k];rej(e)}))}
 function setEnv(tod,wet){envHDR(tod);const E={day:{s:[.5,.8,.3],si:2.6,sc:0xfff6e8,hs:0xbcd8ff,hg:0x6a5f48,hi:1.2,fog:0xb9d3ea,fn:220,ff:950,top:0x3d7fd6,bot:0xcfe4f5,l:0,w:0x2f6f9a},
  sunset:{s:[-.75,.22,.4],si:2.1,sc:0xffb070,hs:0xffc9a0,hg:0x4a3a3a,hi:.95,fog:0xe0a27a,fn:190,ff:850,top:0x3b4a8a,bot:0xffb27a,l:.5,w:0x3a4f6a},
  night:{s:[.3,.75,-.4],si:.42,sc:0x9fb6ff,hs:0x3a4a7a,hg:0x14141c,hi:.55,fog:0x0b1020,fn:70,ff:650,top:0x04060f,bot:0x141b33,l:1,w:0x0c1a2a}}[tod];
@@ -2140,7 +2142,7 @@ async function loadDone(tok){const tick1=()=>new Promise(r=>requestAnimationFram
   for(const t of tx){try{renderer.initTexture(t)}catch(e){}}if(renderer.compileAsync)await renderer.compileAsync(scene,cam);else renderer.compile(scene,cam);for(const o of hid)o.visible=false}catch(e){}
  if(tok!==ldTok)return;$('clI').style.width='94%';
  // let frames draw behind the screen; lift once 8 in a row come in under 28 ms (or after 2.5 s)
- let good=0,t=performance.now();const t0=t;while(good<8&&performance.now()-t0<2500){await tick1();const n=performance.now();good=n-t<28?good+1:0;t=n;if(tok!==ldTok)return}
+ let good=0,t=performance.now();const t0=t;while(good<8&&performance.now()-t0<1600){await tick1();const n=performance.now();good=n-t<28?good+1:0;t=n;if(tok!==ldTok)return}
  $('clI').style.width='100%';$('clT').textContent='Ready';await wait(120);if(tok!==ldTok)return;acc=0;last=performance.now();snapCam=1;loadHide()}
 async function go(o){const tok=++ldTok;window.__ldN=(window.__ldN||0)+1;audio();await loadShow(o);if(tok!==ldTok)return;paused=false;closed=false;show(null);
  try{await startSession(o)}catch(e){}if(tok!==ldTok)return;show(null);applyCtl();await loadDone(tok)}
@@ -2785,7 +2787,15 @@ function b64u8(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.len
 // bump CZC whenever the car files change
 const CZC='cz-cars-v3';try{if(window.caches)caches.keys().then(ks=>ks.filter(k=>k.startsWith('cz-cars')&&k!==CZC).forEach(k=>caches.delete(k))).catch(()=>{})}catch(_){}
 async function cfetch(url){try{if(window.caches&&location.protocol==='https:'){const c=await caches.open(CZC);const m=await c.match(url);if(m)return m;const r=await fetch(url);if(r.ok)try{c.put(url,r.clone()).catch(()=>{})}catch(_){}return r}}catch(_){}return fetch(url)}
-let PREF=0;function prefetchCars(){if(PREF)return;PREF=1;if(navigator.connection&&navigator.connection.saveData)return;const list=[...new Set(CARS.filter(c=>!c.legacy).map(c=>c.model))].filter(k=>!MODELS[k]&&!k.startsWith('cb_'));
+let PREF=0;// get the next session ready while the player is on the menus: loading-screen pictures, every sky, the V8 loops,
+// then the player's car, the traffic cars and the derby field fully unpacked, one at a time, pausing whenever a session runs
+let PRE2=0;const PRELD=[];function preloadAll(){if(PRE2)return;PRE2=1;const idle=()=>!SES||SES.o.mode==='demo'||paused||LHOLD;
+ for(const sp of SPOTS.map(x=>x.n).concat(['Big Air'])){const im=new Image();im.src=artUrl(sp);(im.decode?im.decode():Promise.resolve()).catch(()=>{});PRELD.push(im)}
+ setTimeout(()=>{for(const k of['city','sunset','night'])hdrLoad(k).catch(()=>{})},1200);
+ setTimeout(()=>{fetch('assets/snd/eng_v8.wav').then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(b)V8RAW=b}).catch(()=>{})},1800);
+ const q=[...new Set([CARS[S.car].model,...TRM,...AIM].filter(k=>k&&!MODELS[k]))];let i=0;
+ const next=()=>{if(i>=q.length)return;if(!idle()){setTimeout(next,1500);return}const k=q[i++];if(MODELS[k]){setTimeout(next,50);return}ensureModel(k).catch(()=>{}).finally(()=>setTimeout(next,350))};setTimeout(next,3000)}
+function prefetchCars(){preloadAll();if(PREF)return;PREF=1;if(navigator.connection&&navigator.connection.saveData)return;const list=[...new Set(CARS.filter(c=>!c.legacy).map(c=>c.model))].filter(k=>!MODELS[k]&&!k.startsWith('cb_'));
  const near=list.sort((a,b)=>(a===CARS[S.car].model?-1:0)-(b===CARS[S.car].model?-1:0));let i=0;const next=()=>{if(i>=near.length)return;const k=near[i++];if(MODELS[k]||MLOAD[k]){setTimeout(next,50);return}cfetch('assets/cars/'+k+'.json').then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).finally(()=>setTimeout(next,SES&&SES.o.mode!=='demo'?1500:250))};setTimeout(next,2500)}
 async function loadModel(f){const r=await (f.startsWith('cars/')?cfetch('assets/'+f):fetch('assets/'+f));if(!r.ok)throw new Error('Could not load '+f);const j=await r.json();let bin=new Uint8Array(0);
  if(j.buffers&&j.buffers[0]&&j.buffers[0].uri){bin=b64u8(j.buffers[0].uri.split(',')[1]);delete j.buffers[0].uri}
