@@ -7,7 +7,7 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = M.rando
 function clearMatch() {
  if (!G) return; for (const c of G.cars) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove() } for (const h of G.hulks || []) SC.remove(h); wClear(); PADD.clear(); PSMK.clear(); PFX.clear(); PFLM.clear(); skClear(); for (const d of DEB) d.t = 0; kfxClear(); $('feed').innerHTML = ''; $('tags').innerHTML = ''; $('cmb').classList.add('hide'); G = null }
 async function aiCar(tier, k, name, col, arc) {
- const T = AIT[clamp(tier, 0, 3)], i = arc ? M.random() * CARS.length | 0 : pick(T.cars), u = up0(); for (const key in u) u[key] = clamp(T.up + (M.random() < .4 ? 1 : 0) - (M.random() < .3 ? 1 : 0), 0, UPG.find(q => q.k === key).max);
+ const T = AIT[clamp(tier, 0, 3)], i = arc ? pick(IDS) : pick(T.cars), u = up0(); for (const key in u) u[key] = clamp(T.up + (M.random() < .4 ? 1 : 0) - (M.random() < .3 ? 1 : 0), 0, UPG.find(q => q.k === key).max);
  const cs = cos0(i); cs.paint = col || pick(PAINT); cs.stripe = M.random() < .5 ? (1 + (M.random() * 3 | 0)) : 0; cs.decal = pick(['', 'num', 'flames', 'check', '']); cs.glow = tier >= 2 && M.random() < .5 ? pick(GLOW.slice(1)) : ''; cs.roof = pick(['', '', 'wing', 'bar', 'rack']); cs.front = pick(['', 'bull', 'plow', '']); cs.rim = pick(['', '', '#16181b', '#f2f2f2']);
  const svv = tier >= 3 && M.random() < .35 ? 100 : M.min(100, tier * 25 + (M.random() < .4 ? 25 : 0)), sv = [svv, svv, svv, svv];
  return {i, u, cs, sv, ff: svv >= 100 ? 1 : 0, gunK: 'mini', tier, name, col: cs.paint, style: pick(STYLES), skill: T.skill, aggr: T.aggr}

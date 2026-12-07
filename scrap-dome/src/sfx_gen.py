@@ -85,6 +85,36 @@ d = 2.0; S['jet'] = sat(mix((0, bp(noise(d), 300, 3500) * np.minimum(1, t(d) / .
 S['shield'] = sat(mix((0, sw(.5, 600, 1200) * ex(.5, .18, .03) * .5), (0, sw(.5, 900, 1800) * ex(.5, .18, .03) * .3), (0, hp(noise(.5), 3000) * ex(.5, .15, .05) * .3)), 1.5)
 S['boost'] = sat(mix((0, bp(noise(.6), 400, 3000) * ex(.6, .2, .04) * 1.1), (0, sw(.5, 300, 1100, 'saw', .5) * ex(.5, .18, .03) * .25)), 1.8)
 S['flip'] = sat(mix((0, bp(noise(.5), 600, 5000) * ex(.5, .16) * (.5 + .5 * crackle(.5, 600))), (0, sw(.2, 500, 200) * ex(.2, .05))), 2)
+# --- recorded sounds (CC0, see CREDITS) replace the synthesized gunfire, hits, crashes and explosions
+import os
+REC = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'rec')
+def ld(name):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(REC, name), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True); x = np.frombuffer(r.stdout, np.float32).astype(float); return x / (np.max(np.abs(x)) + 1e-9)
+def trim(x, d, a=0.0, fade=.03):
+    x = x[n(a):n(a) + n(d)].copy(); f = min(len(x), n(fade)); x[-f:] *= np.linspace(1, 0, f) ** 2; return x
+def lay(*parts):
+    L = max(n(o) + len(p) for o, p in parts); y = np.zeros(L)
+    for o, p in parts: y[n(o):n(o) + len(p)] += p
+    return y
+if os.path.isdir(REC):
+    mg = ld('machinegun.opus'); env = np.convolve(np.abs(mg), np.ones(n(.004)) / n(.004), 'same'); th = env.max() * .35; ons = []; i = 0
+    while i < len(env):
+        if env[i] > th: ons.append(i); i += n(.045)
+        else: i += 1
+    # pick the three loudest clean rounds; each one is cut just before the next round fires, then given a short room tail
+    cand = sorted(range(2, len(ons) - 2), key=lambda k: -np.max(np.abs(mg[ons[k]:ons[k + 1]])))[:3]
+    for j, k in enumerate(cand):
+        a0 = ons[k] - n(.003); shot = mg[a0:ons[k + 1] - n(.004)].copy(); shot *= np.linspace(1, .55, len(shot))
+        tail = bp(noise(.16), 300, 2600) * ex(.16, .045, .001) * .22 + np.sin(2 * np.pi * 90 * t(.16)) * ex(.16, .02) * .35
+        S['gat%d' % (j + 1)] = sat(lay((0, shot * 1.1), (len(shot) / SR - .004, tail)), 1.7)
+    S['hit1'] = trim(ld('impact-1.opus'), .2); S['hit2'] = trim(ld('impact-2.opus'), .22); S['hit3'] = trim(ld('bfh1_metal_hit_01.opus'), .22)
+    S['crash1'] = trim(ld('metal_02.opus'), .3); S['crash2'] = sat(lay((0, trim(ld('metal_03.opus'), .36)), (0, S['crash2'][:n(.36)] * .4)), 1.4)
+    S['crash3'] = sat(lay((0, trim(ld('metal_04.opus'), .8)), (.03, trim(ld('bfh1_glass_breaking_02.opus'), .39) * .6)), 1.3)
+    S['crash4'] = sat(lay((0, trim(ld('metal_05.opus'), .84)), (.02, trim(ld('bfh1_glass_breaking_01.opus'), .76) * .55), (0, S['crash4'][:n(.5)] * .35)), 1.3)
+    S['boom1'] = sat(lay((0, trim(ld('explosion-w1.opus'), 1.3, fade=.3)), (0, S['boom1'] * .3)), 1.3)
+    S['boom2'] = sat(lay((0, trim(ld('explosion-w2.opus'), 1.3, fade=.3)), (0, S['boom2'] * .3)), 1.3)
+    S['boom3'] = trim(ld('explosion-t1.opus'), .6, fade=.15)
+    S['wall'] = sat(lay((0, trim(ld('metal_06.opus'), .55)), (0, S['wall'] * .4)), 1.3)
 # --- pack: one sprite file with silent gaps, plus a JSON index
 GAP = n(.15); idx = {}; out = [np.zeros(GAP)]; pos = GAP
 for k, x in S.items():

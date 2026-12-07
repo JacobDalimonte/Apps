@@ -226,7 +226,7 @@ function cityThink(c, dt) {
   if (ip.thr > .2 && v < .8) { a.st += dt; if (a.st > 1.1) { a.rev = rnd(.8, 1.3); a.revS = -M.sign(ang || 1); a.st = 0 } } else a.st = M.max(0, a.st - dt) }
  if (hostile && c.gun && a.los && M.abs(ang) < .2 && d < 55 && (a.fireT -= dt) < 1.6) { ip.fire = 1; if (a.fireT < 0) a.fireT = rnd(2.4, 3.6) }
 }
-function cityHeat(n) { const was = G.heat; G.heat = clamp(G.heat + n, 0, 4); G.heatT = 0; if (G.heat > was) { say(was ? 'MADDER' : 'HEAT!', 1.2, 'bad'); sub(was ? 'Heat ' + G.heat + ' · more of them coming' : 'Parking Enforcement is after you') } }
+function cityHeat(n) { const was = G.heat; G.heat = clamp(G.heat + n, 0, 4); G.heatT = 0; if (G.heat > was) { sub(was ? 'Heat ' + G.heat + ' · more of them coming' : 'Parking Enforcement is after you') } }
 function cityPay(n, why) { S.money += n; G.cityCash += n; G.dirty = 1; if (why) feed(`${why} <em>+${fmt(n)}</em>`) }
 function cityWreck(c, k) {
  if (!k || !k.me) return;

@@ -23,7 +23,7 @@ const CARS = [
  {name:'Cabbie',price:6500,spd:385,acc:310,grip:7.8,hp:150,col:'#ffd23f',stripe:'#16181b',blurb:'The meter is running. The meter is always running.'},
  {name:'Brick',price:7000,spd:360,acc:280,grip:7,hp:230,col:'#c41c12',stripe:0,blurb:'A delivery van with a grudge.'},
  {name:'Mule',price:9000,spd:385,acc:305,grip:7.3,hp:215,col:'#c48a2a',stripe:0,blurb:'Hauls hay. Hauls cars. Mostly hauls.'},
- {name:'Hook',price:11000,spd:395,acc:315,grip:7.4,hp:225,col:'#ffb020',stripe:'#16181b',blurb:'Tows anything. Has towed itself twice.'},
+ {name:'Hook',off:1,price:11000,spd:395,acc:315,grip:7.4,hp:225,col:'#ffb020',stripe:'#16181b',blurb:'Tows anything. Has towed itself twice.'},
  {name:'Bulldog',price:12000,spd:405,acc:330,grip:7.4,hp:185,col:'#c41c12',stripe:0,blurb:'A truck that hits like a wall.'},
  {name:'Dune Bug',price:14000,spd:420,acc:400,grip:8.2,hp:130,col:'#ff7a1a',stripe:'#fff',blurb:'Mostly roll cage. Some car.'},
  {name:'Switchblade',price:16000,spd:425,acc:375,grip:8.4,hp:140,col:'#e8e8e8',stripe:'#111',blurb:'Folds into corners like it owes them money.'},
@@ -40,6 +40,8 @@ const CARS = [
  {name:'Warhorse',price:185000,spd:520,acc:430,grip:8.6,hp:440,col:'#4a5a3a',stripe:0,blurb:'A tank that took a driving course and failed it on purpose.'},
  {name:'Rocket Sled',price:220000,spd:630,acc:500,grip:9.4,hp:210,col:'#e3261b',stripe:'#ffd23f',blurb:'Steering was added later. Reluctantly.'},
  {name:'Phantom',price:260000,spd:610,acc:520,grip:10.2,hp:260,col:'#19c7d4',stripe:'#16181b',blurb:'Nobody has seen it park. Nobody has seen it leave.'}];
+// cars that are retired keep their slot so saves line up, but never show up anywhere
+const IDS = CARS.map((_, i) => i).filter(i => !CARS[i].off);
 const CM = CARS.map(c => M.max(1, M.sqrt(c.price / 2000) * .9));
 const CLASS = i => { const p = CARS[i].price; return p < 5000 ? 'D' : p < 15000 ? 'C' : p < 40000 ? 'B' : p < 100000 ? 'A' : 'S' };
 // one gun for everyone: twin Gatlings on the hood. Bright, loud, never overheats
@@ -115,7 +117,7 @@ function physB(c, u) {
 const DRV = [['Greasy Pete','#7a8b3c'],['Skid Vicious','#8e5bd0'],['Mad Mabel','#e08a1e'],['Scrap Jack','#4d8fd6'],['Nitro Nina','#e85fa8'],['Diesel Dee','#3fae9a'],['Iron Ivan','#9aa3ad'],['Lady Havoc','#c9b037'],['Crusher Kowalski','#5b6ee0'],['Baron Blitz','#2fb84f'],['Hot Rod Hank','#f2f2f2'],['Vera Venom','#19c7d4'],['Tiny Tina Tanker','#ff7a1a'],['Dr. Dent','#c04bff']];
 const STYLES = ['ram','gun','tank','mine','speed'];
 // AI strength by tier: which cars they bring, how upgraded, how sharp
-const AIT = [{cars:[0,1,2,3,4,5],up:0,skill:.45,aggr:.55},{cars:[3,5,6,7,8,9,10],up:1,skill:.62,aggr:.7},{cars:[9,10,11,12,13,14,15,16],up:2,skill:.78,aggr:.82},{cars:[14,16,17,18,19,20,21,22],up:3,skill:.9,aggr:.92}];
+const AIT = [{cars:[0,1,2,3,4,5],up:0,skill:.45,aggr:.55},{cars:[3,5,6,7,9,10],up:1,skill:.62,aggr:.7},{cars:[9,10,11,12,13,14,15,16],up:2,skill:.78,aggr:.82},{cars:[14,16,17,18,19,20,21,22],up:3,skill:.9,aggr:.92}];
 
 // ================= ARENAS =================
 // shape: circle (R) or rounded rectangle (hx,hz,r). bank: width of the raised edge; bh: its height
@@ -155,6 +157,7 @@ function load() {
  // first run: bring the Wreck Rally garage over (same site, same browser), cars and paint jobs, not the money
  try { const w = JSON.parse(localStorage.getItem('wreckrally1')); if (w && w.owned) { let n = 0; CARS.forEach((c, i) => { const wi = WR_IDX[c.name]; if (wi !== undefined && w.owned[wi] && i) { S.owned[i] = 1; n++ } if (wi !== undefined && w.cos && w.cos[wi]) S.cos[i] = Object.assign(cos0(i), w.cos[wi]) });
   if (n) S.imported = n } } catch (e) {}
+ for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i]) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 }
 }
 const WR_ORDER = ['Rustbucket','Stinger','Bulldog','Fang','Hellfire','Gnat','Brick','Rattler','Juggernaut','Soccer Mom','Mule','Switchblade','Hearse','Thunder Bus','Voidrunner','Scoop','Hook','Cabbie','Stretch','Dune Bug','Garbage King','Comet','Warhorse','Rocket Sled','Phantom'];
 const WR_IDX = {}; WR_ORDER.forEach((n, i) => WR_IDX[n] = i);

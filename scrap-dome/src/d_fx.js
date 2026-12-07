@@ -89,30 +89,32 @@ const KTX = (() => { const mk = (s, draw) => { const t = cvTex(s, s, (g) => draw
    g.fillStyle = '#b9b2aa'; for (const [x, y, s] of C) { g.beginPath(); g.arc(r + x * r, r + y * r, s * r, 0, TAU); g.fill() }
    g.fillStyle = '#ffffff'; for (const [x, y, s] of C) { g.beginPath(); g.arc(r + x * r - s * r * .22, r + y * r - s * r * .25, s * r * .72, 0, TAU); g.fill() } }),
   ring: mk(128, (g, r) => { g.strokeStyle = '#ffffff'; g.lineWidth = r * .16; g.beginPath(); g.arc(r, r, r * .8, 0, TAU); g.stroke() })} })();
+const KAT = {regular: FXT('kx_regular'), sonic: FXT('kx_sonic'), fire: FXT('kx_fire'), flash: FXT('kx_flash'), smoke: FXT('kx_smoke'), puff: FXT('kx_puff')}, KFB = {regular: 1, sonic: 1};
 const KN = IS_PHONE ? 90 : 160, KF = [];
-for (let i = 0; i < KN; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({transparent: true, depthWrite: false, toneMapped: false, fog: false})); s.visible = false; s.renderOrder = 6; SC.add(s); KF.push({s, t: 0}) }
+for (let i = 0; i < KN; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({transparent: true, depthWrite: false, toneMapped: false, fog: false})); s.visible = false; s.renderOrder = 6; SC.add(s); const tx = {}; for (const k in KAT) { tx[k] = KAT[k].clone(); tx[k].repeat.set(1 / 3, 1 / 3) } KF.push({s, t: 0, tx}) }
 let kfI = 0;
-function kfx(tx, x, y, z, s0, s1, life, col, o = {}) { const k = KF[kfI]; kfI = (kfI + 1) % KN; const m = k.s.material; m.map = KTX[tx]; m.color.set(col); m.blending = o.add ? THREE.AdditiveBlending : THREE.NormalBlending; m.depthTest = o.over ? false : true; m.rotation = o.rot ?? rnd(TAU); m.needsUpdate = true;
+function kfx(tx, x, y, z, s0, s1, life, col, o = {}) { const k = KF[kfI]; kfI = (kfI + 1) % KN; const m = k.s.material; k.at = KAT[tx] ? tx : null; k.cell = o.cell ?? (M.random() * 9 | 0); m.map = k.at ? k.tx[tx] : KTX[tx]; if (k.at) k.tx[tx].offset.set((k.cell % 3) / 3, 1 - ((k.cell / 3 | 0) + 1) / 3); m.color.set(col); m.blending = o.add ? THREE.AdditiveBlending : THREE.NormalBlending; m.depthTest = o.over ? false : true; m.rotation = o.rot ?? rnd(TAU); m.needsUpdate = true;
  Object.assign(k, {x, y, z, s0, s1, t: life, T: life, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, rv: o.rv || 0, drag: o.drag ?? 2, pop: o.pop ?? .3, hold: o.hold ?? .55, fps: o.fps || 30, a0: o.a ?? 1, dl: o.delay || 0, col2: o.col2 ? new THREE.Color(o.col2) : null, c0: o.col2 ? new THREE.Color(col) : null}); k.s.visible = false }
 function kfxStep(dt) { for (const k of KF) { if (k.t <= 0) continue; if (k.dl > 0) { k.dl -= dt; continue } k.t -= dt; if (k.t <= 0) { k.s.visible = false; continue }
   const d = M.exp(-k.drag * dt); k.vx *= d; k.vy *= d; k.vz *= d; k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt;
   const age = M.floor((k.T - k.t) * k.fps) / k.fps, u = M.min(1, age / k.T), p = M.min(1, u / k.pop), e = 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;   // ease out, a little overshoot
   const sc = k.s0 + (k.s1 - k.s0) * e * (u > k.hold ? 1 - (u - k.hold) / (1 - k.hold) * .45 : 1); k.s.scale.set(sc, sc, 1); k.s.position.set(k.x, k.y, k.z); k.s.material.rotation += k.rv * dt;
+  if (k.at && KFB[k.at]) { const f = M.min(8, M.floor(u * 9)); k.tx[k.at].offset.set((f % 3) / 3, 1 - ((f / 3 | 0) + 1) / 3) }
   k.s.material.opacity = k.a0 * (u < k.hold ? 1 : M.max(0, 1 - (u - k.hold) / (1 - k.hold))); if (k.col2) k.s.material.color.copy(k.c0).lerp(k.col2, M.min(1, u * 1.6)); k.s.visible = true } }
 function kfxClear() { for (const k of KF) { k.t = 0; k.s.visible = false } }
 // one explosion, comic-book style: a white pop, a spiky starburst, a burst of flat orange puffs that cool to black smoke
 function kBoom(x, y, z, sz = 1) {
- kfx('flash', x, y + .4, z, 2 * sz, 16 * sz, .1, '#ffffff', {add: 1, pop: .3, hold: .3});
- kfx('star', x, y + .5, z, 1.5 * sz, 9.5 * sz, .3, '#ffffff', {pop: .4, hold: .5, rv: rnd(-2, 2), fps: 24});
- kfx('star', x, y + .5, z, 1 * sz, 6.5 * sz, .22, '#ffffff', {pop: .35, hold: .45, rv: rnd(-4, 4), fps: 24, delay: .04});
- const n = M.round(7 * M.min(1.6, sz)); for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-.3, .3), v = rnd(5, 9) * sz;
-  kfx('puff', x + M.cos(a) * sz, y + .6, z + M.sin(a) * sz, .8 * sz, rnd(2.6, 3.6) * sz, rnd(.7, 1.05), '#ff9a2a', {vx: M.cos(a) * v, vy: rnd(1.5, 4.5) * sz, vz: M.sin(a) * v, drag: 4, pop: .22, hold: .55, col2: '#3a332e', fps: 20, delay: .03 + rnd(.05)}) }
- for (let i = 0; i < 3; i++) kfx('puff', x + rnd(-1, 1) * sz, y + 1 + i * .8 * sz, z + rnd(-1, 1) * sz, sz, rnd(3.6, 4.6) * sz, rnd(1.3, 1.8), '#4a423c', {vy: rnd(2, 3.5), drag: 1, pop: .25, hold: .5, col2: '#1e1a18', fps: 15, delay: .12 + i * .06, a: .92}) }
+ kfx('flash', x, y + .4, z, 3 * sz, 15 * sz, .12, '#ffffff', {add: 1, pop: .3, hold: .3, fps: 30});
+ kfx('regular', x, y + .8 * sz, z, 4 * sz, 12 * sz, .55, '#ffffff', {pop: .2, hold: .85, fps: 18, rot: rnd(-.3, .3), a: 1});
+ kfx('star', x, y + .5, z, 1.5 * sz, 8 * sz, .2, '#ffffff', {pop: .4, hold: .4, rv: rnd(-3, 3), fps: 24});
+ const n = M.round(6 * M.min(1.6, sz)); for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-.3, .3), v = rnd(4, 8) * sz;
+  kfx('fire', x + M.cos(a) * sz, y + .8, z + M.sin(a) * sz, 1 * sz, rnd(3, 4.2) * sz, rnd(.5, .8), '#ffffff', {vx: M.cos(a) * v, vy: rnd(2, 5) * sz, vz: M.sin(a) * v, drag: 4, pop: .25, hold: .5, col2: '#5a3a2a', fps: 20, delay: .02 + rnd(.06)}) }
+ for (let i = 0; i < 4; i++) kfx('smoke', x + rnd(-1, 1) * sz, y + 1.2 + i * .7 * sz, z + rnd(-1, 1) * sz, 1.4 * sz, rnd(4, 5.5) * sz, rnd(1.6, 2.3), '#ffffff', {vy: rnd(2, 3.5), drag: .9, pop: .3, hold: .45, fps: 15, delay: .15 + i * .07, a: .95}) }
 // a bullet strike: a hard four-point flash and a little star, gone in a few frames
-function kHit(x, y, z, big) { kfx('flash', x, y, z, .6, big ? 2.6 : 2, .075, '#fff6d8', {add: 1, pop: .25, hold: .2, fps: 40});
+function kHit(x, y, z, big) { kfx('flash', x, y, z, .6, big ? 2.6 : 2, .075, '#fff6d8', {add: 1, pop: .25, hold: .2, fps: 40}); if (M.random() < .35) kfx('puff', x, y, z, .3, big ? 1.4 : 1, .35, '#d8d0c4', {vy: .8, drag: 2, pop: .3, hold: .3, fps: 20, a: .7});
  if (M.random() < .6) kfx('star', x, y, z, .3, big ? 1.3 : 1, .1, '#ffffff', {pop: .3, hold: .3, fps: 30}) }
 // a rolling fireball that climbs off a wreck, with a black smoke column after it
-function fireball(c) { const x = c.x, y = c.y + 1, z = c.z; kBoom(x, y, z, 1.6); for (let i = 0; i < 4; i++) kfx('puff', x + rnd(-1, 1), y + 1.5 + i, z + rnd(-1, 1), 1.5, rnd(4, 5.5), 2.2, '#ff7a1a', {vy: rnd(3, 5), drag: .8, pop: .2, hold: .45, col2: '#1a1614', fps: 12, delay: .2 + i * .12}); for (let i = 0; i < 26; i++) { const a = rnd(TAU), r = rnd(.2, 1.6); PFLM.add(x + M.cos(a) * r, y + rnd(.5), z + M.sin(a) * r, M.cos(a) * rnd(1, 3), rnd(4, 9), M.sin(a) * rnd(1, 3), rnd(.6, 1.1), rnd(2.4, 4), 2.2, 1, rnd(.45, .7), .18, 1, -2, 1.2) }
+function fireball(c) { const x = c.x, y = c.y + 1, z = c.z; kBoom(x, y, z, 1.6); for (let i = 0; i < 5; i++) kfx(i < 2 ? 'fire' : 'smoke', x + rnd(-1, 1), y + 1.5 + i * 1.1, z + rnd(-1, 1), 1.5, rnd(4.5, 6), 2.4, '#ffffff', {vy: rnd(3, 5), drag: .8, pop: .2, hold: .5, fps: 12, delay: .2 + i * .12}); for (let i = 0; i < 26; i++) { const a = rnd(TAU), r = rnd(.2, 1.6); PFLM.add(x + M.cos(a) * r, y + rnd(.5), z + M.sin(a) * r, M.cos(a) * rnd(1, 3), rnd(4, 9), M.sin(a) * rnd(1, 3), rnd(.6, 1.1), rnd(2.4, 4), 2.2, 1, rnd(.45, .7), .18, 1, -2, 1.2) }
  for (let i = 0; i < 14; i++) PSMK.add(x + rnd(-1, 1), y + rnd(1, 3), z + rnd(-1, 1), rnd(-1, 1), rnd(4, 7), rnd(-1, 1), rnd(2.5, 4.5), rnd(2, 3.4), 2.2, .07, .06, .06, .8, -.6, .5); lightAt(x, y + 2, z, 0xff7a20, 160, .6) }
 // ================= WEAPONS =================
 const BUL = [], TRN = 420;

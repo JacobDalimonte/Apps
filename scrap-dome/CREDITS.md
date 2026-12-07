@@ -13,3 +13,7 @@ Muzzle flash, tracer, smoke, flame, lightning and spark textures from the Kenney
 
 ## Sound, Textures, Fonts, Code
 Impact sounds by Kenney (kenney.nl), CC0. Ground textures from Poly Haven, CC0. Russo One and Barlow, SIL Open Font License 1.1. three.js, MIT licence (lib/THREE-LICENSE.txt).
+
+Explosion flipbooks and painted fire, smoke, flash and dust puffs: Kenney Explosion Pack and Smoke Particles (kenney.nl), CC0 (fx/kx_*.webp).
+Parked town cars: Quaternius LowPoly Cars and Rgsdev Free Low Poly Vehicles, CC0 (shared with Crumple Zone).
+Recorded gunfire, bullet impacts, metal crashes, glass and explosions: CC0 public-domain sounds collected in EternityForest/Free-SFX (Superpowers asset packs and rubberduck on OpenGameArt), mixed in src/sfx_gen.py (src/rec/).
