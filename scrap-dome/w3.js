@@ -186,7 +186,7 @@ function dress(src, o) {
   const e = up.engine || 0, a = up.armor || 0, xl = up.exhaust || 0, tl = up.tires || 0, sl = up.susp || 0;
   const rkl = +vis.rk || 0, mnl = +vis.mn || 0, tbl = +vis.tb || 0, spl = +vis.spk || 0;
   if ((e === 1 || e === 2) && (PF.eng === 'blower' || PF.eng === 'scoop')) show.add('opt_scoop');
-  if (a >= 1 && PF.arm !== 'skirt') { show.add('opt_armorL'); show.add('opt_armorR') } if (a >= 2) show.add('opt_cage');
+  if (a >= 1 && PF.arm !== 'skirt') { show.add('opt_armorL'); show.add('opt_armorR') } /* no window bars: the kit's cage poked through the glass at odd angles */
   if (front === 'opt_bull' && a >= 3) show.delete('opt_bull');
   g.traverse(n => { if (n.name.startsWith('opt_')) n.visible = show.has(n.name) });
   // tires: bigger and wider every level, the body rides up on them
@@ -205,6 +205,7 @@ function dress(src, o) {
   const cylX = (r, len, mat, x, y, z, r2) => mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, 18), mat, x, y, z, 0, 0, Math.PI / 2);
   const cylY = (r, len, mat, x, y, z, r2) => mesh(new THREE.CylinderGeometry(r2 ?? r, r, len, 18), mat, x, y, z);
   const boxM = (w, h, d, mat, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+  const accM = c => UPM['a' + c] || (UPM['a' + c] = new THREE.MeshStandardMaterial({color: c, roughness: .35, metalness: .1}));
   const glowM = (c, k = 2.4) => UPM['g' + c + k] || (UPM['g' + c + k] = new THREE.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: k}));
   const CH = upMat('chrome'), GM = upMat('gun'), BL = upMat('nos'), RD = upMat('coilR'), YL = upMat('coilY'), HZ = upMat('hz');
   let ok = 1;
@@ -305,9 +306,9 @@ function dress(src, o) {
   if (a >= 4) { const rz = (meta.gz || 1.4) + .02, rw = (meta.roofw || .6); boxM(.9, .04, rw * 1.5, GM, meta.gx || 0, rz, 0); for (const sz of [-1, 1]) boxM(.9, .02, .025, glowM('#19c7d4'), meta.gx || 0, rz + .025, sz * rw * .7) }
   // suspension: coilovers inside each wheel, red then yellow then glowing cyan
   if (sl >= 1) g.traverse(n => { if (!n.name.startsWith('wheel_') || n.userData.coil) return; n.userData.coil = 1;
-    const side = n.position.z < 0 ? -1 : 1, mat = sl >= 3 ? glowM('#19c7d4') : sl >= 2 ? YL : RD;
+    const side = n.position.z < 0 ? -1 : 1, mat = sl >= 3 ? accM('#19c7d4') : sl >= 2 ? YL : RD;
     // coilover tucked just inside the tire, under the fender, never outside the body
-    const zo = n.position.z - side * (ww * TW * .5 + .06), h = wr * TK * .95 + [0, .06, .12, .2][sl], cm = sl >= 3 ? glowM('#19c7d4', 1.1) : mat;
+    const zo = n.position.z - side * (ww * TW * .5 + .06), h = wr * TK * .95 + [0, .06, .12, .2][sl], cm = mat;
     cylY(.022, h, CH, n.position.x, n.position.y + h / 2, zo);
     for (let k = 0; k < 6; k++) mesh(new THREE.TorusGeometry(.05, .014, 6, 14), cm, n.position.x, n.position.y + h * (.28 + k * .1), zo, Math.PI / 2, 0, 0);
     cylY(.045, .05, GM, n.position.x, n.position.y + h, zo) });
@@ -334,13 +335,13 @@ function dress(src, o) {
   // widened arches: where the bigger tyre sticks out past the body, a paint-coloured fender shell covers the top of the tread
   if (tl >= 1) WH.forEach(n => { if (n.userData.flare) return; n.userData.flare = 1; g.updateMatrixWorld(true); const P = g.worldToLocal(n.getWorldPosition(new THREE.Vector3())), sd = P.z < 0 ? -1 : 1;
     const trk = PF.whl === 'bead', R = wr * TK + (trk ? .11 : .05), out = Math.abs(P.z) + ww * TW * .5 + .035, inn = Math.min(W - .1, Math.abs(P.z) - ww * TW * .25), wd = out - inn; if (wd < .05) return;
-    const fl = mesh(new THREE.CylinderGeometry(R, R, wd, 28, 1, true, Math.PI * (trk ? .6 : .45), Math.PI * (trk ? .8 : 1.1)), trk ? flT : flM, P.x, P.y, sd * (inn + wd / 2), Math.PI / 2, 0, 0); fl.castShadow = true;
-    const a0 = trk ? .1 : -.05, lip = mesh(new THREE.TorusGeometry(R, trk ? .03 : .022, 6, 28, Math.PI * (1 - 2 * a0)), trk ? flT : flM, P.x, P.y, sd * out); lip.rotation.set(0, 0, Math.PI * a0) });
+    const fl = mesh(new THREE.CylinderGeometry(R, R, wd, 28, 1, true, Math.PI * (trk ? .6 : .5), Math.PI * (trk ? .8 : 1)), trk ? flT : flM, P.x, P.y, sd * (inn + wd / 2), Math.PI / 2, 0, 0); fl.castShadow = true;
+    const a0 = trk ? .1 : 0, lip = mesh(new THREE.TorusGeometry(R, trk ? .03 : .022, 6, 28, Math.PI * (1 - 2 * a0)), trk ? flT : flM, P.x, P.y, sd * out); lip.rotation.set(0, 0, Math.PI * a0) });
   // cooler tyres: 1 white-letter style sidewall band, 2 accent pinstripe, 3+ chunky tread lugs on trucks and off-roaders, slick shoulder ring on road cars
   if (tl >= 1) WH.forEach(n => { if (n.userData.tyre) return; n.userData.tyre = 1; const s0 = n.userData.s0 || n.scale, rr = wr / s0.x;
     for (const f of [-1, 1]) { const zf = f * ww * .5 / s0.z * 1.01;
-      const band = mesh(new THREE.TorusGeometry(rr * .84, .018 / s0.x, 6, 36), tl >= 2 ? glowM(PF.acc || '#ffffff', .35) : lmat('tyreband'), 0, 0, zf, 0, 0, 0, n); band.castShadow = false;
-      if (tl >= 2) { const pin = mesh(new THREE.TorusGeometry(rr * .93, .007 / s0.x, 4, 40), glowM(PF.acc || '#ffd23f', .8), 0, 0, zf, 0, 0, 0, n); pin.castShadow = false } }
+      const band = mesh(new THREE.TorusGeometry(rr * .84, .018 / s0.x, 6, 36), lmat('tyreband'), 0, 0, zf, 0, 0, 0, n); band.castShadow = false;
+      if (tl >= 2) { const pin = mesh(new THREE.TorusGeometry(rr * .93, .007 / s0.x, 4, 40), accM(PF.acc || '#ffd23f'), 0, 0, zf, 0, 0, 0, n); pin.castShadow = false } }
     if (tl >= 3 && PF.whl === 'bead') { const nl = 18; for (let k = 0; k < nl; k++) { const an = k / nl * Math.PI * 2; for (const f of [-1, 1]) { const lug = mesh(new THREE.BoxGeometry(.09 / s0.x, .05 / s0.x, ww * .42 / s0.z), lmat('tyre'), Math.cos(an) * rr * 1.0, Math.sin(an) * rr * 1.0, f * ww * .22 / s0.z, 0, 0, an + f * .25, n); lug.castShadow = false } } } });
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
