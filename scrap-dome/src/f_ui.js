@@ -208,7 +208,7 @@ function settings() {
 // (PBKDF2, 600,000 rounds of SHA-256). Unlocking keeps that key on this device; the game re-checks it on every start,
 // so switching a setting in the save cannot turn developer mode on. Five wrong tries lock the box for a minute.
 let DEV = 0, devFail = 0, devLockT = 0;
-const DEVSALT = '229d35c9f38e47f79992b00fa89c895b', DEVFP = 'e52dc6da49fa5af0579f7ea3cfb641b698eb654630dabaf4f90b459193778542';
+const DEVSALT = '46c13596a11cc3b5d900cc0fc41d71d0', DEVFP = 'ecc83bab7e4d09163334493ada9ff82caa4309e7734d469acf18536857ae6c84';
 const hx = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), unhx = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
 async function devKey(pw) { const C = crypto.subtle, k = await C.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']); return new Uint8Array(await C.deriveBits({name: 'PBKDF2', salt: unhx(DEVSALT), iterations: 600000, hash: 'SHA-256'}, k, 256)) }
 async function devOK(key) { return hx(await crypto.subtle.digest('SHA-256', key)) === DEVFP }
