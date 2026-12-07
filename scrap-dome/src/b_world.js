@@ -27,6 +27,7 @@ const SPONSORS = ['GRAVY-TEK', 'TURBO DINGUS', 'BIG SAUCE DYNAMICS', 'HONK SYSTE
 // ================= ARENA SHAPE: signed distance (positive inside) and height =================
 let AR = ARENAS[0];
 function sdf(x, z) {
+ if (AR.shape === 'city') return citySdf(x, z);
  if (AR.shape === 'circle') return AR.R - M.hypot(x, z);
  const qx = M.abs(x) - (AR.hx - AR.r), qz = M.abs(z) - (AR.hz - AR.r), ox = M.max(qx, 0), oz = M.max(qz, 0);
  return -(M.hypot(ox, oz) + M.min(M.max(qx, qz), 0) - AR.r) }
@@ -85,6 +86,7 @@ function buildArena(A) {
  SC.background = null; ARG.add(sky(A)); SC.fog = new THREE.Fog(A.fog, 70, 300);
  SUN.color.set(A.sunC); SUN.intensity = A.sunI; HEMI.color.set(A.hemi[0]); HEMI.groundColor.set(A.hemi[1]); HEMI.intensity = A.hemi[2];
  SC.environmentIntensity = A.night ? .35 : .7; RD && (RD.toneMappingExposure = A.night ? 1.15 : 1.0);
+ if (A.shape === 'city') { cityBuild(A); MINIB = null; return }
  const ext = (A.shape === 'circle' ? A.R : M.max(A.hx, A.hz)) + 40;
  // ground: one displaced grid, the bank rising at the walls
  const N = IS_PHONE ? 110 : 140, gg = new THREE.PlaneGeometry(ext * 2, ext * 2, N, N); gg.rotateX(-M.PI / 2);

@@ -2,7 +2,7 @@
 // ================= MATCH =================
 let G = null, paused = false, loadTok = 0;
 const inp = {sx: 0, sy: 0, sm: 0, fire: 0, boost: 0, hb: 0, rk: 0, mn: 0, back: 0}, kb = {};
-const ext = () => (AR.shape === 'circle' ? AR.R : M.min(AR.hx, AR.hz));
+const ext = () => (AR.shape === 'city' ? 40 : AR.shape === 'circle' ? AR.R : M.min(AR.hx, AR.hz));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = M.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }
 function clearMatch() {
  if (!G) return; for (const c of G.cars) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove() } for (const h of G.hulks || []) SC.remove(h); wClear(); PADD.clear(); PSMK.clear(); PFX.clear(); PFLM.clear(); skClear(); for (const d of DEB) d.t = 0; $('feed').innerHTML = ''; $('tags').innerHTML = ''; G = null }
@@ -20,7 +20,7 @@ async function startMatch(o) {
  const specs = []; for (let k = 0; k < n; k++) { const sp = await aiCar(o.mode === 'survival' ? 0 : tier, k, drivers[k][0], drivers[k][1], o.arcade !== undefined); if (o.arcade !== undefined) { for (const key in sp.u) sp.u[key] = M.min(sp.u[key], 2); sp.skill *= .82; sp.aggr *= .78 } specs.push(sp) }
  const ARCU = () => ({engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2});
  const me = o.demo ? null : o.arcade !== undefined ? {i: o.arcade, u: ARCU(), cs: S.cos[o.arcade], gunK: 'mini'} : {i: S.car, u: S.up[S.car], cs: S.cos[S.car], gunK: 'mini'}; if (me) { me.sv = S.sv[me.i].slice(); me.ff = S.ff[me.i] }
- let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { done++; showLoad(done / tot, 'Loading cars ' + done + '/' + tot) };
+ let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { if (tok !== loadTok) return; done++; showLoad(done / tot, 'Loading cars ' + done + '/' + tot) };
  let models;
  try { models = await Promise.all([me ? carModel(me.i, {up: me.u, cos: me.cs, sv: me.sv, ff: me.ff, gun: guns ? me.gunK : '', idx: 7}).then(m => (prog(), m)) : null, ...specs.map((s, k) => carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: guns ? s.gunK : '', idx: k + 11}).then(m => (prog(), m)))]) }
  catch (e) { console.error(e); if (tok === loadTok) { showLoad(0, ''); hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
@@ -66,6 +66,7 @@ function pickTarget(c) {
   let s = d + rnd(12); if (o.me) s -= (6 + 10 * G.diff) * c.ai.aggr - (onMe >= (G.o.arcade !== undefined ? 1 : 1 + G.diff) ? 45 : 0); if (c.lastHit && c.lastHit.by === o && G.t - c.lastHit.t < 8) s -= 22; s -= (1 - o.hp / o.hpMax) * 14;
   if (s < bs) { bs = s; best = o } } return best }
 function aiThink(c, dt) {
+ if (G.mode === 'city') return cityThink(c, dt);
  const ai = c.ai, ip = c.inp; ip.fire = 0; ip.boost = 0; ip.hb = 0; if (!c.alive) return;
  if (G.state !== 'run') { ip.thr = 0; ip.steer = 0; return }
  ai.rt -= dt; if (ai.rt <= 0 || !ai.tg || !ai.tg.alive) { ai.tg = pickTarget(c); ai.rt = rnd(3, 6) }
@@ -161,7 +162,7 @@ function hud(dt) {
   gpHud(me);
   { const t = S.sv[me.i].reduce((a, b) => a + b, 0); $('salvI').style.transform = `scaleX(${t / 400})`; $('salvL').textContent = S.ff[me.i] ? 'FINAL FORM' : 'SALVAGE ' + M.round(t / 4) + '%' } $('bTurbo').classList.toggle('emp', me.tank < .2);
   const alive = G.cars.filter(c => c.alive).length;
-  if (G.mode === 'survival') { $('mLeft').textContent = G.wave; $('mLab').textContent = 'Wave'; $('mTime').textContent = G.cars.filter(c => c.alive && !c.me).length + G.spawnQ.length; $('mTL').textContent = 'Enemies' }
+  if (G.mode === 'city') cityHud(); else if (G.mode === 'survival') { $('mLeft').textContent = G.wave; $('mLab').textContent = 'Wave'; $('mTime').textContent = G.cars.filter(c => c.alive && !c.me).length + G.spawnQ.length; $('mTL').textContent = 'Enemies' }
   else { $('mLeft').textContent = alive; $('mLab').textContent = 'Cars Left'; const tl = M.max(0, G.limit - G.t); $('mTime').textContent = G.sd ? 'SUDDEN' : M.floor(tl / 60) + ':' + String(M.floor(tl % 60)).padStart(2, '0'); $('mTime').classList.toggle('sd', !!G.sd); $('mTL').textContent = G.sd ? 'Death' : 'Time' }
   $('mWr').textContent = G.wrecks; miniDraw() }
  for (const c of G.cars) { if (!c.tagEl) continue; const d2 = (c.x - CAM.position.x) ** 2 + (c.z - CAM.position.z) ** 2;
@@ -170,7 +171,7 @@ function hud(dt) {
  flT = M.max(0, flT - dt * 1.5); $('flash').style.opacity = flT;
 }
 function miniDraw() {
- const cv2 = $('mini'), g = cv2.getContext('2d'); g.clearRect(0, 0, 124, 124); if (MINIB) g.drawImage(MINIB.c, 0, 0); const s = MINIB ? MINIB.s : 1;
+ const cv2 = $('mini'), g = cv2.getContext('2d'); g.clearRect(0, 0, 124, 124); if (G.mode === 'city') return cityMini(g); if (MINIB) g.drawImage(MINIB.c, 0, 0); const s = MINIB ? MINIB.s : 1;
  for (const c of G.cars) { g.save(); g.translate(62 + c.x * s, 62 + c.z * s); g.rotate(-c.h); g.fillStyle = c.me ? '#ffffff' : c.alive ? (G.lock === c ? '#ffd23f' : '#ff4a3a') : '#555';
   if (c.me) { g.beginPath(); g.moveTo(6, 0); g.lineTo(-4, 4); g.lineTo(-4, -4); g.fill() } else g.fillRect(-3.5, -2.2, 7, 4.4); g.restore() }
  for (const n of MN) { g.fillStyle = '#cfe08a'; g.fillRect(62 + n.x * s - 1, 62 + n.z * s - 1, 2, 2) }
@@ -228,6 +229,7 @@ function tick(dt) {
 function rules(dt) {
  if (G.demo) { if (G.cars.filter(c => c.alive).length <= 1) { G.demoEnd = (G.demoEnd || 0) + dt; if (G.demoEnd > 4) demo() } return }
  if (G.state !== 'run') return;
+ if (G.mode === 'city') return cityRules(dt);
  for (const c of G.cars) { if (!c.alive) continue; if (inLava(c.x, c.z) && !c.air && !(c.hover > 0)) { hurt(c, 18 * dt, c.lastHit && G.t - c.lastHit.t < 5 ? c.lastHit.by : null, 'lava'); c.lavaT += dt; if (M.random() < .5) fire(c.x + rnd(-1, 1), c.y + .4, c.z + rnd(-1, 1), .8); if (c.me && c.lavaT > .3) { say('LAVA!', .6, 'bad'); c.lavaT = 0 } } }
  if (G.mode === 'survival') {
   for (let i = G.spawnQ.length - 1; i >= 0; i--) { const q = G.spawnQ[i]; q.t -= dt; if (q.t <= 0) { G.spawnQ.splice(i, 1); spawnOne(q) } }

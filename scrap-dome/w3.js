@@ -127,6 +127,16 @@ function paintMat(col, fin) {
   if (fin === 'pearl') { m.iridescence = .7; m.iridescenceIOR = 1.6; m.sheen = .5; m.sheenColor = new THREE.Color('#ffffff') }
   return m;
 }
+// ---------- per-car accessory profiles: each car wears its own style of intake, armour, rims and spikes ----------
+const HOODC = {};
+const KIND = {armored: {eng: 'stack', arm: 'heavy', whl: 'bead'}, pickup: {eng: 'stack', arm: 'heavy', whl: 'bead'}, bus: {eng: 'stack', arm: 'heavy', whl: 'bead'}, van: {eng: 'stack', arm: 'scrap', whl: 'lip'},
+  sedan: {eng: 'scoop', arm: 'plate', whl: 'lip'}, hatch: {eng: 'scoop', arm: 'plate', whl: 'lip'}, coupe: {eng: 'scoop', arm: 'skirt', whl: 'lip'}, muscle: {eng: 'blower', arm: 'plate', whl: 'lip'},
+  super: {eng: 'vent', arm: 'skirt', whl: 'neon'}, hyper: {eng: 'vent', arm: 'skirt', whl: 'neon'}};
+const CARP = {'Rustbucket': {eng: 'blower', arm: 'scrap'}, 'Gnat': {eng: 'trumpets', arm: 'scrap'}, 'Scoop': {arm: 'scrap'}, 'Stinger': {acc: '#f4f4f4'}, 'Soccer Mom': {}, 'Cabbie': {arm: 'plate'},
+  'Brick': {}, 'Mule': {arm: 'scrap'}, 'Hook': {arm: 'plate'}, 'Bulldog': {eng: 'blower'}, 'Dune Bug': {eng: 'trumpets', arm: 'skirt', whl: 'bead', acc: '#ffffff'}, 'Switchblade': {acc: '#e8e8e8'},
+  'Rattler': {}, 'Hearse': {eng: 'trumpets', acc: '#b14bff'}, 'Fang': {acc: '#ffb020'}, 'Stretch': {arm: 'skirt', acc: '#e8e8e8'}, 'Juggernaut': {tk: .25}, 'Garbage King': {}, 'Thunder Bus': {},
+  'Hellfire': {eng: 'vent', acc: '#ff8a2a', whl: 'lip'}, 'Voidrunner': {acc: '#2fe0ff'}, 'Comet': {acc: '#2f9bff'}, 'Warhorse': {}, 'Rocket Sled': {eng: 'trumpets', arm: 'skirt', acc: '#ffd23f'}, 'Phantom': {acc: '#ff2fd0'}};
+function profOf(name, meta) { return Object.assign({}, KIND[meta.kind] || KIND.sedan, CARP[name] || {}) }
 function dress(src, o) {
   const g = src.clone(true), lk = o.look, cs = lk.cos || {}, u0 = o.up || {}, vis = o.vis || {};
   const up = {engine: u0.engine ?? u0.e ?? 0, tires: u0.tires ?? u0.t ?? 0, armor: u0.armor ?? u0.a ?? 0, exhaust: u0.exhaust ?? u0.x ?? 0, guns: u0.guns ?? u0.g ?? 0, susp: u0.susp ?? u0.s ?? 0};
@@ -136,13 +146,15 @@ function dress(src, o) {
   const st = +cs.stripe || 0, neon = st === 4;
   const sC = neon ? new THREE.MeshStandardMaterial({color: '#19c7d4', emissive: '#19c7d4', emissiveIntensity: 1.6}) : stripe(st === 1);
   const sT = stripe(st === 2), sS = stripe(st === 3);
-  const kit = o.kit || {p: '#5f656d', a: '#ffd84a', r: '#c9ccd0'};
+  const meta = JSON.parse((g.getObjectByName('car_body') || {userData: {}}).userData.meta || '{}');
+  const PF = profOf(o.name, meta);
+  const KITS = {plate: {p: '#5f656d', a: '#ffd84a', r: '#b9bdc2'}, heavy: {p: '#3b4047', a: '#f2c230', r: '#1f2226'}, scrap: {p: '#6e4a33', a: '#b5651d', r: '#5a4636'}, skirt: {p: '#14161a', a: PF.acc || '#e8e8e8', r: '#14161a'}};
+  const kit = o.kit || KITS[PF.arm] || KITS.plate;
   const kp = new THREE.MeshStandardMaterial({color: kit.p, metalness: .7, roughness: .45}), ka = new THREE.MeshStandardMaterial({color: kit.a, metalness: .1, roughness: .45}), kr = new THREE.MeshStandardMaterial({color: kit.r, metalness: .9, roughness: .3});
   const rimCol = cs.rim === 'neon' ? null : cs.rim || '#a9afb8';
   const rimM = cs.rim === 'neon' ? new THREE.MeshStandardMaterial({color: '#19c7d4', emissive: '#19c7d4', emissiveIntensity: 1.4}) : new THREE.MeshStandardMaterial({color: rimCol, metalness: cs.rim ? .3 : 1, roughness: cs.rim ? .35 : .2});
   const glow = cs.glow;
   const decal = cs.decal || '';
-  const meta = JSON.parse((g.getObjectByName('car_body') || {userData: {}}).userData.meta || '{}');
   const replace = {paint: pm, paint2: p2, stripeC: sC, stripeT: sT, stripeS: sS, kitP: kp, kitA: ka, kitR: kr, rim: rimM, livery: st ? (neon ? sC : stripe(true)) : p2};
   g.traverse(m => {
     if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true;
@@ -174,13 +186,13 @@ function dress(src, o) {
   if (glow) show.add('opt_glow');
   const e = up.engine || 0, a = up.armor || 0, xl = up.exhaust || 0, tl = up.tires || 0, sl = up.susp || 0;
   const rkl = +vis.rk || 0, mnl = +vis.mn || 0, tbl = +vis.tb || 0, spl = +vis.spk || 0;
-  if (e === 1 || e === 2) show.add('opt_scoop');
-  if (a >= 1) { show.add('opt_armorL'); show.add('opt_armorR') } if (a >= 2) show.add('opt_cage'); if (a >= 3) show.add('opt_rubber');
+  if ((e === 1 || e === 2) && (PF.eng === 'blower' || PF.eng === 'scoop')) show.add('opt_scoop');
+  if (a >= 1 && PF.arm !== 'skirt') { show.add('opt_armorL'); show.add('opt_armorR') } if (a >= 2) show.add('opt_cage'); if (a >= 3 && PF.arm !== 'skirt') show.add('opt_rubber');
   if (xl >= 2) { show.add('opt_pipeL'); show.add('opt_pipeR') }
   if (front === 'opt_bull' && a >= 3) show.delete('opt_bull');
   g.traverse(n => { if (n.name.startsWith('opt_')) n.visible = show.has(n.name) });
   // tires: bigger and wider every level, the body rides up on them
-  const TK = [1, 1.12, 1.25, 1.4, 1.55][tl] || 1, TW = [1, 1.15, 1.3, 1.45, 1.6][tl] || 1;
+  const TK = 1 + (([1, 1.12, 1.25, 1.4, 1.55][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.15, 1.3, 1.45, 1.6][tl] || 1) - 1) * (PF.tk ?? 1);
   g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * TK, s0.y * TK, s0.z * TW) } });
   const lift = (meta.wr || .35) * (TK - 1) + [0, .06, .12, .2][sl];
   // part builders
@@ -202,6 +214,23 @@ function dress(src, o) {
   const roofBusy = !!roof && roof !== 'opt_wing';
   const W = meta.W || .9, L = meta.L || 2.4, yb = meta.yb || .4, wr = meta.wr || .35, ww = meta.ww || .25;
   const R0 = A.A_rear || new THREE.Vector3(-L, yb + .2, 0);
+  // where the hood really is: cast down the centre line, back to the windshield and forward to the nose
+  const bodyMs = []; g.updateMatrixWorld(true);
+  g.traverse(n => { if (!n.isMesh || !n.visible) return; for (let p = n; p; p = p.parent) if (p.name.startsWith('opt_') || p.name.startsWith('wheel_')) return; bodyMs.push(n) });
+  const RC = new THREE.Raycaster(), DN = new THREE.Vector3(0, -1, 0), RO = new THREE.Vector3();
+  const topAt = (x, z = 0) => { RC.set(RO.set(x, 12, z), DN); const h = RC.intersectObjects(bodyMs, false)[0]; if (!h) return null; const m = Array.isArray(h.object.material) ? h.object.material[h.face.materialIndex] : h.object.material; return {y: h.point.y, glass: /glass/i.test((m && m.name) || '')} };
+  const topY = (x, z = 0, d = yb + .3) => { const t = topAt(x, z); return t ? t.y : d };
+  let HS = HOODC[o.name];
+  if (HS === undefined) { HS = null;
+    if (hoodOK) { const h0 = topAt(A.A_hood.x) || topAt(A.A_hood.x, .15);
+      if (h0) { let xw = A.A_hood.x, xf = A.A_hood.x;
+        for (let x = A.A_hood.x; x > A.A_hood.x - 1.6; x -= .04) { const t = topAt(x) ; if (!t || t.glass || t.y > h0.y + .12) break; xw = x }
+        for (let x = A.A_hood.x; x < L + .1; x += .04) { const t = topAt(x); if (!t || t.y < h0.y - .2) break; xf = x }
+        HS = {xw, xf} } }
+    HOODC[o.name] = HS }
+  const hoodLen = HS ? HS.xf - HS.xw : 0, hoodCx = HS ? HS.xw + hoodLen * .5 : 0;
+  const cabR = (meta.gx || 0) - ((meta.fit && meta.fit.cabin_length) || 1.4) / 2, cabF = (meta.gx || 0) + ((meta.fit && meta.fit.cabin_length) || 1.4) / 2;
+  const bolt = (x, y, z, s = .022, rx = 0) => mesh(new THREE.CylinderGeometry(s, s, .02, 6), kr, x, y, z, rx, 0, 0);
   // main guns: a pair on the hood corners (or the front bumper on cab-over shapes)
   if (o.gun) {
     const gk = o.gun === 'mg' && (up.guns || 0) >= 2 ? 'gun_mg2' : 'gun_' + o.gun, glv = up.guns || 0;
@@ -214,18 +243,64 @@ function dress(src, o) {
         gun.name = 'sd_gun'; gun.updateMatrixWorld(true); const gb = new THREE.Box3().setFromObject(gun); gun.userData.muz = [gb.max.x, gb.min.y + (gb.max.y - gb.min.y) * .58, (gb.min.z + gb.max.z) / 2]; gunLayers(gun, glv, sd, o.gun); }
     }
   }
-  // engine: 1 hood scoop, 2 big chrome ram-air scoop, 3 supercharger, 4 twin-stack blower with glowing stacks
-  if (e === 2) { let sb = null; g.traverse(n => { if (n.name === 'opt_scoop') { n.updateMatrixWorld(true); sb = new THREE.Box3().setFromObject(n) } });
-    if (sb && !sb.isEmpty()) { const c = sb.getCenter(new THREE.Vector3()); for (const sz of [-1, 1]) { cylX(.07, .14, CH, sb.max.x + .02, c.y + .02, sz * .13, .08); mesh(new THREE.CircleGeometry(.06, 16), upMat('gun'), sb.max.x + .095, c.y + .02, sz * .13, 0, Math.PI / 2) } } }
-  if (e >= 3) {
-    const at = hoodOK ? A.A_hood : deckFree ? A.A_deck : null;
-    if (at) { ok &= add('blower', at, .02, -.03, 0, e >= 4 ? 1.1 : .9);
-      if (e >= 4) for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cylY(.045, .22, CH, at.x + sx * .1, at.y + .42, sz * .1); cylY(.035, .02, glowM('#ff8a2a'), at.x + sx * .1, at.y + .535, sz * .1) } }
+  // engine, in the style that suits the car, always clear of the windshield
+  //  blower: scoop then a supercharger sized to the hood · scoop: low cowl intakes · trumpets: velocity stacks
+  //  stack: tall diesel stacks behind the cab · vent: glowing engine-cover louvres on the rear deck
+  const EK = [0, .78, .9, 1, 1.12][e] || 0;
+  let scB = null; if (show.has('opt_scoop')) g.traverse(n => { if (n.name !== 'opt_scoop') return; n.updateMatrixWorld(true); let sb = new THREE.Box3().setFromObject(n);
+    // slide the stock scoop forward if it sits on the glass, shrink it if the hood is short
+    if (HS) { const len = sb.max.x - sb.min.x, room = hoodLen - .16, k = Math.min(1, room / len); if (k < 1) n.scale.multiplyScalar(Math.max(.45, k)); const need = HS.xw + .1 - (sb.getCenter(new THREE.Vector3()).x - len * Math.min(1, k) / 2); if (need > 0) n.position.x += need; n.position.y += topY(n.position.x) - topY(n.position.x - Math.max(0, need)); n.updateMatrixWorld(true); sb = new THREE.Box3().setFromObject(n) }
+    scB = sb });
+  if (e === 2 && scB && !scB.isEmpty()) { const c = scB.getCenter(new THREE.Vector3()); for (const sz of [-1, 1]) { cylX(.07, .14, CH, scB.max.x + .02, c.y + .02, sz * .13, .08); mesh(new THREE.CircleGeometry(.06, 16), upMat('gun'), scB.max.x + .095, c.y + .02, sz * .13, 0, Math.PI / 2) } }
+  if (e && PF.eng === 'blower' && e >= 3) {
+    if (HS) { const s = Math.min(e >= 4 ? 1.1 : .9, (hoodLen - .2) / .53), bx = Math.max(HS.xw + .12 + .25 * s, Math.min(hoodCx, HS.xf - .3 * s)), by = topY(bx) - .03; const at = new THREE.Vector3(bx, by, 0);
+      ok &= add('blower', at, 0, 0, 0, s);
+      if (e >= 4) for (const sx of [-1, 1]) for (const sz of [-1, 1]) { cylY(.045 * s, .22 * s, CH, bx + sx * .1 * s, by + .42 * s, sz * .1 * s); cylY(.035 * s, .02, glowM('#ff8a2a'), bx + sx * .1 * s, by + .535 * s, sz * .1 * s) } }
+    else if (deckFree) ok &= add('blower', A.A_deck, .02, -.03, 0, e >= 4 ? 1.1 : .9);
   }
+  if (e && PF.eng === 'scoop' && e >= 3 && HS) { const w = Math.min(.62, hoodLen * .55), bx = Math.max(HS.xw + .1 + w / 2, hoodCx - .05), by = topY(bx), hh = e >= 4 ? .13 : .1;
+    for (const sz of [-1, 1]) { boxM(w, hh, .2, pm, bx, by + hh / 2 - .01, sz * .14); boxM(.02, hh * .7, .16, upMat('gun'), bx + w / 2 + .001, by + hh / 2, sz * .14);
+      if (e >= 4) boxM(.022, .018, .15, glowM('#ff8a2a', 1.6), bx + w / 2 + .004, by + hh / 2, sz * .14) }
+    boxM(w * .9, .025, .5, upMat('gun'), bx - .02, by + .005, 0) }
+  if (e && PF.eng === 'trumpets' && HS) { const n = e >= 3 ? 4 : e >= 2 ? 3 : 2, sp = Math.min(.15, (hoodLen - .3) / n), bx0 = Math.max(HS.xw + .16, hoodCx - sp * (n - 1) / 2), hh = .1 + e * .035;
+    boxM(sp * n + .06, .05, .36, upMat('gun'), bx0 + sp * (n - 1) / 2, topY(bx0 + sp * (n - 1) / 2) + .015, 0);
+    for (let k = 0; k < n; k++) for (const sz of [-1, 1]) { const x = bx0 + k * sp, y = topY(x) + .03; cylY(.03, hh, CH, x, y + hh / 2, sz * .1, .05); if (e >= 4) cylY(.036, .012, glowM('#ff8a2a', 1.6), x, y + hh - .02, sz * .1) } }
+  if (e && PF.eng === 'stack') { const two = e >= 2, r = .05 + e * .008, top = (meta.gz || 1.6) + .1 + e * .09, by = yb + .15, sx = PF.stx != null ? PF.stx : cabR - .12, zz = PF.stz != null ? PF.stz : W + r + .01;
+    for (const sz of two ? [-1, 1] : [1]) { cylY(r, top - by, CH, sx, (top + by) / 2, sz * zz); mesh(new THREE.CylinderGeometry(r * 1.25, r * 1.25, (top - by) * .34, 14, 1, true), upMat('gun'), sx, by + (top - by) * .52, sz * zz);
+      const tip = mesh(new THREE.CylinderGeometry(r * 1.02, r * 1.02, .16, 14), CH, sx - .04, top + .03, sz * zz, 0, 0, -.5); tip.castShadow = false;
+      boxM(.05, .03, .1, upMat('gun'), sx, by + (top - by) * .3, sz * (zz - r - .02)); boxM(.05, .03, .1, upMat('gun'), sx, by + (top - by) * .72, sz * (zz - r - .02));
+      if (e >= 3) for (let k = 0; k < 3; k++) mesh(new THREE.TorusGeometry(r * 1.3, .012, 6, 16), CH, sx, by + (top - by) * (.4 + k * .12), sz * zz, Math.PI / 2);
+      if (e >= 4) cylY(r * .8, .02, glowM('#ff8a2a', 1.8), sx - .07, top + .1, sz * zz) } }
+  if (e && PF.eng === 'vent') { const vx = PF.vx != null ? PF.vx : cabR - .45, w = .34 + e * .05, n = 2 + e, col = PF.acc || '#19c7d4';
+    const vy = topY(vx, 0, yb + .5); boxM(w + .1, .04, .62, upMat('gun'), vx, vy + .012, 0);
+    for (let k = 0; k < n; k++) { const x = vx - w / 2 + (k + .5) * w / n; const sl = boxM(.035, .05, .54, upMat('gun'), x, vy + .05, 0); sl.rotation.z = .5; if (e >= 3 || k % 2 === 0) boxM(.012, .012, .5, glowM(col, e >= 4 ? 2 : 1.3), x - .02, vy + .034, 0) }
+    if (e >= 3) for (const sz of [-1, 1]) { cylX(.07, .24, CH, vx - w / 2 - .16, vy + .09, sz * .2, .05); mesh(new THREE.CircleGeometry(.045, 14), upMat('gun'), vx - w / 2 - .281, vy + .09, sz * .2, 0, -Math.PI / 2) } }
   // exhaust: 1 chrome tail tips, 2 side pipes, 3 afterburner tips with glowing rings and heat shields
   if (xl >= 1) for (const sz of [-1, 1]) {
     const r = xl >= 3 ? .085 : .06; cylX(r, .2, CH, R0.x + .02, yb + .12, sz * W * .45, r * .9);
     if (xl >= 3) { mesh(new THREE.TorusGeometry(r * .8, .018, 8, 20), glowM('#ff6a1a'), R0.x - .085, yb + .12, sz * W * .45, 0, Math.PI / 2); boxM(.5, .015, .09, CH, -L * .25, yb + .02, sz * (W * 1.03 + .08)) }
+  }
+  // armour extras by style
+  if (a && PF.arm === 'heavy') {
+    // thicker, taller side slabs with a hazard edge and bolt rows, plus fender plates over every wheel
+    for (const nm of ['opt_armorL', 'opt_armorR']) g.traverse(n => { if (n.name !== nm) return; n.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(n), c = b.getCenter(new THREE.Vector3()), sd = c.z < 0 ? -1 : 1, hh = (b.max.y - b.min.y), ll = b.max.x - b.min.x;
+      const th = .05 + a * .02; boxM(ll * 1.06, hh * 1.18, th, kp, c.x, c.y + hh * .04, sd * (Math.abs(c.z) + th / 2 + .02)); boxM(ll * 1.06, .045, th + .012, HZ, c.x, c.y + hh * .63, sd * (Math.abs(c.z) + th / 2 + .02));
+      for (let k = 0; k < 6; k++) for (const v of [-.42, .42]) bolt(c.x - ll * .46 + k * ll * .184, c.y + hh * v, sd * (Math.abs(c.z) + th + .025), .028, Math.PI / 2);
+      if (a >= 2) for (const v of [-.3, .3]) boxM(.07, hh * 1.3, th + .03, upMat('gun'), c.x + ll * v, c.y + hh * .04, sd * (Math.abs(c.z) + th / 2 + .03)) });
+    if (a >= 2) g.traverse(n => { if (!n.name.startsWith('wheel_') || n.userData.fend) return; n.userData.fend = 1; const sd = n.position.z < 0 ? -1 : 1, R = wr * TK, fw = R * 1.5, zc = sd * (W + .05);
+      const y = Math.max(n.position.y + R * .9, yb + .25); boxM(fw, .06, .1 + ww * .2, kp, n.position.x, y + .12, zc); for (const fx of [-1, 1]) { const m = boxM(fw * .42, .06, .1 + ww * .2, kp, n.position.x + fx * fw * .62, y + .02, zc); m.rotation.z = -fx * .6 } for (const fx of [-.4, 0, .4]) bolt(n.position.x + fx * fw, y + .155, zc, .024) });
+    if (a >= 3 && A.A_front && meta.xt !== 'plow') { const F = A.A_front, pw = W * 1.9; boxM(.07, .34, pw, kp, F.x + .1, F.y - .02, 0); boxM(.075, .05, pw, HZ, F.x + .1, F.y + .15, 0); for (let k = -3; k <= 3; k++) { const m = boxM(.16, .3, .05, upMat('gun'), F.x + .05, F.y - .02, k * pw * .15); } }
+  }
+  if (a && PF.arm === 'scrap') {
+    // mismatched junkyard panels: an off-colour patch plate and a welded strap on each side
+    for (const nm of ['opt_armorL', 'opt_armorR']) g.traverse(n => { if (n.name !== nm) return; n.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(n), c = b.getCenter(new THREE.Vector3()), sd = c.z < 0 ? -1 : 1, hh = b.max.y - b.min.y, ll = b.max.x - b.min.x;
+      const p = boxM(ll * .34, hh * .8, .03, lmat('patch'), c.x + ll * .22 * sd, c.y + hh * .1, sd * (Math.abs(c.z) + .05)); p.rotation.z = .07 * sd; if (a >= 2) { const q = boxM(ll * .2, hh * .5, .03, lmat('patch2'), c.x - ll * .3 * sd, c.y - hh * .1, sd * (Math.abs(c.z) + .055)); q.rotation.z = -.1 } if (a >= 3) boxM(ll * 1.02, .05, .02, lmat('patch2'), c.x, c.y - hh * .35, sd * (Math.abs(c.z) + .07)) }) }
+  if (a && PF.arm === 'skirt') {
+    // low carbon sill blades with an accent line; splitter and canards instead of bull bars
+    const col = glowM(PF.acc || '#19c7d4', .9), x0 = -L * .5, x1 = L * .56, sl = x1 - x0;
+    for (const sd of [-1, 1]) { boxM(sl, .07 + a * .012, .06, kp, (x0 + x1) / 2, yb + .05, sd * (W + .02)); boxM(sl * .96, .012, .012, col, (x0 + x1) / 2, yb + .095 + a * .006, sd * (W + .052));
+      if (a >= 2) { const f = boxM(.3, .02, .14, kp, x1 + .02, yb + .2, sd * (W + .04)); f.rotation.x = sd * .35 } }
+    if (a >= 3 && A.A_front) { boxM(.2, .03, W * 1.9, kp, A.A_front.x - .12, yb + .02, 0); for (const sd of [-1, 1]) boxM(.3, .16, .025, kp, A.A_front.x - .04, yb + .1, sd * W * .98) }
   }
   // armour 4: armoured roof plate with glowing seams
   if (a >= 4) { const rz = (meta.gz || 1.4) + .02, rw = (meta.roofw || .6); boxM(.9, .04, rw * 1.5, GM, meta.gx || 0, rz, 0); for (const sz of [-1, 1]) boxM(.9, .02, .025, glowM('#19c7d4'), meta.gx || 0, rz + .025, sz * rw * .7) }
@@ -237,10 +312,12 @@ function dress(src, o) {
     cylY(.022, h, CH, n.position.x, n.position.y + h / 2, zo);
     for (let k = 0; k < 6; k++) mesh(new THREE.TorusGeometry(.05, .014, 6, 14), cm, n.position.x, n.position.y + h * (.28 + k * .1), zo, Math.PI / 2, 0, 0);
     cylY(.045, .05, GM, n.position.x, n.position.y + h, zo) });
-  // tires 3+: glowing rim rings; 4: neon tread lines
+  // tires 3+: a rim finish that suits the car. beadlock rings on trucks, chrome lip and redline on road cars, one thin light ring on the hypercars
   if (tl >= 3) g.traverse(n => { if (!n.name.startsWith('wheel_')) return; const s0 = n.userData.s0 || n.scale;
-    for (const f of [-1, 1]) { const t = mesh(new THREE.TorusGeometry(wr * .55 / s0.x, .02 / s0.x, 8, 28), glowM(tl >= 4 ? '#ff2fd0' : '#19c7d4', 1.2), 0, 0, f * ww * .5 / s0.z, 0, 0, 0, n); t.castShadow = false }
-    if (tl >= 4) for (const f of [-1, 1]) { const t = mesh(new THREE.TorusGeometry(wr * .98 / s0.x, .012 / s0.x, 6, 36), glowM('#19c7d4', .9), 0, 0, f * ww * .3 / s0.z, 0, 0, 0, n); t.castShadow = false } });
+    for (const f of [-1, 1]) { const zf = f * ww * .5 / s0.z;
+      if (PF.whl === 'neon') { const t = mesh(new THREE.TorusGeometry(wr * .6 / s0.x, .014 / s0.x, 8, 32), glowM(PF.acc || '#19c7d4', tl >= 4 ? 1.5 : 1), 0, 0, zf, 0, 0, 0, n); t.castShadow = false }
+      else if (PF.whl === 'bead') { const t = mesh(new THREE.TorusGeometry(wr * .62 / s0.x, .028 / s0.x, 8, 28), upMat('gun'), 0, 0, zf, 0, 0, 0, n); t.castShadow = false; const nb = tl >= 4 ? 12 : 8; for (let k = 0; k < nb; k++) { const an = k / nb * 6.283; const bm = mesh(new THREE.CylinderGeometry(.022 / s0.x, .022 / s0.x, .03 / s0.z, 6), CH, Math.cos(an) * wr * .62 / s0.x, Math.sin(an) * wr * .62 / s0.x, zf + f * .012 / s0.z, Math.PI / 2, 0, 0, n); bm.castShadow = false } }
+      else { const t = mesh(new THREE.TorusGeometry(wr * .58 / s0.x, .016 / s0.x, 8, 30), CH, 0, 0, zf, 0, 0, 0, n); t.castShadow = false; if (tl >= 4) { const r2 = mesh(new THREE.TorusGeometry(wr * .8 / s0.x, .009 / s0.x, 6, 36), RD, 0, 0, zf * .96, 0, 0, 0, n); r2.castShadow = false } } } });
   // rockets: 1 one pod a side, 2 bigger pods, 3 double-stacked pods with glowing warheads
   if (rkl) { const s = rkl >= 2 ? .66 : .5; for (const sd of [-1, 1]) { ok &= add('rockets', A.A_roof, roofBusy ? -.3 : 0, -.02, sd * (meta.roofw || .6) * .5, s);
     if (rkl >= 3) { ok &= add('rockets', A.A_roof, roofBusy ? -.3 : 0, .17, sd * (meta.roofw || .6) * .5, s); boxM(.06, .06, .06, glowM('#ff3b2f'), (A.A_roof.x + (roofBusy ? -.3 : 0)) + .32, A.A_roof.y + .3, sd * (meta.roofw || .6) * .5) } } }
@@ -252,11 +329,14 @@ function dress(src, o) {
   // mines: 1 small dispenser, 2 bigger, 3 twin dispensers, 4 twin with hazard beacon
   if (mnl) { const s = mnl >= 2 ? .72 : .58; if (mnl >= 3) for (const sz of [-1, 1]) ok &= add('mines', R0, -.02, -.12, sz * W * .4, s, Math.PI / 2, 0); else ok &= add('mines', R0, -.02, -.12, 0, s, Math.PI / 2, 0);
     if (mnl >= 4) { cylY(.05, .08, HZ, R0.x - .05, yb + .55, 0); cylY(.04, .05, glowM('#ffb020'), R0.x - .05, yb + .62, 0) } }
-  // spikes: 1 hub spikes, 2 bigger hub spikes and bumper spikes, 3 plus sill blades
-  if (spl) { g.traverse(n => { if (n.name.startsWith('wheel_') && !n.userData.spk) { n.userData.spk = 1; const side = n.position.z < 0 ? -1 : 1; ok &= add('hub_spike', n.position, 0, 0, side * (ww * TW * .5), spl >= 2 ? .85 : .6, side < 0 ? 0 : Math.PI) } });
-    const F = A.A_front || new THREE.Vector3(L, yb + .2, 0);
-    if (spl >= 2) for (let k = -2; k <= 2; k++) mesh(new THREE.ConeGeometry(.05, .22, 10), CH, F.x + .12, F.y - .05, k * W * .3, 0, 0, -Math.PI / 2);
-    if (spl >= 3) for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) mesh(new THREE.ConeGeometry(.04, .16, 8), CH, -L * .45 + k * L * .22, yb + .02, sd * (W + .1), sd * Math.PI / 2, 0, 0) }
+  // spikes: never on the wheels. 1 bumper spikes, 2 more and bigger, 3 plus sill blades. Heavy trucks get steel ram teeth, low cars get corner fangs
+  if (spl) { const F = A.A_front || new THREE.Vector3(L, yb + .2, 0);
+    if (PF.arm === 'heavy') { const n = spl >= 2 ? 5 : 3, s = .07 + spl * .02; for (let k = 0; k < n; k++) mesh(new THREE.ConeGeometry(s, s * 3, 4), upMat('gun'), F.x + .12 + s * 1.2, F.y - .02, (k - (n - 1) / 2) * W * 1.5 / n, 0, Math.PI / 4, -Math.PI / 2);
+      if (spl >= 3) for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) mesh(new THREE.ConeGeometry(.06, .2, 4), upMat('gun'), -L * .4 + k * L * .26, yb + .08, sd * (W + .16), sd * Math.PI / 2, 0, 0) }
+    else if (PF.arm === 'skirt') { for (const sd of [-1, 1]) { const b = boxM(.16 + spl * .05, .025, .06, CH, F.x + .04, yb + .16, sd * W * .8); b.rotation.y = -sd * .25; if (spl >= 2) { const c2 = boxM(.12 + spl * .04, .02, .05, CH, F.x + .03, yb + .26, sd * W * .55); c2.rotation.y = -sd * .15 } }
+      if (spl >= 3) for (const sd of [-1, 1]) boxM(L * .7, .012, .1, CH, 0, yb + .03, sd * (W + .1)) }
+    else { const n = spl >= 2 ? 5 : 3; for (let k = 0; k < n; k++) mesh(new THREE.ConeGeometry(spl >= 2 ? .05 : .04, spl >= 2 ? .22 : .16, 10), CH, F.x + .12, F.y - .05, (k - (n - 1) / 2) * W * 1.3 / n, 0, 0, -Math.PI / 2);
+      if (spl >= 3) for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) mesh(new THREE.ConeGeometry(.04, .16, 8), CH, -L * .45 + k * L * .22, yb + .02, sd * (W + .1), sd * Math.PI / 2, 0, 0) } }
   // the body rides up on bigger tires and lifted suspension
   if (lift) for (const ch of g.children) ch.position.y += lift;
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
@@ -266,7 +346,7 @@ function dress(src, o) {
 // visible gun damage levels, stacked onto each hood gun: ammo box, shield, cooling fins, barrel shroud, glowing muzzle
 const GUNCOL = {mg: '#ffae20', mini: '#ffd24a', hmg: '#ff6a2a', shred: '#ffe58a', laser: '#2fd0ff', beam: '#ff2e4e'};
 const LM = {};
-function lmat(k) { if (LM[k]) return LM[k]; const d = {ammo: ['#4d5a2c', .2, .7], plate: ['#3a3f46', .8, .4], fin: ['#9aa3ad', .9, .25], shroud: ['#24272c', .7, .35], hz: ['#f2c230', .1, .5]}[k]; return LM[k] = new THREE.MeshStandardMaterial({color: d[0], metalness: d[1], roughness: d[2]}) }
+function lmat(k) { if (LM[k]) return LM[k]; const d = {ammo: ['#4d5a2c', .2, .7], plate: ['#3a3f46', .8, .4], fin: ['#9aa3ad', .9, .25], shroud: ['#24272c', .7, .35], hz: ['#f2c230', .1, .5], patch: ['#8a8f96', .6, .6], patch2: ['#4a3a2e', .4, .8]}[k]; return LM[k] = new THREE.MeshStandardMaterial({color: d[0], metalness: d[1], roughness: d[2]}) }
 function gunLayers(gun, lv, sd, gk) {
   if (!lv) return;
   gun.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(gun), inv = gun.matrixWorld.clone().invert();

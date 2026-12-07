@@ -8,7 +8,7 @@ function showLoad(f, t) { const l = $('load'); if (G && G.demo) return; l.classL
 function hideLoad() { $('load').classList.add('out') }
 function modal(h) { $('mBody').innerHTML = h; $('sModal').classList.remove('hide') }
 $('mClose').onclick = () => { sfx.click(); $('sModal').classList.add('hide'); if (paused && G && !G.demo) $('sPause').classList.remove('hide') };
-document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; audio(); sfx.click(); const g = b.dataset.go; if (g === 'title') toTitle(); else if (g === 'career') career(); else if (g === 'quick') quick(); else if (g === 'arcade') arcade(); else if (g === 'garage') garage(); else if (g === 'settings') settings() });
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; audio(); sfx.click(); const g = b.dataset.go; if (g === 'title') toTitle(); else if (g === 'career') career(); else if (g === 'quick') quick(); else if (g === 'arcade') arcade(); else if (g === 'city') startCity(); else if (g === 'garage') garage(); else if (g === 'settings') settings() });
 function toTitle() {
  paused = false; show('sTitle'); $('hud').classList.add('hide'); $('ctl').classList.add('hide'); $('tags').innerHTML = '';
  const w = Object.values(S.ev).filter(p => p === 1).length; $('tCar').textContent = S.tier >= 3 && w >= 18 ? 'Every circuit beaten. Go again for the cash.' : TIERS[S.tier].n + ': ' + Object.keys(S.ev).filter(k => k[0] == S.tier && S.ev[k] === 1).length + ' of 5 won';
@@ -141,7 +141,7 @@ function arcResults(me, sv, place) {
 function ffReveal(i) { if (!G || !G.ffNew) return; G.ffNew = 0; setTimeout(() => modal(`<h2 style="color:${spOf(i)[4]}">Final Form</h2><p><b>${CARS[i].name}</b> is fully salvaged. It has rebuilt itself into its Final Form: lower, wider, and glowing. You will drive it from the next match on.</p>`), 900) }
 
 // ---------- pause ----------
-function pause() { if (!G || G.demo || G.ended || paused) return; paused = true; $('pInfo').textContent = MODES[G.mode].n + ' · ' + G.arena.name; $('sPause').classList.remove('hide'); engSet(0, 0, false); if (musEl) musEl.volume = .15 * mVol() }
+function pause() { if (!G || G.demo || G.ended || paused) return; paused = true; $('pInfo').textContent = G.mode === 'city' ? 'Scrap City · ' + DIST[M.max(0, G.zone)] : MODES[G.mode].n + ' · ' + G.arena.name; $('sPause').classList.remove('hide'); engSet(0, 0, false); if (musEl) musEl.volume = .15 * mVol() }
 function resume() { paused = false; $('sPause').classList.add('hide'); $('sModal').classList.add('hide'); if (musEl) musEl.volume = .4 * mVol() }
 $('pauseB').onclick = () => { audio(); pause() }; $('pRes').onclick = () => { sfx.click(); resume() };
 $('pRe').onclick = () => { sfx.click(); const o = G.o; paused = false; startMatch(o) };

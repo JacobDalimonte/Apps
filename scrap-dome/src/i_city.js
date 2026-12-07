@@ -1,0 +1,262 @@
+// ================= SCRAP CITY: the Wreck Rally street plan, rebuilt in 3D =================
+// Same seed, same streets, river, bridges and six districts. Traffic to wreck, Parking Enforcement when you get everyone mad, and a gang in every district.
+const CK = .1;   // Wreck Rally pixels to metres
+const DIST = ['Rustworks', 'Downtown', 'Maple Heights', 'The Docks', 'Old Town', 'Neon Strip'];
+const GANGS = [['Rust Rats', '#b8452f'], ['The Suits', '#3a3a44'], ['Cul-de-Sac Crew', '#7fa37a'], ['Dock Dogs', '#2f6fb8'], ['Old Guard', '#8a6a3a'], ['Neon Kings', '#ff2e7e']];
+const COPSAY = ['THAT WAS A LOADING ZONE', 'I SAW YOU NOT PAY', 'I HAVE A LITTLE PRINTER', 'SIR. SIR. THE METER.', 'THIS IS GOING IN MY BINDER'];
+const CIVS = [[0, 'Commuter'], [0, 'Commuter'], [1, 'Pizza Guy'], [2, 'Ice Cream Guy'], [4, 'Soccer Mom'], [4, 'Carpool'], [5, 'Cab'], [5, 'Cab'], [6, 'Delivery Van'], [7, 'Farmer'], [13, 'Funeral Guy'], [18, 'School Bus']];
+const TOD = [
+ {tod: 0, sky: ['#4f8fd0', '#bcd8ee', '#e8dcc8'], fog: '#c4d0da', sun: [.7, 1.5, .5], sunC: '#fff4e0', sunI: 2.6, hemi: ['#d8e8ff', '#6a6a66', 1.1], night: 0},
+ {tod: 1, sky: ['#2a2f5a', '#d07a50', '#f0b070'], fog: '#b98a78', sun: [-1, .55, .4], sunC: '#ffb070', sunI: 2, hemi: ['#b8a8c8', '#504038', .95], night: 0, lamps: 1},
+ {tod: 2, sky: ['#04060c', '#0e1626', '#241c34'], fog: '#0e1420', sun: [.4, 1.8, .9], sunC: '#9fb4ff', sunI: .85, hemi: ['#5a6a9a', '#1c1c20', .75], night: 1, lamps: 1}];
+const CITY = {id: 'city', name: 'Scrap City', blurb: 'Six districts, one river and nowhere to park.', shape: 'city', bank: 0, bh: 0, grip: 1, tex: 'asphalt_02', tint: '#7d828a', rep: 1, ramps: [], obs: [], hulks: 0, props: {}, lava: [], wall: '#f2c230', wall2: '#2b2e32'};
+function cityCore(){let sd=90731;const sr=()=>(sd=(sd*16807)%2147483647)/2147483647,sp=(a,b)=>a+sr()*(b-a);
+ const NX=20,NY=15,BX=10,BY=6,JC=10,RWX=[],RWY=[],BW=[],BH=[],RX=[],RY=[],rw=(i,n,b)=>i===b?290:i===0||i===n?190:sr()<.24?150:sr()<.3?230:180;
+ for(let i=0;i<=NX;i++)RWX.push(rw(i,NX,BX));for(let j=0;j<=NY;j++)RWY.push(j===JC||j===JC+1?200:rw(j,NY,BY));
+ for(let i=0;i<NX;i++)BW.push(M.round(sp(270,480)));for(let j=0;j<NY;j++)BH.push(j===JC?M.round(sp(300,340)):M.round(sp(270,450)));
+ let x=0;for(let i=0;i<=NX;i++){RX.push(x);x+=RWX[i]+(i<NX?BW[i]:0)}let y=0;for(let j=0;j<=NY;j++){RY.push(y);y+=RWY[j]+(j<NY?BH[j]:0)}
+ const W=x,H=y,NXc=RX.map((v,i)=>v+RWX[i]/2),NYc=RY.map((v,j)=>v+RWY[j]/2),cutV=new Set(),cutH=new Set(),own=new Array(NX*NY).fill(-1),blocks=[],bridges=[2,6,BX,14,18];
+ for(let i=0;i<=NX;i++)if(!bridges.includes(i))cutV.add(i+','+JC);
+ const eOK=(i,j,d)=>{const a=i+d[0],b=j+d[1];if(a<0||b<0||a>NX||b>NY)return false;return d[0]?!cutH.has(j+','+(d[0]>0?i:i-1)):!cutV.has(i+','+(d[1]>0?j:j-1))},
+  deg=(i,j)=>[[1,0],[-1,0],[0,1],[0,-1]].filter(d=>eOK(i,j,d)).length;
+ for(let t=0,n=0;t<400&&n<34;t++){const i=sr()*NX|0,j=sr()*NY|0,hz=sr()<.5,i2=i+(hz?1:0),j2=j+(hz?0:1);if(i2>=NX||j2>=NY||j===JC||j2===JC||own[j*NX+i]>=0||own[j2*NX+i2]>=0)continue;
+  if(hz?i2===BX:(j2===BY||j2===JC+1))continue;const S_=hz?cutV:cutH,key=hz?i2+','+j:j2+','+i;S_.add(key);
+  const a=hz?[i2,j]:[i,j2],b=hz?[i2,j+1]:[i+1,j2];if(deg(a[0],a[1])<2||deg(b[0],b[1])<2){S_.delete(key);continue}
+  own[j*NX+i]=own[j2*NX+i2]=blocks.length;blocks.push({x:RX[i]+RWX[i],y:RY[j]+RWY[j],w:RX[i2]+RWX[i2]+BW[i2]-RX[i]-RWX[i],h:RY[j2]+RWY[j2]+BH[j2]-RY[j]-RWY[j],i,j,big:1});n++}
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++)if(own[j*NX+i]<0){own[j*NX+i]=blocks.length;blocks.push({x:RX[i]+RWX[i],y:RY[j]+RWY[j],w:BW[i],h:BH[j],i,j})}
+ // districts: jittered nearest-seed so borders wander
+ const seeds=[[3,3,0],[10,4.5,1],[16,2,2],[13,12.5,3],[4,11,4],[16.5,7.5,5],[6,6,4],[17,13,2],[1,13.5,0]];
+ const KT=[[['bld',.38],['lot',.14],['junk',.14],['vacant',.12],['site',.12],['gas',.1]],[['bld',.7],['plaza',.1],['park',.05],['lot',.12],['junk',.03]],[['bld',.6],['park',.22],['court',.1],['gas',.06],['lot',.02]],[['bld',.36],['yard',.3],['lot',.12],['junk',.14],['vacant',.08]],[['bld',.68],['park',.1],['plaza',.12],['court',.06],['lot',.04]],[['bld',.56],['lot',.24],['gas',.12],['junk',.08]]];
+ for(const b of blocks){const cx_=b.i+(b.big&&b.w>b.h?.5:0)+sp(-1.1,1.1),cy_=b.j+(b.big&&b.h>b.w?.5:0)+sp(-1.1,1.1);let best=0,bd=1e9;for(const q of seeds){const d=(q[0]-cx_)**2+((q[1]-cy_)*1.15)**2;if(d<bd){bd=d;best=q[2]}}b.z=best;
+  if(b.j===JC){b.kind='water';b.open=true;continue}
+  if(b.big)b.kind=[['site','vacant','bld'],['bld','plaza'],['park'],['yard'],['park','plaza'],['lot','bld']][b.z][sr()*[3,2,1,1,2,2][b.z]|0];
+  else{let r=sr();b.kind='bld';for(const q of KT[b.z]){if(r<q[1]){b.kind=q[0];break}r-=q[1]}}
+  if(b.i===BX&&(b.j===BY||b.j===BY-1)||b.i===BX-1&&(b.j===BY||b.j===BY-1))b.kind='bld';b.open=b.kind!=='bld'&&b.kind!=='yard'}
+ const rb=[{i:BX,j:BY,x:NXc[BX],y:NYc[BY],r:62,big:1}],cand=[];for(let j=1;j<NY;j++)for(let i=1;i<NX;i++)if(deg(i,j)===4&&RWX[i]>=180&&RWY[j]>=180&&j!==JC&&j!==JC+1)cand.push([i,j]);
+ for(let t=0;t<200&&rb.length<13;t++){const q=cand[sr()*cand.length|0];if(rb.some(o=>M.abs(o.i-q[0])+M.abs(o.j-q[1])<4))continue;rb.push({i:q[0],j:q[1],x:NXc[q[0]],y:NYc[q[1]],r:sr()<.3?50:40})}
+ const med=[];for(let j=0;j<NY;j++)if(j!==JC)med.push({x:NXc[BX]-12,y:RY[j]+RWY[j]+46,w:24,h:BH[j]-92,lo:1});for(let i=0;i<NX;i++)med.push({x:RX[i]+RWX[i]+46,y:NYc[BY]-12,w:BW[i]-92,h:24,lo:1});
+ const segs=[];for(let j=0;j<=NY;j++)for(let i=0;i<NX;i++)if(!cutH.has(j+','+i))segs.push({hz:1,a:RX[i]+RWX[i],b:RX[i+1],c:NYc[j],w:RWY[j],bl:j===BY});
+ for(let i=0;i<=NX;i++)for(let j=0;j<NY;j++)if(!cutV.has(i+','+j))segs.push({hz:0,a:RY[j]+RWY[j],b:RY[j+1],c:NXc[i],w:RWX[i],bl:i===BX,br:j===JC});
+ const river={y:RY[JC]+RWY[JC],h:BH[JC]},cell=(v,A,n)=>{let k=0;while(k<n-1&&A[k+1]<=v)k++;return k},
+  zoneAt=(x,y)=>blocks[own[cell(y,RY,NY)*NX+cell(x,RX,NX)]].z;
+ blocks.forEach((b,k)=>{b.id=k;b.seed=1000+k*7919});
+ return{NX,NY,BX,BY,JC,RWX,RWY,BW,BH,RX,RY,NXc,NYc,W,H,cutV,cutH,blocks,rb,med,segs,eOK,deg,zoneAt,river,bridges}}
+let CT = null;
+function cityData() {
+ if (CT) return CT; const C = cityCore(), ox = C.W / 2, oz = C.H / 2, X = v => (v - ox) * CK, Z = v => (v - oz) * CK;
+ const T = CT = {C, X, Z, nx: C.NXc.map(X), nz: C.NYc.map(Z), bx0: X(0), bx1: X(C.W), bz0: Z(0), bz1: Z(C.H), solids: [], blds: [], water: [], blocks: []};
+ const HZ = [[6, 13], [24, 78], [5, 10], [8, 15], [10, 22], [14, 42]], TY = ['ware', 'office', 'brick', 'ware', 'brick', 'neon'];
+ const TINT = [['#9a7a66', '#8a8f96', '#7d6a5a', '#a0a4a8'], ['#cfe0f0', '#a8c4e0', '#e8eef4', '#9fb8d0', '#d8d0c0'], ['#e8dcc8', '#d8b8a0', '#c8d8c0', '#f0e8d8', '#b8c8d8'], ['#7a8a96', '#9a9488', '#6a7a70', '#b0a898'], ['#c89878', '#b87a5a', '#d8c0a0', '#a86a50', '#c8b090'], ['#5a4a7a', '#3a3a5a', '#7a4a7a', '#4a5a8a']];
+ for (const b of C.blocks) { const q = {x0: X(b.x), z0: Z(b.y), x1: X(b.x + b.w), z1: Z(b.y + b.h), kind: b.kind, z: b.z, open: b.open, big: b.big}; T.blocks.push(q);
+  if (b.kind === 'water' || b.open) continue;
+  let sd = b.seed; const sr = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ins = b.kind === 'yard' ? 3.5 : 2.6;
+  const r0 = {x0: q.x0 + ins, z0: q.z0 + ins, x1: q.x1 - ins, z1: q.z1 - ins}; T.solids.push(r0);
+  const zz = b.kind === 'yard' ? 3 : b.z, ty = b.kind === 'yard' ? 'ware' : TY[zz], hr = HZ[zz];
+  const split = r => { const w = r.x1 - r.x0, d = r.z1 - r.z0; if (M.max(w, d) > (zz === 1 ? 30 : 20) && sr() < .9) { const t = .35 + sr() * .3; if (w > d) { const m = r.x0 + w * t; split({x0: r.x0, z0: r.z0, x1: m, z1: r.z1}); split({x0: m, z0: r.z0, x1: r.x1, z1: r.z1}) } else { const m = r.z0 + d * t; split({x0: r.x0, z0: r.z0, x1: r.x1, z1: m}); split({x0: r.x0, z0: m, x1: r.x1, z1: r.z1}) } return }
+   const tall = zz === 1 && sr() < .25 ? 1.5 : 1; T.blds.push({x0: r.x0, z0: r.z0, x1: r.x1, z1: r.z1, h: (hr[0] + sr() * (hr[1] - hr[0])) * tall, ty, tint: TINT[zz][sr() * TINT[zz].length | 0], z: zz}) };
+  split(r0) }
+ // the river: solid water between the bridges
+ const rz0 = Z(C.river.y) + 1.2, rz1 = Z(C.river.y + C.river.h) - 1.2; let st = T.bx0 - 60;
+ for (const i of C.bridges.slice().sort((a, b) => a - b)) { const w = {x0: st, z0: rz0, x1: X(C.RX[i]), z1: rz1}; T.water.push(w); T.solids.push(w); st = X(C.RX[i] + C.RWX[i]) }
+ { const w = {x0: st, z0: rz0, x1: T.bx1 + 60, z1: rz1}; T.water.push(w); T.solids.push(w) }
+ // collision grid
+ const CS = 16; T.gw = M.ceil((T.bx1 - T.bx0) / CS); T.gh = M.ceil((T.bz1 - T.bz0) / CS); T.grid = new Array(T.gw * T.gh);
+ for (const s of T.solids) { s.cx = (s.x0 + s.x1) / 2; s.cz = (s.z0 + s.z1) / 2; s.hx = (s.x1 - s.x0) / 2; s.hz = (s.z1 - s.z0) / 2;
+  const i0 = M.max(0, M.floor((s.x0 - 11 - T.bx0) / CS)), i1 = M.min(T.gw - 1, M.floor((s.x1 + 11 - T.bx0) / CS)), j0 = M.max(0, M.floor((s.z0 - 11 - T.bz0) / CS)), j1 = M.min(T.gh - 1, M.floor((s.z1 + 11 - T.bz0) / CS));
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) (T.grid[j * T.gw + i] || (T.grid[j * T.gw + i] = [])).push(s) }
+ T.zoneAt = (x, z) => C.zoneAt(x / CK + ox, z / CK + oz);
+ T.nodeAt = (x, z) => { let bi = 0, bj = 0, d = 1e9; for (let i = 0; i <= C.NX; i++) { const e = M.abs(T.nx[i] - x); if (e < d) { d = e; bi = i } } d = 1e9; for (let j = 0; j <= C.NY; j++) { const e = M.abs(T.nz[j] - z); if (e < d) { d = e; bj = j } } return [bi, bj] };
+ T.nbrs = (i, j) => [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(d => C.eOK(i, j, d)).map(d => [i + d[0], j + d[1]]);
+ T.half = (i, j, i2, j2) => (i === i2 ? C.RWX[i] : C.RWY[j]) * CK / 2;
+ return T }
+function citySdf(x, z) {
+ const T = CT; let d = M.min(x - T.bx0, T.bx1 - x, z - T.bz0, T.bz1 - z, 10); if (d < 0) return d;
+ const L = T.grid[(((z - T.bz0) / 16) | 0) * T.gw + (((x - T.bx0) / 16) | 0)];
+ if (L) for (let k = 0; k < L.length; k++) { const s = L[k], qx = M.abs(x - s.cx) - s.hx, qz = M.abs(z - s.cz) - s.hz, o = qx > 0 || qz > 0 ? M.hypot(M.max(qx, 0), M.max(qz, 0)) : M.max(qx, qz); if (o < d) d = o }
+ return d }
+function cityLOS(x0, z0, x1, z1) { const d = M.hypot(x1 - x0, z1 - z0), n = M.ceil(d / 4); for (let k = 1; k < n; k++) { const t = k / n; if (citySdf(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t) < .8) return false } return true }
+// how many intersections from every node to the player's
+function cityFlow(i0, j0) { const C = CT.C, w = C.NX + 1, F = new Int16Array(w * (C.NY + 1)).fill(999), q = [[i0, j0]]; F[j0 * w + i0] = 0;
+ for (let h = 0; h < q.length; h++) { const [i, j] = q[h], d = F[j * w + i]; for (const [a, b] of CT.nbrs(i, j)) if (F[b * w + a] > d + 1) { F[b * w + a] = d + 1; q.push([a, b]) } } return F }
+
+// ---------- building the city ----------
+function cityBuild(A) {
+ const T = cityData(), C = T.C, Wm = T.bx1 - T.bx0, Hm = T.bz1 - T.bz0, night = A.night, dm = new THREE.Object3D(), col = new THREE.Color();
+ T.sky = ARG.children[0]; SC.fog.near = 55; SC.fog.far = 250;
+ const grd = new THREE.Mesh(new THREE.PlaneGeometry(Wm + 400, Hm + 400).rotateX(-M.PI / 2), new THREE.MeshStandardMaterial({map: tex('asphalt_02', 110), color: night ? '#5a5e66' : '#80858c', roughness: .95})); grd.receiveShadow = true; ARG.add(grd);
+ // block slabs, one instanced mesh per surface
+ const SURF = {pave: ['concrete_pavement', 5, ['bld', 'yard', 'plaza', 'gas', 'court']], grass: ['leafy_grass', 6, ['park']], dirt: ['dry_ground_01', 4, ['junk', 'vacant', 'site']], lot: ['asphalt_02', 3, ['lot']]};
+ const KC = {bld: '#b4b2ac', yard: '#8f9296', plaza: '#d8cfc0', gas: '#a8acb0', court: '#c86a4a', park: '#8fcf7a', junk: '#b08a68', vacant: '#c4a888', site: '#d8b890', lot: '#b8bcc4'};
+ for (const k in SURF) { const [tn, rep, kinds] = SURF[k], bl = T.blocks.filter(b => kinds.includes(b.kind)); if (!bl.length) continue;
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .1, 1), new THREE.MeshStandardMaterial({map: tex(tn, rep), roughness: .95}), bl.length);
+  bl.forEach((b, n) => { dm.position.set((b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2); dm.scale.set(b.x1 - b.x0, 1, b.z1 - b.z0); dm.rotation.set(0, 0, 0); dm.updateMatrix(); im.setMatrixAt(n, dm.matrix); im.setColorAt(n, col.set(KC[b.kind]).multiplyScalar(night ? .7 : 1)) });
+  im.receiveShadow = true; ARG.add(im) }
+ // parking bays on the lots
+ { const lots = T.blocks.filter(b => b.kind === 'lot'), lt = cvTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f4f4f4'; g.lineWidth = 3; for (let x = 8; x < w; x += 16) { g.beginPath(); g.moveTo(x, 8); g.lineTo(x, 52); g.moveTo(x, 76); g.lineTo(x, 120); g.stroke() } }, [3, 2]);
+  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-M.PI / 2), new THREE.MeshBasicMaterial({map: lt, transparent: true, opacity: .55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2}), lots.length);
+  lots.forEach((b, n) => { dm.position.set((b.x0 + b.x1) / 2, .06, (b.z0 + b.z1) / 2); dm.scale.set(b.x1 - b.x0 - 6, 1, b.z1 - b.z0 - 6); dm.updateMatrix(); im.setMatrixAt(n, dm.matrix) }); ARG.add(im) }
+ // road paint: a double yellow centre line everywhere, dashed lanes on the wide roads, a planted median down the two boulevards
+ { const yp = [], yi = [], wp = [], wu = [], wi = [];
+  const quad = (P, I, U, x0, z0, x1, z1, hw, len) => { const hz = M.abs(x1 - x0) > M.abs(z1 - z0), n = P.length / 3; if (hz) P.push(x0, .03, z0 - hw, x1, .03, z0 - hw, x0, .03, z0 + hw, x1, .03, z0 + hw); else P.push(x0 + hw, .03, z0, x0 + hw, .03, z1, x0 - hw, .03, z0, x0 - hw, .03, z1); I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); if (U) U.push(0, 0, len / 9, 0, 0, 1, len / 9, 1) };
+  for (const s of C.segs) { const w = s.w * CK, a = (s.hz ? T.X : T.Z)(s.a), b = (s.hz ? T.X : T.Z)(s.b), c = (s.hz ? T.Z : T.X)(s.c), len = b - a; if (len < 4) continue;
+   const P0 = t => s.hz ? [a, c + t, b, c + t] : [c + t, a, c + t, b];
+   if (!s.bl) for (const t of [-.22, .22]) quad(yp, yi, null, ...P0(t), .09, len);
+   if (w >= 17.5) for (const t of [-w / 4, w / 4]) quad(wp, wi, wu, ...P0(t), .08, len);
+   for (const t of [-w / 2 + .5, w / 2 - .5]) quad(wp, wi, wu, ...P0(t), .06, 0) }
+  const mk = (P, I, U, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (U) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const m = new THREE.Mesh(g, mat); ARG.add(m) };
+  mk(yp, yi, null, new THREE.MeshBasicMaterial({color: night ? '#a88a1c' : '#e2b326', polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false}));
+  const dt = cvTex(64, 4, (g, w, h) => { g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w, h); g.clearRect(w * .55, 0, w * .45, h) }); dt.wrapS = THREE.RepeatWrapping;
+  mk(wp, wi, wu, new THREE.MeshBasicMaterial({map: dt, transparent: true, opacity: night ? .5 : .8, alphaTest: .3, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false}));
+  const med = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .22, 1), new THREE.MeshStandardMaterial({map: tex('leafy_grass', 2), color: night ? '#5a8a52' : '#8fcf7a', roughness: 1}), C.med.length);
+  C.med.forEach((m, n) => { dm.position.set(T.X(m.x + m.w / 2), .05, T.Z(m.y + m.h / 2)); dm.scale.set(m.w * CK, 1, m.h * CK); dm.updateMatrix(); med.setMatrixAt(n, dm.matrix) }); ARG.add(med) }
+ // buildings: merged boxes, windows from one tiled texture, lit at night
+ { const tile = cvTex(256, 256, (g, w, h) => { g.fillStyle = '#e9e6e0'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.fillStyle = `hsl(${205 + rnd(20)},${28 + rnd(20)}%,${24 + rnd(14)}%)`; g.fillRect(i * 64 + 9, j * 64 + 12, 46, 36); g.fillStyle = '#ffffff22'; g.fillRect(i * 64 + 9, j * 64 + 12, 46, 8); g.fillStyle = '#0003'; g.fillRect(i * 64 + 9, j * 64 + 46, 46, 3) } g.fillStyle = '#0000000d'; for (let i = 0; i < 300; i++) g.fillRect(rnd(w), rnd(h), rnd(2, 9), 1) }, [1, 1]);
+  const lit = cvTex(256, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (M.random() < .55) { g.fillStyle = pick(['#ffd9a0', '#fff0c8', '#bfe0ff', '#ffc070']); g.fillRect(i * 64 + 9, j * 64 + 12, 46, 36) } }, [1, 1]);
+  const glassT = cvTex(256, 256, (g, w, h) => { g.fillStyle = '#5f7286'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.fillStyle = `hsl(${205 + rnd(14)},${20 + rnd(12)}%,${44 + rnd(16)}%)`; g.fillRect(i * 64 + 2, j * 64 + 3, 60, 58) } g.fillStyle = '#e6ebf0'; for (let i = 0; i <= 4; i++) { g.fillRect(i * 64 - 1, 0, 2, h); g.fillRect(0, i * 64 - 1.5, w, 3) } }, [1, 1]);
+  const wareT = cvTex(128, 128, (g, w, h) => { g.fillStyle = '#d8d8d4'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { g.fillStyle = '#0000001c'; g.fillRect(x, 0, 3, h); g.fillStyle = '#ffffff30'; g.fillRect(x + 4, 0, 2, h) } g.fillStyle = '#00000022'; g.fillRect(0, h - 10, w, 10) }, [1, 1]);
+  const sets = {}; const S_ = k => sets[k] || (sets[k] = {p: [], u: [], c: [], i: []}), roof = S_('roof');
+  for (const b of T.blds) { const s = S_(b.ty === 'neon' ? 'office' : b.ty), u0 = b.ty === 'ware' ? 6 : 11, v0 = b.ty === 'ware' ? 6 : 12.4; col.set(b.tint); if (b.ty === 'neon') col.multiplyScalar(1.3);
+   const w = b.x1 - b.x0, d = b.z1 - b.z0, uo = M.floor(rnd(4)) / 4, vo = M.floor(rnd(4)) / 4;
+   const face = (ax, az, bx, bz, len) => { const n = s.p.length / 3; s.p.push(ax, 0, az, bx, 0, bz, ax, b.h, az, bx, b.h, bz); s.u.push(uo, vo, uo + len / u0, vo, uo, vo + b.h / v0, uo + len / u0, vo + b.h / v0); for (let k = 0; k < 4; k++) s.c.push(col.r, col.g, col.b); s.i.push(n, n + 1, n + 2, n + 2, n + 1, n + 3) };
+   face(b.x0, b.z1, b.x1, b.z1, w); face(b.x1, b.z1, b.x1, b.z0, d); face(b.x1, b.z0, b.x0, b.z0, w); face(b.x0, b.z0, b.x0, b.z1, d);
+   const n = roof.p.length / 3, k = b.ty === 'ware' ? .55 : .32; roof.p.push(b.x0, b.h, b.z1, b.x1, b.h, b.z1, b.x0, b.h, b.z0, b.x1, b.h, b.z0); for (let q = 0; q < 4; q++) roof.c.push(col.r * k, col.g * k, col.b * k); roof.i.push(n, n + 1, n + 2, n + 2, n + 1, n + 3) }
+  const MAT = {brick: new THREE.MeshStandardMaterial({map: tile, vertexColors: true, roughness: .85, emissiveMap: lit, emissive: '#ffffff', emissiveIntensity: night ? .9 : A.lamps ? .35 : 0}),
+   office: new THREE.MeshStandardMaterial({map: glassT, vertexColors: true, roughness: .22, metalness: .55, emissiveMap: lit, emissive: '#ffffff', emissiveIntensity: night ? .7 : A.lamps ? .3 : 0}),
+   ware: new THREE.MeshStandardMaterial({map: wareT, vertexColors: true, roughness: .7, metalness: .35}), roof: new THREE.MeshStandardMaterial({vertexColors: true, roughness: .95})};
+  for (const k in sets) { const s = sets[k], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(s.p, 3)); if (s.u.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(s.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(s.c, 3)); g.setIndex(s.i); g.computeVertexNormals(); const m = new THREE.Mesh(g, MAT[k]); m.castShadow = k !== 'roof'; m.receiveShadow = true; ARG.add(m) } }
+ // the river, its walls and the bridge rails
+ { const wm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-M.PI / 2), new THREE.MeshStandardMaterial({color: night ? '#12304a' : '#2f7fa8', roughness: .12, metalness: .4}), T.water.length);
+  const rail = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({map: barrierTex(A), roughness: .85}), T.water.length * 4); let n = 0;
+  T.water.forEach((w, k) => { const cx = (w.x0 + w.x1) / 2, cz = (w.z0 + w.z1) / 2, lx = w.x1 - w.x0, lz = w.z1 - w.z0; dm.rotation.set(0, 0, 0); dm.position.set(cx, .07, cz); dm.scale.set(lx, 1, lz); dm.updateMatrix(); wm.setMatrixAt(k, dm.matrix);
+   for (const [x, z, sx, sz] of [[cx, w.z0 + .25, lx, .5], [cx, w.z1 - .25, lx, .5], [w.x0 + .25, cz, .5, lz], [w.x1 - .25, cz, .5, lz]]) { dm.position.set(x, .5, z); dm.scale.set(sx, 1, sz); dm.updateMatrix(); rail.setMatrixAt(n++, dm.matrix) } });
+  rail.castShadow = true; ARG.add(wm); ARG.add(rail) }
+ // city limits: barriers all the way round
+ { const bm = new THREE.MeshStandardMaterial({map: barrierTex(A), roughness: .85}); for (const [x, z, sx, sz] of [[0, T.bz0 - .6, Wm + 2.4, 1.2], [0, T.bz1 + .6, Wm + 2.4, 1.2], [T.bx0 - .6, 0, 1.2, Hm], [T.bx1 + .6, 0, 1.2, Hm]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, 1.6, sz), bm); m.position.set(x, .8, z); ARG.add(m) } }
+ // trees in the parks and on the medians
+ { const pts = []; for (const b of T.blocks) if (b.kind === 'park' || b.kind === 'court') { const n = b.kind === 'park' ? M.round((b.x1 - b.x0) * (b.z1 - b.z0) / 90) : 3; for (let k = 0; k < n; k++) pts.push([rnd(b.x0 + 3, b.x1 - 3), rnd(b.z0 + 3, b.z1 - 3), rnd(.8, 1.4)]) }
+  const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.22, .3, 2.2, 6), new THREE.MeshStandardMaterial({color: '#5a4030', roughness: 1}), pts.length), lf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.9, 1), new THREE.MeshStandardMaterial({color: night ? '#2c5a30' : '#4c9a48', roughness: 1, flatShading: true}), pts.length);
+  pts.forEach((p, n) => { dm.rotation.set(0, rnd(TAU), 0); dm.position.set(p[0], 1.1 * p[2], p[1]); dm.scale.setScalar(p[2]); dm.updateMatrix(); tr.setMatrixAt(n, dm.matrix); dm.position.y = 3.3 * p[2]; dm.scale.set(p[2], p[2] * rnd(.9, 1.3), p[2]); dm.updateMatrix(); lf.setMatrixAt(n, dm.matrix); lf.setColorAt(n, col.setHSL(.3 + rnd(-.04, .04), .45, night ? .22 : .36)) });
+  tr.castShadow = lf.castShadow = true; ARG.add(tr); ARG.add(lf) }
+ // street lamps on two corners of every intersection; their glow is one cloud of points
+ { const pts = []; for (let j = 0; j <= C.NY; j++) for (let i = 0; i <= C.NX; i++) { if (!T.nbrs(i, j).length) continue; const hx = C.RWX[i] * CK / 2 + .9, hz = C.RWY[j] * CK / 2 + .9; pts.push([T.nx[i] + hx, T.nz[j] + hz], [T.nx[i] - hx, T.nz[j] - hz]) }
+  const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.09, .13, 7, 6), new THREE.MeshStandardMaterial({color: '#3a3f46', metalness: .7, roughness: .5}), pts.length);
+  pts.forEach((p, n) => { dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.position.set(p[0], 3.5, p[1]); dm.updateMatrix(); pole.setMatrixAt(n, dm.matrix) }); ARG.add(pole);
+  if (A.lamps) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => [p[0], 7.1, p[1]]), 3)); ARG.add(new THREE.Points(g, new THREE.PointsMaterial({map: glowTex, color: '#ffd9a0', size: night ? 5 : 3.5, transparent: true, opacity: night ? .95 : .6, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true}))) } }
+ // the golden hubcap on the middle roundabout: the one thing in town you cannot drive through
+ { const x = T.nx[C.BX], z = T.nz[C.BY], g = new THREE.Group(); const pl = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 1.1, 24), new THREE.MeshStandardMaterial({map: tex('concrete_pavement', 2), roughness: .9})); pl.position.y = .55; g.add(pl);
+  const gold = new THREE.MeshStandardMaterial({color: '#f2c230', metalness: 1, roughness: .22}); const hub = new THREE.Mesh(new THREE.TorusGeometry(2.6, .5, 12, 32), gold); hub.position.y = 4.4; g.add(hub); const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, .3, 24).rotateX(M.PI / 2), gold); disc.position.y = 4.4; g.add(disc); const post = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 1.2, 10), gold); post.position.y = 1.5; g.add(post);
+  g.traverse(n => { if (n.isMesh) n.castShadow = true }); g.position.set(x, 0, z); g.rotation.y = .6; ARG.add(g); STAT.push({x, z, r: 4.5, h: 6}) }
+ // the map for the corner of the screen: one pixel is two metres
+ { const c = document.createElement('canvas'); c.width = M.ceil(Wm / 2); c.height = M.ceil(Hm / 2); const g = c.getContext('2d'); g.fillStyle = '#4a5058'; g.fillRect(0, 0, c.width, c.height);
+  const MC = {bld: '#16191d', yard: '#1c2024', park: '#234a28', court: '#3a4a2c', plaza: '#34373c', lot: '#2c3036', gas: '#34373c', junk: '#3a3026', vacant: '#3a3026', site: '#3a3026'};
+  for (const b of T.blocks) if (b.kind !== 'water') { g.fillStyle = MC[b.kind] || '#222'; g.fillRect((b.x0 - T.bx0) / 2, (b.z0 - T.bz0) / 2, (b.x1 - b.x0) / 2, (b.z1 - b.z0) / 2) }
+  g.fillStyle = '#2a6f98'; for (const w of T.water) g.fillRect((w.x0 - T.bx0) / 2, (w.z0 - T.bz0) / 2, (w.x1 - w.x0) / 2, (w.z1 - w.z0) / 2); T.map = c }
+}
+
+// ---------- playing in the city ----------
+function cityLane(P, Q) { // the right-hand lane from node P to node Q: start, end, direction
+ const T = CT, ax = T.nx[P[0]], az = T.nz[P[1]], bx = T.nx[Q[0]], bz = T.nz[Q[1]], l = M.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / l, dz = (bz - az) / l, off = M.min(T.half(P[0], P[1], Q[0], Q[1]) * .5, 4.6);
+ return {ax: ax - dz * off, az: az + dx * off, bx: bx - dz * off, bz: bz + dx * off, dx, dz, l} }
+function citySpot(minD, maxD, zone) { // a lane point that far from the player, out of sight when it can be
+ const T = CT, C = T.C, me = G.me; let fall = null;
+ for (let t = 0; t < 40; t++) { const i = M.random() * (C.NX + 1) | 0, j = M.random() * (C.NY + 1) | 0, nb = T.nbrs(i, j); if (!nb.length) continue; const Q = pick(nb), ln = cityLane([i, j], Q), f = rnd(.25, .75), x = ln.ax + ln.dx * ln.l * f, z = ln.az + ln.dz * ln.l * f, d = M.hypot(x - me.x, z - me.z);
+  if (d < minD || d > maxD || citySdf(x, z) < 1.6) continue; if (zone !== undefined && T.zoneAt(x, z) !== zone) continue; if (G.cars.some(o => (o.x - x) ** 2 + (o.z - z) ** 2 < 90)) continue;
+  const s = {x, z, h: M.atan2(-ln.dz, ln.dx), P: [i, j], Q}; if (t < 25 && cityLOS(me.x, me.z, x, z)) { fall = fall || s; continue } return s }
+ return fall }
+async function citySpawn(kind, o = {}) {
+ const g0 = G; g0.pend++; let i, name, cs, up = up0(), hpK = .4, skill = .5, aggr = .5, gun = '';
+ if (kind === 'civ') { const q = pick(CIVS); i = q[0]; name = q[1]; cs = cos0(i); cs.paint = i === 5 ? '#ffd23f' : i === 18 ? '#e0b020' : i === 13 ? '#1a1a1e' : i === 2 ? '#f4c6d8' : pick(PAINT); cs.stripe = i === 5 ? 1 : 0 }
+ else if (kind === 'cop') { i = o.big ? 6 : 4; name = o.big ? 'Head Of Parking' : 'Parking Enforcement'; cs = cos0(i); cs.paint = '#f2f2f2'; cs.stripe = 1; cs.roof = 'bar'; cs.front = 'bull'; up.engine = 2; up.tires = 2; up.armor = o.big ? 3 : 1; hpK = o.big ? .9 : .55; skill = .75; aggr = .9 }
+ else { i = pick([3, 9, 10, 12]); name = GANGS[o.z][0]; cs = cos0(i); cs.paint = GANGS[o.z][1]; cs.stripe = 2; cs.decal = 'flames'; const t = M.min(3, S.tier); up.engine = t; up.armor = t; up.guns = t; up.tires = 1; hpK = .6 + t * .08; skill = .55 + t * .08; aggr = .7; gun = 'mini' }
+ let md; try { md = await carModel(i, {up, cos: cs, sv: sv0(), gun, idx: 30 + (g0.cars.length % 40)}) } catch (e) { g0.pend--; return null }
+ g0.pend--; if (G !== g0) return null; const p = o.at || citySpot(o.minD || 85, o.maxD || 150, kind === 'gang' ? o.z : undefined); if (!p) return null;
+ const c = mkCar(i, {name, model: md, up, sv: sv0(), guns: gun ? 1 : 0, gunK: 'mini', col: cs.paint, ai: mkAI({style: 'ram', skill, aggr}), x: p.x, z: p.z, h: p.h});
+ c.hp = c.hpMax = c.hpMax * hpK; c[kind] = 1; if (kind === 'gang') c.gz = o.z; if (o.big) c.big = 1; c.ai.P = p.P; c.ai.Q = p.Q; c.ai.cap = kind === 'civ' ? (i === 18 ? 9 : rnd(10, 14)) : 13; c.ai.losT = 0; c.spCD = 1e9;
+ G.cars.push(c); if (kind !== 'civ') tagOne(c); return c }
+function cityGone(c) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove(); const k = G.cars.indexOf(c); if (k >= 0) G.cars.splice(k, 1); if (G.lock === c) G.lock = null }
+function cityThink(c, dt) {
+ const a = c.ai, ip = c.inp, T = CT, me = G.me; ip.fire = 0; ip.boost = 0; ip.hb = 0; if (!c.alive) return;
+ if (G.state !== 'run') { ip.thr = 0; ip.steer = 0; return }
+ const v = M.hypot(c.vx, c.vz), hitMe = c.lastHit && c.lastHit.by === me && G.t - c.lastHit.t < 6;
+ if (c.gang && hitMe) c.mad = 1; if (c.cop && hitMe && !G.heat && G.t - c.lastHit.t < .3) cityHeat(1);
+ const hostile = me.alive && (c.cop ? G.heat > 0 : c.gang ? (c.mad || (G.gh[c.gz] || 0) >= 2) : 0);
+ let gx, gz, cap = a.cap, chase = 0, brake = 0, d = 0;
+ if (hostile) { const dx = me.x - c.x, dz = me.z - c.z; d = M.hypot(dx, dz); a.losT -= dt; if (a.losT <= 0) { a.losT = .3; a.los = d < 120 && cityLOS(c.x, c.z, me.x, me.z) }
+  if (a.los) { const lead = clamp(d / 25, 0, 1) * a.skill; gx = me.x + me.vx * lead; gz = me.z + me.vz * lead; chase = 1; cap = 99; a.P = null;
+   if (d < 7 && c.cop && G.t > (a.sayT || 0)) { a.sayT = G.t + rnd(6, 11); popTxt(c, pick(COPSAY), '#ffd23f') } }
+  else { const F = G.flow, w = T.C.NX + 1, n0 = T.nodeAt(c.x, c.z); a.navT = (a.navT || 0) - dt;
+   if (F && (!a.tn || a.navT <= 0 || (M.abs(T.nx[a.tn[0]] - c.x) < 9 && M.abs(T.nz[a.tn[1]] - c.z) < 9))) { a.navT = 1.2; let best = n0, bd = F[n0[1] * w + n0[0]]; if (M.abs(T.nx[n0[0]] - c.x) + M.abs(T.nz[n0[1]] - c.z) < 14 || !a.tn) for (const q of T.nbrs(n0[0], n0[1])) { const f = F[q[1] * w + q[0]]; if (f < bd) { bd = f; best = q } } a.tn = best }
+   const tn = a.tn || n0; gx = T.nx[tn[0]]; gz = T.nz[tn[1]]; cap = 26; chase = 1; a.P = null } }
+ else { // drive the lanes like a citizen
+  if (!a.P || !a.Q) { const n0 = T.nodeAt(c.x, c.z), nb = T.nbrs(n0[0], n0[1]); a.P = n0; a.Q = nb.length ? pick(nb) : n0 }
+  let ln = cityLane(a.P, a.Q), t = (c.x - ln.ax) * ln.dx + (c.z - ln.az) * ln.dz;
+  if (t > ln.l - 7) { const nb = T.nbrs(a.Q[0], a.Q[1]).filter(q => q[0] !== a.P[0] || q[1] !== a.P[1]), nx = nb.length ? pick(nb) : a.P; a.P = a.Q; a.Q = nx; ln = cityLane(a.P, a.Q); t = (c.x - ln.ax) * ln.dx + (c.z - ln.az) * ln.dz }
+  const la = clamp(t + 9 + v * .4, 2, ln.l); gx = ln.ax + ln.dx * la; gz = ln.az + ln.dz * la;
+  if (hitMe && !c.cop) { cap = 24; ip.boost = 1 }
+  else for (const o of G.cars) { if (o === c) continue; const [u, w2] = toLocal(c, o.x, o.z); if (u > 0 && u < 7 + v * .7 + o.L && M.abs(w2) < 1.9) { brake = 1; break } } }
+ const ang = angN(M.atan2(-(gz - c.z), gx - c.x) - c.h);
+ if (a.rev > 0) { a.rev -= dt; ip.thr = -1; ip.steer = a.revS }
+ else { ip.steer = clamp(ang * 2.4, -1, 1); ip.thr = brake ? (v > 1.5 ? -1 : 0) : v > cap ? (v > cap + 3 ? -.5 : 0) : (M.abs(ang) > 1.1 && v > 9 ? .2 : chase ? 1 : .65);
+  if (chase && M.abs(ang) > 1.2 && v > 10) ip.hb = 1; if (chase && a.los && M.abs(ang) < .15 && d > 14 && c.tank > 1) ip.boost = 1;
+  if (ip.thr > .2 && v < .8) { a.st += dt; if (a.st > 1.1) { a.rev = rnd(.8, 1.3); a.revS = -M.sign(ang || 1); a.st = 0 } } else a.st = M.max(0, a.st - dt) }
+ if (hostile && c.gun && a.los && M.abs(ang) < .2 && d < 55 && (a.fireT -= dt) < 1.6) { ip.fire = 1; if (a.fireT < 0) a.fireT = rnd(2.4, 3.6) }
+}
+function cityHeat(n) { const was = G.heat; G.heat = clamp(G.heat + n, 0, 4); G.heatT = 0; if (G.heat > was) { say(was ? 'THEY ARE MADDER' : 'PARKING ENFORCEMENT IS MAD', 1.6, 'bad'); if (!was) sub('Lie low for a bit and they forget') } }
+function cityPay(n, why) { S.money += n; G.cityCash += n; G.dirty = 1; if (why) feed(`${why} <em>+${fmt(n)}</em>`) }
+function cityWreck(c, k) {
+ if (!k || !k.me) return;
+ if (c.civ) { cityPay(20); cityHeat(1) }
+ else if (c.cop) { cityPay(c.big ? 90 : 50); cityHeat(1) }
+ else if (c.gang) { const z = c.gz; cityPay(120); dropSalvage(c, 2); G.gh[z] = (G.gh[z] || 0) + 1; if (G.gh[z] >= 2 && !G.ghSaid[z]) { G.ghSaid[z] = 1; say(GANGS[z][0].toUpperCase() + ' WANT YOU WRECKED', 1.8, 'bad') }
+  S.gk[z] = (S.gk[z] || 0) + 1; if (!S.turf.includes(z)) { const left = 8 - S.gk[z];
+   if (left <= 0) { S.turf.push(z); cityPay(1500, 'Turf taken: ' + DIST[z]); say('TURF TAKEN', 2.2, 'good'); sub(GANGS[z][0] + ' ran off. ' + DIST[z] + ' is yours'); sfx.rank(); dropSalvage(G.me, 10); for (const o of G.cars) if (o.gang && o.gz === z) { o.gang = 0; o.civ = 1; o.mad = 0 } }
+   else if (left <= 3) sub(left + ' more to take ' + DIST[z]) } }
+ G.dirty = 1 }
+async function cityRespawn() {
+ const g0 = G, old = G.me; let md; try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', idx: 7}) } catch (e) { return }
+ if (G !== g0) return; old.me = false; old.name = 'Your Old Car'; const T = CT, n = T.nodeAt(old.x, old.z), nb = T.nbrs(n[0], n[1]), Q = nb.length ? pick(nb) : n, ln = cityLane(n, Q);
+ const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
+ G.me = me; G.cars.unshift(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
+function cityRules(dt) {
+ const T = CT, me = G.me; if (T.sky) T.sky.position.set(CAM.position.x, 0, CAM.position.z);
+ if (G.cashPick) { cityPay(G.cashPick); G.cashPick = 0 }
+ if (!me.alive) { if (!G.respawn && G.t - me.deathT > 3.2) { G.respawn = 1; cityRespawn() } return }
+ if (G.heat > 0) { G.heatT += dt; if (G.heatT > 25) { G.heat--; G.heatT = 0; if (!G.heat) { say('EVERYONE CALMED DOWN', 1.4, 'good'); for (const c of G.cars) if (c.cop) c.ai.P = null } } }
+ G.mgrT -= dt; if (G.mgrT > 0) return; G.mgrT = .5;
+ const n0 = T.nodeAt(me.x, me.z); G.flow = cityFlow(n0[0], n0[1]);
+ // district signs, and a bonus the first time you find one
+ const z = T.zoneAt(me.x, me.z); if (z !== G.zone && z <= 5) { G.zone = z; if (!S.disc.includes(z)) { S.disc.push(z); cityPay(500, 'New district: ' + DIST[z]); sfx.cash() } say(DIST[z].toUpperCase(), 1.6, ''); sub(S.turf.includes(z) ? 'Your turf' : GANGS[z][0] + ' turf') }
+ // tidy up what is far behind, then top the streets back up
+ for (const c of G.cars.slice()) { if (c === me) continue; const d2 = (c.x - me.x) ** 2 + (c.z - me.z) ** 2; if (c.alive ? d2 > (c.civ ? 190 : 260) ** 2 : (d2 > 130 * 130 || (G.t - c.deathT > 45 && d2 > 55 * 55))) cityGone(c) }
+ if (G.pend > 1) return; const live = G.cars.filter(c => c.alive), nCiv = live.filter(c => c.civ).length, cops = live.filter(c => c.cop), wantC = IS_PHONE ? 5 : IS_TAB ? 7 : 9;
+ if (cops.length < G.heat) citySpawn('cop', {big: G.heat >= 4 && !cops.some(c => c.big), minD: 60, maxD: 120});
+ else if (G.cars.length < wantC + 12 && nCiv < wantC) citySpawn('civ', G.t < 3 ? {minD: 30, maxD: 120} : {});
+ G.gT -= .5; if (G.gT <= 0) { G.gT = 2.5; if (z <= 5 && !S.turf.includes(z)) { const n = live.filter(c => c.gang && c.gz === z).length; if (n < ((G.gh[z] || 0) >= 2 ? (IS_PHONE ? 3 : 4) : 2)) citySpawn('gang', {z, minD: 60, maxD: 150}) } }
+ // pick-ups follow you around town
+ for (const p of PU) { if ((p.x - me.x) ** 2 + (p.z - me.z) ** 2 < 170 * 170) continue; const s = citySpot(50, 140); if (!s) continue; p.x = s.x; p.z = s.z; p.g.position.set(s.x, 0, s.z); p.t = 0 }
+ G.saveT -= .5; if (G.saveT <= 0 && G.dirty) { G.saveT = 15; G.dirty = 0; save() }
+}
+function cityPickups() { const ks = ['fix', 'fix', 'fix', 'wpn', 'wpn', 'wpn', 'shield', 'sp', 'boost', 'cash']; for (const k of ks) { const s = citySpot(25, 140) || {x: G.me.x + rnd(-30, 30), z: G.me.z}; puMake(k, s.x, s.z) } }
+function cityHud() { $('mLeft').textContent = G.heat ? '!'.repeat(G.heat) : 'OK'; $('mLab').textContent = G.heat ? 'Mad' : 'All Good'; $('mTime').textContent = S.turf.length + '/6'; $('mTime').classList.remove('sd'); $('mTL').textContent = 'Turf' }
+function cityMini(g) {
+ const T = CT, me = G.me, R = 95, s = 62 / R; g.fillStyle = '#0b0c0e'; g.fillRect(0, 0, 124, 124);
+ if (T.map) g.drawImage(T.map, (me.x - R - T.bx0) / 2, (me.z - R - T.bz0) / 2, R, R, 0, 0, 124, 124);
+ for (const p of PU) if (p.t <= 0) { const x = 62 + (p.x - me.x) * s, y = 62 + (p.z - me.z) * s; if (x < 0 || y < 0 || x > 124 || y > 124) continue; g.fillStyle = PUK[p.k][0]; g.beginPath(); g.arc(x, y, 2.2, 0, 7); g.fill() }
+ for (const c of G.cars) { const x = 62 + (c.x - me.x) * s, y = 62 + (c.z - me.z) * s; if (x < -4 || y < -4 || x > 128 || y > 128) continue; g.save(); g.translate(x, y); g.rotate(-c.h);
+  g.fillStyle = c.me ? '#ffffff' : !c.alive ? '#555' : c.cop ? (G.heat ? '#ffd23f' : '#c9ccd0') : c.gang ? GANGS[c.gz][1] : '#8a9098';
+  if (c.me) { g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, 4.5); g.lineTo(-5, -4.5); g.fill() } else { g.fillRect(-3.5, -2.2, 7, 4.4); if (c.gang || (c.cop && G.heat)) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(-3.5, -2.2, 7, 4.4) } } g.restore() } }
+async function startCity(tod) {
+ const tok = ++loadTok; audio(); showLoad(.1, 'Building Scrap City'); clearMatch(); hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
+ await new Promise(r => setTimeout(r, 30)); const A = Object.assign({}, CITY, TOD[tod] || pick([TOD[0], TOD[0], TOD[0], TOD[1], TOD[2]])); buildArena(A);
+ for (const k of ['disc', 'turf']) if (!Array.isArray(S[k])) S[k] = []; if (!Array.isArray(S.gk)) S.gk = [0, 0, 0, 0, 0, 0];
+ showLoad(.5, 'Loading your car'); let md;
+ try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', idx: 7}) }
+ catch (e) { console.error(e); if (tok === loadTok) { hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
+ if (tok !== loadTok) return; const T = CT, C = T.C;
+ G = {mode: 'city', o: {mode: 'city', city: 1}, arena: A, guns: 1, cars: [], t: 0, state: 'run', introT: 0, cd: 0, demo: false, diff: S.q.diff, tier: S.tier, wrecks: 0, dealt: 0, props: 0, wave: 0, waveT: 0, hulks: [], limit: 1e9, sd: 0, lock: null, spawnQ: [], won: 0, ended: 0, me: null,
+  pend: 0, heat: 0, heatT: 0, gh: {}, ghSaid: {}, flow: null, mgrT: 0, gT: 0, saveT: 15, zone: -1, cityCash: 0, respawn: 0, onWreck: cityWreck};
+ const ln = cityLane([C.BX, C.BY], [C.BX + 1, C.BY]);
+ G.me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 14, z: ln.az + ln.dz * 14, h: M.atan2(-ln.dz, ln.dx)}); G.cars.push(G.me);
+ buildPickups(1); G.camYaw = G.me.h; cam.x = G.me.x - 10; cam.y = 6; cam.z = G.me.z;
+ hideLoad(); $('app').classList.remove('derby'); $('hud').classList.remove('hide'); $('ctl').classList.remove('hide'); stickLayout(); say('SCRAP CITY', 2.2, ''); sub('Wreck traffic for salvage. Parking Enforcement will get mad'); music('race'); S.st.matches++; save(); tagsBuild();
+}

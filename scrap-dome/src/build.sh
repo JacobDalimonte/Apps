@@ -3,7 +3,7 @@
 cd "$(dirname "$0")"
 python3 - <<'P'
 p1=open('p1.html').read().replace('/*FONTS*/',open('fonts.css').read())
-js=''.join(open(f).read()+'\n' for f in ['a_core.js','b_world.js','c_cars.js','d_fx.js','h_v8.js','e_game.js','f_ui.js','g_loop.js'])
+js=''.join(open(f).read()+'\n' for f in ['a_core.js','b_world.js','c_cars.js','d_fx.js','h_v8.js','i_city.js','e_game.js','f_ui.js','g_loop.js'])
 vox=open('voxi.txt').read().strip().replace('const VOXI=','')
 js=js.replace('/*VOXI*/{}',vox)
 js=js.replace('/*FXI*/{}',open('sfx.json').read())
