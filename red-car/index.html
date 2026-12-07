@@ -908,7 +908,7 @@ function init3D(){
     {const hz2=H*0.4,g2=x.createLinearGradient(0,hz2-H*0.06,0,hz2+2);g2.addColorStop(0,'rgba(0,0,0,0)');g2.addColorStop(1,s1);x.fillStyle=g2;x.fillRect(0,hz2-H*0.06,W,H*0.06+2);}skyT.needsUpdate=true;}
   function setMode(N){hemi.color.set(N?'#6a78b8':'#ffffff');hemi.groundColor.set(N?'#1a2030':'#8a9a7a');hemi.intensity=N?0.5:0.7;
     sun.color.set(N?'#b4c2ff':'#fff3dc');sun.intensity=N?0.3:0.55;sun.position.set(N?-25:35,N?40:50,N?-30:12);
-    fog.color.set(N?'#2a3b68':'#cdebff');fog.near=N?28:38;fog.far=N?125:145;
+    fog.color.set(N?'#2a3b68':'#cdebff');fog.near=N?70:110;fog.far=N?215:250;
     winMat.color.set(N?'#ffc96b':'#a9d2ee');bulbMat.color.set(N?'#fff3c8':'#e6ebf0');glowMat.visible=N;shadowMat.opacity=N?0.16:0.3;
     roadMat.color.set(N?'#5c6572':'#6a737e');for(const k in signMats)signMats[k].emissive.set(N?'#cccccc':'#000000');}
   let prMax=1,pr=1,ft=0,fn=0,lastT=0,calm=0;
@@ -927,8 +927,8 @@ function init3D(){
     {const now=performance.now();if(lastT){const d=now-lastT;if(d<200){ft+=d;fn++;}}lastT=now;
      if(fn>=90){const avg=ft/fn;ft=0;fn=0;if(avg>19&&pr>0.7){pr=Math.max(0.7,pr-0.15);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;window.__g3pr=pr.toFixed(2);}else if(avg<17.2&&pr<prMax&&++calm>=3){pr=Math.min(prMax,pr+0.1);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;window.__g3pr=pr.toFixed(2);}}}
     const n0=Math.floor(dist/5)-1,n1=Math.floor((dist+FAR+12)/5);
-    for(const[n,c]of chunks)if(n<n0||n>n1){drop(c);chunks.delete(n);}
-    let made=0;for(let n=n0;n<=n1;n++){if(!chunks.has(n)){if(made>0&&chunks.size>6)continue;chunks.set(n,build(n));made++;}chunks.get(n).grp.position.z=-((n*5-dist)*U+3);}
+    for(const[n,c]of chunks)if(n<n0||n>n1){drop(c);chunks.delete(n);}if(!window.__chReady&&chunks.size>=n1-n0)window.__chReady=1;
+    let made=0;for(let n=n0;n<=n1;n++){if(!chunks.has(n)){if(made>0&&chunks.size>6)continue;const c=build(n);if(window.__chReady&&n>=n1-1){c.fade=clock;fadeMats(c.grp,0);}chunks.set(n,c);made++;}chunks.get(n).grp.position.z=-((n*5-dist)*U+3);}
     /* season or scenery change: old pieces fade out while the new ones fade in, far to near */
     if(clock-(swapT||0)>0.45){let far=null;for(const[n,c]of chunks)if((c.sea!==season||c.zone!==zoneOf(n))&&!c.fade&&(far===null||n>far))far=n;
       if(far!==null){swapT=clock;const old=chunks.get(far);fadeMats(old.grp,1);leaving.push({c:old,t0:clock,n:far});const c=build(far);c.fade=clock;fadeMats(c.grp,0);c.grp.position.z=old.grp.position.z;chunks.set(far,c);}}
