@@ -356,7 +356,7 @@ function dress(src, o) {
     // sill blades run only between the wheel arches, so nothing passes through a tyre; no splitter or canards
     const col = glowM(PF.acc || '#19c7d4', .9), wx = []; g.traverse(n => { if (n.name.startsWith('wheel_')) wx.push(n.position.x) });
     const R = wr * TK * 1.15, x0 = (wx.length ? Math.min(...wx) : -L * .5) + R, x1 = (wx.length ? Math.max(...wx) : L * .5) - R, sl = x1 - x0;
-    if (sl > .3) for (const sd of [-1, 1]) { boxM(sl, .07 + a * .012, .06, kp, (x0 + x1) / 2, yb + .05, sd * (W + .02)); boxM(sl * .96, .012, .012, col, (x0 + x1) / 2, yb + .095 + a * .006, sd * (W + .052)) }
+    if (sl > .3) for (const sd of [-1, 1]) { boxM(sl, .07 + a * .012, .06, kp, (x0 + x1) / 2, yb + .05, sd * (W + .02)) }
   }
   // armour 4: armoured roof plate with glowing seams
   if (a >= 4) { const rz = (meta.gz || 1.4) + .02, rw = (meta.roofw || .6); boxM(.9, .04, rw * 1.5, GM, meta.gx || 0, rz, 0); for (const sz of [-1, 1]) boxM(.9, .02, .025, glowM('#19c7d4'), meta.gx || 0, rz + .025, sz * rw * .7) }

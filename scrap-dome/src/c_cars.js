@@ -22,7 +22,8 @@ function tint(geo, col) { const n = geo.attributes.position.count, a = new Float
 function bake(g) {
  g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
  const inv = g.matrixWorld.clone().invert(), groups = new Map(), wheels = [];
- const sep = nm => nm && (nm.startsWith('wheel_') || nm === 'sd_turret' || nm === 'sd_spin');
+ const sep = nm => nm && (nm.startsWith('wheel_') || nm === 'sd_turret' || nm === 'sd_spin' || nm === 'sd_gun');
+ const inSep = n => { let p = n.parent; while (p && p !== g) { if (sep(p.name)) return true; p = p.parent } return false };
  const under = n => { let p = n; while (p && p !== g) { if (sep(p.name)) return p; p = p.parent } return null };
  const vis = n => { let p = n; while (p && p !== g) { if (!p.visible) return false; p = p.parent } return true };
  g.traverse(n => { if (n.name && n.name.startsWith('wheel_') && vis(n)) wheels.push(n) });
@@ -41,13 +42,13 @@ function bake(g) {
   for (const {mt, gs} of wg.values()) { const mg = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (!mg) continue; const m = new THREE.Mesh(mg, mt); m.castShadow = false; wm.add(m); if (!big || mg.attributes.position.count > big.geometry.attributes.position.count) big = m }
   if (big) big.castShadow = true; spin.remove(wc); spin.add(wm); body.add(piv); W.push({piv, spin, front: p.x > 0, x: p.x, z: p.z, y0: p.y}) }
  // parts that move on their own (the roof turret, bumper saws) stay separate pieces, each merged by material
- let turret = null; const spins = [];
- g.traverse(n => { if ((n.name !== 'sd_turret' && n.name !== 'sd_spin') || !vis(n)) return; n.updateMatrixWorld(true); const rel = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); rel.decompose(p, q, s);
+ let turret = null; const spins = [], guns = [];
+ g.traverse(n => { if ((n.name !== 'sd_turret' && n.name !== 'sd_spin' && n.name !== 'sd_gun') || !vis(n) || (n.name === 'sd_gun' && inSep(n))) return; n.updateMatrixWorld(true); const rel = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); rel.decompose(p, q, s);
   const piv = new THREE.Group(); piv.position.copy(p); piv.quaternion.copy(q); piv.scale.copy(s); const ni = n.matrixWorld.clone().invert(), mg2 = new Map();
   n.traverse(m => { if (!m.isMesh || !vis(m)) return; const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (!mt) return; const vc = vcKey(mt), k = vc || matKey(mt); if (!mg2.has(k)) mg2.set(k, {mt: vc ? vcMat(mt, vc) : mt.clone(), gs: []}); const fg = toFloat(m.geometry, new THREE.Matrix4().multiplyMatrices(ni, m.matrixWorld)); if (vc) tint(fg, vc[0] === 'g' ? glowCol(mt) : mt.color); mg2.get(k).gs.push(fg) });
   for (const {mt, gs} of mg2.values()) { const mm = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (!mm) continue; const mesh = new THREE.Mesh(mm, mt); mesh.castShadow = false; piv.add(mesh) }
-  body.add(piv); if (n.name === 'sd_turret') turret = {piv, x: p.x, y: p.y, z: p.z, yaw: 0}; else spins.push(piv) });
- root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz, turret, spins} }
+  body.add(piv); if (n.name === 'sd_turret') turret = {piv, x: p.x, y: p.y, z: p.z, yaw: 0}; else if (n.name === 'sd_gun') guns.push({piv, x0: p.x}); else spins.push(piv) });
+ root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz, turret, spins, guns} }
 async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
  const u = o.up || up0(), cs = o.cos || cos0(i), vu = visUp(u, o.sv || sv0(), o.ff);

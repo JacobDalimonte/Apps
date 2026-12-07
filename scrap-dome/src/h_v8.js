@@ -141,10 +141,10 @@ function treadVis(c, dt) { const on = c.tread > 0; c.tk = clamp((c.tk || 0) + (o
 // ================= SALVAGE =================
 const salvTex = cvTex(64, 64, (g) => { g.translate(32, 32); g.fillStyle = '#c9ccd0'; for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); g.fillRect(-5, -26, 10, 12) } g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill(); g.fillStyle = '#5a4a1a'; g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill() });
 const SALV = [], salvMat = new THREE.SpriteMaterial({map: salvTex, depthWrite: false, transparent: true});
-function dropSalvage(c, n) { for (let k = 0; k < n; k++) { const ty = M.random() * 4 | 0, s = new THREE.Sprite(new THREE.SpriteMaterial({map: salvTex, color: SVK[ty][1], depthWrite: false, transparent: true})); s.scale.set(1.3, 1.3, 1); SC.add(s); const a = rnd(TAU), v = rnd(3, 7); SALV.push({x: c.x, z: c.z, y: c.y + 1.5, vx: M.cos(a) * v, vz: M.sin(a) * v, vy: rnd(5, 9), t: 25, s, ty}) } }
+function dropSalvage(c, n) { for (let k = 0; k < n; k++) { const ty = M.random() * 4 | 0, s = salvModel(ty); SC.add(s); const a = rnd(TAU), v = rnd(3, 7); SALV.push({x: c.x, z: c.z, y: c.y + 1.5, vx: M.cos(a) * v, vz: M.sin(a) * v, vy: rnd(5, 9), t: 25, s, ty}) } }
 function salvStep(dt) {
- for (let i = SALV.length - 1; i >= 0; i--) { const p = SALV[i]; p.t -= dt; p.vy -= GRAV * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; const gh = hgt(p.x, p.z) + .8; if (p.y < gh) { p.y = gh; p.vy = M.abs(p.vy) > 2 ? -p.vy * .4 : 0; p.vx *= .6; p.vz *= .6 } if (sdf(p.x, p.z) < 1) { sdfN(p.x, p.z, _n); p.x += _n.x; p.z += _n.z; p.vx = p.vz = 0 }
-  p.s.position.set(p.x, p.y + M.sin(G.t * 4 + i) * .12, p.z); p.s.material.rotation = G.t * 2 + i; let got = null;
+ for (let i = SALV.length - 1; i >= 0; i--) { const p = SALV[i]; p.t -= dt; p.vy -= GRAV * dt; p.x += p.vx * dt; p.z += p.vz * dt; p.y += p.vy * dt; const gh = hgt(p.x, p.z) + 1.25; if (p.y < gh) { p.y = gh; p.vy = M.abs(p.vy) > 2 ? -p.vy * .4 : 0; p.vx *= .6; p.vz *= .6 } if (sdf(p.x, p.z) < 1) { sdfN(p.x, p.z, _n); p.x += _n.x; p.z += _n.z; p.vx = p.vz = 0 }
+  p.s.position.set(p.x, p.y + M.sin(G.t * 4 + i) * .12, p.z); p.s.rotation.y = G.t * 2.4 + i; let got = null;
   if (p.vy === 0 || p.t < 24) for (const c of G.cars) if (c.alive && (c.x - p.x) ** 2 + (c.z - p.z) ** 2 < 7) { got = c; break }
   if (got || p.t <= 0) { SC.remove(p.s); SALV.splice(i, 1); if (got) salvGet(got, p.ty) } } }
 function salvGet(c, ty) { c.salv = (c.salv || 0) + 8; if (!c.me) { c.hp = M.min(c.hpMax, c.hp + c.hpMax * .04); return }
@@ -177,7 +177,7 @@ function partStep(dt) { for (let i = PARTS.length - 1; i >= 0; i--) { const p = 
   if (p.t <= 0) { SC.remove(p.m); PARTS.splice(i, 1) } } }
 
 // ================= POWER-UPS: real 3D objects on glowing pads =================
-const PU = [], PUK = {fix: ['#3fdc6a', 'Repair'], wpn: ['#ff9a2a', 'Missiles'], shield: ['#2fe0ff', 'Shield'], sp: ['#c04bff', 'Special Charge'], hover: ['#2fd0ff', 'Hover'], tread: ['#ff5ad0', 'Snow Treads'], boost: ['#4a8fff', 'Nitro'], cash: ['#ffd23f', 'Cash']};
+const PU = [], PUK = {fix: ['#3fdc6a', 'Repair'], wpn: ['#ff9a2a', 'Overdrive'], shield: ['#2fe0ff', 'Shield'], sp: ['#c04bff', 'Special Charge'], hover: ['#2fd0ff', 'Hover'], tread: ['#ff5ad0', 'Snow Treads'], boost: ['#4a8fff', 'Nitro'], cash: ['#ffd23f', 'Cash']};
 const em = (c, k = 1.2, o = {}) => new THREE.MeshStandardMaterial(Object.assign({color: c, emissive: c, emissiveIntensity: k, metalness: .3, roughness: .35}, o));
 const beamTex = cvTex(8, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.7, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,.9)'); g.fillStyle = gr; g.fillRect(0, 0, w, h) });
 const coinTex = cvTex(128, 128, (g) => { g.fillStyle = '#ffcc33'; g.beginPath(); g.arc(64, 64, 62, 0, 7); g.fill(); g.strokeStyle = '#b8860b'; g.lineWidth = 8; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); g.fillStyle = '#8a5a00'; g.font = '900 80px Arial Black,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 64, 70) });
@@ -197,7 +197,44 @@ function puTexOf(k) { if (puFace[k]) return puFace[k]; const col = PUK[k][0]; re
   g.fillStyle = '#101216'; for (const [x, y] of [[26, 26], [230, 26], [26, 230], [230, 230]]) { g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill() }
   g.translate(128, 128); g.shadowColor = '#000a'; g.shadowBlur = 10; g.shadowOffsetY = 4; puIcon(g, k, bg) }) }
 const crateGeo2 = new THREE.BoxGeometry(1.45, 1.45, 1.45);
-function puModel(k) { const g = new THREE.Group(), t = puTexOf(k), m = new THREE.Mesh(crateGeo2, new THREE.MeshStandardMaterial({map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 1.15, roughness: .3, metalness: .2, transparent: true, opacity: .74})); m.rotation.x = .22; m.castShadow = true; g.add(m); return g }
+// ================= HOLOGRAM PICKUPS: big see-through neon emblems that show what they are =================
+const HSH = (() => { const V = (x, y) => new THREE.Vector2(x, y), poly = (pts, s = 1, ox = 0, oy = 0) => new THREE.Shape(pts.map(([x, y]) => V(x * s + ox, y * s + oy)));
+ const rect = (cx, cy, w, h, a) => { const c = M.cos(a), s = M.sin(a); return poly([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c])) };
+ const circ = (cx, cy, r, hole) => { const s = new THREE.Shape(); s.absarc(cx, cy, r, 0, TAU, false); if (hole) { const h = new THREE.Path(); h.absarc(cx, cy, hole, 0, TAU, true); s.holes.push(h) } return s };
+ const shieldPts = (s) => { const sh = new THREE.Shape(); sh.moveTo(-.69 * s, .73 * s); sh.lineTo(.69 * s, .73 * s); sh.lineTo(.69 * s, .07 * s); sh.quadraticCurveTo(.6 * s, -.62 * s, 0, -.93 * s); sh.quadraticCurveTo(-.6 * s, -.62 * s, -.69 * s, .07 * s); sh.closePath(); return sh };
+ const shield = (s = 1) => { const o = shieldPts(s), h = shieldPts(s * .72); const hp = new THREE.Path(h.getPoints(24).reverse()); o.holes.push(hp); return [o, shieldPts(s * .5)] };
+ const star = (s = 1) => [poly(Array.from({length: 10}, (_, i) => { const a = M.PI / 2 + i * M.PI / 5, r = i % 2 ? .4 : .98; return [M.cos(a) * r, M.sin(a) * r] }), s)];
+ const bolt = (s = 1) => [poly([[.2, 1], [-.56, -.13], [-.07, -.13], [-.24, -1], [.58, .2], [.07, .2]], s)];
+ const chev = (s = 1) => [-.38, .38].map(y => poly([[0, y + .45], [.85, y - .3], [.85, y - .68], [0, y + .06], [-.85, y - .68], [-.85, y - .3]], s));
+ const flake = (s = 1) => { const o = []; for (let i = 0; i < 3; i++) { const a = i * M.PI / 3; o.push(rect(0, 0, .16 * s, 2 * s, a)); for (const d of [-.62, .62]) for (const b of [-1, 1]) { const cx = -M.sin(a) * d * s, cy = M.cos(a) * d * s, ba = a + b * .75 + (d < 0 ? M.PI : 0); o.push(rect(cx - M.sin(ba) * .17 * s, cy + M.cos(ba) * .17 * s, .12 * s, .42 * s, ba)) } } return o };
+ const wrench = () => { const r = .44, a0 = M.acos(.13 / r), head = new THREE.Shape(); head.moveTo(.13, .56 + M.sin(a0) * r); head.absarc(0, .56, r, a0, a0 - TAU + 2 * (M.PI / 2 - a0) + 0, true); head.lineTo(-.13, .5); head.lineTo(.13, .5); head.closePath();
+  return [head, rect(0, -.25, .34, 1.15, 0), circ(0, -.86, .25, .11)].map(s => { const g = new THREE.Shape(s.getPoints(20).map(p => V(p.x * .7071 + p.y * .7071, -p.x * .7071 + p.y * .7071))); for (const h of s.holes) g.holes.push(new THREE.Path(h.getPoints(16).map(p => V(p.x * .7071 + p.y * .7071, -p.x * .7071 + p.y * .7071)))); return g }) };
+ const gear = (sym) => { const g = new THREE.Shape(), n = 9; for (let i = 0; i < n * 4; i++) { const a = i / (n * 4) * TAU, r = (i % 4 === 1 || i % 4 === 2) ? .78 : .6; i ? g.lineTo(M.cos(a) * r, M.sin(a) * r) : g.moveTo(M.cos(a) * r, M.sin(a) * r) } g.closePath(); const h = new THREE.Path(); h.absarc(0, 0, .42, 0, TAU, true); g.holes.push(h); return [g, ...sym] };
+ return {shield, star, bolt, chev, flake, wrench, gear, circ, poly} })();
+const ext3 = (shapes, d = .34) => { const g = new THREE.ExtrudeGeometry(shapes, {depth: d, bevelEnabled: true, bevelThickness: .07, bevelSize: .05, bevelSegments: 2, curveSegments: 14}); g.center(); return g };
+const scanTex = cvTex(4, 32, (g, w, h) => { for (let y = 0; y < h; y++) { g.fillStyle = y % 4 < 2 ? '#ffffff' : '#8a8a8a'; g.fillRect(0, y, w, 1) } }); scanTex.wrapS = scanTex.wrapT = THREE.RepeatWrapping; scanTex.repeat.set(1, 3);
+const HGEO = {};
+function holoGeo(k) { if (HGEO[k]) return HGEO[k]; const S = HSH; let g;
+ if (k === 'fix') g = ext3(S.wrench()); else if (k === 'wpn') g = ext3(S.chev()); else if (k === 'shield') g = ext3(S.shield()); else if (k === 'sp') g = ext3(S.star()); else if (k === 'boost') g = ext3(S.bolt()); else if (k === 'tread') g = ext3(S.flake(), .22);
+ else if (k === 'hover') { g = new THREE.LatheGeometry([[0, .42], [.28, .4], [.42, .14], [1, .02], [.96, -.1], [.42, -.2], [0, -.24]].map(([x, y]) => new THREE.Vector2(x, y)), 36) }
+ else g = new THREE.CylinderGeometry(.88, .88, .2, 40).rotateX(M.PI / 2);
+ return HGEO[k] = g }
+function holoMat(col, a = .58) { return new THREE.MeshStandardMaterial({color: col, emissive: col, emissiveIntensity: 1.25, emissiveMap: scanTex, map: scanTex, metalness: .35, roughness: .18, transparent: true, opacity: a, depthWrite: false, side: THREE.DoubleSide}) }
+function holoEdge(geo, col) { const c = new THREE.Color(col).lerp(new THREE.Color('#ffffff'), .45); return new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), new THREE.LineBasicMaterial({color: c, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})) }
+const hexGeo = new THREE.TorusGeometry(1.55, .045, 4, 6);
+function puModel(k) { const g = new THREE.Group(), col = PUK[k][0], geo = holoGeo(k), mats = k === 'cash' ? [holoMat(col, .7), new THREE.MeshStandardMaterial({map: coinTex, emissive: '#ffcc33', emissiveMap: coinTex, emissiveIntensity: .9, transparent: true, opacity: .82, depthWrite: false}), new THREE.MeshStandardMaterial({map: coinTex, emissive: '#ffcc33', emissiveMap: coinTex, emissiveIntensity: .9, transparent: true, opacity: .82, depthWrite: false})] : holoMat(col);
+ const m = new THREE.Mesh(geo, mats); m.renderOrder = 2; g.add(m); g.add(holoEdge(geo, col));
+ const hx = new THREE.Mesh(hexGeo, new THREE.MeshBasicMaterial({color: col, transparent: true, opacity: .75, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); hx.rotation.x = M.PI / 2; hx.position.y = -1.15; g.add(hx); g.userData.hx = hx;
+ g.scale.setScalar(1.15); return g }
+// salvage: a big see-through neon coin in the track's colour, its symbol standing out on both faces
+const SVSYM = [() => HSH.chev(.42), () => HSH.shield(.5), () => HSH.bolt(.5), () => HSH.star(.52)], SVB = [], coinGeo = new THREE.CylinderGeometry(1, 1, .2, 48).rotateX(M.PI / 2);
+function salvBits(ty) { if (SVB[ty]) return SVB[ty]; const col = SVK[ty][1], lit = new THREE.Color(col).lerp(new THREE.Color('#ffffff'), .35);
+ const sym = ext3(SVSYM[ty](), .3), rim = new THREE.TorusGeometry(.98, .075, 8, 48).toNonIndexed(), rim2 = new THREE.TorusGeometry(.72, .03, 6, 40).toNonIndexed(); for (const gg of [sym, rim, rim2]) gg.deleteAttribute('uv');
+ return SVB[ty] = [new THREE.MeshStandardMaterial({color: col, emissive: col, emissiveIntensity: .9, emissiveMap: scanTex, metalness: .3, roughness: .15, transparent: true, opacity: .42, depthWrite: false, side: THREE.DoubleSide}),
+  mergeGeometries([sym, rim, rim2]), new THREE.MeshBasicMaterial({color: lit, transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}),
+  new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55, toneMapped: false})] }
+function salvModel(ty) { const [cm, ng, nm, hm] = salvBits(ty), g = new THREE.Group(), c = new THREE.Mesh(coinGeo, cm), n = new THREE.Mesh(ng, nm); c.renderOrder = 2; n.renderOrder = 3; g.add(c); g.add(n); const h = new THREE.Sprite(hm); h.scale.set(3.4, 3.4, 1); g.add(h); return g }
+
 function buildPickups(guns) {
  for (const p of PU) SC.remove(p.g); PU.length = 0; for (const s of SALV) SC.remove(s.s); SALV.length = 0; for (const z of ZONES) SC.remove(z.m); ZONES.length = 0; for (const r of RINGS) SC.remove(r.m); RINGS.length = 0; for (const o of ORB) SC.remove(o.m); ORB.length = 0; for (const h of HOLES) SC.remove(h.m); HOLES.length = 0; for (const p of PARTS) SC.remove(p.m); PARTS.length = 0;
  const ks = guns ? ['fix', 'fix', 'wpn', 'wpn', 'wpn', 'wpn', 'shield', 'shield', 'sp', 'boost', 'cash', AR.lava.length ? 'hover' : AR.ice ? 'tread' : pick(['hover', 'tread']), 'hover'] : ['fix', 'fix', 'shield', 'boost', 'boost', 'cash', AR.lava.length || M.random() < .5 ? 'hover' : 'tread'];
@@ -212,19 +249,37 @@ function puMake(k, x, z) {
   const col2 = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.1, 7, 20, 1, true), new THREE.MeshBasicMaterial({map: beamTex, color: col, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false})); col2.position.y = 3.6; g.add(col2);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55, toneMapped: false})); halo.scale.set(5.2, 5.2, 1); halo.position.y = 1.9; g.add(halo);
   g.position.set(x, hgt(x, z), z); SC.add(g); PU.push({k, x, z, g, obj, beam: col2, halo, t: 0}) }
-function puAnim(dt) { for (const p of PU) { if (p.t > 0) { if (p.pop > 0) { p.pop -= dt; p.g.visible = true; p.obj.scale.setScalar(M.max(.01, p.pop * 3)); p.halo.material.opacity = p.pop * 2 } else p.g.visible = false; continue }
+function puAnim(dt) { scanTex.offset.y -= dt * .35; for (const p of PU) { if (p.t > 0) { if (p.pop > 0) { p.pop -= dt; p.g.visible = true; p.obj.scale.setScalar(M.max(.01, p.pop * 3)); p.halo.material.opacity = p.pop * 2 } else p.g.visible = false; continue }
   p.g.visible = true; const s = p.grow !== undefined ? (p.grow = M.min(1, p.grow + dt * 2.5)) : 1; if (!p.mag) p.obj.scale.setScalar(M.max(.01, s) * 1.5);
-  if (camDist2(p.x, p.z) < 55 * 55 && (p.lt = (p.lt || rnd(.3)) - dt) <= 0) { p.lt = .3; lightAt(p.mag ? p.mx : p.x, 2.2, p.mag ? p.mz : p.z, PUK[p.k][0], 26 + 10 * M.sin(G.t * 6 + p.x), .34, 'pu' + PU.indexOf(p)) } p.obj.position.y = 1.9 + M.sin(G.t * 2.6 + p.x) * .28; p.obj.rotation.y += dt * (p.k === 'cash' ? 3.8 : 1.8); if (p.obj.userData.w) p.obj.userData.w.rotation.x += dt;
+  if (camDist2(p.x, p.z) < 55 * 55 && (p.lt = (p.lt || rnd(.3)) - dt) <= 0) { p.lt = .3; lightAt(p.mag ? p.mx : p.x, 2.2, p.mag ? p.mz : p.z, PUK[p.k][0], 26 + 10 * M.sin(G.t * 6 + p.x), .34, 'pu' + PU.indexOf(p)) } p.obj.position.y = 2.25 + M.sin(G.t * 2.6 + p.x) * .28; p.obj.rotation.y += dt * (p.k === 'cash' ? 3.8 : 1.8); if (p.obj.userData.hx) p.obj.userData.hx.rotation.z -= dt * 3.4;
   p.beam.material.opacity = .32 + .14 * M.sin(G.t * 4 + p.z); p.halo.material.opacity = .45 + .15 * M.sin(G.t * 5 + p.x) } }
 // SHOCKWAVE: every car has one. A ring of force that throws everything near you away, hurts it, and lifts it off the ground
 const AOE_CD = 5, AOE_R = 18;
-const SPR = [], sprGeo = (() => { const pts = [], n = 160, coils = 7; for (let i = 0; i <= n; i++) { const t = i / n, a = t * coils * TAU; pts.push(new THREE.Vector3(t, M.cos(a) * .2, M.sin(a) * .2)) } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, .045, 6, false) })();
+const SPR = [], sprGeo = (() => { const pts = [], n = 160, coils = 7; for (let i = 0; i <= n; i++) { const t = i / n, a = t * coils * TAU; pts.push(new THREE.Vector3(t, M.cos(a) * .13, M.sin(a) * .13)) } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, .022, 5, false) })();
 const sprM = new THREE.MeshStandardMaterial({color: '#d8dde4', metalness: .95, roughness: .22, emissive: '#5fe0ff', emissiveIntensity: .25}), padM = new THREE.MeshStandardMaterial({color: '#ffd23f', metalness: .4, roughness: .4});
-function springs(c, n = 8) { for (let i = 0; i < n; i++) { const a = c.h + i / n * TAU, g = new THREE.Group(), s = new THREE.Mesh(sprGeo, sprM), pad = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .14, 16), padM); pad.rotation.z = M.PI / 2; g.add(s); g.add(pad);
-  g.position.set(c.x, c.y + .75, c.z); g.rotation.y = a; SC.add(g); SPR.push({g, s, pad, t: 0, T: .62, L: AOE_R * .5 + rnd(-.8, .8), a, c}) } }
-function sprStep(dt) { for (let i = SPR.length - 1; i >= 0; i--) { const p = SPR[i]; p.t += dt; const u = p.t / p.T; if (u >= 1) { SC.remove(p.g); p.pad.geometry.dispose(); SPR.splice(i, 1); continue }
+// shockwave heads: what flies out on the end of each spring (picked in the garage Loadout tab)
+const SPH = ['mace', 'star', 'saw', 'axe', 'lance', 'pad'], SPHN = {mace: 'Spiked Mace', star: 'Ninja Star', saw: 'Saw Blade', axe: 'Battle Axe', lance: 'Lance', pad: 'Bumper Pad'};
+const steelM = new THREE.MeshStandardMaterial({color: '#c3c9d1', metalness: .95, roughness: .2}), ironM = new THREE.MeshStandardMaterial({color: '#2c2f34', metalness: .85, roughness: .35}), hotM = new THREE.MeshStandardMaterial({color: '#ff3a2a', emissive: '#ff2a10', emissiveIntensity: 1.4, metalness: .5, roughness: .3});
+const SPHG = {};
+function sprHeadGeo(k) { if (SPHG[k]) return SPHG[k]; const ni = g => g.index ? g.toNonIndexed() : g, mg = a => mergeGeometries(a.map(g => { g = ni(g); if (g.attributes.uv) g.deleteAttribute('uv'); return g })); let r;
+ if (k === 'mace') { const core = new THREE.IcosahedronGeometry(.27, 1), sp = []; const ico = new THREE.IcosahedronGeometry(1, 0), pa = ico.attributes.position, seen = new Set(), v = new THREE.Vector3();
+  for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).normalize(); const key = v.toArray().map(x => x.toFixed(2)).join(); if (seen.has(key)) continue; seen.add(key); const c = new THREE.ConeGeometry(.075, .3, 6).translate(0, .38, 0); c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v)); sp.push(c) }
+  r = [mg([core]), mg(sp)] }
+ else if (k === 'star') { const sh = new THREE.Shape(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, rr = i % 2 ? .12 : .5; i ? sh.lineTo(M.cos(a) * rr, M.sin(a) * rr) : sh.moveTo(rr, 0) } sh.closePath(); const h = new THREE.Path(); h.absarc(0, 0, .06, 0, TAU, true); sh.holes.push(h);
+  const g = new THREE.ExtrudeGeometry(sh, {depth: .04, bevelEnabled: true, bevelThickness: .02, bevelSize: .03, bevelSegments: 1}); g.center(); g.rotateY(M.PI / 2); r = [mg([g]), mg([new THREE.TorusGeometry(.085, .018, 6, 16).rotateY(M.PI / 2)])] }
+ else if (k === 'saw') { const sh = new THREE.Shape(), n = 16; for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * TAU, rr = i % 2 ? .4 : .5, a2 = a + (i % 2 ? 0 : .12); i ? sh.lineTo(M.cos(a2) * rr, M.sin(a2) * rr) : sh.moveTo(rr, 0) } sh.closePath(); const h = new THREE.Path(); h.absarc(0, 0, .08, 0, TAU, true); sh.holes.push(h);
+  const g = new THREE.ExtrudeGeometry(sh, {depth: .03, bevelEnabled: false}); g.center(); g.rotateX(M.PI / 2); r = [mg([g]), mg([new THREE.CylinderGeometry(.11, .11, .09, 12)])] }
+ else if (k === 'axe') { const bl = s2 => { const sh = new THREE.Shape(); sh.moveTo(.02, .08 * s2); sh.quadraticCurveTo(.2, .1 * s2, .3, .48 * s2); sh.quadraticCurveTo(.12, .36 * s2, -.04, .42 * s2); sh.quadraticCurveTo(-.02, .2 * s2, -.08, .08 * s2); sh.closePath(); return sh };
+  const g = new THREE.ExtrudeGeometry([bl(1), bl(-1)], {depth: .05, bevelEnabled: true, bevelThickness: .015, bevelSize: .02, bevelSegments: 1}); g.translate(0, 0, -.025); r = [mg([g]), mg([new THREE.BoxGeometry(.2, .22, .12), new THREE.ConeGeometry(.04, .2, 6).rotateZ(-M.PI / 2).translate(.18, 0, 0)])] }
+ else if (k === 'lance') { r = [mg([new THREE.ConeGeometry(.12, .9, 8).rotateZ(-M.PI / 2).translate(.45, 0, 0)]), mg([new THREE.CylinderGeometry(.2, .2, .06, 16).rotateZ(M.PI / 2)])] }
+ else r = [mg([new THREE.CylinderGeometry(.42, .42, .14, 16).rotateZ(M.PI / 2)]), null];
+ return SPHG[k] = r }
+function sprHead(k) { const g = new THREE.Group(), [a, b] = sprHeadGeo(k); g.add(new THREE.Mesh(a, k === 'pad' ? padM : k === 'mace' ? ironM : steelM)); if (b) g.add(new THREE.Mesh(b, k === 'mace' ? steelM : k === 'lance' ? ironM : hotM)); if (k !== 'pad') g.scale.setScalar(1.4); return g }
+function springs(c, n = 8) { for (let i = 0; i < n; i++) { const hk = c.me && SPH.includes(S.set.sprH) ? S.set.sprH : c.me ? 'mace' : SPH[c.i % 5], a = c.h + i / n * TAU, g = new THREE.Group(), s = new THREE.Mesh(sprGeo, sprM), pad = sprHead(hk); g.add(s); g.add(pad);
+  g.position.set(c.x, c.y + .75, c.z); g.rotation.y = a; SC.add(g); SPR.push({g, s, pad, hk, t: 0, T: .62, L: AOE_R * .5 + rnd(-.8, .8), a, c}) } }
+function sprStep(dt) { for (let i = SPR.length - 1; i >= 0; i--) { const p = SPR[i]; p.t += dt; const u = p.t / p.T; if (u >= 1) { SC.remove(p.g); SPR.splice(i, 1); continue }
   const ext = u < .3 ? 1 - (1 - u / .3) ** 3 : u < .55 ? 1 + M.sin((u - .3) / .25 * M.PI * 3) * .08 * (1 - (u - .3) / .25) : 1 - ((u - .55) / .45) ** 2, L = M.max(.05, p.L * ext);
-  p.g.position.set(p.c.x, p.c.y + .75, p.c.z); p.s.scale.set(L, 1, 1); p.pad.position.x = L + .07 } }
+  p.g.position.set(p.c.x, p.c.y + .75, p.c.z); p.s.scale.set(L, 1, 1); p.pad.position.x = L + (p.hk === 'pad' ? .07 : p.hk === 'mace' ? .42 : p.hk === 'star' ? .63 : p.hk === 'saw' ? .67 : .07); if (p.hk === 'star') p.pad.rotation.x += dt * 40; else if (p.hk === 'saw') p.pad.rotation.y += dt * 45; else if (p.hk === 'mace') p.pad.rotation.x += dt * 12 } }
 function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
  for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m));
   o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 5 + 6 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
