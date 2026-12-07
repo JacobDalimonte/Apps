@@ -1492,7 +1492,7 @@ function v8Step(dt) {
   if (c.hover > 0) { c.hover -= dt; if (c.hover <= 0 && c.me) say('HOVER GONE', .8, 'bad') }
   if (c.tread > 0) { c.tread -= dt; if (c.tread <= 0 && c.me) say('TREADS GONE', .8, 'bad') }
   hoverVis(c, dt); treadVis(c, dt); shieldVis(c) }
- salvStep(dt); puAnim(dt); partStep(dt);
+ salvStep(dt); puAnim(dt); partStep(dt); healStep(dt);
 }
 const shGeo = new THREE.SphereGeometry(1, 28, 18), shMat = new THREE.MeshBasicMaterial({color: '#2fe0ff', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false});
 function shieldVis(c) { const on = (c.shield > 0 || c.frz > 0) && c.alive; if (!on && !c.shG) return; if (!c.shG) { c.shG = new THREE.Mesh(shGeo, shMat.clone()); c.shG.scale.set(c.L * 1.25, c.Hh * 1.05, c.Wd * 1.8); c.shG.position.y = c.Hh * .45; c.mesh.add(c.shG) }
@@ -1502,6 +1502,39 @@ function hoverVis(c, dt) { const on = c.hover > 0; c.hk = clamp((c.hk || 0) + (o
  c.hoverG.visible = c.hk > 0; c.hoverG.material.opacity = c.hk * (.6 + .3 * M.sin(G.t * 20)); for (const w of c.md.wheels) if (!w.gone) w.piv.rotation.x = (w.bend || 0) + (w.z > 0 ? 1 : -1) * c.hk * M.PI / 2;
  c.md.body.position.y = c.hk * (.45 + M.sin(G.t * 4 + c.i) * .08) }
 function treadVis(c, dt) { const on = c.tread > 0; c.tk = clamp((c.tk || 0) + (on ? dt : -dt) * 3, 0, 1); if (c.tk === c.tk0) return; c.tk0 = c.tk; const k = 1 + .32 * c.tk * (1 + .15 * M.sin(c.tk * M.PI)); for (const w of c.md.wheels) w.spin.scale.setScalar(k); c.md.body.position.y = M.max(c.md.body.position.y, .12 * c.tk) }
+
+
+// ================= HEALING: a holy-light repair, like a healer's spell =================
+// a glowing rune circle under the car, a column of light, twin spirals of sparkles winding up the car, rising crosses and a bright flash
+const runeTex = cvTex(256, 256, (g, w) => { g.translate(128, 128); g.strokeStyle = '#ffffff'; g.fillStyle = '#ffffff'; g.shadowColor = '#fff'; g.shadowBlur = 8;
+ g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 118, 0, TAU); g.stroke(); g.lineWidth = 2.5; g.beginPath(); g.arc(0, 0, 100, 0, TAU); g.stroke(); g.beginPath(); g.arc(0, 0, 58, 0, TAU); g.stroke();
+ g.lineWidth = 3; g.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * TAU * 2 - M.PI / 2; g.lineTo(M.cos(a) * 100, M.sin(a) * 100) } g.stroke();
+ g.beginPath(); for (let i = 0; i <= 6; i++) { const a = (i / 6 * TAU * 2) + M.PI / 2; g.lineTo(M.cos(a) * 100, M.sin(a) * 100) } g.stroke();
+ g.font = '700 15px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const R = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ'; for (let i = 0; i < 24; i++) { g.save(); g.rotate(i / 24 * TAU); g.fillText(R[i % R.length], 0, -109); g.restore() }
+ g.lineWidth = 4; g.beginPath(); g.moveTo(0, -22); g.lineTo(0, 22); g.moveTo(-22, 0); g.lineTo(22, 0); g.stroke() });
+const crossTex = cvTex(64, 64, (g) => { g.translate(32, 32); g.shadowColor = '#fff'; g.shadowBlur = 10; g.fillStyle = '#ffffff'; g.fillRect(-6, -22, 12, 44); g.fillRect(-22, -6, 44, 12) });
+const runeM = new THREE.MeshBasicMaterial({map: runeTex, color: '#8dffb0', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4});
+const runeGeo = new THREE.PlaneGeometry(1, 1).rotateX(-M.PI / 2), healColGeo = new THREE.CylinderGeometry(1, 1.15, 1, 24, 1, true).translate(0, .5, 0);
+const HEALS = [];
+function healFx(c) { if (!G || camDist2(c.x, c.z) > 90 * 90) return; const R = M.max(2.2, c.L * 1.15);
+ const rune = new THREE.Mesh(runeGeo, runeM.clone()), rune2 = new THREE.Mesh(runeGeo, runeM.clone()); rune2.material.color.set('#ffe27a');
+ const col = new THREE.Mesh(healColGeo, new THREE.MeshBasicMaterial({map: beamTex, color: '#9dffbf', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide}));
+ const g = new THREE.Group(); g.add(rune, rune2, col); SC.add(g); const crosses = [];
+ for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({map: crossTex, color: i % 2 ? '#ffe27a' : '#7dffa0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); s.scale.setScalar(.6); g.add(s); crosses.push({s, a: i / 6 * TAU + rnd(-.3, .3), r: rnd(.6, 1) * R * .7, d: .2 + i * .12}) }
+ HEALS.push({c, g, rune, rune2, col, crosses, t: 0, T: 2.1, R});
+ if (c.me) { tone(523, .5, 'sine', .07); tone(659, .55, 'sine', .06, 0, .09); tone(784, .6, 'sine', .06, 0, .18); tone(1047, .9, 'triangle', .05, 0, .3); tone(1568, 1, 'sine', .03, 0, .42) }
+ lightAt(c.x, c.y + 2, c.z, '#7dffa0', 110, 1.2) }
+function healStep(dt) { for (let i = HEALS.length - 1; i >= 0; i--) { const h = HEALS[i], c = h.c; h.t += dt; const u = h.t / h.T; if (u >= 1) { SC.remove(h.g); h.rune.material.dispose(); h.rune2.material.dispose(); h.col.material.dispose(); for (const q of h.crosses) q.s.material.dispose(); HEALS.splice(i, 1); continue }
+  const gy = hgt(c.x, c.z); h.g.position.set(c.x, gy + .06, c.z);
+  const grow = M.min(1, h.t / .28), fade = u > .7 ? 1 - (u - .7) / .3 : 1, s = h.R * 2.1 * (.6 + .4 * (1 - (1 - grow) ** 3));
+  h.rune.scale.set(s, 1, s); h.rune.rotation.y = h.t * .9; h.rune.material.opacity = .95 * fade * grow; h.rune2.scale.set(s * .7, 1, s * .7); h.rune2.position.y = .02; h.rune2.rotation.y = -h.t * 1.6; h.rune2.material.opacity = .7 * fade * grow;
+  h.col.scale.set(h.R * .78, 5.5 * M.min(1, h.t / .35), h.R * .78); h.col.material.opacity = .42 * fade * M.min(1, h.t / .2); h.col.rotation.y = h.t;
+  // twin spirals of sparkles winding up around the car
+  if (h.t < 1.5 && camDist2(c.x, c.z) < 3600) for (let k = 0; k < 2; k++) for (let n = 0; n < 2; n++) { const tt = h.t - n * dt * .5, a = tt * 8 + k * M.PI, y = .2 + tt * 2.3, r = h.R * (.95 - tt * .3), gold = (k + n) % 2;
+   PADD.add(c.x + M.cos(a) * r, gy + y, c.z + M.sin(a) * r, c.vx * .8 - M.sin(a) * 1.2, 1.4 + rnd(.5), c.vz * .8 + M.cos(a) * 1.2, rnd(.5, .85), rnd(.22, .36), -.2, gold ? 1 : .55, gold ? .9 : 1, gold ? .45 : .65, 1, -1.5, .6) }
+  if (h.t < 1.2 && M.random() < dt * 30) { const a = rnd(TAU), r = rnd(h.R * .9); PADD.add(c.x + M.cos(a) * r, gy + .1, c.z + M.sin(a) * r, 0, rnd(2.5, 4.5), 0, rnd(.6, 1), .16, 0, .8, 1, .85, 1, -.5, .4) }
+  for (const q of h.crosses) { const v = (h.t - q.d) / 1.1; if (v <= 0 || v >= 1) { q.s.material.opacity = 0; continue } q.s.position.set(M.cos(q.a + h.t) * q.r, .6 + v * 3, M.sin(q.a + h.t) * q.r); q.s.material.opacity = v < .2 ? v * 5 : 1 - (v - .2) / .8; q.s.scale.setScalar(.45 + v * .35) }
+  if (!h.burst && h.t > 1.05) { h.burst = 1; ringFx(c.x, gy + .2, c.z, '#7dffa0', h.R * 2.4, .5); ringFx(c.x, gy + 1.2, c.z, '#ffe27a', h.R * 1.6, .4); for (let n = 0; n < 26; n++) { const a = rnd(TAU), v = rnd(2, 5); PADD.add(c.x, gy + 1, c.z, M.cos(a) * v + c.vx, rnd(1, 4), M.sin(a) * v + c.vz, rnd(.4, .7), .3, -.2, 1, 1, .7, 1, 2, 1.5) } lightAt(c.x, c.y + 2, c.z, '#c8ffd8', 160, .4) } } }
 
 // ================= SALVAGE =================
 const salvTex = cvTex(64, 64, (g) => { g.translate(32, 32); g.fillStyle = '#c9ccd0'; for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); g.fillRect(-5, -26, 10, 12) } g.beginPath(); g.arc(0, 0, 17, 0, 7); g.fill(); g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, 0, 11, 0, 7); g.fill(); g.fillStyle = '#5a4a1a'; g.beginPath(); g.arc(0, 0, 5, 0, 7); g.fill() });
@@ -1663,7 +1696,7 @@ function puStep(dt) {
   const me = G.me; if (me && me.alive && !p.mag && !G.demo && (me.x - p.x) ** 2 + (me.z - p.z) ** 2 < 13 * 13 && puWant(me, p.k)) { p.mag = 1; p.mx = p.x; p.mz = p.z; p.my = 0; p.mv = 3; for (const ch of p.g.children) ch.visible = ch === p.obj }
   if (p.mag) { if (!me || !me.alive) { puHome(p); continue } p.mv += dt * 55; const dx = me.x - p.mx, dz = me.z - p.mz, dy = me.y - p.my, d = M.hypot(dx, dz, dy) || 1, st = M.min(d, p.mv * dt); p.mx += dx / d * st; p.mz += dz / d * st; p.my += dy / d * st; p.g.position.set(p.mx, p.my, p.mz); p.obj.scale.setScalar(M.max(.35, M.min(1, d / 6)) * 1.5) }
   for (const c of G.cars) { const px = p.mag ? p.mx : p.x, pz = p.mag ? p.mz : p.z; if (p.mag && c !== me) continue; if (!c.alive || (c.x - px) ** 2 + (c.z - pz) ** 2 > (p.mag ? 4 : 10)) continue; if (c.ai && p.k === 'cash') continue; let ok = 1, txt = PUK[p.k][1];
-   if (p.k === 'fix') { if (c.hp >= c.hpMax * .98) ok = 0; else c.hp = M.min(c.hpMax, c.hp + c.hpMax * .3) }
+   if (p.k === 'fix') { if (c.hp >= c.hpMax * .98) ok = 0; else { c.hp = M.min(c.hpMax, c.hp + c.hpMax * .3); healFx(c) } }
    else if (p.k === 'wpn') { c.od = 8; c.rearCD = 0; txt = 'Overdrive: weapons fire faster' }
    else if (p.k === 'shield') { c.shield = M.max(c.shield, 8); if (c.me) fx('shield', .8) }
    else if (p.k === 'sp') { if (c.spCD <= 0) ok = 0; else { c.spCD = 0; txt = spOf(c.i)[1] + ' ready' } }
@@ -2665,7 +2698,7 @@ async function loadDone() { const cap = setTimeout(() => { if (HOLD) { HOLD = 0;
 async function warmUp() {
  const tok = loadTok, tick1 = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
  $('ldI').style.width = '92%'; $('ldT').textContent = 'Warming up';
- const zoo = new THREE.Group(); try { for (let t = 0; t < 4; t++) zoo.add(salvModel(t)); for (const k of SPH) zoo.add(sprHead(k)); zoo.add(new THREE.Mesh(sprGeo, sprM)); for (const k in PUK) zoo.add(puModel(k)); zoo.add(new THREE.Mesh(mnGeo, mnMat)); zoo.add(new THREE.Mesh(rkGeo, rkMat)); if (typeof WARMMD !== 'undefined') { for (const md of WARMMD) zoo.add(md.root); WARMMD.length = 0 } zoo.position.set(CAM.position.x, -50, CAM.position.z); SC.add(zoo) } catch (e) { console.warn('zoo', e) }
+ const zoo = new THREE.Group(); try { for (let t = 0; t < 4; t++) zoo.add(salvModel(t)); for (const k of SPH) zoo.add(sprHead(k)); zoo.add(new THREE.Mesh(sprGeo, sprM)); for (const k in PUK) zoo.add(puModel(k)); zoo.add(new THREE.Mesh(mnGeo, mnMat)); zoo.add(new THREE.Mesh(rkGeo, rkMat)); zoo.add(new THREE.Mesh(runeGeo, runeM)); zoo.add(new THREE.Mesh(healColGeo, new THREE.MeshBasicMaterial({map: beamTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide}))); zoo.add(new THREE.Sprite(new THREE.SpriteMaterial({map: crossTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}))); if (typeof WARMMD !== 'undefined') { for (const md of WARMMD) zoo.add(md.root); WARMMD.length = 0 } zoo.position.set(CAM.position.x, -50, CAM.position.z); SC.add(zoo) } catch (e) { console.warn('zoo', e) }
  try { const hid = []; SC.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true } });   // pooled effects, beams and pick-ups too
   const tx = new Set(); SC.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k in m) { const v = m[k]; if (v && v.isTexture) tx.add(v) } });
   if (SC.background && SC.background.isTexture) tx.add(SC.background); if (SC.environment) tx.add(SC.environment);
@@ -3042,7 +3075,7 @@ function frame(now) {
 }
 resize(); buildArena(ARENAS[M.random() * ARENAS.length | 0]); requestAnimationFrame(frame);
 setTimeout(() => { hideLoad(); toTitle() }, 350);
-if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__sd = {carModel, cos0, up0, sv0, GP, gpOn, STAT, shockwave, CAM, SC, RD2: () => RD, PU, SALV, dropSalvage, WSTAT, WPN, arm, rearFire, bumpHit, counts: () => ({bul: BUL.length, rk: RK.length, mn: MN.length, zn: ZONES.length, rng: RINGS.length, fx: KF ? KF.filter(k => k.t > 0).length : 0}), prof(on) { if (on) { PROF = {n:0,tick:0,draw:0,frame:0,calls:0,tris:0,slow:0}; return } const p = PROF, n = M.max(1, p.n); PROF = null; return {frames:p.n, fps:+(1000 / (p.frame / n)).toFixed(1), tickMs:+(p.tick / n).toFixed(2), drawMs:+(p.draw / n).toFixed(2), calls:p.calls / n | 0, ktris:p.tris / n / 1000 | 0, slowFrames:p.slow, QL, DPR, comp:!!(HI() && QL < 2), lights:SC ? (() => { let k = 0; SC.traverse(o => { if (o.isLight && o.visible) k++ }); return k })() : 0} }, get HOLD() { return HOLD },get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
+if (/^(127\.0\.0\.1|localhost)$/.test(location.hostname)) window.__sd = {healFx, carModel, cos0, up0, sv0, GP, gpOn, STAT, shockwave, CAM, SC, RD2: () => RD, PU, SALV, dropSalvage, WSTAT, WPN, arm, rearFire, bumpHit, counts: () => ({bul: BUL.length, rk: RK.length, mn: MN.length, zn: ZONES.length, rng: RINGS.length, fx: KF ? KF.filter(k => k.t > 0).length : 0}), prof(on) { if (on) { PROF = {n:0,tick:0,draw:0,frame:0,calls:0,tris:0,slow:0}; return } const p = PROF, n = M.max(1, p.n); PROF = null; return {frames:p.n, fps:+(1000 / (p.frame / n)).toFixed(1), tickMs:+(p.tick / n).toFixed(2), drawMs:+(p.draw / n).toFixed(2), calls:p.calls / n | 0, ktris:p.tris / n / 1000 | 0, slowFrames:p.slow, QL, DPR, comp:!!(HI() && QL < 2), lights:SC ? (() => { let k = 0; SC.traverse(o => { if (o.isLight && o.visible) k++ }); return k })() : 0} }, get HOLD() { return HOLD },get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
 
 </script>
 </body>
