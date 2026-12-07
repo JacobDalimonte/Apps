@@ -3,6 +3,7 @@
 import bpy, sys, math, mathutils
 car, stage, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 SAMPLES = int(sys.argv[4]) if len(sys.argv) > 4 else 64
+SPIN = int(sys.argv[5]) if len(sys.argv) > 5 else 0
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=f'/home/claude/kd/cars/car_{car}.glb')
@@ -144,9 +145,22 @@ def shots(tag):
     cam.location = (0, 0, 30); cam.rotation_euler = (0, 0, 0)
     sc.render.resolution_x, sc.render.resolution_y = int(round(LEN * PPM / 2)) * 2, int(round(WID * PPM / 2)) * 2
     sc.render.filepath = f'{out}/{car}_s{stage}_top{tag}.png'; bpy.ops.render.render(write_still=True)
-shots('')
+def spin(tag):
+    k = max(1.0, bd.x / 5.12); r = math.hypot(8.6, 6.9) * k; a0 = math.atan2(6.9, 8.6)
+    cam_d.type = 'PERSP'; cam_d.lens = 60
+    sc.render.resolution_x, sc.render.resolution_y = 640, 384
+    for i in range(SPIN):
+        a = a0 + i * 2 * math.pi / SPIN
+        cam.location = (r * math.cos(a), r * math.sin(a), 4.6 * k); aim((0, 0, .5 * k))
+        sc.render.filepath = f'{out}/{car}_s{stage}_spin{i:02d}{tag}.png'; bpy.ops.render.render(write_still=True)
+if SPIN:
+    sc.view_settings.exposure = .45; sc.view_settings.look = 'AgX - Base Contrast'
+    spin('')
+else:
+    shots('')
+
 # paint mask: paint glows white, everything else black
-sc.cycles.samples = 8; sc.cycles.use_denoising = False; sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
+sc.cycles.samples = 8; sc.cycles.use_denoising = False; sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'; sc.view_settings.exposure = 0
 world.node_tree.nodes['Background'].inputs[1].default_value = 0
 for m in bpy.data.materials:
     if not m.use_nodes: continue
@@ -157,8 +171,8 @@ for m in bpy.data.materials:
     nt.links.new(e.outputs[0], outn[0].inputs[0])
 for o in bpy.data.objects:
     if o.type == 'LIGHT': o.hide_render = True
-shots('_m')
+spin('_m') if SPIN else shots('_m')
 wh = [[round(o.location.x * 10, 2), round(o.location.y * 10, 2)] for n, o in objs.items() if n.startswith('wheel_')]
 r0 = max((o.dimensions.z for n, o in objs.items() if n.startswith('wheel_')), default=.68) / 2
-json.dump({'len': LEN, 'wid': WID, 'ppm': PPM, 'wheels': wh, 'wr': round(r0 * 10, 2), 'gx': round(mx * 10, 2), 'gy': round(gy * 10, 2), 'gun': gtype}, open(f'{out}/{car}_s{stage}.json', 'w'))
+if not SPIN: json.dump({'len': LEN, 'wid': WID, 'ppm': PPM, 'wheels': wh, 'wr': round(r0 * 10, 2), 'gx': round(mx * 10, 2), 'gy': round(gy * 10, 2), 'gun': gtype}, open(f'{out}/{car}_s{stage}.json', 'w'))
 print('DONE', car, stage)
