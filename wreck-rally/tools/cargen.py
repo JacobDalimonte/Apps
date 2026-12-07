@@ -346,8 +346,8 @@ def build_body(sp, M):
                 extra.append(arch_flare(x, wr + .02, wr + .1 + .03 * P['T'], sgn * (P['width'](x / L) * .97), sgn, M['trim']))
     return ob, P, extra, wx, wr
 
-def arch_flare(x, zc, R, y, sgn, m):
-    bm = bmesh.new(); n = 22; k = 8; rr = .05
+def arch_flare(x, zc, R, y, sgn, m, rr=.05):
+    bm = bmesh.new(); n = 22; k = 8
     rings = []
     for i in range(n + 1):
         a = math.radians(-12 + 204 * i / n)

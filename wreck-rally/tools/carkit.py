@@ -537,8 +537,10 @@ def build_car(sp, out_path):
             R = w['r'] * wsx; zc = R - lift; y0 = w['yout'] + .06
             cuts.append(cyl('archcut', R + .07, .7, (w['x'], w['side'] * (y0 - .35 + .1), zc), M['well'], verts=40))
             rims.append(cyl('archwell', R + .06, .5, (w['x'], w['side'] * (y0 - .25 - .02), zc), M['well'], verts=40))
-            out_arch = G.arch_flare(w['x'], zc, R + .1, w['side'] * (y0 - .03), w['side'], M['trim'])
-            rims.append(out_arch)
+            # a proper fender: a thick body-coloured flare, a chrome lip, and a mud flap behind the tyre
+            rims.append(G.arch_flare(w['x'], zc, R + .13, w['side'] * (y0 - .02), w['side'], M['paint'], rr=.1))
+            rims.append(G.arch_flare(w['x'], zc, R + .03, w['side'] * (y0 + .03), w['side'], M['chrome'], rr=.025))
+            rims.append(rbox('mudflap', .04, .32, R * .9, (w['x'] - R - .16, w['side'] * (y0 - .12), R * .55 - lift + .02), M['rubber'], .01, 1))
         cut = join(cuts, 'archcuts')
         bo = car.modifiers.new('arch', 'BOOLEAN'); bo.operation = 'DIFFERENCE'; bo.object = cut; bo.solver = 'EXACT'
         apply_mods(car); bpy.data.objects.remove(cut)
