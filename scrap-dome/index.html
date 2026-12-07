@@ -169,11 +169,12 @@ p{margin:3px 0}
 .st i{height:7px;background:#ffffff18;position:relative;overflow:hidden}.st i u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--red),#ff6a4a)}.st i s{position:absolute;top:0;bottom:0;background:var(--gold);text-decoration:none}
 .gside{display:flex;flex-direction:column;min-height:0}
 .gbody{flex:1;min-height:0;display:flex;flex-direction:column}
-.cars{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));grid-auto-rows:minmax(0,1fr);gap:6px;overflow-y:auto;touch-action:pan-y;align-content:start}
-.ct{position:relative;background:#16181c;border:1px solid var(--line);padding:3px;color:#fff;display:flex;flex-direction:column;align-items:stretch;cursor:pointer;min-height:72px}
-.ct canvas{width:100%;flex:1;min-height:40px;height:46px}.ct b{font:400 11px "Russo One";text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
+.cars{flex:1;min-height:0;display:grid;gap:6px}
+.ct{position:relative;background:radial-gradient(ellipse at 50% 70%,#262a30,#16181c 75%);border:1px solid var(--line);padding:3px;color:#fff;display:flex;flex-direction:column;align-items:stretch;cursor:pointer;min-height:0;overflow:hidden}
+.ct canvas{width:100%;flex:1;min-height:0;height:0;object-fit:contain}
+.pager{display:flex;align-items:center;gap:6px;flex:none}.pager button{width:44px;height:40px;border:1px solid var(--line);background:#1c1f23;color:#fff;font:400 18px "Russo One";cursor:pointer;touch-action:manipulation}.pager button:disabled{opacity:.3}.pager span{font:400 12px "Russo One";color:var(--mut);min-width:34px;text-align:center}.ct b{font:400 11px "Russo One";text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px}
 .ct em{font:600 11px Barlow;color:var(--cash);font-style:normal;padding:0 3px}.ct em.own{color:var(--mut)}
-.ct.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red),0 0 12px #e3261b55}.ct.lock canvas{filter:brightness(.25) saturate(0)}
+.ct.on{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red),0 0 12px #e3261b55}.ct.lock canvas{filter:brightness(.6) saturate(.35)}.ct.lock em::before{content:'🔒 '}
 .ups{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,1fr);gap:6px}
 .up{background:#16181c;border:1px solid var(--line);padding:6px 10px;display:flex;align-items:center;gap:8px;min-height:0;overflow:hidden}
 .up>div{flex:1;min-width:0}.up h4{font-size:14px;text-transform:uppercase;white-space:nowrap}.up p{font-size:12px;color:var(--mut);line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -220,7 +221,7 @@ p{margin:3px 0}
 .short .up{padding:3px 8px}.short .up h4{font-size:12px}.short .up p{display:none}.short .up .btn{min-height:32px;font-size:12px;padding:2px 10px}
 .short .gn{padding:3px 6px}.short .gn span{display:none}.short .gn b{font-size:11px}
 .short .sw button{width:24px;height:24px}.short .op button{min-height:26px;font-size:10.5px;padding:2px 6px}.short .pnt{gap:3px}
-.short .ct b{font-size:10px}.short .ct{min-height:54px}.short .ct canvas{height:32px;min-height:28px}
+.short .ct b{font-size:10px}.short .pager button{width:38px;height:34px}
 .short .gfoot{margin-top:5px}.short .gfoot p{font-size:11.5px}
 .short .hcap p{display:none}.short .stats{gap:1px 12px}.short .st{font-size:9.5px;grid-template-columns:56px 1fr}
 .short .panel{padding:12px 16px;gap:7px}.short .panel h2{font-size:26px}.short .sl{padding:5px 8px}.short .sl h4{font-size:12px;margin-bottom:3px}
@@ -1497,7 +1498,7 @@ $('qGo').onclick = () => { audio(); sfx.click(); const q = S.q; startMatch({mode
 // ---------- garage ----------
 let garOn = 0, gSel = 0, gTab = 'cars', gYaw = -2.3, gBack = 'title';
 const gObj = i => { const u = S.up[i], cs = S.cos[i]; return {name: CARS[i].name, look: look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes}, gun: S.gun, kit: null, idx: 7} };
-function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; show('sGar'); garOn = 1; W3.preload(CARS.map(c => c.name)); gTabDraw() }
+function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(CARS.map(c => c.name)); gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
 $('gTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; sfx.click(); gTab = b.dataset.t; for (const x of $('gTabs').children) x.classList.toggle('on', x === b); gTabDraw() };
 function statsDraw() {
@@ -1507,9 +1508,9 @@ function statsDraw() {
 function gTabDraw() {
  statsDraw(); const i = gSel, own = S.owned[i], B = $('gBody');
  if (gTab === 'cars') {
-  B.innerHTML = `<div class="cars">${CARS.map((c, k) => `<button class="ct ${k === gSel ? 'on' : ''} ${S.owned[k] ? '' : 'lock'}" data-c="${k}"><canvas width="160" height="70" data-th="${k}"></canvas><b>${c.name}</b><em class="${S.owned[k] ? 'own' : ''}">${S.owned[k] ? (k === S.car ? 'Driving' : 'Owned') : fmt(c.price)}</em></button>`).join('')}</div>
-  <div class="gfoot"><p>${own ? (i === S.car ? 'This is the car you drive into the arena.' : 'You own this one. Take it out instead?') : `Costs ${fmt(CARS[i].price)}. You have ${fmt(S.money)}.`}</p>${own ? `<button class="btn ${i === S.car ? 'alt' : ''}" id="gUse" ${i === S.car ? 'disabled' : ''}>${i === S.car ? 'Driving' : 'Drive This'}</button>` : `<button class="btn gold" id="gBuy" ${S.money < CARS[i].price ? 'disabled' : ''}>Buy ${fmt(CARS[i].price)}</button>`}</div>`;
-  thumbs() }
+  B.innerHTML = `<div class="cars" id="gCars"></div>
+  <div class="gfoot"><div class="pager"><button id="gPrev" aria-label="Previous cars">◀</button><span id="gPg"></span><button id="gNext" aria-label="More cars">▶</button></div><p>${own ? (i === S.car ? 'This is the car you drive into the arena.' : 'You own this one. Take it out instead?') : `Costs ${fmt(CARS[i].price)}. You have ${fmt(S.money)}.`}</p>${own ? `<button class="btn ${i === S.car ? 'alt' : ''}" id="gUse" ${i === S.car ? 'disabled' : ''}>${i === S.car ? 'Driving' : 'Drive This'}</button>` : `<button class="btn gold" id="gBuy" ${S.money < CARS[i].price ? 'disabled' : ''}>Buy ${fmt(CARS[i].price)}</button>`}</div>`;
+  carPage() }
  else if (gTab === 'up' || gTab === 'wpn') {
   if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to upgrade it.</p></div>`; return }
   const list = UPG.filter(u => gTab === 'up' ? !u.w : u.w), u = S.up[i];
@@ -1525,6 +1526,7 @@ function gTabDraw() {
 }
 $('gBody').onclick = e => {
  const t = e.target, i = gSel; audio();
+ if (t.closest('#gPrev')) { sfx.click(); gPage--; carPage(); return } if (t.closest('#gNext')) { sfx.click(); gPage++; carPage(); return }
  const c = t.closest('[data-c]'); if (c) { sfx.click(); gSel = +c.dataset.c; gTabDraw(); return }
  if (t.closest('#gBuy')) { const p = CARS[i].price; if (S.money >= p) { S.money -= p; S.owned[i] = 1; S.car = i; save(); sfx.cash(); cashChips(); gTabDraw() } return }
  if (t.closest('#gUse')) { S.car = i; save(); sfx.click(); gTabDraw(); return }
@@ -1533,9 +1535,20 @@ $('gBody').onclick = e => {
  const p = t.closest('[data-p]'); if (p) { const k = p.dataset.p; let v = p.dataset.v; if (k === 'stripe') v = +v; S.cos[i][k] = v; save(); sfx.click(); gTabDraw(); return }
  if (t.closest('#gRst')) { S.cos[i] = cos0(i); save(); sfx.click(); gTabDraw() }
 };
+// the car list shows as many full-size tiles as fit, in pages, so nothing gets squashed or scrolled
+let gPage = -1, gPer = 6;
+function carPage() {
+ const box = $('gCars'); if (!box) return; const r = box.getBoundingClientRect(), w = ROT ? r.height : r.width, h = ROT ? r.width : r.height, sh = $('app').classList.contains('short');
+ const tw = sh ? 104 : 128, th = sh ? 74 : 96, cols = M.max(2, M.floor((w + 6) / (tw + 6))), rows = M.max(1, M.floor((h + 6) / (th + 6))); gPer = cols * rows;
+ const pages = M.ceil(CARS.length / gPer); if (gPage < 0 || gPage >= pages) gPage = M.floor(gSel / gPer); gPage = clamp(gPage, 0, pages - 1);
+ box.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; box.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
+ const list = CARS.map((c, k) => k).slice(gPage * gPer, gPage * gPer + gPer);
+ box.innerHTML = list.map(k => { const c = CARS[k]; return `<button class="ct ${k === gSel ? 'on' : ''} ${S.owned[k] ? '' : 'lock'}" data-c="${k}"><canvas width="200" height="96" data-th="${k}"></canvas><b>${c.name}</b><em class="${S.owned[k] ? 'own' : ''}">${S.owned[k] ? (k === S.car ? 'Driving' : 'Owned') : fmt(c.price)}</em></button>` }).join('');
+ $('gPg').textContent = (gPage + 1) + '/' + pages; $('gPrev').disabled = gPage === 0; $('gNext').disabled = gPage >= pages - 1; thumbs() }
+addEventListener('resize', () => { if (garOn && gTab === 'cars') setTimeout(carPage, 120) });
 let thumbQ = [];
 function thumbs() { thumbQ = [...$('gBody').querySelectorAll('canvas[data-th]')] }
-function thumbStep() { if (!thumbQ.length || !garOn) return; const cvs = thumbQ[0], k = +cvs.dataset.th; const o = gObj(k); if (W3.ready(o)) { const g2 = cvs.getContext('2d'); g2.clearRect(0, 0, 160, 70); if (W3.draw(g2, 160, 70, o, {yaw: -2.4, fit: 1, bloom: false})) thumbQ.shift() } else { thumbQ.push(thumbQ.shift()) } }
+function thumbStep() { if (!thumbQ.length || !garOn) return; const cvs = thumbQ[0], k = +cvs.dataset.th; const o = gObj(k); if (W3.ready(o)) { const g2 = cvs.getContext('2d'); g2.clearRect(0, 0, 200, 96); if (W3.draw(g2, 200, 96, o, {yaw: -2.4, fit: 1, bloom: false})) thumbQ.shift() } else { thumbQ.push(thumbQ.shift()) } }
 // drag to spin the car in the garage
 { const h = $('gCv'); let on = 0, lx = 0; h.addEventListener('pointerdown', e => { on = 1; lx = ROT ? e.clientY : e.clientX; try { h.setPointerCapture(e.pointerId) } catch (_) {} }); h.addEventListener('pointermove', e => { if (!on) return; const x = ROT ? e.clientY : e.clientX; gYaw += (x - lx) * .012; lx = x }); for (const v of ['pointerup', 'pointercancel']) h.addEventListener(v, () => on = 0) }
 let gT = 0;

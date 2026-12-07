@@ -45,7 +45,7 @@ $('qGo').onclick = () => { audio(); sfx.click(); const q = S.q; startMatch({mode
 // ---------- garage ----------
 let garOn = 0, gSel = 0, gTab = 'cars', gYaw = -2.3, gBack = 'title';
 const gObj = i => { const u = S.up[i], cs = S.cos[i]; return {name: CARS[i].name, look: look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes}, gun: S.gun, kit: null, idx: 7} };
-function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; show('sGar'); garOn = 1; W3.preload(CARS.map(c => c.name)); gTabDraw() }
+function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(CARS.map(c => c.name)); gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
 $('gTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; sfx.click(); gTab = b.dataset.t; for (const x of $('gTabs').children) x.classList.toggle('on', x === b); gTabDraw() };
 function statsDraw() {
@@ -55,9 +55,9 @@ function statsDraw() {
 function gTabDraw() {
  statsDraw(); const i = gSel, own = S.owned[i], B = $('gBody');
  if (gTab === 'cars') {
-  B.innerHTML = `<div class="cars">${CARS.map((c, k) => `<button class="ct ${k === gSel ? 'on' : ''} ${S.owned[k] ? '' : 'lock'}" data-c="${k}"><canvas width="160" height="70" data-th="${k}"></canvas><b>${c.name}</b><em class="${S.owned[k] ? 'own' : ''}">${S.owned[k] ? (k === S.car ? 'Driving' : 'Owned') : fmt(c.price)}</em></button>`).join('')}</div>
-  <div class="gfoot"><p>${own ? (i === S.car ? 'This is the car you drive into the arena.' : 'You own this one. Take it out instead?') : `Costs ${fmt(CARS[i].price)}. You have ${fmt(S.money)}.`}</p>${own ? `<button class="btn ${i === S.car ? 'alt' : ''}" id="gUse" ${i === S.car ? 'disabled' : ''}>${i === S.car ? 'Driving' : 'Drive This'}</button>` : `<button class="btn gold" id="gBuy" ${S.money < CARS[i].price ? 'disabled' : ''}>Buy ${fmt(CARS[i].price)}</button>`}</div>`;
-  thumbs() }
+  B.innerHTML = `<div class="cars" id="gCars"></div>
+  <div class="gfoot"><div class="pager"><button id="gPrev" aria-label="Previous cars">◀</button><span id="gPg"></span><button id="gNext" aria-label="More cars">▶</button></div><p>${own ? (i === S.car ? 'This is the car you drive into the arena.' : 'You own this one. Take it out instead?') : `Costs ${fmt(CARS[i].price)}. You have ${fmt(S.money)}.`}</p>${own ? `<button class="btn ${i === S.car ? 'alt' : ''}" id="gUse" ${i === S.car ? 'disabled' : ''}>${i === S.car ? 'Driving' : 'Drive This'}</button>` : `<button class="btn gold" id="gBuy" ${S.money < CARS[i].price ? 'disabled' : ''}>Buy ${fmt(CARS[i].price)}</button>`}</div>`;
+  carPage() }
  else if (gTab === 'up' || gTab === 'wpn') {
   if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to upgrade it.</p></div>`; return }
   const list = UPG.filter(u => gTab === 'up' ? !u.w : u.w), u = S.up[i];
@@ -73,6 +73,7 @@ function gTabDraw() {
 }
 $('gBody').onclick = e => {
  const t = e.target, i = gSel; audio();
+ if (t.closest('#gPrev')) { sfx.click(); gPage--; carPage(); return } if (t.closest('#gNext')) { sfx.click(); gPage++; carPage(); return }
  const c = t.closest('[data-c]'); if (c) { sfx.click(); gSel = +c.dataset.c; gTabDraw(); return }
  if (t.closest('#gBuy')) { const p = CARS[i].price; if (S.money >= p) { S.money -= p; S.owned[i] = 1; S.car = i; save(); sfx.cash(); cashChips(); gTabDraw() } return }
  if (t.closest('#gUse')) { S.car = i; save(); sfx.click(); gTabDraw(); return }
@@ -81,9 +82,20 @@ $('gBody').onclick = e => {
  const p = t.closest('[data-p]'); if (p) { const k = p.dataset.p; let v = p.dataset.v; if (k === 'stripe') v = +v; S.cos[i][k] = v; save(); sfx.click(); gTabDraw(); return }
  if (t.closest('#gRst')) { S.cos[i] = cos0(i); save(); sfx.click(); gTabDraw() }
 };
+// the car list shows as many full-size tiles as fit, in pages, so nothing gets squashed or scrolled
+let gPage = -1, gPer = 6;
+function carPage() {
+ const box = $('gCars'); if (!box) return; const r = box.getBoundingClientRect(), w = ROT ? r.height : r.width, h = ROT ? r.width : r.height, sh = $('app').classList.contains('short');
+ const tw = sh ? 104 : 128, th = sh ? 74 : 96, cols = M.max(2, M.floor((w + 6) / (tw + 6))), rows = M.max(1, M.floor((h + 6) / (th + 6))); gPer = cols * rows;
+ const pages = M.ceil(CARS.length / gPer); if (gPage < 0 || gPage >= pages) gPage = M.floor(gSel / gPer); gPage = clamp(gPage, 0, pages - 1);
+ box.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; box.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
+ const list = CARS.map((c, k) => k).slice(gPage * gPer, gPage * gPer + gPer);
+ box.innerHTML = list.map(k => { const c = CARS[k]; return `<button class="ct ${k === gSel ? 'on' : ''} ${S.owned[k] ? '' : 'lock'}" data-c="${k}"><canvas width="200" height="96" data-th="${k}"></canvas><b>${c.name}</b><em class="${S.owned[k] ? 'own' : ''}">${S.owned[k] ? (k === S.car ? 'Driving' : 'Owned') : fmt(c.price)}</em></button>` }).join('');
+ $('gPg').textContent = (gPage + 1) + '/' + pages; $('gPrev').disabled = gPage === 0; $('gNext').disabled = gPage >= pages - 1; thumbs() }
+addEventListener('resize', () => { if (garOn && gTab === 'cars') setTimeout(carPage, 120) });
 let thumbQ = [];
 function thumbs() { thumbQ = [...$('gBody').querySelectorAll('canvas[data-th]')] }
-function thumbStep() { if (!thumbQ.length || !garOn) return; const cvs = thumbQ[0], k = +cvs.dataset.th; const o = gObj(k); if (W3.ready(o)) { const g2 = cvs.getContext('2d'); g2.clearRect(0, 0, 160, 70); if (W3.draw(g2, 160, 70, o, {yaw: -2.4, fit: 1, bloom: false})) thumbQ.shift() } else { thumbQ.push(thumbQ.shift()) } }
+function thumbStep() { if (!thumbQ.length || !garOn) return; const cvs = thumbQ[0], k = +cvs.dataset.th; const o = gObj(k); if (W3.ready(o)) { const g2 = cvs.getContext('2d'); g2.clearRect(0, 0, 200, 96); if (W3.draw(g2, 200, 96, o, {yaw: -2.4, fit: 1, bloom: false})) thumbQ.shift() } else { thumbQ.push(thumbQ.shift()) } }
 // drag to spin the car in the garage
 { const h = $('gCv'); let on = 0, lx = 0; h.addEventListener('pointerdown', e => { on = 1; lx = ROT ? e.clientY : e.clientX; try { h.setPointerCapture(e.pointerId) } catch (_) {} }); h.addEventListener('pointermove', e => { if (!on) return; const x = ROT ? e.clientY : e.clientX; gYaw += (x - lx) * .012; lx = x }); for (const v of ['pointerup', 'pointercancel']) h.addEventListener(v, () => on = 0) }
 let gT = 0;
