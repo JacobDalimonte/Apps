@@ -57,7 +57,45 @@ function load(path) {
   return files[path];
 }
 W3.slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const PARTS = ['gun_mg', 'gun_mg2', 'gun_hmg', 'gun_mini', 'gun_shred', 'gun_laser', 'gun_beam', 'rockets', 'mines', 'turbo', 'blower', 'hub_spike'];
+// Quaternius CC0 parts (Sci-Fi Modular Gun Pack, Cyberpunk Game Kit): weapon bodies, barrels and turrets that snap together at one origin
+const QP = ['Body_SMG_1', 'Barrel_Single', 'Body_AR_1', 'Barrel_AR_1', 'Body_Grenade_1', 'Body_Grenade_2', 'Body_Grenade_3', 'Barrel_Grenade_1', 'Body_AR_5', 'Barrel_AR_3', 'Body_SMG_2', 'Sight_1', 'Body_Sniper_1', 'Body_Front_Sniper_1', 'Barrel_Sniper_1', 'Body_Sniper_3', 'Body_Front_Sniper_3', 'Barrel_Sniper_2', 'Scope_2', 'Body_Pistol_1', 'Barrel_Pistol_1', 'Cylinder_Pistol_1', 'Turret_Gun', 'Turret_GunDouble', 'Turret_Cannon'];
+const PARTS = ['gun_mg', 'gun_mg2', 'gun_hmg', 'gun_mini', 'gun_shred', 'gun_laser', 'gun_beam', 'rockets', 'mines', 'turbo', 'blower', 'hub_spike', ...QP.map(n => 'q_' + n)];
+// weapon finishes: [name, dark metal, light metal, metalness, roughness]
+const WFIN = W3.WFIN = {gun: ['Gunmetal', '#2e3238', '#7a8089', .85, .4], blk: ['Black Chrome', '#0e0f12', '#3c4048', 1, .17], stl: ['Brushed Steel', '#5e646c', '#b4bac2', .95, .3], brz: ['Bronze', '#4a2e14', '#a8743a', .9, .33], ti: ['Titanium Blue', '#1c2a40', '#6683ab', .9, .28], gld: ['Gold', '#6a4c0c', '#dcae44', 1, .22], tan: ['Desert', '#5c4e34', '#b29c72', .45, .62], red: ['Candy Red', '#3e0a0a', '#b82a24', .8, .26]};
+// one set of metal textures for every weapon: brushed grain, fine scratches and worn edges, used for colour, roughness and bump
+let MTX = null;
+function metalTex() { if (MTX) return MTX; const N = 256, mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return c };
+  const a = mk(), g = a.getContext('2d'), r = mk(), q = r.getContext('2d'); let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#d4d4d4'; g.fillRect(0, 0, N, N); q.fillStyle = '#8a8a8a'; q.fillRect(0, 0, N, N);
+  for (let i = 0; i < 900; i++) { const y = rn() * N, l = 20 + rn() * 140, x = rn() * N, v = 175 + rn() * 70 | 0; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(x, y, l, 1); q.fillStyle = `rgba(${v - 40},${v - 40},${v - 40},.25)`; q.fillRect(x, y, l, 1) }
+  for (let i = 0; i < 160; i++) { const x = rn() * N, y = rn() * N, l = 4 + rn() * 26, an = rn() * Math.PI; g.strokeStyle = `rgba(255,255,255,${.25 + rn() * .35})`; g.lineWidth = .6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); g.stroke(); q.strokeStyle = 'rgba(40,40,40,.7)'; q.lineWidth = .8; q.beginPath(); q.moveTo(x, y); q.lineTo(x + Math.cos(an) * l, y + Math.sin(an) * l); q.stroke() }
+  for (let i = 0; i < 700; i++) { const x = rn() * N, y = rn() * N, s = rn() * 2.2; g.fillStyle = `rgba(30,30,30,${rn() * .25})`; g.fillRect(x, y, s, s); q.fillStyle = `rgba(220,220,220,${rn() * .3})`; q.fillRect(x, y, s, s) }
+  const T = c => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t };
+  const map = T(a); map.colorSpace = THREE.SRGBColorSpace; return MTX = {map, rough: T(r), bump: T(a)} }
+const FMC = {};
+W3.finMat = finMat;
+function finMat(fin, part, acc) { const k = fin + part + (part === 'acc' ? acc : ''); if (FMC[k]) return FMC[k]; const F = WFIN[fin] || WFIN.gun, t = metalTex();
+  const col = part === 'dark' ? F[1] : part === 'light' ? F[2] : part === 'mid' ? '#' + new THREE.Color(F[1]).lerp(new THREE.Color(F[2]), .5).getHexString() : acc || '#ff7a1a';
+  const m = new THREE.MeshStandardMaterial({color: col, metalness: part === 'acc' ? .55 : F[3], roughness: part === 'acc' ? .32 : F[4], map: t.map, roughnessMap: t.rough, bumpMap: t.bump, bumpScale: part === 'acc' ? .4 : 1.1});
+  if (part === 'acc') { m.emissive = new THREE.Color(acc || '#ff7a1a'); m.emissiveIntensity = .12 } return FMC[k] = m }
+// the models have no texture coordinates: project them on the box axis each face points along
+const UVD = new WeakSet();
+function boxUV(geo, k) { if (UVD.has(geo)) return; UVD.add(geo); const p = geo.attributes.position, n = geo.attributes.normal, uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) * k, y = p.getY(i) * k, z = p.getZ(i) * k, ax = n ? Math.abs(n.getX(i)) : 0, ay = n ? Math.abs(n.getY(i)) : 1, az = n ? Math.abs(n.getZ(i)) : 0;
+    if (ax >= ay && ax >= az) { uv[i * 2] = z; uv[i * 2 + 1] = y } else if (ay >= az) { uv[i * 2] = x; uv[i * 2 + 1] = z } else { uv[i * 2] = x; uv[i * 2 + 1] = y } }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)) }
+const QMAP = {Black: 'dark', Grey: 'mid', White: 'light', LightGrey: 'light', Main: 'acc', Orange: 'acc'};
+// clone some Quaternius parts, reskin them in the chosen finish, and return them in one group pointing +x
+function qBuild(names, fin, acc) { const g = new THREE.Group();
+  for (const n of names) { const p = have('p_q_' + n + '.json'); if (!p) return null; const c = p.clone(true);
+    c.traverse(m => { if (!m.isMesh) return; boxUV(m.geometry, 90); const swap = mt => finMat(fin, QMAP[mt && mt.name] || 'dark', acc); m.material = Array.isArray(m.material) ? m.material.map(swap) : swap(m.material); m.castShadow = true; m.userData.keep = 1 }); g.add(c) }
+  return g }
+// fit a built group to a length along x, sitting on y = 0, centred on x and z
+function qFit(g, len) { const b = new THREE.Box3().setFromObject(g), s = len / Math.max(.001, b.max.x - b.min.x); g.scale.setScalar(s); g.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(g), c = b2.getCenter(new THREE.Vector3()); g.position.set(-c.x, -b2.min.y, -c.z); const w = new THREE.Group(); w.add(g); return w }
+const QH = {gat: ['Body_SMG_1', 'Barrel_Single'], mini: ['Body_AR_1', 'Barrel_AR_1'], hmg: ['Body_Grenade_1', 'Barrel_Grenade_1'], shred: ['Body_AR_5', 'Barrel_AR_3'], laser: ['Body_SMG_2', 'Barrel_Single', 'Sight_1'], beam: ['Body_Sniper_1', 'Body_Front_Sniper_1', 'Barrel_Sniper_1'], rail: ['Body_Sniper_3', 'Body_Front_Sniper_3', 'Barrel_Sniper_2', 'Scope_2'], flame: ['Body_Grenade_2', 'Barrel_Grenade_1'], tesla: ['Body_Pistol_1', 'Barrel_Pistol_1', 'Cylinder_Pistol_1'], acid: ['Body_Grenade_3', 'Barrel_Grenade_1']};
+const QHL = {gat: .7, mini: .8, hmg: .78, shred: .74, laser: .7, beam: .9, rail: .98, flame: .74, tesla: .62, acid: .74};
+const QTY = Math.PI / 2;   // the Quaternius turret guns point along +z: turn them to face +x
+const WCOL = {gat: '#ffb020', mini: '#ffa020', hmg: '#e8e8e8', shred: '#ff7a3a', laser: '#ff2a4a', beam: '#c04bff', rail: '#2fd0ff', flame: '#ff6a1a', tesla: '#7fd8ff', acid: '#7dff3a', tgun: '#5fff7a', lturret: '#2fe0ff', flak: '#ffd23f', mortar: '#ffb020', rkpod: '#ff5a2a', swarm: '#ff7a1a', fworks: '#ff5ad0', tcoil: '#9fe8ff', rgun: '#ffd040', rmsl: '#ff5a2a'};
 W3.preload = names => { for (const n of names) load('car_' + W3.slug(n) + '.json').catch(() => {}); for (const p of PARTS) load('p_' + p + '.json').catch(() => {}) };
 function have(path) { const p = files[path]; if (!p) { load(path).catch(() => {}); return null } return p.done || (p.then(v => p.done = v), null) }
 
@@ -241,11 +279,13 @@ function dress(src, o) {
     const base = hoodOK ? A.A_hood : A.A_front, hx = hoodOK ? base.x - .05 : base.x - .3, hy = hoodOK ? base.y - .04 : base.y + .12;
     for (const sd of [-1, 1]) {
       const at = new THREE.Vector3(hx, hy, sd * W * (hoodOK ? .52 : .62));
-      const n0 = g.children.length; if (proc) g.add(procGun(hk, at, upMat, glowM, kp)); else ok &= add(gk, at, 0, 0, 0, .62);
+      const n0 = g.children.length; let qg = null;
+      if (LO && QH[hk]) { const raw = qBuild(QH[hk], LO.fin || 'gun', WCOL[hk]); if (!raw) ok = 0; else { qg = qFit(raw, QHL[hk] * (W > .95 ? 1.12 : 1)); qg.position.set(at.x + .02, at.y - .04, at.z); qHoodExtra(qg, hk, glowM, LO.fin || 'gun'); g.add(qg) } }
+      else if (proc) g.add(procGun(hk, at, upMat, glowM, kp)); else ok &= add(gk, at, 0, 0, 0, .62);
       const gun = g.children.length > n0 ? g.children[g.children.length - 1] : null;
-      if (gun && hk === 'rail') { gun.scale.x *= 1.5; const rl = new THREE.Mesh(new THREE.BoxGeometry(.9, .03, .03), glowM('#2fd0ff', 1.6)); rl.position.set(.25, .22, 0); gun.add(rl) }
-      if (gun) { if (!proc) { gun.scale.x *= 1.24; gun.position.y -= .07 } gun.traverse(n => { if (n.isMesh && !proc && !n.userData.keep) { const ms = (Array.isArray(n.material) ? n.material : [n.material]).map(m => { const k = m.clone(); k.color.set('#0a0b0d'); k.metalness = .85; k.roughness = .36; if (k.emissive) k.emissiveIntensity = 0; return k }); n.material = Array.isArray(n.material) ? ms : ms[0] } });
-        gun.name = 'sd_gun'; gun.updateMatrixWorld(true); const gb = new THREE.Box3().setFromObject(gun); gun.userData.muz = [gb.max.x, gb.min.y + (gb.max.y - gb.min.y) * .58, (gb.min.z + gb.max.z) / 2]; if (!proc) gunLayers(gun, glv, sd, o.gun); }
+      if (gun && !qg && hk === 'rail') { gun.scale.x *= 1.5; const rl = new THREE.Mesh(new THREE.BoxGeometry(.9, .03, .03), glowM('#2fd0ff', 1.6)); rl.position.set(.25, .22, 0); gun.add(rl) }
+      if (gun) { if (!proc && !qg) { gun.scale.x *= 1.24; gun.position.y -= .07 } gun.traverse(n => { if (n.isMesh && !proc && !n.userData.keep) { const ms = (Array.isArray(n.material) ? n.material : [n.material]).map(m => { const k = m.clone(); k.color.set('#0a0b0d'); k.metalness = .85; k.roughness = .36; if (k.emissive) k.emissiveIntensity = 0; return k }); n.material = Array.isArray(n.material) ? ms : ms[0] } });
+        gun.name = 'sd_gun'; gun.updateMatrixWorld(true); const gb = new THREE.Box3().setFromObject(gun); gun.userData.muz = [gb.max.x, gb.min.y + (gb.max.y - gb.min.y) * .58, (gb.min.z + gb.max.z) / 2]; if (!proc && !qg) gunLayers(gun, glv, sd, o.gun); }
     }
   }
   // engine, in the style that suits the car, always clear of the windshield
@@ -333,34 +373,34 @@ function dress(src, o) {
     if (mnl >= 4) { cylY(.05, .08, HZ, R0.x - .05, yb + .55, 0); cylY(.04, .05, glowM('#ffb020'), R0.x - .05, yb + .62, 0) } }
   // no bumper spikes: they read as random teeth sticking out of the front
   // ---- loadout mounts: roof turret, rear weapon, bumper ----
-  if (o.lo) { const LO = o.lo, G2 = upMat('gun'), dark = upMat('gun');
+  if (o.lo) { const LO = o.lo, G2 = upMat('gun'), dark = upMat('gun'), F0 = LO.fin || 'gun', dkF = finMat(F0, 'dark'), ltF = finMat(F0, 'light');
     const addIn = (par, name, x, y, z, s2, ry = 0, rx = 0) => { const p = have('p_' + name + '.json'); if (!p) { ok = 0; return null } const c = p.clone(true); c.traverse(m => { if (m.isMesh) { m.castShadow = true; if (m.material && m.material.name === 'armor') m.material = kp } }); c.position.set(x, y, z); c.scale.setScalar(s2); c.rotation.set(rx, ry, 0, 'YXZ'); par.add(c); return c };
     const pm2 = (par, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => mesh(geo, mat, x, y, z, rx, ry, rz, par);
-    if (LO.roof && A.A_roof) { const R = A.A_roof, cx = meta.gx ?? R.x, ya = topY(R.x, 0, R.y), yc = topY(cx, 0, R.y), onCab = yc > ya + .15, rx = (onCab ? cx : R.x) + (roofBusy && !onCab ? -.3 : 0), ry = topY(rx, 0, R.y) - .01, t = new THREE.Group(); t.name = 'sd_turret'; t.position.set(rx, ry, 0); g.add(t);
-      pm2(t, new THREE.CylinderGeometry(.3, .34, .07, 20), G2, 0, .035, 0); pm2(t, new THREE.CylinderGeometry(.18, .22, .12, 16), kp, 0, .12, 0); const k = LO.roof;
-      if (k === 'rkpod') addIn(t, 'rockets', -.05, .14, 0, .62);
-      else if (k === 'swarm') { addIn(t, 'rockets', -.05, .14, -.16, .48); addIn(t, 'rockets', -.05, .14, .16, .48) }
-      else if (k === 'tgun') { addIn(t, 'gun_mg', -.1, .16, 0, .55); pm2(t, new THREE.BoxGeometry(.12, .16, .3), dark, -.12, .22, 0) }
-      else if (k === 'lturret') { addIn(t, 'gun_laser', -.1, .16, 0, .55); pm2(t, new THREE.SphereGeometry(.05, 10, 8), glowM('#2fe0ff', 1.6), .3, .26, 0) }
-      else if (k === 'mortar') { const tb = pm2(t, new THREE.CylinderGeometry(.11, .13, .55, 16), G2, .05, .36, 0, 0, 0, -.75); pm2(t, new THREE.TorusGeometry(.12, .025, 6, 16), CH, .23, .55, 0, 0, Math.PI / 2, -.75 + Math.PI / 2); pm2(t, new THREE.BoxGeometry(.3, .06, .3), kp, -.05, .17, 0) }
-      else if (k === 'fworks') { pm2(t, new THREE.BoxGeometry(.42, .2, .4), kp, 0, .24, 0); const cs = ['#ff3a6a', '#3aff8a', '#3a9aff', '#ffd23f', '#ff6aff', '#ffffff']; for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * .12, z = (i < 3 ? -1 : 1) * .09; pm2(t, new THREE.CylinderGeometry(.045, .045, .22, 10), accM(cs[i]), x + .03, .4, z, 0, 0, -.35) } }
-      else if (k === 'tcoil') { pm2(t, new THREE.CylinderGeometry(.05, .07, .5, 10), CH, 0, .4, 0); for (let i = 0; i < 4; i++) pm2(t, new THREE.TorusGeometry(.12 - i * .015, .02, 6, 18), accM('#b87333'), 0, .26 + i * .08, 0, Math.PI / 2); pm2(t, new THREE.SphereGeometry(.1, 14, 10), glowM('#9fe8ff', 1.8), 0, .7, 0) }
-      else if (k === 'flak') { for (const z of [-.08, .08]) pm2(t, new THREE.CylinderGeometry(.05, .06, .62, 12), G2, .18, .28, z, 0, 0, -1.3); pm2(t, new THREE.BoxGeometry(.32, .16, .32), kp, -.04, .22, 0) } }
+    if (LO.roof && A.A_roof) { const roofW = Math.min(.7, (meta.roofw || .6) * 1.05), R = A.A_roof, cx = meta.gx ?? R.x, ya = topY(R.x, 0, R.y), yc = topY(cx, 0, R.y), onCab = yc > ya + .15, rx = (onCab ? cx : R.x) + (roofBusy && !onCab ? -.3 : 0), ry = topY(rx, 0, R.y) - .01, t = new THREE.Group(); t.name = 'sd_turret'; t.position.set(rx, ry, 0); g.add(t);
+      const fin = LO.fin || 'gun', k = LO.roof, acc = WCOL[k], dk = finMat(fin, 'dark'), lt = finMat(fin, 'light'), ac = finMat(fin, 'acc', acc), TQ = {tgun: 'Turret_Gun', lturret: 'Turret_GunDouble', flak: 'Turret_Cannon', mortar: 'Turret_Cannon'}[k];
+      const raw = qBuild([TQ || 'Turret_Gun'], fin, acc); if (!raw) ok = 0; else {
+        raw.traverse(n => { if (n.name && /_Top$/.test(n.name)) { if (!TQ) n.visible = false; else if (k === 'mortar') n.rotation.x -= .6 } });
+        const tw = qFit(raw, roofW * .95); tw.rotation.y = QTY; t.add(tw); tw.updateMatrixWorld(true); const hb = new THREE.Box3().setFromObject(tw).max.y * (TQ ? .45 : 1);
+        const tube = (len, x, y, z, pitch) => { const q2 = qBuild(['Body_Grenade_1', 'Barrel_Grenade_1'], fin, acc); if (!q2) { ok = 0; return } const w2 = qFit(q2, len); w2.position.set(x, y, z); w2.rotation.z = pitch; t.add(w2) };
+        if (k === 'rkpod') { for (const z of [-.13, .13]) tube(.55, -.02, hb - .02, z, .22) }
+        else if (k === 'swarm') { for (const z of [-.15, -.05, .05, .15]) tube(.42, -.02, hb - .02 + (Math.abs(z) < .1 ? .1 : 0), z, .3) }
+        else if (k === 'fworks') { pm2(t, new THREE.BoxGeometry(.44, .2, .4), dk, 0, hb + .08, 0); pm2(t, new THREE.BoxGeometry(.46, .03, .42), lt, 0, hb + .19, 0); const cs = ['#ff3a6a', '#3aff8a', '#3a9aff', '#ffd23f', '#ff6aff', '#ffffff']; for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * .13, z = (i < 3 ? -1 : 1) * .1; pm2(t, new THREE.CylinderGeometry(.045, .045, .24, 10), lt, x + .04, hb + .3, z, 0, 0, -.35); pm2(t, new THREE.SphereGeometry(.043, 10, 8), glowM(cs[i], 1.2), x + .08, hb + .41, z) } }
+        else if (k === 'tcoil') { pm2(t, new THREE.CylinderGeometry(.05, .08, .55, 10), lt, 0, hb + .27, 0); for (let i = 0; i < 4; i++) pm2(t, new THREE.TorusGeometry(.13 - i * .016, .024, 8, 20), new THREE.MeshStandardMaterial({color: '#b87333', metalness: .9, roughness: .28}), 0, hb + .14 + i * .09, 0, Math.PI / 2); pm2(t, new THREE.SphereGeometry(.1, 14, 10), glowM('#9fe8ff', 1.8), 0, hb + .6, 0) } } }
     if (LO.rear) { const k = LO.rear, rx = R0.x - .02, ry = Math.max(yb + .16, R0.y - .08);
       if (k === 'mines') ok &= add('mines', R0, -.02, -.12, 0, .62, Math.PI / 2, 0);
-      else if (k === 'rgun') { const gg = addIn(g, 'gun_mg', rx + .05, ry + .1, 0, .5, Math.PI); }
-      else if (k === 'rmsl') { addIn(g, 'rockets', rx + .1, ry + .05, -W * .3, .42, Math.PI); addIn(g, 'rockets', rx + .1, ry + .05, W * .3, .42, Math.PI) }
-      else if (k === 'oil') { mesh(new THREE.CylinderGeometry(.16, .16, .62, 16), upMat('gun'), rx - .05, ry + .08, 0, Math.PI / 2); mesh(new THREE.CylinderGeometry(.04, .05, .14, 10), CH, rx - .18, ry, 0, 0, 0, Math.PI / 2); boxM(.03, .3, .66, HZ, rx + .04, ry + .08, 0) }
-      else if (k === 'smoke') { for (const z of [-.22, 0, .22]) { mesh(new THREE.CylinderGeometry(.08, .08, .34, 12), accM('#c8ccd2'), rx - .02, ry + .14, z); mesh(new THREE.CylinderGeometry(.06, .06, .04, 12), upMat('gun'), rx - .02, ry + .33, z) } }
-      else if (k === 'napalm') { mesh(new THREE.CylinderGeometry(.15, .15, .5, 16), accM('#b81e12'), rx - .02, ry + .1, 0, Math.PI / 2); for (const z of [-.12, .12]) mesh(new THREE.CylinderGeometry(.035, .05, .16, 10), CH, rx - .16, ry - .02, z, 0, 0, Math.PI / 2); boxM(.02, .04, .52, HZ, rx + .14, ry + .26, 0) }
-      else if (k === 'strip') { boxM(.24, .2, .7, upMat('gun'), rx - .02, ry + .1, 0); boxM(.25, .05, .72, HZ, rx - .02, ry + .23, 0); for (let i = -3; i <= 3; i++) mesh(new THREE.ConeGeometry(.03, .08, 4), CH, rx - .16, ry + .02, i * .09, 0, 0, Math.PI / 2) }
-      else if (k === 'junk') { boxM(.32, .22, .6, accM('#6a5a3a'), rx - .02, ry + .12, 0); for (const z of [-.15, .05, .2]) mesh(new THREE.SphereGeometry(.09, 10, 8), bagMat2, rx - .02, ry + .27, z) } }
+      else if (k === 'rgun') { const q2 = qBuild(['Body_SMG_1', 'Barrel_Single'], F0, WCOL.rgun); if (!q2) ok = 0; else { const w2 = qFit(q2, .6); w2.rotation.y = Math.PI; w2.position.set(rx + .12, ry + .02, 0); g.add(w2) } }
+      else if (k === 'rmsl') { for (const z of [-W * .3, W * .3]) { const q2 = qBuild(['Body_Grenade_1', 'Barrel_Grenade_1'], F0, WCOL.rmsl); if (!q2) { ok = 0; break } const w2 = qFit(q2, .5); w2.rotation.y = Math.PI; w2.position.set(rx + .15, ry, z); g.add(w2) } }
+      else if (k === 'oil') { mesh(new THREE.CylinderGeometry(.16, .16, .62, 16), dkF, rx - .05, ry + .08, 0, Math.PI / 2); mesh(new THREE.CylinderGeometry(.04, .05, .14, 10), ltF, rx - .18, ry, 0, 0, 0, Math.PI / 2); boxM(.03, .3, .66, HZ, rx + .04, ry + .08, 0) }
+      else if (k === 'smoke') { for (const z of [-.22, 0, .22]) { mesh(new THREE.CylinderGeometry(.08, .08, .34, 12), ltF, rx - .02, ry + .14, z); mesh(new THREE.CylinderGeometry(.06, .06, .04, 12), dkF, rx - .02, ry + .33, z) } }
+      else if (k === 'napalm') { mesh(new THREE.CylinderGeometry(.15, .15, .5, 16), accM('#b81e12'), rx - .02, ry + .1, 0, Math.PI / 2); for (const z of [-.12, .12]) mesh(new THREE.CylinderGeometry(.035, .05, .16, 10), ltF, rx - .16, ry - .02, z, 0, 0, Math.PI / 2); boxM(.02, .04, .52, HZ, rx + .14, ry + .26, 0) }
+      else if (k === 'strip') { boxM(.24, .2, .7, dkF, rx - .02, ry + .1, 0); boxM(.25, .05, .72, HZ, rx - .02, ry + .23, 0); for (let i = -3; i <= 3; i++) mesh(new THREE.ConeGeometry(.03, .08, 4), ltF, rx - .16, ry + .02, i * .09, 0, 0, Math.PI / 2) }
+      else if (k === 'junk') { boxM(.32, .22, .6, dkF, rx - .02, ry + .12, 0); for (const z of [-.15, .05, .2]) mesh(new THREE.SphereGeometry(.09, 10, 8), bagMat2, rx - .02, ry + .27, z) } }
     if (LO.bump) { const F = A.A_front || new THREE.Vector3(L * .5, yb + .2, 0), k = LO.bump, fx = F.x + .06, fy = Math.max(yb + .12, F.y - .1);
-      if (k === 'plow') { const w = W * 1.95, py = Math.max(yb * .7, .28) + .2, pl = boxM(.07, .52, w, accM('#8a929c'), fx + .2, py, 0); pl.rotation.z = -.4; for (let i = -3; i <= 3; i++) { const st = boxM(.075, .5, .1, HZ, fx + .2, py, i * w / 7); st.rotation.z = -.4; st.rotation.x = .5 } for (const z of [-w * .3, w * .3]) boxM(.3, .07, .07, upMat('gun'), fx + .02, py, z) }
-      else if (k === 'saws') { for (const sd of [-1, 1]) { const sp = new THREE.Group(); sp.name = 'sd_spin'; sp.position.set(fx + .2, fy + .1, sd * W * .3); sp.scale.setScalar(.85); g.add(sp); const blade = new THREE.Mesh(sawGeo, CH); blade.castShadow = true; sp.add(blade); const hub = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .06, 10).rotateX(Math.PI / 2), HZ); sp.add(hub); boxM(.24, .05, .05, upMat('gun'), fx + .06, fy + .1, sd * W * .3) } }
-      else if (k === 'prongs') { for (const sd of [-1, 1]) { mesh(new THREE.CylinderGeometry(.03, .03, .42, 10), CH, fx + .18, fy, sd * W * .4, 0, 0, Math.PI / 2); mesh(new THREE.SphereGeometry(.06, 12, 10), glowM('#7fd8ff', 2), fx + .4, fy, sd * W * .4); mesh(new THREE.CylinderGeometry(.06, .06, .08, 12), accM('#e3b23c'), fx, fy, sd * W * .4, 0, 0, Math.PI / 2) } }
-      else if (k === 'flamer') { for (const sd of [-1, 1]) { mesh(new THREE.CylinderGeometry(.05, .07, .3, 12), CH, fx + .12, fy, sd * W * .45, 0, 0, Math.PI / 2); mesh(new THREE.TorusGeometry(.055, .015, 6, 14), accM('#ff7a1a'), fx + .27, fy, sd * W * .45, 0, Math.PI / 2, 0) } mesh(new THREE.CylinderGeometry(.1, .1, W * 1.2, 14), accM('#b81e12'), fx, fy + .02, 0, Math.PI / 2) }
-      else if (k === 'magnet') { const mg = mesh(new THREE.TorusGeometry(.26, .08, 10, 24, Math.PI), accM('#d8261b'), fx + .1, fy + .02, 0, 0, Math.PI / 2, 0); mg.rotation.set(0, Math.PI / 2, Math.PI / 2); for (const sd of [-1, 1]) mesh(new THREE.BoxGeometry(.16, .17, .17), CH, fx + .06, fy + .02, sd * .26) } }
+      if (k === 'plow') { const w = W * 1.95, py = Math.max(yb * .7, .28) + .2, pl = boxM(.07, .52, w, ltF, fx + .2, py, 0); pl.rotation.z = -.4; for (let i = -3; i <= 3; i++) { const st = boxM(.075, .5, .1, HZ, fx + .2, py, i * w / 7); st.rotation.z = -.4; st.rotation.x = .5 } for (const z of [-w * .3, w * .3]) boxM(.3, .07, .07, dkF, fx + .02, py, z) }
+      else if (k === 'saws') { for (const sd of [-1, 1]) { const sp = new THREE.Group(); sp.name = 'sd_spin'; sp.position.set(fx + .2, fy + .1, sd * W * .3); sp.scale.setScalar(.85); g.add(sp); const blade = new THREE.Mesh(sawGeo, CH); blade.castShadow = true; sp.add(blade); const hub = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .06, 10).rotateX(Math.PI / 2), HZ); sp.add(hub); boxM(.24, .05, .05, dkF, fx + .06, fy + .1, sd * W * .3) } }
+      else if (k === 'prongs') { for (const sd of [-1, 1]) { mesh(new THREE.CylinderGeometry(.03, .03, .42, 10), ltF, fx + .18, fy, sd * W * .4, 0, 0, Math.PI / 2); mesh(new THREE.SphereGeometry(.06, 12, 10), glowM('#7fd8ff', 2), fx + .4, fy, sd * W * .4); mesh(new THREE.CylinderGeometry(.06, .06, .08, 12), accM('#e3b23c'), fx, fy, sd * W * .4, 0, 0, Math.PI / 2) } }
+      else if (k === 'flamer') { for (const sd of [-1, 1]) { mesh(new THREE.CylinderGeometry(.05, .07, .3, 12), ltF, fx + .12, fy, sd * W * .45, 0, 0, Math.PI / 2); mesh(new THREE.TorusGeometry(.055, .015, 6, 14), accM('#ff7a1a'), fx + .27, fy, sd * W * .45, 0, Math.PI / 2, 0) } mesh(new THREE.CylinderGeometry(.1, .1, W * 1.2, 14), accM('#b81e12'), fx, fy + .02, 0, Math.PI / 2) }
+      else if (k === 'magnet') { const mg = mesh(new THREE.TorusGeometry(.26, .08, 10, 24, Math.PI), accM('#d8261b'), fx + .1, fy + .02, 0, 0, Math.PI / 2, 0); mg.rotation.set(0, Math.PI / 2, Math.PI / 2); for (const sd of [-1, 1]) mesh(new THREE.BoxGeometry(.16, .17, .17), ltF, fx + .06, fy + .02, sd * .26) } }
   }
   // the body rides up on bigger tires and lifted suspension
   if (lift) for (const ch of g.children) ch.position.y += lift + (ch.name.startsWith('wheel_') ? 0 : grow);
@@ -386,6 +426,17 @@ function dress(src, o) {
 const GUNCOL = {mg: '#ffae20', mini: '#ffd24a', hmg: '#ff6a2a', shred: '#ffe58a', laser: '#2fd0ff', beam: '#ff2e4e'};
 const LM = {};
 function lmat(k) { if (LM[k]) return LM[k]; const d = {ammo: ['#4d5a2c', .2, .7], plate: ['#3a3f46', .8, .4], fin: ['#9aa3ad', .9, .25], shroud: ['#24272c', .7, .35], hz: ['#f2c230', .1, .5], patch: ['#8a8f96', .6, .6], patch2: ['#4a3a2e', .4, .8], tyreband: ['#e8e4da', 0, .7], tyre: ['#1b1c1e', 0, .95]}[k]; return LM[k] = new THREE.MeshStandardMaterial({color: d[0], metalness: d[1], roughness: d[2]}) }
+// small extras that tell the hood weapons apart: fuel tank, coils, canister, glowing lenses
+function qHoodExtra(w, k, glowM, fin) { const p0 = w.position.clone(); w.position.set(0, 0, 0); w.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(w); w.position.copy(p0);
+  const L = b.max.x - b.min.x, H = b.max.y - b.min.y, fx = b.max.x, add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; m.userData.keep = 1; w.add(m); return m };
+  const dk = finMat(fin, 'dark'), lt = finMat(fin, 'light');
+  if (k === 'flame') { add(new THREE.CylinderGeometry(H * .32, H * .32, L * .5, 16), finMat(fin, 'acc', '#a81c12'), -L * .05, H * .3, -H * .55, 0, 0, Math.PI / 2); add(new THREE.TorusGeometry(H * .2, H * .05, 8, 16), glowM('#ff7a1a', 1.6), fx, H * .55, 0, 0, Math.PI / 2, 0) }
+  else if (k === 'tesla') { for (let i = 0; i < 3; i++) add(new THREE.TorusGeometry(H * .32, H * .07, 8, 18), new THREE.MeshStandardMaterial({color: '#b87333', metalness: .9, roughness: .28}), fx - L * (.12 + i * .09), H * .55, 0, 0, Math.PI / 2, 0); add(new THREE.SphereGeometry(H * .2, 14, 10), glowM('#7fd8ff', 2), fx + H * .1, H * .55, 0) }
+  else if (k === 'acid') { add(new THREE.CylinderGeometry(H * .26, H * .26, L * .32, 14), glowM('#5fe02a', .9), -L * .12, H * 1.02, 0, 0, 0, Math.PI / 2); for (const x of [-L * .27, L * .03]) add(new THREE.TorusGeometry(H * .27, H * .04, 6, 14), dk, x, H * 1.02, 0, 0, Math.PI / 2, 0) }
+  else if (k === 'beam') add(new THREE.SphereGeometry(H * .16, 12, 10), glowM('#c04bff', 2), fx, H * .62, 0);
+  else if (k === 'laser') add(new THREE.SphereGeometry(H * .13, 12, 10), glowM('#ff2a4a', 2), fx, H * .6, 0);
+  else if (k === 'rail') add(new THREE.BoxGeometry(L * .55, H * .06, H * .06), glowM('#2fd0ff', 1.6), fx - L * .35, H * .78, 0);
+  else if (k === 'hmg') add(new THREE.CylinderGeometry(H * .3, H * .3, L * .08, 12), lt, fx - L * .04, H * .5, 0, 0, 0, Math.PI / 2) }
 // hood weapons with no ready-made part: built from simple shapes, pointing forward (+x), with a muzzle point
 const sawGeo = (() => { const sh = new THREE.Shape(), n = 18, r = .3; for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, rr = i % 2 ? r : r * .82; if (i === 0) sh.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); else sh.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) } const g = new THREE.ExtrudeGeometry(sh, {depth: .025, bevelEnabled: false}); g.translate(0, 0, -.0125); return g })();
 const bagMat2 = new THREE.MeshStandardMaterial({color: '#2a3a1a', roughness: .8});

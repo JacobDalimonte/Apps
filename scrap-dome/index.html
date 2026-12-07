@@ -209,6 +209,8 @@ p{margin:3px 0}
 .lt.full{border-style:solid;border-color:var(--wc,#ffd23f);background:color-mix(in srgb,var(--wc,#ffd23f) 22%,#000c)}.lt.sel{outline:2px solid #fff;outline-offset:2px}.lt.lock{opacity:.38;cursor:default}
 .lcar::before,.lcar::after{z-index:0}.short .lt{min-height:0;padding:2px 3px;font-size:9.5px}.short .lt small{font-size:9.5px}
 .lolist{min-height:0;display:flex;flex-direction:column;gap:5px}
+.lofin{flex:none;display:flex;align-items:center;gap:5px;flex-wrap:wrap}.lofin span{font:400 11px "Russo One";text-transform:uppercase;color:var(--mut);margin-right:2px}.lofin b{font:600 12px Barlow;color:var(--gold);margin-left:4px}
+.lofin button{width:24px;height:24px;border-radius:50%;border:2px solid #0008;cursor:pointer;padding:0}.lofin button.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold)}
 .lohd{flex:none}.lohd h4{margin:0;font:400 14px "Russo One";text-transform:uppercase}.lohd p{margin:1px 0 0;font-size:12px;color:var(--mut);line-height:1.2}
 .lows{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:5px;padding-right:2px}
 .lw{background:#16181c;border:1px solid var(--line);border-left:4px solid var(--wc);color:#fff;padding:5px 7px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-height:56px}
@@ -372,7 +374,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import './w3.js?v=60cf6863';
+import './w3.js?v=9ec27925';
 const W3 = window.W3; window.__sdOK = 1;
 const $ = i => document.getElementById(i), M = Math, TAU = M.PI * 2, GRAV = 9.81;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? M.random() * a : a + M.random() * (b - a), pick = a => a[M.random() * a.length | 0];
@@ -1645,9 +1647,10 @@ const WK = {}; for (const w of WPN) WK[w.k] = w;
 const wOf = k => WK[k] || null;
 const lo0 = i => { const o = {hood: 'gat'}; return o };
 // your mounts for a car; anything on a mount the car does not have is left off
-function loOf(i) { if (!S.lo) S.lo = {}; const l = S.lo[i] || (S.lo[i] = lo0(i)), ok = slotsOf(i), out = {}; for (const s of ok) if (l[s] && WK[l[s]] && (WK[l[s]].p === 0 || (S.wOwn || []).includes(l[s]))) out[s] = l[s]; if (!out.hood) out.hood = 'gat'; return out }
+function loOf(i) { if (!S.lo) S.lo = {}; const l = S.lo[i] || (S.lo[i] = lo0(i)), ok = slotsOf(i), out = {}; for (const s of ok) if (l[s] && WK[l[s]] && (WK[l[s]].p === 0 || (S.wOwn || []).includes(l[s]))) out[s] = l[s]; if (!out.hood) out.hood = 'gat'; out.fin = FINK.includes(l.fin) ? l.fin : 'gun'; return out }
 // rivals: a random loadout that gets fuller with the tier
-function loRand(i, tier) { const out = {hood: tier < 1 ? 'gat' : pick(WPN.filter(w => w.s === 'hood').map(w => w.k))}; for (const s of slotsOf(i)) { if (s === 'hood') continue; if (M.random() < .35 + tier * .18) out[s] = pick(WPN.filter(w => w.s === s).map(w => w.k)) } return out }
+const FINK = ['gun', 'blk', 'stl', 'brz', 'ti', 'gld', 'tan', 'red'], FINN = {gun: 'Gunmetal', blk: 'Black Chrome', stl: 'Brushed Steel', brz: 'Bronze', ti: 'Titanium Blue', gld: 'Gold', tan: 'Desert', red: 'Candy Red'}, FINC = {gun: '#5a6068', blk: '#1c1e22', stl: '#a8aeb6', brz: '#9a6834', ti: '#4a6a96', gld: '#d4a43c', tan: '#a89068', red: '#a82420'};
+function loRand(i, tier) { const out = {fin: pick(FINK), hood: tier < 1 ? 'gat' : pick(WPN.filter(w => w.s === 'hood').map(w => w.k))}; for (const s of slotsOf(i)) { if (s === 'hood') continue; if (M.random() < .35 + tier * .18) out[s] = pick(WPN.filter(w => w.s === s).map(w => w.k)) } return out }
 
 // ---------------- firing ----------------
 const _tp = new THREE.Vector3(), WSTAT = {}; const wst = (c, g) => { if (c.me && g) WSTAT[g.k] = (WSTAT[g.k] || 0) + 1 };
@@ -2457,7 +2460,7 @@ function gTabDraw() {
   const own2 = k => WK[k].p === 0 || (S.wOwn || []).includes(k), list = WPN.filter(w => w.s === loSlot);
   const rows = (loSlot === 'hood' ? '' : `<button class="lw ${!lo[loSlot] ? 'on' : ''}" data-lw="" style="--wc:#555"><b>Nothing</b><span>Leave this mount empty.</span><em>${!lo[loSlot] ? 'Fitted' : 'Free'}</em></button>`) +
    list.map(w => { const on = lo[loSlot] === w.k, has = own2(w.k); return `<button class="lw ${on ? 'on' : ''} ${!has && S.money < w.p ? 'no' : ''}" data-lw="${w.k}" style="--wc:${w.col}"><b>${w.n}</b><span>${w.d}</span><em>${on ? 'Fitted' : has ? 'Owned · fit it' : fmt(w.p)}</em></button>` }).join('');
-  B.innerHTML = `<div class="lo"><div class="lomap"><div class="lcar">${['bump', 'hood', 'roof', 'rear'].map(tile).join('')}</div></div><div class="lolist"><div class="lohd"><h4>${SLOTN[loSlot]}</h4><p>${SLOTD[loSlot]} Buy a weapon once and fit it to any car.</p></div><div class="lows">${rows}</div></div></div>` }
+  B.innerHTML = `<div class="lo"><div class="lomap"><div class="lcar">${['bump', 'hood', 'roof', 'rear'].map(tile).join('')}</div></div><div class="lolist"><div class="lofin"><span>Weapon finish</span>${FINK.map(f => `<button data-lf="${f}" class="${lo.fin === f ? 'on' : ''}" title="${FINN[f]}" style="background:linear-gradient(135deg,${FINC[f]},#fff8 55%,${FINC[f]})"></button>`).join('')}<b>${FINN[lo.fin]}</b></div><div class="lohd"><h4>${SLOTN[loSlot]}</h4><p>${SLOTD[loSlot]} Buy a weapon once and fit it to any car.</p></div><div class="lows">${rows}</div></div></div>` }
  else if (gTab === 'up') {
   if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to upgrade it.</p></div>`; return }
   const list = UPG.filter(u => u.k !== 'rockets'), u = S.up[i];
@@ -2480,6 +2483,7 @@ $('gBody').onclick = e => {
  const u = t.closest('[data-u]'); if (u) { const q = UPG.find(x => x.k === u.dataset.u), lv = S.up[i][q.k], pr = price(q, lv, i); if (lv < q.max && S.money >= pr) { S.money -= pr; S.up[i][q.k]++; save(); sfx.cash(); cashChips(); gTabDraw() } return }
  const g = 0 && t.closest('[data-g]'); if (g) { const k = g.dataset.g, gg = gunOf(k); if (!S.gunOwn.includes(k)) { if (S.money < gg.p) { sfx.click(); return } S.money -= gg.p; S.gunOwn.push(k); sfx.cash() } else sfx.click(); S.gun = k; save(); cashChips(); gTabDraw(); return }
  const ls = t.closest('[data-ls]'); if (ls && !ls.disabled) { sfx.click(); loSlot = ls.dataset.ls; gTabDraw(); return }
+ const lf = t.closest('[data-lf]'); if (lf) { if (!S.lo) S.lo = {}; (S.lo[i] || (S.lo[i] = lo0(i))).fin = lf.dataset.lf; save(); sfx.click(); gTabDraw(); return }
  const lw = t.closest('[data-lw]'); if (lw) { const k = lw.dataset.lw, w = WK[k]; if (!S.lo) S.lo = {}; const cur = S.lo[i] || (S.lo[i] = lo0(i));
   if (k && w.p > 0 && !(S.wOwn || []).includes(k)) { if (S.money < w.p) { sfx.click(); return } S.money -= w.p; (S.wOwn = S.wOwn || []).push(k); sfx.cash(); cashChips() } else sfx.click();
   if (k) cur[loSlot] = k; else delete cur[loSlot]; save(); gTabDraw(); return }
