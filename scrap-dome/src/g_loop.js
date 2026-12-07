@@ -1,10 +1,14 @@
 
 // ================= INPUT =================
 const lastTap = {};
-function hold(id, k) { const b = $(id), up = () => { if (k !== 'rk' && k !== 'mn' && k !== 'sp' && k !== 'sw') inp[k] = 0; inp[k + 'H'] = 0; b.classList.remove('on') };
- b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) {} const now = performance.now(); if (now - (lastTap[k] || 0) < 320) inp[k + 'C'] = 1; lastTap[k] = now; inp[k] = 1; inp[k + 'H'] = 1; b.classList.add('on'); audio() });
+// right-thumb buttons. Hold FIRE and roll the thumb onto another button to use it without letting go of the trigger
+const BTN = {bFire: ['fire', 1], bTurbo: ['boost', 1], bHb: ['hb', 1], bBack: ['back', 1], bRk: ['rk', 0], bSp: ['sp', 0]};
+function press(id, on) { const [k, held] = BTN[id], b = $(id); if (on) { if (!held) { const now = performance.now(); if (now - (lastTap[k] || 0) < 320) inp[k + 'C'] = 1; lastTap[k] = now } inp[k] = 1; b.classList.add('on') } else { if (held) inp[k] = 0; b.classList.remove('on') } }
+for (const id in BTN) { const b = $(id); let over = null, down = 0;
+ b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) {} down = 1; over = null; press(id, 1); audio() });
+ b.addEventListener('pointermove', e => { if (!down) return; const el = document.elementFromPoint(e.clientX, e.clientY), o = el && el.closest ? el.closest('.cb') : null, oid = o && o.id !== id && BTN[o.id] ? o.id : null; if (oid !== over) { if (over) press(over, 0); over = oid; if (over) { press(over, 1); buzz(8) } } });
+ const up = () => { if (!down) return; down = 0; press(id, 0); if (over) { press(over, 0); over = null } };
  for (const v of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(v, up) }
-[['bFire', 'fire'], ['bTurbo', 'boost'], ['bHb', 'hb'], ['bBack', 'back'], ['bRk', 'rk'], ['bSp', 'sp']].forEach(a => hold(a[0], a[1]));
 // floating joystick under the left thumb
 const STK = {id: null, cx: 0, cy: 0, rest: [0, 0], R: 70};
 function appPt(e) { const q = $('app').getBoundingClientRect(); return ROT ? {x: e.clientY - q.top, y: q.right - e.clientX} : {x: e.clientX - q.left, y: e.clientY - q.top} }
@@ -12,14 +16,12 @@ function stkPlace(x, y) { const k = $('stick'); STK.cx = x; STK.cy = y; k.style.
 function stickLayout() {
  const ap = $('app'), tab = ap.classList.contains('tab'), k = $('stick'), sz = tab ? 176 : clamp(H * .34, 116, 150); STK.R = sz / 2; k.style.width = k.style.height = sz + 'px';
  STK.rest = [STK.R + (tab ? 50 : 28) + (ROT ? 0 : 0), H - STK.R - (tab ? H * .07 : 18)]; if (STK.id == null) stkPlace(STK.rest[0], STK.rest[1]);
- // right thumb: the main button in the corner, the rest on two arcs around it
- const derby = ap.classList.contains('derby'), main = derby ? 'bTurbo' : 'bFire', arc = (derby ? ['bHb'] : ['bTurbo', 'bSp', 'bRk', 'bHb']).map(id => $(id));
- const mb = $(main); for (const id of ['bFire', 'bTurbo', 'bRk', 'bHb', 'bSp']) { const b = $(id); b.style.width = b.style.height = '' }
- if (derby) { const s = tab ? 124 : 96; mb.style.width = mb.style.height = s + 'px' }
- const F = mb.offsetWidth || 96, b0 = arc[0].offsetWidth || 66, gap = tab ? 14 : 8, r1 = F / 2 + gap + b0 / 2, r2 = r1 + b0 + gap, slots = [];
- for (const [r, a0, a1] of [[r1, 180, 78], [r2, 168, 108]]) { const st = 2 * M.asin(M.min(1, (b0 + gap) / (2 * r))) * 180 / M.PI; for (let g = a0; g >= a1 - .1; g -= st) slots.push([r, g]) }
- let maxR = F / 2; arc.forEach((b, i) => { const [r, g] = slots[M.min(i, slots.length - 1)], a = g * M.PI / 180, x = r * M.cos(a), y = r * M.sin(a); b.style.right = (F / 2 - x - b0 / 2) + 'px'; b.style.bottom = (F / 2 + y - b0 / 2) + 'px'; maxR = M.max(maxR, r + b0 / 2) });
- mb.style.right = '0px'; mb.style.bottom = '0px'; $('act').style.width = $('act').style.height = (F / 2 + maxR) + 'px' }
+ // right thumb: FIRE in the corner, the special biggest beside it, everything else one thumb-roll away
+ const derby = ap.classList.contains('derby'), Fz = tab ? 128 : 104, bz = tab ? 86 : 70, sm = tab ? 70 : 58, gap = tab ? 12 : 8, r1 = Fz / 2 + gap + bz / 2 + 8, r2 = r1 + bz / 2 + gap + sm / 2;
+ const put = (id, size, ang, r) => { const b = $(id), a = ang * M.PI / 180; b.style.width = b.style.height = size + 'px'; b.style.right = (r ? Fz / 2 - r * M.cos(a) - size / 2 : 0) + 'px'; b.style.bottom = (r ? Fz / 2 + r * M.sin(a) - size / 2 : 0) + 'px' };
+ if (derby) { put('bTurbo', Fz, 0, 0); put('bHb', bz, 135, r1) }
+ else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 186, r1); put('bSp', bz * 1.12, 135, r1 + 4); put('bRk', bz, 84, r1); put('bHb', sm, 161, r2) }
+ $('act').style.width = $('act').style.height = (Fz / 2 + r2 + sm) + 'px' }
 { const z = $('stickZ'), k = $('stick'), kn = k.querySelector('i');
  const put = e => { const p = appPt(e), R0 = STK.R; let dx = p.x - STK.cx, dy = p.y - STK.cy, d = M.hypot(dx, dy); if (d > R0 * 1.15) { const f = (d - R0 * 1.15) / d; stkPlace(STK.cx + dx * f, STK.cy + dy * f); dx = p.x - STK.cx; dy = p.y - STK.cy; d = M.hypot(dx, dy) }
   inp.sm = M.min(1, d / R0); inp.sx = d ? dx / d : 0; inp.sy = d ? dy / d : 0; const kd = M.min(d, R0 * .62); kn.style.transform = `translate(${inp.sx * kd}px,${inp.sy * kd}px)` };

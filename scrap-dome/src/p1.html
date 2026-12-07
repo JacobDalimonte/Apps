@@ -104,10 +104,10 @@ p{margin:3px 0}
 .gp #ctl{display:none}
 .short #gpm{font-size:11px;gap:2px 10px;padding:6px 10px;opacity:.92}.short #gpm i{min-width:24px;height:19px;font-size:10px}.short #gpm em{display:none}
 .gpf{outline:3px solid var(--gold)!important;outline-offset:3px;box-shadow:0 0 18px #ffd23f88!important}
-.cb.sm2{transform:scale(.78)}.cb.sm2.on{transform:scale(.7)}
+
 #salvB{position:relative;height:5px;margin-top:4px;background:#ffffff14}#salvB i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#a08020,var(--gold));transform-origin:left;transform:scaleX(0)}#salvB b{position:absolute;right:0;top:-15px;font:400 10px 'Russo One';color:var(--gold)}
 #bMine{background:radial-gradient(circle at 50% 30%,#5a6a2a,#232a0c);border-color:#cfe08aaa}
-.tab .cb{width:84px;height:84px;font-size:11px}.tab #bFire{width:124px;height:124px;font-size:15px}.tab #stick{width:176px;height:176px}
+.tab .cb{font-size:11px}.tab #bFire{font-size:15px}.tab #stick{width:176px;height:176px}
 .derby #bFire,.derby #bRk,.derby #bSp{display:none}
 #ctl.noc{display:none}
 
@@ -140,8 +140,9 @@ p{margin:3px 0}
 .tabs button small{display:block;font:600 11px Barlow;letter-spacing:.04em;text-transform:none}
 .evg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));grid-auto-rows:1fr;gap:10px}
 .ev{position:relative;background:linear-gradient(180deg,#24282e,#181b1f);border:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-height:0;overflow:hidden;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,0 100%)}
-.ev::before{content:'';position:absolute;inset:0;background:var(--art,none) center/cover;opacity:.35;pointer-events:none}
-.ev>*{position:relative}
+.ev::before{content:'';position:absolute;inset:0;background:var(--art,none) center/cover;opacity:.8;pointer-events:none}
+.ev::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0b0c0e59,#0b0c0ecc 55%,#0b0c0ef2);pointer-events:none}
+.ev>*{position:relative;z-index:1}
 .ev h3{font-size:19px;line-height:1.05;text-transform:uppercase}
 .ev .md{font:400 12px "Russo One";letter-spacing:.1em;color:var(--gold);text-transform:uppercase}
 .ev .md.derby{color:#7fd0ff}.ev .md.survival{color:#ff8a6a}
@@ -232,7 +233,7 @@ p{margin:3px 0}
 .short .ct b{font-size:10px}.short .pager button{width:38px;height:34px}
 .short .gfoot{margin-top:5px}.short .gfoot p{font-size:11.5px}
 .short .hcap p{display:none}.short .stats{gap:1px 12px}.short .st{font-size:9.5px;grid-template-columns:56px 1fr}
-.short .panel{padding:12px 16px;gap:7px}.short .panel h2{font-size:26px}.short .sl{padding:5px 8px}.short .sl h4{font-size:12px;margin-bottom:3px}
+.short .setg{grid-template-columns:repeat(3,1fr);gap:5px}.short .sl .seg button{min-height:30px;font-size:12px;padding:2px 4px}.short #sModal .panel{gap:5px;padding:8px 14px}.short #sModal .panel h2{font-size:20px}.short #sModal .btn{min-height:36px}.short .khint{display:none}.short .panel{padding:12px 16px;gap:7px}.short .panel h2{font-size:26px}.short .sl{padding:5px 8px}.short .sl h4{font-size:12px;margin-bottom:3px}
 .short .earn{font-size:14px}.short .earn td{padding:2px}.short .stand{font-size:13px;gap:2px}.short .stand li{padding:2px 8px}.short .rh{font-size:19px}
 .short #hpBox{padding:5px 10px 7px}.short #modeBox b{font-size:22px}.short .hb{width:42px;height:42px}
 </style>

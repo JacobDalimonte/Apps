@@ -17,6 +17,7 @@ function bake(g) {
  g.traverse(n => { if (n.name && n.name.startsWith('wheel_') && vis(n)) wheels.push(n) });
  g.traverse(n => { if (!n.isMesh || !vis(n) || under(n)) return; const mat = Array.isArray(n.material) ? n.material[0] : n.material; if (!mat) return;
   const rel = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld); const k = mat.uuid; if (!groups.has(k)) groups.set(k, {mat: mat.clone(), geos: []}); groups.get(k).geos.push(toFloat(n.geometry, rel)) });
+ const muz = []; g.traverse(n => { if (n.name === 'sd_gun' && n.userData.muz && vis(n)) muz.push(n.userData.muz) });
  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); const meshes = [];
  for (const {mat, geos} of groups.values()) { let mg = geos.length > 1 ? mergeGeometries(geos, false) : geos[0]; if (!mg) continue; const m = new THREE.Mesh(mg, mat); m.castShadow = true; m.receiveShadow = !mat.transparent;
   m.userData.rest = mg.attributes.position.array.slice(); body.add(m); meshes.push(m) }
@@ -24,7 +25,7 @@ function bake(g) {
  for (const w of wheels) { w.updateMatrixWorld(true); const rel = new THREE.Matrix4().multiplyMatrices(inv, w.matrixWorld), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); rel.decompose(p, q, s);
   const piv = new THREE.Group(); piv.position.copy(p); piv.rotation.order = 'YZX'; const spin = new THREE.Group(); piv.add(spin); const wc = w.clone(true); wc.position.set(0, 0, 0); wc.quaternion.copy(q); wc.scale.copy(s); spin.add(wc);
   wc.traverse(n => { if (n.isMesh) n.castShadow = true }); body.add(piv); W.push({piv, spin, front: p.x > 0, x: p.x, z: p.z, y0: p.y}) }
- root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W} }
+ root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz} }
 async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
  const u = o.up || up0(), cs = o.cos || cos0(i);
@@ -51,6 +52,7 @@ function toWorld(c, u, v) { const ca = M.cos(c.h), sa = M.sin(c.h); return [c.x 
 
 // ================= DRIVING =================
 function carStep(c, dt) {
+ if (c.wallC > 0) c.wallC--;
  const f = fwd(c, _f), s = side(c, _s), ph = c.ph, ip = c.inp;
  let vf = c.vx * f.x + c.vz * f.z, vs = c.vx * s.x + c.vz * s.z;
  const dmgF = c.alive ? .55 + .45 * clamp(c.hp / c.hpMax * 1.6, 0, 1) : 0, emp = c.emp > 0 ? .15 : 1;
@@ -96,21 +98,21 @@ function carStep(c, dt) {
  const v = M.hypot(c.vx, c.vz); if (v > 0) { const drag = 1 - (.012 + .0009 * v) * dt; c.vx *= drag; c.vz *= drag }
  c.x += c.vx * dt; c.z += c.vz * dt; c.h += c.w * dt;
  const gh = hgt(c.x, c.z);
- if (!c.air) { const gr = (gh - c.y) / dt; if (c.vy - gr > 2.4 && v > 7) { c.air = 1; c.airT = 0; c.y += c.vy * dt } else { c.vy = clamp(gr, -30, 30); c.y = gh } }
+ if (!c.air) { const gr = (gh - c.y) / dt; if (c.vy - gr > (sdf(c.x, c.z) < (AR.bank || 0) + 1 ? 99 : 3.6) && v > 9) { c.air = 1; c.airT = 0; c.y += c.vy * dt } else { c.vy = clamp(gr, -30, 30); c.y = gh } }
  else { c.y += c.vy * dt; if (c.y <= gh) { const imp = -c.vy; c.y = gh; c.air = 0; c.vy = 0; land(c, imp) } }
  c.spin += vf * dt / .38;
 }
 function land(c, imp) {
  // landed on the roof stays there a moment; on its side rolls back; otherwise it lands on its wheels
  const r = angN(c.flipR); c.rollV = 0; c.recover = 0;
- if (M.abs(r) > 2.1 && !c.flipped) { c.flipped = 2.2; c.flipR = r > 0 ? M.PI : -M.PI; sparks(c.x, c.y + .5, c.z, 20, 0, 0); if (c.me) { say('FLIPPED!', 1, 'bad') } else if (G && G.me && camDist2(c.x, c.z) < 1600) popTxt(c, 'FLIPPED!', '#ffd23f'); hurt(c, 6, null, 'land') }
+ if (M.abs(r) > 2.1 && !c.flipped) { c.flipped = 2.2; c.flipR = r > 0 ? M.PI : -M.PI; sparks(c.x, c.y + .5, c.z, 20, 0, 0); fx('flip', dv(c.x, c.z), 1, .2); if (c.me) { say('FLIPPED!', 1, 'bad') } else if (G && G.me && camDist2(c.x, c.z) < 1600) popTxt(c, 'FLIPPED!', '#ffd23f'); hurt(c, 6, null, 'land') }
  else if (!c.flipped) c.flipR = 0;
  if (c.airT > 1.1 && c.me && c.alive) { announce('big air'); popTxt(c, (c.airT > 1.8 ? 'MEGA AIR ' : 'BIG AIR ') + '+' + fmt(M.round(c.airT * 150)), '#7fd0ff'); G && (G.cashAir = (G.cashAir || 0) + M.round(c.airT * 150)) }
  if (imp > 6) { const d = (imp - 6) * 2.2 * c.ph.land; if (d > 1) hurt(c, d, null, 'land'); sfx.thud(M.min(1, imp / 14)); if (c.me) shake(M.min(.6, imp / 25)); dust(c.x, c.y, c.z, 10, M.min(1.5, imp / 8)) }
  c.airT = 0 }
 
 // ================= COLLISIONS =================
-const E_CAR = .3, E_WALL = .25;
+const E_CAR = .22, E_WALL = .1;
 const corners = (c) => { const ca = M.cos(c.h), sa = M.sin(c.h), out = []; for (const [u, v] of [[c.L, c.Wd], [c.L, -c.Wd], [-c.L, -c.Wd], [-c.L, c.Wd], [c.L, 0], [-c.L, 0], [0, c.Wd], [0, -c.Wd]]) out.push([c.x + u * ca + v * sa, c.z - u * sa + v * ca, u, v]); return out };
 function impulse(a, b, px, pz, nx, nz, e) {   // n points from a to b; b may be null (static)
  const rax = px - a.x, raz = pz - a.z, vax = a.vx + a.w * raz, vaz = a.vz - a.w * rax;
@@ -126,12 +128,12 @@ function impulse(a, b, px, pz, nx, nz, e) {   // n points from a to b; b may be 
  return j }
 function wallHits(c) {
  let best = 0, bp = null;
- for (const [px, pz] of corners(c)) { const d = sdf(px, pz); if (d >= 0) continue; sdfN(px, pz, _n); c.x += _n.x * -d * .9; c.z += _n.z * -d * .9;
+ for (const [px, pz] of corners(c)) { const d = sdf(px, pz) - .12; if (d >= 0) continue; sdfN(px, pz, _n); c.x += _n.x * -d; c.z += _n.z * -d; c.wallC = 4;
   const j = impulse(c, null, px, pz, -_n.x, -_n.z, E_WALL); if (j > best) { best = j; bp = [px, pz, -_n.x, -_n.z] } }
  for (const o of STAT) { const [u, v] = toLocal(c, o.x, o.z), cu = clamp(u, -c.L, c.L), cvv = clamp(v, -c.Wd, c.Wd), du = u - cu, dv = v - cvv, d = M.hypot(du, dv);
   if (d >= o.r && !(du === 0 && dv === 0)) continue; let nu, nv, pen; if (d > 1e-4) { nu = du / d; nv = dv / d; pen = o.r - d } else { const ex = c.L - M.abs(u), ey = c.Wd - M.abs(v); if (ex < ey) { nu = M.sign(u); nv = 0; pen = ex + o.r } else { nu = 0; nv = M.sign(v); pen = ey + o.r } }
   const ca = M.cos(c.h), sa = M.sin(c.h), nx = nu * ca + nv * sa, nz = -nu * sa + nv * ca, [px, pz] = toWorld(c, cu, cvv);
-  c.x -= nx * pen; c.z -= nz * pen; const j = impulse(c, null, px, pz, nx, nz, E_WALL); if (j > best) { best = j; bp = [px, pz, nx, nz] } }
+  c.x -= nx * pen; c.z -= nz * pen; c.wallC = 4; const j = impulse(c, null, px, pz, nx, nz, E_WALL); if (j > best) { best = j; bp = [px, pz, nx, nz] } }
  if (best > 2500 && bp) crashFx(c, null, bp[0], bp[1], bp[2], bp[3], best, 1);
 }
 function obbOverlap(a, b) {
@@ -151,7 +153,8 @@ function carHits(list) {
  for (let i = 0; i < list.length; i++) for (let k = i + 1; k < list.length; k++) {
   const a = list[i], b = list[k]; if (M.abs(a.y - b.y) > 1.4 || a.ghost > 0 || b.ghost > 0) continue; const rr = a.L + b.L + .5; if ((a.x - b.x) ** 2 + (a.z - b.z) ** 2 > rr * rr) continue;
   const h = obbOverlap(a, b); if (!h) continue;
-  const ia = 1 / a.m, ib = 1 / b.m, sh = h.o / (ia + ib); a.x -= h.nx * sh * ia; a.z -= h.nz * sh * ia; b.x += h.nx * sh * ib; b.z += h.nz * sh * ib;
+  // a car already jammed against a wall or pillar does not give: the one pushing it backs off instead
+  const wa = a.wallC > 0, wb = b.wallC > 0, ia = wa && !wb ? 0 : 1 / a.m, ib = wb && !wa ? 0 : 1 / b.m, sh = h.o / (ia + ib); a.x -= h.nx * sh * ia; a.z -= h.nz * sh * ia; b.x += h.nx * sh * ib; b.z += h.nz * sh * ib;
   const j = impulse(a, b, h.px, h.pz, h.nx, h.nz, E_CAR);
   if (j > 1800) crashFx(a, b, h.px, h.pz, h.nx, h.nz, j, 0) }
 }
@@ -168,8 +171,8 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
   // the one moving into the other gets the credit for the hit
   hurt(b, dB, a, a.ramT > 0 ? 'total' : 'ram'); hurt(a, dA, b, b.ramT > 0 ? 'total' : 'ram');
   dent(a, px, pz, py, nx, nz, k); dent(b, px, pz, py, -nx, -nz, k);
-  if (S.set.phys !== 1 && k > 9) { const lt = a.m < b.m ? a : b, zl = zone(lt, px, pz), up = M.min(6.5, (k - 9) * .22), dir = lt === a ? -1 : 1;
-   if (!lt.air) { lt.vy = up * (zl === 'S' ? 1.2 : .7); lt.air = 1; lt.airT = 0 } if (zl === 'S' && k > 15) { const sd = side(lt, _s); lt.rollV += -M.sign((nx * sd.x + nz * sd.z) * dir || 1) * M.min(9, (k - 15) * .32) } lt.w += rnd(-1, 1) * k * .05 }
+  if (S.set.phys !== 1 && k > 20 && sdf(px, pz) > (AR.bank || 0) + 4) { const lt = a.m < b.m ? a : b, zl = zone(lt, px, pz), up = M.min(2.4, (k - 16) * .09), dir = lt === a ? -1 : 1;
+   if (!lt.air) { lt.vy = up * (zl === 'S' ? 1.2 : .7); lt.air = 1; lt.airT = 0 } if (zl === 'S' && k > 30) { const sd = side(lt, _s); lt.rollV += -M.sign((nx * sd.x + nz * sd.z) * dir || 1) * M.min(7, (k - 30) * .3); lt.vy = M.max(lt.vy, 4) } lt.w += rnd(-1, 1) * k * .05 }
   if ((a.me || b.me) && k > 16) G.hitStop = M.min(.11, .04 + k * .002);
   wheelHit(a, px, pz, k); wheelHit(b, px, pz, k); if (k > 18) { panelHit(a, za, k); panelHit(b, zb, k) }
   if (a.me || b.me) { const other = a.me ? b : a, dealt = a.me ? dB : dA; if (k > 9) shake(M.min(1, k / 26)); if (dealt > 12 && other.alive) popTxt(other, (dealt > 30 ? 'MASSIVE HIT ' : 'HIT ') + M.round(dealt), dealt > 30 ? '#ffd23f' : '#fff'); if (k > 26) announce(pick(['demolition','smashing'])); buzz(k > 15 ? 40 : 15) }

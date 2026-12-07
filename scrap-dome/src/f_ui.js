@@ -19,7 +19,7 @@ function demo() { const a = M.random() * ARENAS.length | 0; startMatch({mode: 'b
 
 // ---------- career ----------
 let cTier = 0;
-const artOf = A => `linear-gradient(180deg,${A.sky[1]}cc,${A.sky[2]}99 45%,${A.tint} 46%,${A.tint}cc)`;
+const artOf = A => `url(shots/${A.id}.jpg)`;
 function evKey(t, i) { return t + '-' + i }
 function career() { cTier = M.min(S.tier, cTier); show('sCareer'); careerDraw() }
 function careerDraw() {
@@ -150,9 +150,9 @@ function settings() {
  const s = S.set, seg = (k, opts) => `<div class="seg">${opts.map(([v, n]) => `<button data-s="${k}" data-v="${v}" class="${s[k] == v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
  modal(`<h2>Settings</h2><div class="setg"><div class="sl"><h4>Sound</h4>${seg('sound', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Music</h4>${seg('music', [[1, 'On'], [0, 'Off']])}</div>
  <div class="sl"><h4>Announcer</h4>${seg('voice', [[1, 'On'], [0, 'Off']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera</h4>${seg('cam', [[0, 'Close'], [1, 'Normal'], [2, 'Far'], [3, 'Very Far'], [4, 'Hood']])}</div>
- <div class="sl"><h4>Handling</h4>${seg('phys', [[0, 'Arcade'], [1, 'Sim']])}</div><div class="sl"><h4>Aim Assist</h4>${seg('aim', [[1, 'Strong'], [0, 'Light']])}</div><div class="sl"><h4>Screen Shake</h4>${seg('shake', [[1, 'Full'], [0, 'Soft']])}</div>
+ <div class="sl"><h4>Handling</h4>${seg('phys', [[0, 'Arcade'], [1, 'Sim']])}</div><div class="sl"><h4>Auto Fire</h4>${seg('auto', [[0, 'Off'], [1, 'On']])}</div><div class="sl"><h4>Aim Assist</h4>${seg('aim', [[1, 'Strong'], [0, 'Light']])}</div><div class="sl"><h4>Screen Shake</h4>${seg('shake', [[1, 'Full'], [0, 'Soft']])}</div>
  <div class="sl"><h4>Graphics</h4>${seg('q', [[0, 'Auto'], [1, 'Fast'], [2, 'Pretty']])}</div><div class="sl"><h4>Frame Counter</h4>${seg('fps', [[0, 'Off'], [1, 'On']])}</div></div>
- <p class="mut" style="font-size:13px">Keyboard: arrows or WASD drive, Space fires the Gatlings, Q missile (double-tap for three), E special, Shift boost, X handbrake, B look back, C camera, P pause. Controllers work too.</p>`) }
+ <p class="mut khint" style="font-size:13px">Keyboard: arrows or WASD drive, Space fires the Gatlings, Q missile (double-tap for three), E special, Shift boost, X handbrake, B look back, C camera, P pause. Controllers work too.</p>`) }
 $('mBody').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s; S.set[k] = +b.dataset.v; save(); audio(); sfx.click(); if (k === 'music' || k === 'sound') { if (!S.set.music || !S.set.sound) { if (musEl) musEl.pause() } else { musK = ''; music(G && !G.demo ? 'race' : 'menu') } } if (k === 'q') { QL = 0; applyQ() } settings() });
 const CAMN = ['Close', 'Normal', 'Far', 'Very Far', 'Hood'];
 function camNext() { S.set.cam = (S.set.cam + 1) % 5; save(); sfx.click(); sub('Camera: ' + CAMN[S.set.cam], 1) }

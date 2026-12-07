@@ -5,7 +5,7 @@ const inp = {sx: 0, sy: 0, sm: 0, fire: 0, boost: 0, hb: 0, rk: 0, mn: 0, back: 
 const ext = () => (AR.shape === 'circle' ? AR.R : M.min(AR.hx, AR.hz));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = M.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }
 function clearMatch() {
- if (!G) return; for (const c of G.cars) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove() } for (const h of G.hulks || []) SC.remove(h); wClear(); PADD.clear(); PSMK.clear(); skClear(); for (const d of DEB) d.t = 0; $('feed').innerHTML = ''; $('tags').innerHTML = ''; G = null }
+ if (!G) return; for (const c of G.cars) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove() } for (const h of G.hulks || []) SC.remove(h); wClear(); PADD.clear(); PSMK.clear(); PFX.clear(); PFLM.clear(); skClear(); for (const d of DEB) d.t = 0; $('feed').innerHTML = ''; $('tags').innerHTML = ''; G = null }
 async function aiCar(tier, k, name, col, arc) {
  const T = AIT[clamp(tier, 0, 3)], i = arc ? M.random() * CARS.length | 0 : pick(T.cars), u = up0(); for (const key in u) u[key] = clamp(T.up + (M.random() < .4 ? 1 : 0) - (M.random() < .3 ? 1 : 0), 0, UPG.find(q => q.k === key).max);
  const cs = cos0(i); cs.paint = col || pick(PAINT); cs.stripe = M.random() < .5 ? (1 + (M.random() * 3 | 0)) : 0; cs.decal = pick(['', 'num', 'flames', 'check', '']); cs.glow = tier >= 2 && M.random() < .5 ? pick(GLOW.slice(1)) : ''; cs.roof = pick(['', '', 'wing', 'bar', 'rack']); cs.front = pick(['', 'bull', 'plow', '']); cs.rim = pick(['', '', '#16181b', '#f2f2f2']);
@@ -106,6 +106,7 @@ function playerInput(c) {
  const kL = kb.ArrowLeft || kb.a, kR = kb.ArrowRight || kb.d, kU = kb.ArrowUp || kb.w, kD = kb.ArrowDown || kb.s;
  if (kL || kR || kU || kD) { st = (kR ? 1 : 0) - (kL ? 1 : 0); th = (kU ? 1 : 0) - (kD ? 1 : 0) }
  ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb[' '] || kb.f) && G.guns ? 1 : 0;
+ if (S.set.auto && G.guns && !ip.fire && lockOn(c, .3, 60)) ip.fire = 1;
  if ((inp.rk || kb.q) && G.guns) { fireMissile(c, inp.rkC); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
  if ((inp.sp || kb.e || kb.r) && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } inp.sp = 0; kb.e = 0; kb.r = 0 }
  if (c.boost && !c.wasB) sfx.turbo(); c.wasB = c.boost;
@@ -190,13 +191,13 @@ function tick(dt) {
   simAcc += dt; let n = 0;
   while (simAcc >= DT && n < 8) { simAcc -= DT; n++; G.t += DT;
    for (const c of G.cars) carStep(c, DT);
-   carHits(G.cars); for (const c of G.cars) wallHits(c) }
+   for (let it = 0; it < 4; it++) { carHits(G.cars); for (const c of G.cars) wallHits(c) } }
   if (n >= 8) simAcc = 0;
   for (const c of G.cars) { if (c.inp.fire && c.alive) fireGuns(c, dt); else if (c.gun && c.gun.spin) c.spin2 = M.max(0, (c.spin2 || 0) - dt) }
   bulStep(dt); rkStep(dt); mnStep(dt); propStep(dt); puStep(dt); v8Step(dt);
   rules(dt)
  }
- trDraw(); debStep(dt); flStep(dt); PADD.update(dt); PSMK.update(dt); skFade(dt);
+ trDraw(dt); debStep(dt); flStep(dt); PADD.update(dt); PSMK.update(dt); PFX.update(dt); PFLM.update(dt); skFade(dt);
  if (LAVAT) LAVAT.offset.set(G.t * .02, G.t * .013);
  // car visuals
  for (const c of G.cars) {

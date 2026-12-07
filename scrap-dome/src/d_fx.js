@@ -18,11 +18,16 @@ class PS {
   const g = this.pts.geometry; g.attributes.position.needsUpdate = g.attributes.color.needsUpdate = g.attributes.size.needsUpdate = true;
   this.u.scale.value = (H * DPR) / (2 * M.tan(CAM.fov * M.PI / 360)) }
  clear() { this.l.fill(0) } }
-const PADD = new PS(1400, 1, glowTex), PSMK = new PS(900, 0, smokeTex);
+const PADD = new PS(1400, 1, glowTex), PSMK = new PS(900, 0, smokeTex), PFX = new PS(260, 1, glowTex), PFLM = new PS(520, 1, glowTex);
+// Kenney Particle Pack textures (CC0) swap in as they load
+const FXT = (n, done) => { const t = TL.load('fx/' + n + '.webp', done); t.colorSpace = THREE.SRGBColorSpace; return t };
+FXT('smoke_04', t => PSMK.u.map.value = t); FXT('scorch_01', t => PFX.u.map.value = t); FXT('flame_04', t => PFLM.u.map.value = t);
 function sparks(x, y, z, n, nx, nz) { for (let i = 0; i < n; i++) { const s = rnd(4, 14); PADD.add(x, y, z, (-nx + rnd(-.9, .9)) * s, rnd(1, 7), (-nz + rnd(-.9, .9)) * s, rnd(.2, .55), rnd(.08, .2), -.1, 1, rnd(.6, .9), .3, 1, 16, 1.5) } }
 function dust(x, y, z, n, s = 1) { const c = AR.ice ? [.9, .95, 1] : AR.grid ? [.3, .5, .8] : [.62, .52, .4]; for (let i = 0; i < n; i++) PSMK.add(x + rnd(-1, 1), y + .2, z + rnd(-1, 1), rnd(-3, 3) * s, rnd(.5, 2.5) * s, rnd(-3, 3) * s, rnd(.8, 1.6), rnd(.8, 1.6) * s, 1.6, c[0], c[1], c[2], .35, -.3, 1.2) }
 function smoke(x, y, z, dark, sz = 1) { const k = dark ? rnd(.08, .16) : rnd(.55, .7); PSMK.add(x, y, z, rnd(-.6, .6), rnd(1.5, 3), rnd(-.6, .6), rnd(1.2, 2.4), rnd(.6, 1.1) * sz, 1.6 * sz, k, k, k * .95, dark ? .55 : .3, -.4, .6) }
-function fire(x, y, z, s = 1) { PADD.add(x + rnd(-.3, .3) * s, y, z + rnd(-.3, .3) * s, rnd(-.5, .5), rnd(2, 4) * s, rnd(-.5, .5), rnd(.3, .6), rnd(.6, 1.1) * s, -.6, 1, rnd(.35, .6), .12, .85, -1, .5) }
+function fire(x, y, z, s = 1) { PFLM.add(x + rnd(-.3, .3) * s, y, z + rnd(-.3, .3) * s, rnd(-.5, .5), rnd(2, 4) * s, rnd(-.5, .5), rnd(.3, .6), rnd(1.3, 2.2) * s, -1, 1, rnd(.5, .75), .22, .9, -1, .5) }
+// a hot burst where something lands: bullets, shells, anything
+function burst(x, y, z, sz, r = 1, g = .8, b = .45, life = .1) { PFX.add(x, y, z, 0, 0, 0, life, sz, sz * 6, r, g, b, 1) }
 
 // ================= DEBRIS =================
 const DEB = [], DEBN = 160, debM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({roughness: .6, metalness: .5}), DEBN);
@@ -49,17 +54,22 @@ function skFade(dt) { if (!skDirty) return; skG.attributes.position.needsUpdate 
 function skClear() { skA.fill(0); skP.fill(0); skDirty = 1 }
 
 // ================= FLASH LIGHTS (pooled) =================
-const FL = []; for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xff8a3a, 0, 22, 1.6); SC.add(l); FL.push({l, t: 0}) }
-function flashLight(x, y, z, k, col = 0xff8a3a) { const f = FL.reduce((a, b) => a.t < b.t ? a : b); f.l.position.set(x, y + 1.5, z); f.l.color.set(col); f.t = .35; f.k = k * 60 }
-function flStep(dt) { for (const f of FL) { f.t = M.max(0, f.t - dt); f.l.intensity = f.t > 0 ? f.k * f.t / .35 : 0 } }
+const LN = IS_PHONE ? 3 : 5, LP = []; for (let i = 0; i < LN; i++) { const l = new THREE.PointLight(0xff8a3a, 0, 26, 1.7); SC.add(l); LP.push({l, t: 0, T: 1, k: 0, key: null}) }
+const _lc = new THREE.Color();
+function lightAt(x, y, z, col, power, life, key) {
+ let s = key ? LP.find(q => q.key === key && q.t > 0) : null; if (!s) { s = LP.reduce((a, b) => a.k * a.t / a.T <= b.k * b.t / b.T ? a : b); if (s.t > 0 && s.k * s.t / s.T > power) return }
+ s.l.position.set(x, y, z); s.l.color.set(col); s.t = s.T = life; s.k = power; s.key = key || null; s.l.intensity = power }
+function flashLight(x, y, z, k, col = 0xff8a3a) { lightAt(x, y + 1.5, z, col, k * 75, .35) }
+function flStep(dt) { for (const f of LP) { if (f.t <= 0) continue; f.t = M.max(0, f.t - dt); f.l.intensity = f.k * f.t / f.T } }
 
 // ================= EXPLOSIONS =================
+let QUIET = 0;
 function explode(x, y, z, sz = 1, by = null, dmg = 30, skip = null, how = 'boom') {
  for (let i = 0; i < 28 * sz; i++) { const a = rnd(TAU), s = rnd(2, 9) * sz; PADD.add(x, y + rnd(.3), z, M.cos(a) * s, rnd(2, 8) * sz, M.sin(a) * s, rnd(.35, .8), rnd(1.4, 2.6) * sz, 1.5, 1, rnd(.4, .75), .15, 1, -2, 2.5) }
- PADD.add(x, y + .5, z, 0, 0, 0, .22, 9 * sz, 10, 1, .9, .6, 1);
+ PADD.add(x, y + .5, z, 0, 0, 0, .22, 9 * sz, 10, 1, .9, .6, 1); burst(x, y + .6, z, 7 * sz, 1, .75, .4, .28); for (let i = 0; i < 8 * sz; i++) fire(x + rnd(-1.5, 1.5) * sz, y + rnd(.2, 1.2), z + rnd(-1.5, 1.5) * sz, 1.6 * sz);
  for (let i = 0; i < 16 * sz; i++) PSMK.add(x + rnd(-1.5, 1.5), y + rnd(1.5), z + rnd(-1.5, 1.5), rnd(-2, 2), rnd(2, 5), rnd(-2, 2), rnd(1.8, 3.4), rnd(1.6, 2.8) * sz, 1.8, .12, .1, .09, .7, -.5, .8);
  sparks(x, y + .5, z, 26 * sz, 0, 0); debris(null, x, y + .5, z, 6 * sz | 0); flashLight(x, y, z, sz); if (sz >= .9) ringFx(x, y - .4, z, '#ffb060', 7 * sz, .45);
- const d2 = camDist2(x, z); sfx.boom(clamp(1.2 - M.sqrt(d2) / 70, .3, 1) * M.min(1, sz)); if (d2 < 900) shake(clamp(.9 - M.sqrt(d2) / 34, .15, .9) * M.min(1.2, sz));
+ const d2 = camDist2(x, z); if (!QUIET) sfx.boom(clamp(1.2 - M.sqrt(d2) / 70, .3, 1) * M.min(1, sz)); if (d2 < 900) shake(clamp(.9 - M.sqrt(d2) / 34, .15, .9) * M.min(1.2, sz));
  if (!G) return; const R0 = 5.5 * sz;
  for (const c of G.cars) { if (c === skip) continue; const dx = c.x - x, dz = c.z - z, d = M.hypot(dx, dz); if (d > R0 || M.abs(c.y - y) > 4) continue; const k = 1 - d / R0;
   if (c.alive) hurt(c, dmg * k * (c.me && by && by.me ? .4 : 1), by, how); const p = 9000 * k * sz / c.m * 1000 / 1000; c.vx += dx / (d || 1) * p; c.vz += dz / (d || 1) * p; if (!c.air) { c.air = 1; c.airT = 0; c.vy = M.max(c.vy, 4 * k * sz * (2200 / M.max(1500, c.m))) } c.w += rnd(-2, 2) * k }
@@ -68,28 +78,41 @@ function explode(x, y, z, sz = 1, by = null, dmg = 30, skip = null, how = 'boom'
 }
 
 // ================= WEAPONS =================
-const BUL = [], TRN = 260, trM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}), TRN);
-trM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trM.frustumCulled = false; trM.renderOrder = 4; SC.add(trM); for (let i = 0; i < TRN; i++) trM.setColorAt(i, _c3.set('#ffae20'));
+const BUL = [], TRN = 420;
+const trGeo = (() => { const mk = r => { const g = new THREE.PlaneGeometry(1, 1).translate(-.5, 0, 0), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getY(i) + .5, p.getX(i) + 1); if (r) g.rotateX(M.PI / 2); return g }; return mergeGeometries([mk(0), mk(1)]) })();
+const trM = new THREE.InstancedMesh(trGeo, new THREE.MeshBasicMaterial({map: FXT('trace_05'), color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false}), TRN);
+trM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trM.frustumCulled = false; trM.renderOrder = 4; trM.count = 0; SC.add(trM); for (let i = 0; i < TRN; i++) trM.setColorAt(i, _c3.setRGB(1, .78, .4));
 const _q = new THREE.Quaternion(), _u = new THREE.Vector3(1, 0, 0), _d = new THREE.Vector3();
 // what the guns aim at: the nearest enemy inside a cone in front
 function lockOn(c, cone, range) { let best = null, bs = 1e9; const f = fwd(c, _f); for (const o of G.cars) { if (o === c || !o.alive || o.ghost > 0 || o.cloak > 0 || (G.mode === 'survival' && !c.me && !o.me)) continue; const dx = o.x - c.x, dz = o.z - c.z, d = M.hypot(dx, dz); if (d > range || d < 1) continue;
   const a = M.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)); if (a > cone) continue; const s = d * (1 + a * 2.5); if (s < bs) { bs = s; best = o } } return best }
-function muzzles(c) { const m = c.md.root.userData.meta, hx = (m.L || 2.5) * .62, hy = M.max(.9, (m.yb || .3) + (m.H || .7) * .9), wz = (m.W || .95) * .5; return [toWorld(c, hx, -wz).concat(hy), toWorld(c, hx, wz).concat(hy)] }
+function muzzles(c) { const mz = c.md.muz; if (mz && mz.length >= 2) return mz.map(m => { const [x, z] = toWorld(c, m[0], m[2]); return [x, z, m[1]] });
+ const m = c.md.root.userData.meta, hx = (m.L || 2.5) * .62, hy = M.max(.9, (m.yb || .3) + (m.H || .7) * .9), wz = (m.W || .95) * .5; return [toWorld(c, hx, -wz).concat(hy), toWorld(c, hx, wz).concat(hy)] }
 function fireGuns(c, dt) {
  const g = c.gun; if (!g || !c.alive) return;
- const tgt = lockOn(c, c.me ? (S.set.aim ? .3 : .12) : .2, g.beam ? g.range : 85); if (c.me) G.lock = tgt;
+ const tgt = lockOn(c, c.me ? (S.set.aim ? .3 : .12) : .2, 85); if (c.me) G.lock = tgt;
  const f = fwd(c, _f); let ax = f.x, az = f.z, ay = 0;
- if (tgt) { const d = M.hypot(tgt.x - c.x, tgt.z - c.z), tl = d / (g.sp || 200); const tx = tgt.x + tgt.vx * tl - c.x, tz = tgt.z + tgt.vz * tl - c.z, l = M.hypot(tx, tz); ax = tx / l; az = tz / l; ay = clamp((tgt.y + .7 - (c.y + 1)) / d, -.3, .3) }
- if (g.beam) { beam(c, ax, ay, az, dt, tgt); return }
- c.spin2 = M.min(1, (c.spin2 || 0) + dt * 2.5); c.gunT -= dt; if (c.gunT > 0) return;
- c.gunT = g.rate / (.3 + .7 * c.spin2); const mz = muzzles(c), sd = side(c, _s); c.bar = ((c.bar || 0) + 1) % 4; const [mx0, mz0, my] = mz[c.bar & 1], off = (c.bar & 2 ? .09 : -.09);
- const mx = mx0 + sd.x * off, mzz = mz0 + sd.z * off, sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca;
- BUL.push({x: mx, y: c.y + my, z: mzz, vx: dx * g.sp + c.vx, vy: (ay + rnd(-1, 1) * g.spread * .25) * g.sp, vz: dz * g.sp + c.vz, t: .65, dmg: g.dmg * c.ph.gun, o: c, g, hit: null});
- PADD.add(mx + ax * .45, c.y + my, mzz + az * .45, c.vx + ax * 4, 0, c.vz + az * 4, .05, c.me ? 2.8 : 2, 8, 1, .82, .35, 1);
- if (c.me) { muzL.position.set(mx + ax, c.y + my + .3, mzz + az); muzL.intensity = 40; if (c.bar === 0) { const [ex, ez] = toWorld(c, c.L * .35, 0); debris(null, ex, c.y + my, ez, 1, '#d9a83a', .045); shake(.06) } }
- if (camDist2(c.x, c.z) < 2500 && c.bar % 2 === 0) sfx.gun(c.me ? 1 : .45, 'mg');
+ if (tgt) { const d = M.hypot(tgt.x - c.x, tgt.z - c.z), tl = d / g.sp; const tx = tgt.x + tgt.vx * tl - c.x, tz = tgt.z + tgt.vz * tl - c.z, l = M.hypot(tx, tz); ax = tx / l; az = tz / l; ay = clamp((tgt.y + .7 - (c.y + 1)) / d, -.3, .3) }
+ c.spin2 = M.min(1, (c.spin2 || 0) + dt * 3); c.gunT -= dt; if (c.gunT > 0) return;
+ c.gunT += g.rate / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; c.bar = ((c.bar || 0) + 1) % 2;
+ // you fire both Gatlings every tick; rivals alternate barrels with heavier rounds, same damage, half the bullets to draw
+ for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k], sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
+  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: .7, dmg: g.dmg * c.ph.gun * (c.me ? 1 : 2), o: c, g, hit: null});
+  if (near) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .055, s: rnd(.8, 1.25) * (c.me ? 1.15 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .05, c.me ? 2.4 : 1.8, 6, 1, .8, .4, .9) } }
+ if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, 0xffa030, 55, .09, c);
+  c.shellT = (c.shellT || 0) + 1; if (c.shellT % 2 === 0) { const [ex, ez] = toWorld(c, c.md.muz && c.md.muz[0] ? c.md.muz[0][0] - .5 : c.L * .35, (c.shellT % 4 ? 1 : -1) * c.Wd * .6); debris(c, ex, c.y + my, ez, 1, '#d9a83a', .032) } if (c.shellT % 3 === 0) shake(.07) }
+ else if (near && M.random() < .5) lightAt(mz[c.bar][0] + ax, c.y + mz[c.bar][2] + .5, mz[c.bar][1] + az, 0xffa030, 30, .08, c);
+ if (near) sfx.gun(c.me ? 1 : .5 * dv(c.x, c.z));
 }
-const muzL = new THREE.PointLight(0xffb040, 0, 14, 1.8); SC.add(muzL);
+// muzzle flashes: a crossed flame at each barrel for a frame or two
+
+const mfGeo = (() => { const mk = r => { const g = new THREE.PlaneGeometry(1, 1).translate(+.5, 0, 0), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getY(i) + .5, p.getX(i)); if (r) g.rotateX(M.PI / 2); return g }; return mergeGeometries([mk(0), mk(1)]) })();
+const MFL = [], MFN = 28, mfM = new THREE.InstancedMesh(mfGeo, new THREE.MeshBasicMaterial({map: FXT('muzzle_04'), color: '#ffc27a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide, toneMapped: false}), MFN);
+mfM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mfM.frustumCulled = false; mfM.renderOrder = 5; mfM.count = 0; SC.add(mfM);
+const _qr = new THREE.Quaternion();
+function mfDraw(dt) { let n = 0; for (let i = MFL.length - 1; i >= 0; i--) { const m = MFL[i]; m.t -= dt; if (m.t <= 0) { MFL.splice(i, 1); continue } if (n >= MFN) continue;
+  _d.set(m.dx, m.dy, m.dz).normalize(); _q.setFromUnitVectors(_u, _d); _qr.setFromAxisAngle(_u, m.r); _q.multiply(_qr); _o3.position.set(m.x, m.y, m.z); _o3.quaternion.copy(_q); const k = m.s * (.7 + m.t * 8); _o3.scale.set(1.9 * k, 1.05 * k, 1.05 * k); _o3.updateMatrix(); mfM.setMatrixAt(n++, _o3.matrix) }
+ mfM.count = n; mfM.instanceMatrix.needsUpdate = true }
 const beamM = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, 1, 8, 1, true).rotateZ(M.PI / 2).translate(.5, 0, 0), new THREE.MeshBasicMaterial({color: '#ff2e4e', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}));
 const BEAMS = [];
 function beam(c, ax, ay, az, dt, tgt) {
@@ -110,23 +133,18 @@ function bulStep(dt) {
   if (!done) for (const c of G.cars) { if (c === b.o || c === b.hit) continue; const t = segObb(c, b.x, b.z, x1, z1); if (t === null) continue; const hy = b.y + (y1 - b.y) * t; if (hy < c.y - .2 || hy > c.y + c.Hh + .3) continue;
    const hx = b.x + (x1 - b.x) * t, hz = b.z + (z1 - b.z) * t;
    if (c.alive) { hurt(c, b.dmg, b.o, 'gun'); if (b.g.push) { c.vx += b.vx / b.g.sp * b.g.push / c.m * 3; c.vz += b.vz / b.g.sp * b.g.push / c.m * 3 } }
-   sparks(hx, hy, hz, 5, b.vx / b.g.sp, b.vz / b.g.sp); PADD.add(hx, hy, hz, 0, 0, 0, .08, 1.6, 4, 1, .85, .5, 1); if (M.random() < .12) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 4);
+   const nearH = camDist2(hx, hz) < 3000; if (nearH) { sparks(hx, hy, hz, 4, b.vx / b.g.sp, b.vz / b.g.sp); burst(hx, hy, hz, rnd(1.1, 1.8)); sfx.hit((b.o.me ? 1 : .6) * dv(hx, hz)); if (G.t - (G.hitL || 0) > .06) { G.hitL = G.t; lightAt(hx, hy + .4, hz, 0xffb050, 28, .08) } } if (M.random() < .1) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 4);
    if (b.g.pierce && !b.hit) { b.hit = c; continue } done = 1; break }
-  if (!done) { if (sdf(x1, z1) < 0) { sparks(x1, y1, z1, 5, b.vx / 100, b.vz / 100); PADD.add(x1, y1, z1, 0, 0, 0, .07, 1.2, 3, 1, .8, .4, 1); done = 1 } else if (y1 < hgt(x1, z1)) { dust(x1, y1, z1, 1, .4); done = 1 }
+  if (!done) { if (sdf(x1, z1) < 0) { sparks(x1, y1, z1, 3, b.vx / 100, b.vz / 100); burst(x1, y1, z1, 1.1); done = 1 } else if (y1 < hgt(x1, z1)) { dust(x1, y1, z1, 1, .4); burst(x1, y1 + .1, z1, .8); done = 1 }
    else { for (const o of STAT) if ((x1 - o.x) ** 2 + (z1 - o.z) ** 2 < o.r * o.r) { sparks(x1, y1, z1, 3, 0, 0); done = 1; break }
     for (const p of PROPS) if (p.on && (x1 - p.x) ** 2 + (z1 - p.z) ** 2 < p.r * p.r * 1.4 && M.abs(y1 - p.y - .5) < 1) { p.hp -= b.dmg; p.vx += b.vx * .02; p.vz += b.vz * .02; sparks(x1, y1, z1, 3, 0, 0); if (p.k === 'barrel' && p.hp <= 0 && !p.lit) { p.lit = .05; p.by = b.o } done = 1; break } } }
   b.x = x1; b.y = y1; b.z = z1; if (done) BUL.splice(i, 1) }
 }
-const trG = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({color: '#ffffff', transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false}), TRN);
-trG.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trG.frustumCulled = false; trG.renderOrder = 4; SC.add(trG); for (let i = 0; i < TRN; i++) trG.setColorAt(i, _c3.set('#ff7a10'));
-trM.material.toneMapped = false;
-const hdP = new Float32Array(TRN * 3), hdG = new THREE.BufferGeometry(); hdG.setAttribute('position', new THREE.BufferAttribute(hdP, 3)); hdG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
-const heads = new THREE.Points(hdG, new THREE.PointsMaterial({map: glowTex, color: '#ffc040', size: 2.4, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); heads.frustumCulled = false; heads.renderOrder = 5; SC.add(heads);
-function trDraw() { let n = 0; for (const b of BUL) { if (n >= TRN) break; const sp = M.hypot(b.vx, b.vy, b.vz), len = M.min(8, sp * .045); _d.set(b.vx / sp, b.vy / sp, b.vz / sp); _q.setFromUnitVectors(_u, _d);
-  _o3.position.set(b.x - _d.x * len / 2, b.y - _d.y * len / 2, b.z - _d.z * len / 2); _o3.quaternion.copy(_q); _o3.scale.set(len, .17, .17); _o3.updateMatrix(); trM.setMatrixAt(n, _o3.matrix); trM.setColorAt(n, _c3.setRGB(1.6, 1.35, .9));
-  _o3.scale.set(len * 1.15, .7, .7); _o3.updateMatrix(); trG.setMatrixAt(n, _o3.matrix); hdP[n * 3] = b.x; hdP[n * 3 + 1] = b.y; hdP[n * 3 + 2] = b.z; n++ }
- trM.count = trG.count = n; trM.instanceMatrix.needsUpdate = trG.instanceMatrix.needsUpdate = true; if (trM.instanceColor) trM.instanceColor.needsUpdate = true; hdG.setDrawRange(0, n); hdG.attributes.position.needsUpdate = true;
- muzL.intensity *= .6;
+const hdP = new Float32Array(TRN * 3), hdG = new THREE.BufferGeometry(); hdG.setAttribute('position', new THREE.BufferAttribute(hdP, 3)); hdG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); hdG.setDrawRange(0, 0);
+const heads = new THREE.Points(hdG, new THREE.PointsMaterial({map: glowTex, color: '#ffd27a', size: 1.5, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); heads.frustumCulled = false; heads.renderOrder = 5; SC.add(heads);
+function trDraw(dt) { let n = 0; for (const b of BUL) { if (n >= TRN) break; const sp = M.hypot(b.vx, b.vy, b.vz), age = .7 - b.t, len = M.min(7.5, 1.2 + age * sp * .9); _d.set(b.vx / sp, b.vy / sp, b.vz / sp); _q.setFromUnitVectors(_u, _d);
+  _o3.position.set(b.x, b.y, b.z); _o3.quaternion.copy(_q); const w = b.o.me ? 4.2 : 3.4; _o3.scale.set(len, w, w); _o3.updateMatrix(); trM.setMatrixAt(n, _o3.matrix); hdP[n * 3] = b.x; hdP[n * 3 + 1] = b.y; hdP[n * 3 + 2] = b.z; n++ }
+ trM.count = n; trM.instanceMatrix.needsUpdate = true; hdG.setDrawRange(0, n); hdG.attributes.position.needsUpdate = true; mfDraw(dt);
  for (const c of BEAMS) { c.beamOn -= 1 / 60; if (c.beamOn <= 0 && c.beamMesh) c.beamMesh.visible = false } }
 
 // rockets: homing, a smoke trail, a big bang
@@ -149,7 +167,7 @@ function rkStep(dt) {
   if (boom) { if (r.cluster) clusterBurst(r);
    else if (r.acid) { zoneAdd('acid', r.x, r.z, 2.7, 6, r.o); for (let n = 0; n < 20; n++) PADD.add(r.x, r.y, r.z, rnd(-5, 5), rnd(2, 6), rnd(-5, 5), .5, .6, 0, .5, 1, .2, 1, 9, 1) }
    else if (r.stick && r.stick.alive && M.hypot(r.stick.x - r.x, r.stick.z - r.z) < 5.5) { r.stick.stuck = 1.6; r.stick.stuckBy = r.o; if (r.stick.me) say('BOMB ON YOU!', 1, 'bad') }
-   else { explode(r.x, r.y, r.z, r.sz || 1, r.o, r.dmg || 34, null, r.how || 'boom'); if (r.fw) { const c3 = new THREE.Color(r.fw); for (let n = 0; n < 40; n++) { const a = rnd(TAU), b = rnd(-1, 1), s = rnd(6, 12); PADD.add(r.x, r.y + 1, r.z, M.cos(a) * s * M.sqrt(1 - b * b), b * s + 3, M.sin(a) * s * M.sqrt(1 - b * b), rnd(.6, 1), .5, 0, c3.r, c3.g, c3.b, 1, 5, 1.5) } } }
+   else { QUIET = r.fw ? 1 : 0; explode(r.x, r.y, r.z, r.sz || 1, r.o, r.dmg || 34, null, r.how || 'boom'); QUIET = 0; if (r.fw) { fx('fwpop', dv(r.x, r.z), rnd(.85, 1.2), .04); lightAt(r.x, r.y + 1, r.z, r.fw, 90, .3); const c3 = new THREE.Color(r.fw); for (let n = 0; n < 40; n++) { const a = rnd(TAU), b = rnd(-1, 1), s = rnd(6, 12); PADD.add(r.x, r.y + 1, r.z, M.cos(a) * s * M.sqrt(1 - b * b), b * s + 3, M.sin(a) * s * M.sqrt(1 - b * b), rnd(.6, 1), .5, 0, c3.r, c3.g, c3.b, 1, 5, 1.5) } } }
    SC.remove(r.m); RK.splice(i, 1) } }
 }
 // mines: drop out the back, arm, wait
@@ -162,7 +180,7 @@ function mnStep(dt) {
   if (n.arm <= 0) for (const c of G.cars) { if (c === n.o && n.arm > -1.5) continue; if ((c.x - n.x) ** 2 + (c.z - n.z) ** 2 < (c.Wd + 1.4) ** 2 && c.y < n.y + 1.5) { go = 1; break } }
   if (go) { explode(n.x, n.y + .2, n.z, 1.05, n.o, 36, null, n.how || 'mine'); for (const c of G.cars) if ((c.x - n.x) ** 2 + (c.z - n.z) ** 2 < 9) { c.vy = M.max(c.vy, 7.5 * 1800 / M.max(1500, c.m)); c.air = 1; c.w += rnd(-4, 4) } SC.remove(n.m); MN.splice(i, 1) } }
 }
-function wClear() { for (const r of RK) SC.remove(r.m); for (const n of MN) SC.remove(n.m); RK.length = MN.length = BUL.length = 0; for (const c of BEAMS) if (c.beamMesh) SC.remove(c.beamMesh); BEAMS.length = 0; trM.count = 0; trG.count = 0; hdG.setDrawRange(0, 0) }
+function wClear() { for (const r of RK) SC.remove(r.m); for (const n of MN) SC.remove(n.m); RK.length = MN.length = BUL.length = 0; for (const c of BEAMS) if (c.beamMesh) SC.remove(c.beamMesh); BEAMS.length = 0; trM.count = 0; hdG.setDrawRange(0, 0); MFL.length = 0; mfM.count = 0 }
 
 // ================= PROPS: barrels, tire stacks, crates and cones you can smash =================
 const PROPS = [], PK = {

@@ -8,5 +8,8 @@ Shared with Wreck Rally (loaded from `../wreck-rally/models`): low-poly cars by 
 ## Music
 Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Tracks: Hitman, Volatile Reaction, Cut And Run, Iron Horse, Movement Proposition, Shiny Tech, Cipher, Enter The Party. Loaded from `../crumple-zone/assets/music`.
 
+## Effects And Sound
+Muzzle flash, tracer, smoke, flame, lightning and spark textures from the Kenney Particle Pack (kenney.nl), CC0 (fx/KENNEY-LICENSE.txt). Gun, impact, crash and special-weapon sounds are generated for this game by src/sfx_gen.py.
+
 ## Sound, Textures, Fonts, Code
 Impact sounds by Kenney (kenney.nl), CC0. Ground textures from Poly Haven, CC0. Russo One and Barlow, SIL Open Font License 1.1. three.js, MIT licence (lib/THREE-LICENSE.txt).

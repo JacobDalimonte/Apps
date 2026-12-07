@@ -39,7 +39,7 @@ const CARS = [
 const CM = CARS.map(c => M.max(1, M.sqrt(c.price / 2000) * .9));
 const CLASS = i => { const p = CARS[i].price; return p < 5000 ? 'D' : p < 15000 ? 'C' : p < 40000 ? 'B' : p < 100000 ? 'A' : 'S' };
 // one gun for everyone: twin Gatlings on the hood. Bright, loud, never overheats
-const GUNS = [{k:'gat',n:'Twin Gatling',d:'Two spinning Gatlings on the hood.',p:0,rate:.034,dmg:.62,sp:200,spread:.03,col:'#ffd040',spin:1}];
+const GUNS = [{k:'gat',n:'Twin Gatling',d:'Two spinning Gatlings on the hood.',p:0,rate:.04,dmg:.36,sp:135,spread:.034,col:'#ffd040',spin:1}];
 // every car has its own secondary fire: [mechanic, name, what it does, recharge seconds, colour, short label]
 const SPC = {
  Rustbucket:['oil','Slick Trick','Dumps a wide oil slick. Anyone behind you spins out.',9,'#c9a27a','Slick'],
@@ -133,7 +133,7 @@ const EVENTS = [
 const KEY = 'scrapdome1';
 const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
- set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1}});
+ set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1}});
 let S = def0();
 function load() {
  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.owned) { const d = def0(); S = Object.assign(d, j); if (j.set && !j.set.camv) { j.set.cam = j.set.cam === 2 ? 4 : j.set.cam === 0 ? 0 : 2; j.set.camv = 1 } for (const k of ['st','q','set','aq']) S[k] = Object.assign(def0()[k], j[k] || {});
@@ -164,35 +164,36 @@ function audio() {
  } catch (e) {}
 }
 function b64buf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer }
+const FXI = /*FXI*/{}; let FXB = null;
 function loadSnd() {
  if (window.SND) for (const k in SND) { try { ac.decodeAudioData(b64buf(SND[k]), b => SB[k] = b, () => {}) } catch (e) {} }
- // heavier metal crunches from Crumple Zone (Kenney Impact Sounds, CC0)
- const CZ = ['impactMetal_heavy_000','impactMetal_heavy_001','impactMetal_heavy_002','impactMetal_medium_000','impactMetal_medium_001','impactGlass_heavy_000'];
- for (const n of CZ) fetch('../crumple-zone/assets/snd/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => SB[n] = x, () => {})).catch(() => {});
+ // the Scrap Dome sound set: one file, every gun, hit, crash and special in it
+ fetch('sfx.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => FXB = x, () => {})).catch(() => {});
  fetch('../wreck-rally/vox.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => ac.decodeAudioData(b, x => voxB = x, () => {})).catch(() => {});
 }
+function fx(n, v = 1, rate = 1, gap = .05) {
+ const q = FXI[n]; if (!q || !FXB || !ac || !S.set.sound || v <= .01) return false; const t = ac.currentTime; if (t - (ST['fx' + n] || -9) < gap) return true; ST['fx' + n] = t;
+ try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = FXB; s.playbackRate.value = rate; g.gain.value = M.min(1.4, v); s.connect(g); g.connect(sfxG); s.start(t, M.max(0, q[0] - .02), q[1] + .05) } catch (e) { return false } return true }
+// how loud something at (x, z) should be from where the camera is
+const dv = (x, z, far = 75) => clamp(1.15 - M.sqrt(camDist2(x, z)) / far, 0, 1);
 function smp(n, v = 1, rate = 1, gap = .06) {
  const b = SB[n]; if (!b || !ac || !S.set.sound) return false; const t = ac.currentTime; if (t - (ST[n] || -9) < gap) return true; ST[n] = t;
  try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g); g.connect(sfxG); s.start(t) } catch (e) { return false } return true }
 function tone(f, d, ty = 'sine', v = .08, sl = 0, dl = 0) { if (!ac || !S.set.sound) return; try { const t = ac.currentTime + dl, o = ac.createOscillator(), g = ac.createGain(); o.type = ty; o.frequency.setValueAtTime(f, t); if (sl) o.frequency.linearRampToValueAtTime(M.max(20, f + sl), t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + M.max(.03, d)); o.connect(g); g.connect(sfxG); o.start(t); o.stop(t + d + .02) } catch (e) {} }
 function noise(d, v, f, ty = 'lowpass', f2 = 0) { if (!ac || !S.set.sound) return; try { const t = ac.currentTime, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nb; s.loop = true; fl.type = ty; fl.frequency.setValueAtTime(f, t); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + M.max(.03, d)); s.connect(fl); fl.connect(g); g.connect(sfxG); s.start(t, rnd(.5)); s.stop(t + d + .02) } catch (e) {} }
 const sfx = {
- gun: (v, k) => { if (k === 'laser') { if (!smp(M.random() < .5 ? 'las1' : 'las2', .3 * v, rnd(.95, 1.1), .04)) tone(1400, .08, 'sawtooth', .03 * v, -900); return }
-  if (k === 'hmg') { noise(.14, .14 * v, 900, 'lowpass', 200); tone(120, .1, 'square', .05 * v, -60); return }
-  if (k === 'shred') { noise(.22, .2 * v, 1800, 'lowpass', 300); tone(90, .14, 'triangle', .08 * v, -40); return }
-  noise(.06, .07 * v, 1900, 'bandpass'); tone(210, .045, 'square', .016 * v, -100) },
- boom: v => { if (!smp(M.random() < .5 ? 'boom' : 'boom2', M.min(1, v * .9), rnd(.85, 1.1), .08)) { noise(.8, .45 * v, 1100, 'lowpass', 60); tone(80, .5, 'sine', .28 * v, -50) } else smp('low', M.min(1, v * .8), rnd(.9, 1.1), .1) },
- crash: v => { const czn = v > .7 ? pick(['impactMetal_heavy_000','impactMetal_heavy_001','impactMetal_heavy_002']) : pick(['impactMetal_medium_000','impactMetal_medium_001']);
-  const a = smp(czn, M.min(1.2, .35 + v * .9), rnd(.8, 1.05), .07); const b = smp(v > .75 ? 'hit3' : v > .45 ? 'hit2' : 'hit1', M.min(.9, .25 + v * .55), rnd(.82, 1.05), .1);
-  if (!a && !b) { noise(.2, .22 * v, 900, 'lowpass', 180); tone(110, .12, 'triangle', .1 * v, -60) } if (v > .8) smp('impactGlass_heavy_000', .5, rnd(.9, 1.1), .3) },
- wall: v => { if (!smp('wall', M.min(.9, .2 + v * .6), rnd(.9, 1.1), .12)) sfx.crash(v) },
- thud: v => { if (!smp('wood', .35 * v, rnd(.8, 1.1), .08)) noise(.12, .1 * v, 500) },
+ gun: v => fx('gat' + (1 + (M.random() * 3 | 0)), .55 * v, rnd(.93, 1.08), .042),
+ hit: v => fx('hit' + (1 + (M.random() * 3 | 0)), .6 * v, rnd(.85, 1.2), .05),
+ boom: v => { if (!fx(v > .75 ? (M.random() < .5 ? 'boom1' : 'boom2') : 'boom3', M.min(1.2, v * 1.1), rnd(.9, 1.1), .08)) smp('boom', M.min(1, v * .9), rnd(.85, 1.1), .08) },
+ crash: v => { if (!fx(v > .85 ? 'crash4' : v > .6 ? 'crash3' : v > .35 ? 'crash2' : 'crash1', M.min(1.2, .45 + v * .75), rnd(.9, 1.1), .07)) smp('hit2', .5 * v, rnd(.82, 1.05), .1) },
+ wall: v => fx('wall', M.min(1.1, .35 + v * .7), rnd(.9, 1.1), .1),
+ thud: v => fx('thud', .7 * v, rnd(.85, 1.15), .06),
  pick: () => { if (!smp('pick', .6)) { tone(660, .08, 'sine', .07); tone(990, .14, 'sine', .06, 0, .07) } },
  cash: () => { if (!smp('cash', .55)) tone(1200, .1, 'square', .04) },
  click: () => { if (!smp('click', .6, 1, .03)) tone(520, .05, 'sine', .04) },
- drop: () => { if (!smp('drop', .55)) tone(300, .08, 'square', .035, -100) },
- turbo: () => { if (!smp('turbo', .5, 1, .3)) noise(.35, .07, 500, 'bandpass', 2200) },
- rocket: () => { if (!smp('rocket', .5, 1.15)) noise(.45, .14, 1400, 'bandpass', 300) },
+ drop: () => fx('thunk', .5),
+ turbo: () => fx('boost', .6, 1, .3),
+ rocket: () => fx('missile', .75, rnd(.95, 1.1), .1),
  rank: () => { if (!smp('rank', .7)) [659, 784, 988, 1319].forEach((f, i) => tone(f, .25, 'square', .04, 0, i * .12)) },
  beep: (hi) => tone(hi ? 880 : 440, hi ? .45 : .18, 'square', .06)};
 // engine: a rumbling synth that follows the player car's speed and throttle

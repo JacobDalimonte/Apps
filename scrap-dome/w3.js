@@ -210,7 +210,8 @@ function dress(src, o) {
       const at = new THREE.Vector3(hx, hy, sd * W * (hoodOK ? .52 : .62));
       const n0 = g.children.length; ok &= add(gk, at, 0, 0, 0, .62);
       const gun = g.children.length > n0 ? g.children[g.children.length - 1] : null;
-      if (gun) gunLayers(gun, glv, sd, o.gun);
+      if (gun) { gun.scale.x *= 1.24; gun.position.y -= .07; gun.traverse(n => { if (n.isMesh) { const ms = (Array.isArray(n.material) ? n.material : [n.material]).map(m => { const k = m.clone(); k.color.set('#0a0b0d'); k.metalness = .85; k.roughness = .36; if (k.emissive) k.emissiveIntensity = 0; return k }); n.material = Array.isArray(n.material) ? ms : ms[0] } });
+        gun.name = 'sd_gun'; gun.updateMatrixWorld(true); const gb = new THREE.Box3().setFromObject(gun); gun.userData.muz = [gb.max.x, gb.min.y + (gb.max.y - gb.min.y) * .58, (gb.min.z + gb.max.z) / 2]; gunLayers(gun, glv, sd, o.gun); }
     }
   }
   // engine: 1 hood scoop, 2 big chrome ram-air scoop, 3 supercharger, 4 twin-stack blower with glowing stacks
