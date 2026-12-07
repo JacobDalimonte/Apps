@@ -39,6 +39,14 @@ p{margin:4px 0}
 @media (max-height:520px){.stc span{display:none}.stc{min-height:58px}}
 .pn{display:flex;align-items:center;gap:10px;grid-column:1/-1}.pn h3{margin:0;white-space:nowrap}.pn input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid #ffffff33;background:#0006;color:#fff;font:600 16px var(--f,inherit)}
 .short #mBody:has(#pnIn){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important}.short #sModal .panel:has(#pnIn){width:min(100%,780px)}.short #mBody:has(#pnIn) .btn{min-height:34px;font-size:13px;padding:2px 6px}.short #mBody:has(#pnIn) h2{margin:0;font-size:22px}.short #mBody:has(#pnIn) .pn input{padding:6px 10px}.short #mBody:has(#pnIn) .sl.mini{padding:2px 8px;min-height:0}.short #mBody:has(#pnIn) .sl.mini h3{font-size:11px;margin:0}.short #sModal:has(#pnIn){padding-top:max(8px,var(--st));padding-bottom:max(8px,var(--sb))}.short #sModal .panel:has(#pnIn){padding-top:10px;padding-bottom:10px;gap:6px}.short #mBody:has(#pnIn) .pn{grid-column:1/3}
+#czLoad{position:absolute;inset:0;z-index:30;display:grid;background:#0b0c0e;transition:opacity .45s ease}#czLoad.fade,#czLoad.out{opacity:0}#czLoad.out{pointer-events:none}
+#clArt{position:absolute;inset:0;background:center/cover no-repeat;opacity:.6;transform:scale(1.08);transition:transform 7s linear}#czLoad:not(.fade) #clArt{transform:scale(1)}
+#czLoad::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#0b0c0ef2 0%,#0b0c0e99 42%,#0b0c0e10 100%);pointer-events:none}
+#czLoad .lb{position:relative;z-index:1;align-self:end;justify-self:start;margin:0 0 max(8vh,calc(var(--sb) + 18px)) max(6vw,calc(var(--sl) + 18px));width:min(84%,620px)}
+#clMode{display:block;color:var(--red,#e3261b);font:700 14px "Russo One",sans-serif;letter-spacing:.12em;text-transform:uppercase}#clName{font-size:clamp(30px,calc(var(--vh)*9),60px);line-height:1.05;margin:2px 0 0}
+#czLoad .bar{height:7px;background:#ffffff18;margin-top:14px;overflow:hidden;border-radius:4px}#czLoad .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e3261b,#ffc233);transition:width .35s}
+#clT{color:#9aa3ad;margin-top:8px!important;font-size:13px}#clTip{margin-top:12px!important;color:#d6dbe0;font-size:15px;border-left:3px solid #ffc233;padding-left:10px;min-height:2.4em}
+#czVeil{position:absolute;inset:0;z-index:40;background:#0b0c0e;opacity:0;pointer-events:none;transition:opacity .22s ease}#czVeil.on{opacity:1;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -113,6 +121,7 @@ p{margin:4px 0}
 #ctl.swap #peds::before{left:calc(-1*max(14px,var(--sl)) - 6px);right:-34px}#ctl.swap #steer::before{left:-48px;right:calc(-1*max(14px,var(--sr)) - 6px)}
 #peds .cb{pointer-events:none}
 </style>
+<div id="czLoad" class="hide"><div id="clArt"></div><div class="lb"><small id="clMode"></small><h2 id="clName"></h2><div class="bar"><i id="clI"></i></div><p id="clT">Loading</p><p id="clTip"></p></div></div><div id="czVeil"></div>
 <div id="hud" class="hide">
   <div id="hl"><div class="box"><div id="pos" class="rz">Free Roam</div><div id="lap" class="rz"></div></div>
   <div><svg id="dmg" viewBox="0 0 48 76" aria-label="Car damage"><rect id="z0" x="10" y="2" width="28" height="15" rx="6" fill="#5fbf4a"/><rect id="z2" x="4" y="19" width="9" height="38" rx="3" fill="#5fbf4a"/><rect id="z4" x="15" y="25" width="18" height="24" rx="3" fill="#5fbf4a"/><rect id="z3" x="35" y="19" width="9" height="38" rx="3" fill="#5fbf4a"/><rect id="z1" x="10" y="59" width="28" height="15" rx="6" fill="#5fbf4a"/><circle id="zw0" cx="6" cy="14" r="3" fill="#ddd"/><circle id="zw1" cx="42" cy="14" r="3" fill="#ddd"/><circle id="zw2" cx="6" cy="62" r="3" fill="#ddd"/><circle id="zw3" cx="42" cy="62" r="3" fill="#ddd"/></svg><div id="dmgT" class="rz">$0</div></div></div>
@@ -2082,7 +2091,36 @@ function aiOpt(i,tier,skill){return{model:AIM[i%AIM.length],col:AIC[i%AIC.length
 function mkAI(c,P,o){c.ai={P,lane:o.lane||0,skill:o.skill||.85,vmax:o.vmax||99,traffic:!!o.traffic,stuck:0,flip:0,react:o.react||0,back:0};c.ridx=nearIdx(P,c.p.x,c.p.z,80);if(c.ridx<0)c.ridx=0}
 function pathPose(P,i,lat){i=P.closed?((i%P.n)+P.n)%P.n:clamp(i,0,P.n-1);const nx=-P.tz[i],nz=P.tx[i];return[P.x[i]+nx*lat,P.z[i]+nz*lat,P.tx[i],P.tz[i]]}
 const MLOAD={};function ensureModel(k){if(MODELS[k])return Promise.resolve(MODELS[k]);if(k.startsWith('cb_')){applyDesign(+k.slice(3));return MODELS[k]?Promise.resolve(MODELS[k]):Promise.reject(new Error('no design'))}return MLOAD[k]=MLOAD[k]||loadModel('cars/'+k+'.json').then(g=>MODELS[k]=g).catch(e=>{delete MLOAD[k];throw e})}
-function startSession(o){if(o.mode==='demo'){const dm=MODELS[CARS[S.car].model]?CARS[S.car].model:CARS[LEG0].model;if(!MODELS[dm]){ensureModel(dm).then(()=>{if(!SES||SES.o.mode==='demo')startSession0(o)}).catch(()=>{});return}}if(o.mode!=='demo'&&(CARS[S.car].retired||CARS[S.car].legacy))S.car=CARS.findIndex(c=>!c.legacy&&!c.retired);const m=CARS[S.car].model,lw=(()=>{const v=S.vars&&S.vars[S.car]&&curVar(S.car);return v&&v.wh&&v.wh.rim&&v.wh.rim.startsWith('lib:')?[v.wh.rim.slice(4)]:[]})(),need=o.mode==='demo'?[]:[m].concat(lw,o.mode==='race'||o.mode==='drag'||o.mode==='derby'?AIM:[],S.set.traffic&&o.mode==='free'?TRM.slice(0,4):[]).filter(k=>!MODELS[k]);if(need.length){say('Loading '+(MODELS[m]?'cars':CARS[S.car].name),6);Promise.all(need.map(k=>ensureModel(k).catch(e=>{if(k===m)throw e}))).then(()=>{if(!paused){startSession0(o);show(null);applyCtl()}}).catch(()=>say('Could not load that car',2));return}startSession0(o)}
+// ================= LOADING SCREENS (from Scrap Dome) =================
+// The destination, the mode, a tip and a bar fade in before the heavy work; the session stays frozen behind it until
+// every texture is on the GPU, the shaders are built and frames come in steady, then the screen lifts.
+const TIPS=['Hold the handbrake through a corner to drift.','Flipped over? Give it two seconds and the car rolls back onto its wheels.','In the Crash Lab, tap Stations to jump straight to the press, the drop tower or the mega ramp.',
+ 'In the derby, hit the other cars where their engine is. It does the most damage.','Switch between Arcade and Sim handling in Settings.','Rain cuts your grip. Brake earlier in the wet.','Big crashes freeze time for a split second. Watch the panels fold.',
+ 'The highway loop has on-ramps from the city streets.','Change your driver name in Settings.','The hydraulic press comes down if you stop on its plate.','Hill Park has winding trails over the hills. Try it at sunset.'];
+let LHOLD=0,ldTok=0,tipT2=0;
+function ldInfo(o){const m=o.mode;if(m==='free'){const sp=SPOTS[o.spot||0];return{name:sp.n,mode:'Free Roam',art:sp.n}}
+ if(m==='crash')return{name:'Crash Lab',mode:'Destruction Stations',art:'Crash Lab'};if(m==='derby')return{name:'Derby Arena',mode:'Demolition Derby',art:'Derby Arena'};if(m==='jump')return{name:'Crash Lab',mode:'Big Air',art:'Big Air'};
+ return{name:EVD[m]?EVD[m].name:'Crumple Zone',mode:'',art:''}}
+const artUrl=n=>'assets/shots/'+n.toLowerCase().replace(/[^a-z]+/g,'-')+'.jpg';
+function loadShow(o){LHOLD=1;const I=ldInfo(o),l=$('czLoad');l.classList.remove('out','hide');l.classList.add('fade');$('clArt').style.backgroundImage=I.art?`url(${artUrl(I.art)})`:'';
+ $('clName').textContent=I.name;$('clMode').textContent=(I.mode||'')+(o.tod&&o.tod!=='day'?' · '+(TOD[o.tod]?TOD[o.tod].n:o.tod):'')+(o.wet?' · Rain':'');$('clI').style.width='6%';$('clT').textContent='Loading';
+ let k=M.random()*TIPS.length|0;$('clTip').textContent=TIPS[k];clearInterval(tipT2);tipT2=setInterval(()=>{k=(k+1)%TIPS.length;$('clTip').textContent=TIPS[k]},4500);
+ void l.offsetWidth;l.classList.remove('fade');return new Promise(r=>setTimeout(r,300))}
+function loadHide(){LHOLD=0;clearInterval(tipT2);const l=$('czLoad');l.classList.add('out');setTimeout(()=>{if(l.classList.contains('out'))l.classList.add('hide')},500)}
+async function loadDone(tok){const tick1=()=>new Promise(r=>requestAnimationFrame(r)),wait=ms=>new Promise(r=>setTimeout(r,ms));
+ $('clI').style.width='80%';$('clT').textContent='Warming up';await tick1();
+ try{const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});const tx=new Set();
+  scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)for(const k in m){const v=m[k];if(v&&v.isTexture)tx.add(v)}});
+  for(const t of tx){try{renderer.initTexture(t)}catch(e){}}if(renderer.compileAsync)await renderer.compileAsync(scene,cam);else renderer.compile(scene,cam);for(const o of hid)o.visible=false}catch(e){}
+ if(tok!==ldTok)return;$('clI').style.width='94%';
+ // let frames draw behind the screen; lift once 8 in a row come in under 28 ms (or after 2.5 s)
+ let good=0,t=performance.now();const t0=t;while(good<8&&performance.now()-t0<2500){await tick1();const n=performance.now();good=n-t<28?good+1:0;t=n;if(tok!==ldTok)return}
+ $('clI').style.width='100%';$('clT').textContent='Ready';await wait(120);if(tok!==ldTok)return;acc=0;last=performance.now();snapCam=1;loadHide()}
+async function go(o){const tok=++ldTok;window.__ldN=(window.__ldN||0)+1;audio();await loadShow(o);if(tok!==ldTok)return;paused=false;closed=false;show(null);
+ try{await startSession(o)}catch(e){}if(tok!==ldTok)return;show(null);applyCtl();await loadDone(tok)}
+// a quick dip to black between menus and the title scene
+function veil(fn){const v=$('czVeil');v.classList.add('on');setTimeout(()=>{try{fn()}finally{requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.remove('on')))}},230)}
+function startSession(o){if(o.mode==='demo'){const dm=MODELS[CARS[S.car].model]?CARS[S.car].model:CARS[LEG0].model;if(!MODELS[dm]){return ensureModel(dm).then(()=>{if(!SES||SES.o.mode==='demo')startSession0(o)}).catch(()=>{})}}if(o.mode!=='demo'&&(CARS[S.car].retired||CARS[S.car].legacy))S.car=CARS.findIndex(c=>!c.legacy&&!c.retired);const m=CARS[S.car].model,lw=(()=>{const v=S.vars&&S.vars[S.car]&&curVar(S.car);return v&&v.wh&&v.wh.rim&&v.wh.rim.startsWith('lib:')?[v.wh.rim.slice(4)]:[]})(),need=o.mode==='demo'?[]:[m].concat(lw,o.mode==='race'||o.mode==='drag'||o.mode==='derby'?AIM:[],S.set.traffic&&o.mode==='free'?TRM.slice(0,4):[]).filter(k=>!MODELS[k]);if(need.length){if(!LHOLD)say('Loading '+(MODELS[m]?'cars':CARS[S.car].name),6);return Promise.all(need.map(k=>ensureModel(k).catch(e=>{if(k===m)throw e}))).then(()=>{if(!paused){startSession0(o);show(null);applyCtl()}}).catch(()=>say('Could not load that car',2))}startSession0(o);return Promise.resolve()}
 function startSession0(o){$('bSt').classList.toggle('hide',o.mode!=='crash');clearSession();resetProps();resetParked();clearSkids();for(const k in PS)PS[k].n=0;
  SES={o,t:0,rt:0,cars:[],player:null,state:'run',cd:0,wet:!!o.wet,track:null,best:0,lapN:0,crashes:0,big:0,top:0};
  setEnv(o.tod||'day',o.wet);
@@ -2419,7 +2457,8 @@ function gauges(c,dt){gT-=dt;if(gT>0)return;gT=1/15;const g=gctx,d=c.d,W=512,H=1
 const SCR=['sTitle','sGar','sRes','sPause','sClosed','sPre'];
 function show(id){SCR.forEach(s=>$(s).classList.toggle('hide',s!==id));const g=id===null;for(const k of['hud','ctl','spdBox'])$(k).classList.toggle('hide',!g);if(!g){$('msg').textContent='';msgT=0;for(const k in inp)inp[k]=0;wheelG()}}
 function applyCtl(){const ct=$('ctl');ct.style.setProperty('--cs',S.set.csz||1);ct.classList.toggle('swap',!!S.set.swap);if(S.set.ctl==='tilt'&&!tiltOK())S.set.ctl='arrows';const w=S.set.ctl==='wheel',tl=S.set.ctl==='tilt',sl=S.set.ctl==='slide',man=S.set.gear==='manual';$('wheel').classList.toggle('hide',!w);$('steer').classList.toggle('hide',w||tl||sl);$('slide').classList.toggle('hide',!sl);ct.classList.toggle('slideM',sl);if(tl&&TILT){TILT.needC=1;tiltStart()}else if(TILT&&TILT.on){inp.wheelHeld=0;inp.wheel=0}$('bUp').classList.toggle('hide',!man);$('bDn').classList.toggle('hide',!man);if(SES&&SES.player)SES.player.auto=!man}
-function toTitle(){paused=false;closed=false;startSession({mode:'demo',tod:pick(['day','day','sunset'])});music(0);show('sTitle')}
+function toTitle(){if(SES&&SES.o&&SES.o.mode!=='demo'&&!LHOLD){veil(toTitle0);return}toTitle0()}
+function toTitle0(){ldTok++;if(LHOLD)loadHide();paused=false;closed=false;startSession({mode:'demo',tod:pick(['day','day','sunset'])});music(0);show('sTitle')}
 function closeGame(){clearSession();paused=false;engAudio(null,0);music(0);closed=true;show('sClosed');try{if(ac)ac.suspend()}catch(e){}}
 function pause(){if(!SES||!SES.player||SES.shown||paused)return;paused=true;engAudio(null,0);$('pFix').classList.toggle('hide',SES.o.mode!=='free'&&SES.o.mode!=='crash');$('pSt').classList.toggle('hide',SES.o.mode!=='crash');$('pCar').classList.toggle('hide',SES.o.mode!=='free');show('sPause')}
 function resume(){paused=false;show(null);for(const k in hc)delete hc[k]}
@@ -2559,7 +2598,7 @@ function drawPre(){const o=pre,m=o.mode,bon=(TOD[o.tod].b+(o.wet?.15:0));
  h+=`</div></div><div class="foot"><button class="btn alt" data-p="back">Back</button><button class="btn" data-p="go">${m==='free'?'Drive':'Start'}</button></div>`;$('preBody').innerHTML=h}
 $('preBody').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;audio();sfx.click();const k=b.dataset.p;
  if(k==='back')garage('drive');else if(k==='tod'){pre.tod=b.dataset.k;S.tod=pre.tod;drawPre()}else if(k==='wet'){pre.wet=+b.dataset.i;S.wet=pre.wet;drawPre()}else if(k==='spot'){pre.spot=+b.dataset.i;S.spot=pre.spot;drawPre()}
- else{save();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}startSession(pre);show(null);applyCtl()}});
+ else{save();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}go(pre)}});
 function results(){const o=SES.o,p=SES.player,m=o.mode,bon=TOD[o.tod||'day'].b+(o.wet?.15:0),dmg=M.round(p.dmg);let prize=0,head='',list='',note='',win=0;const R=S.rec;
  if(m==='race'){const st=standings(),pl=st.indexOf(p)+1;prize=TIERS[o.tier].prize[pl-1]||0;head=ordinal(pl)+' Place';win=pl===1;
   list=`<ol class="lad">${st.map((c,i)=>`<li${c.player?' class="me"':''}><b>${i+1}</b><span>${c.player?esc(pName()):c.name}</span><span>${c.fin?tfmt(c.fin):c.dnf?'Out':'Running'}</span></li>`).join('')}</ol>`;
@@ -2575,7 +2614,7 @@ function results(){const o=SES.o,p=SES.player,m=o.mode,bon=TOD[o.tod||'day'].b+(
  S.money=M.max(0,S.money+total);S.earned+=M.max(0,total);S.races++;if(win)S.wins++;S.km+=p.odo/1000;S.crashes+=SES.crashes||0;save();offers=null;
  const row=(a,b,cls='cash')=>b?`<tr><td>${a}</td><td class="${cls}">${b<0?'-'+fmt(-b):fmt(b)}</td></tr>`:'';
  $('resBody').innerHTML=`<h2>${head}</h2>${list}<p class="mut">Top speed ${M.round(p.top*kmh())} ${unitN()} · Damage ${M.round((1-p.health)*100)}%</p>${note?`<p class="bty">${note}</p>`:''}<button class="btn" id="resAgain">Go Again</button><button class="btn alt" id="resGo">Back To Garage</button>`;
- engAudio(null,0);show('sRes');$('resGo').onclick=()=>{audio();garage('drive')};$('resAgain').onclick=()=>{audio();if(m==='race'||m==='drag'){mkOffers();o.rivals=o.mode==='race'?offers[o.tier].rivals:o.rivals}startSession(o);show(null);applyCtl()};
+ engAudio(null,0);show('sRes');$('resGo').onclick=()=>{audio();garage('drive')};$('resAgain').onclick=()=>{audio();if(m==='race'||m==='drag'){mkOffers();o.rivals=o.mode==='race'?offers[o.tier].rivals:o.rivals}go(o)};
  if(win)[523,659,784,1047].forEach((f,i)=>tone(f,.3,'square',.04,0,i*.13));else if(prize)sfx.cash()}
 function modal(html){$('mBody').innerHTML=html;$('sModal').classList.remove('hide')}
 // swap cars mid-drive in Free Roam: the new car appears right where the old one was
@@ -2598,7 +2637,7 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
 function applyGfx(){const hi=S.set.gfx==='high';renderer.shadowMap.enabled=hi;dprCap=hi?1.6:1;scene.traverse(o=>{if(o.material){for(const m of[].concat(o.material))m.needsUpdate=true}});resize()}
 const HOW=`<h2>How To Play</h2><ul><li><b>Gas</b> and <b>Brake</b> are on the right. Hold Brake when stopped to back up.</li><li>Steer with the arrows, or switch to a steering wheel in Settings.</li><li><b>E-Brake</b> locks the back wheels for slides and hairpins.</li><li><b>Camera</b> cycles chase, far chase, hood, dashboard and orbit. Drag on the screen to look around.</li><li><b>Recover</b> repairs the car and puts it back on its wheels.</li><li><b>Horn</b> honks while held. <b>Radio</b> changes station; hold it for the next song. <b>Lights</b> changes the cabin light colour.</li><li>Every car bends where it gets hit. Big hits break glass and lights, knock off bumpers, mirrors and wheels, bend the suspension and can kill the engine.</li><li>Every car is free. Make variations of each one with their own paint, parts, tuning and a gas or electric powertrain. A roll cage makes the body dent less.</li><li>Keyboard: arrows or WASD, Space for the E-Brake, C camera, R recover, H horn, M radio station, N next song, Q and E to shift, P to pause.</li></ul><p class="mut" style="margin-top:10px;font-size:13px">Radio music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Cars by kayquer (Scitizia Rally Fleet), Quaternius, Rgsdev and Kenney, all CC0. Road, ground and wall surface photos: Poly Haven (CC0). City, nature and impact sounds by Kenney (CC0).</p><p class="mut" style="margin-top:8px;font-size:12px">Car models from Sketchfab, licensed CC BY 4.0 (converted, resized and renamed for this game): Asti Stradale '89, Compact '07, Conquer '89 Pickup, Coupe '33 Hotrod #1, Duke '69, Fairheaven LT '80, Fairheaven SW '84, Hazer Turbo '81, Illinois '90, Kiri '10, Kiri '86, LCT 3000 '95, Lightbody Lifted '85, Milano '95, Phoenix 455 '71, Saba V12 '95, Sigil '07, Tiara GT '83 Tuned, Kiri '94, Cheetah '84, Thunderbolt '96, Urban '10 Cop Enforcer, LCT 3000 '07, Shvan '92 by Daniel Zhabotinsky; 2015 Audi TT Convertible, 2015 Hyundai Tucson by razor24; 2015 Dodge Challenger SRT Hellcat by ChoochooLi; 2017 Audi S5 by supercarmodels; 2018 chevrolet silverado centennial edition, dodge ram 1500 rebel, tesla model s by amogusstrikesback2; 2018 Ford F-150 Raptor, 2020 Audi RS 6 Avant, 2023 Chevrolet Corvette C8 Z06 Z07 Perf Pack by Galaxy Car Showroom; 2019 Porsche 911 GT2 RS Clubsport (991.2) by DisneyCars; 2020 Koenigsegg Jesko, 2020 McLaren GT by Ddiaz Design; 2022 | Koenigsegg CC850 by kevin (ケビン); 2022 Lotus Emira GT4 by Kaleemullah; Calgary Police Ford Explorer by valvetin; Dodge Charger Police NYPD, Tesla Model 3 by David_Holiday; Mercedes Benz G-class W263, Nissan Z Proto by Lexyc16; Hyundai Ioniq 5 - Lowpoly by andikapratamaw; Rettungswagen / Krankenwagen /  Ambulance by GRIP420; Tesla Cybertruck by PolyDucky; Honda Civic 2022 (Free Download) by Ricy; Range Rover Evoque by minghauLoh; Toyota Camry 2020 by ItsDiyor; GMC SIERRA HD2500 by 01; Fictional supercar - V12 Goblin by ollitei; Generic Sedan Car by Márcio Meireles. Electric pickup: 2024 Silverado EV RST by Ddiaz Design (CC BY 4.0). Names, logos and badges are the property of their owners; this game is not affiliated with any car maker.</p>`;
 $('tPlay').onclick=()=>{audio();sfx.click();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}garage(S.gtab||'drive')};$('tFree').onclick=()=>{audio();sfx.click();preRace({mode:'free',spot:S.spot||0})};$('tGarage').onclick=()=>{audio();sfx.click();garage('cars')};$('tHow').onclick=()=>{audio();modal(HOW)};$('tSet').onclick=()=>{audio();settings()};$('tClose').onclick=closeGame;
-$('gMenu').onclick=toTitle;$('pauseB').onclick=pause;$('pResume').onclick=()=>{audio();resume()};$('pRestart').onclick=()=>{audio();paused=false;startSession(SES.o);show(null);applyCtl()};$('pSt').onclick=()=>{audio();stationPicker()};$('bSt').onclick=()=>{audio();stationPicker()};$('pFix').onclick=()=>{audio();repairPlayer();resume()};$('pCar').onclick=()=>{audio();carPicker()};$('pSet').onclick=settings;$('pQuit').onclick=()=>garage('drive');$('pClose').onclick=closeGame;
+$('gMenu').onclick=toTitle;$('pauseB').onclick=pause;$('pResume').onclick=()=>{audio();resume()};$('pRestart').onclick=()=>{audio();go(SES.o)};$('pSt').onclick=()=>{audio();stationPicker()};$('bSt').onclick=()=>{audio();stationPicker()};$('pFix').onclick=()=>{audio();repairPlayer();resume()};$('pCar').onclick=()=>{audio();carPicker()};$('pSet').onclick=settings;$('pQuit').onclick=()=>garage('drive');$('pClose').onclick=closeGame;
 $('cAgain').onclick=()=>{audio();toTitle()};
 
 // ================= INPUT =================
@@ -2699,10 +2738,10 @@ addEventListener('resize',resizeSoon);addEventListener('orientationchange',resiz
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeSoon()});addEventListener('pageshow',resizeSoon);
 let last=performance.now(),acc=0;
 function frame(now){requestAnimationFrame(frame);const raw=M.min(.25,(now-last)/1000),dt=M.min(.05,raw);last=now;if(closed||!SES||window.__czHold)return;
- if(!paused){acc+=dt*(SES.slow||1)*(performance.now()<HSt?.1:1);let n=0;while(acc>=DT&&n<7){for(const c of SES.cars){(c.pp||(c.pp=new THREE.Vector3())).copy(c.p);(c.pq||(c.pq=new THREE.Quaternion())).copy(c.q)}simStep(DT);acc-=DT;n++}if(n>=7)acc=0}
+ if(!paused&&!LHOLD){acc+=dt*(SES.slow||1)*(performance.now()<HSt?.1:1);let n=0;while(acc>=DT&&n<7){for(const c of SES.cars){(c.pp||(c.pp=new THREE.Vector3())).copy(c.p);(c.pq||(c.pq=new THREE.Quaternion())).copy(c.q)}simStep(DT);acc-=DT;n++}if(n>=7)acc=0}
  const IL=interpOn(paused?1:acc/DT);
  if(!inp.wheelHeld&&inp.wheel){inp.wheel*=M.exp(-dt*14);if(M.abs(inp.wheel)<.01)inp.wheel=0;wheelG()}
- frameUpd(paused?0:dt);
+ frameUpd(paused||LHOLD?0:dt);
  slowAvg+=(raw-slowAvg)*.02;if(slowAvg>.036&&DPR>1){dprCap=M.max(1,DPR-.25);slowAvg=0;resize()}
 {const p=SES&&SES.player;if(p&&p.mirRT&&camModeCur===3&&((MIRN=(MIRN+1)%3)===0)){toW(p,p.mirPos[0],p.mirPos[1],p.mirPos[2],WP);p.mirCam.position.set(WP[0],WP[1],WP[2]);toW(p,p.mirPos[0],p.mirPos[1]-.6,p.mirPos[2]+30,WP);p.mirCam.lookAt(WP[0],WP[1],WP[2]);
   p.root.visible=false;renderer.setRenderTarget(p.mirRT);renderer.render(scene,p.mirCam);renderer.setRenderTarget(null);p.root.visible=true}}
