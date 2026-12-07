@@ -230,15 +230,11 @@ function dress(src, o) {
   // suspension: coilovers inside each wheel, red then yellow then glowing cyan
   if (sl >= 1) g.traverse(n => { if (!n.name.startsWith('wheel_') || n.userData.coil) return; n.userData.coil = 1;
     const side = n.position.z < 0 ? -1 : 1, mat = sl >= 3 ? glowM('#19c7d4') : sl >= 2 ? YL : RD;
-    const zo = n.position.z + side * (ww * TW * .5 + .05), h = wr * TK * .9 + [0, .06, .12, .2][sl], cm = sl >= 3 ? glowM('#19c7d4', 1.1) : mat;
+    // coilover tucked just inside the tire, under the fender, never outside the body
+    const zo = n.position.z - side * (ww * TW * .5 + .06), h = wr * TK * .95 + [0, .06, .12, .2][sl], cm = sl >= 3 ? glowM('#19c7d4', 1.1) : mat;
     cylY(.022, h, CH, n.position.x, n.position.y + h / 2, zo);
-    for (let k = 0; k < 6; k++) mesh(new THREE.TorusGeometry(.045, .012, 6, 14), cm, n.position.x, n.position.y + h * (.25 + k * .1), zo, Math.PI / 2, 0, 0);
-    cylY(.04, .05, GM, n.position.x, n.position.y + h, zo);
-    // tie the top of the shock back into the body so it is not floating in the air
-    const zb = side * W * .9, len = Math.abs(zo - zb) + .04;
-    boxM(.1, .05, len, GM, n.position.x, n.position.y + h, (zo + zb) / 2);
-    // lower arm from the hub back to the body
-    boxM(.08, .035, len, GM, n.position.x, n.position.y + .02, (zo + zb) / 2) });
+    for (let k = 0; k < 6; k++) mesh(new THREE.TorusGeometry(.05, .014, 6, 14), cm, n.position.x, n.position.y + h * (.28 + k * .1), zo, Math.PI / 2, 0, 0);
+    cylY(.045, .05, GM, n.position.x, n.position.y + h, zo) });
   // tires 3+: glowing rim rings; 4: neon tread lines
   if (tl >= 3) g.traverse(n => { if (!n.name.startsWith('wheel_')) return; const s0 = n.userData.s0 || n.scale;
     for (const f of [-1, 1]) { const t = mesh(new THREE.TorusGeometry(wr * .55 / s0.x, .02 / s0.x, 8, 28), glowM(tl >= 4 ? '#ff2fd0' : '#19c7d4', 1.2), 0, 0, f * ww * .5 / s0.z, 0, 0, 0, n); t.castShadow = false }
