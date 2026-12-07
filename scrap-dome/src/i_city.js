@@ -146,6 +146,7 @@ function cityBuild(A) {
  { const x = T.nx[C.BX], z = T.nz[C.BY], g = new THREE.Group(); const pl = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 1.1, 24), new THREE.MeshStandardMaterial({map: tex('concrete_pavement', 2), roughness: .9})); pl.position.y = .55; g.add(pl);
   const gold = new THREE.MeshStandardMaterial({color: '#f2c230', metalness: 1, roughness: .22}); const hub = new THREE.Mesh(new THREE.TorusGeometry(2.6, .5, 12, 32), gold); hub.position.y = 4.4; g.add(hub); const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, .3, 24).rotateX(M.PI / 2), gold); disc.position.y = 4.4; g.add(disc); const post = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 1.2, 10), gold); post.position.y = 1.5; g.add(post);
   g.traverse(n => { if (n.isMesh) n.castShadow = true }); g.position.set(x, 0, z); g.rotation.y = .6; ARG.add(g); STAT.push({x, z, r: 4.5, h: 6}) }
+ A.ramps = cityRamps(); cityRampMeshes(A); cityDress(A);
  // the map for the corner of the screen: one pixel is two metres
  { const c = document.createElement('canvas'); c.width = M.ceil(Wm / 2); c.height = M.ceil(Hm / 2); const g = c.getContext('2d'); g.fillStyle = '#4a5058'; g.fillRect(0, 0, c.width, c.height);
   const MC = {bld: '#16191d', yard: '#1c2024', park: '#234a28', court: '#3a4a2c', plaza: '#34373c', lot: '#2c3036', gas: '#34373c', junk: '#3a3026', vacant: '#3a3026', site: '#3a3026'};
@@ -171,7 +172,7 @@ async function citySpawn(kind, o = {}) {
  let md; try { md = await carModel(i, {up, cos: cs, sv: sv0(), gun, idx: 30 + (g0.cars.length % 40)}) } catch (e) { g0.pend--; return null }
  g0.pend--; if (G !== g0) return null; const p = o.at || citySpot(o.minD || 85, o.maxD || 150, kind === 'gang' ? o.z : undefined); if (!p) return null;
  const c = mkCar(i, {name, model: md, up, sv: sv0(), guns: gun ? 1 : 0, gunK: 'mini', col: cs.paint, ai: mkAI({style: 'ram', skill, aggr}), x: p.x, z: p.z, h: p.h});
- c.hp = c.hpMax = c.hpMax * hpK; c[kind] = 1; if (kind === 'gang') c.gz = o.z; if (o.big) c.big = 1; c.ai.P = p.P; c.ai.Q = p.Q; c.ai.cap = kind === 'civ' ? (i === 18 ? 9 : rnd(10, 14)) : 13; c.ai.losT = 0; c.spCD = 1e9;
+ c.hp = c.hpMax = c.hpMax * hpK; c[kind] = 1; if (kind === 'gang') c.gz = o.z; if (o.big) c.big = 1; c.ai.P = p.P; c.ai.Q = p.Q; c.ai.cap = kind === 'civ' ? (i === 18 ? 9 : rnd(10, 14)) : 13; c.ai.losT = 0; c.spCD = 1e9; if (kind === 'civ') { c.m *= .55; c.I *= .55 }
  G.cars.push(c); if (kind !== 'civ') tagOne(c); return c }
 function cityGone(c) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove(); const k = G.cars.indexOf(c); if (k >= 0) G.cars.splice(k, 1); if (G.lock === c) G.lock = null }
 function cityThink(c, dt) {
@@ -205,9 +206,10 @@ function cityHeat(n) { const was = G.heat; G.heat = clamp(G.heat + n, 0, 4); G.h
 function cityPay(n, why) { S.money += n; G.cityCash += n; G.dirty = 1; if (why) feed(`${why} <em>+${fmt(n)}</em>`) }
 function cityWreck(c, k) {
  if (!k || !k.me) return;
- if (c.civ) { cityPay(20); cityHeat(1) }
- else if (c.cop) { cityPay(c.big ? 90 : 50); cityHeat(1) }
- else if (c.gang) { const z = c.gz; cityPay(120); dropSalvage(c, 2); G.gh[z] = (G.gh[z] || 0) + 1; if (G.gh[z] >= 2 && !G.ghSaid[z]) { G.ghSaid[z] = 1; say(GANGS[z][0].toUpperCase() + ' WANT YOU WRECKED', 1.8, 'bad') }
+ G.hitStop = .2;
+ if (c.civ) { cityPay(20); cityHeat(1); cityCombo(150, 'WRECK') }
+ else if (c.cop) { cityPay(c.big ? 90 : 50); cityHeat(1); cityCombo(250, 'TICKET THIS') }
+ else if (c.gang) { const z = c.gz; cityPay(120); cityCombo(300, 'GANG WRECK'); dropSalvage(c, 2); G.gh[z] = (G.gh[z] || 0) + 1; if (G.gh[z] >= 2 && !G.ghSaid[z]) { G.ghSaid[z] = 1; say(GANGS[z][0].toUpperCase() + ' WANT YOU WRECKED', 1.8, 'bad') }
   S.gk[z] = (S.gk[z] || 0) + 1; if (!S.turf.includes(z)) { const left = 8 - S.gk[z];
    if (left <= 0) { S.turf.push(z); cityPay(1500, 'Turf taken: ' + DIST[z]); say('TURF TAKEN', 2.2, 'good'); sub(GANGS[z][0] + ' ran off. ' + DIST[z] + ' is yours'); sfx.rank(); dropSalvage(G.me, 10); for (const o of G.cars) if (o.gang && o.gz === z) { o.gang = 0; o.civ = 1; o.mad = 0 } }
    else if (left <= 3) sub(left + ' more to take ' + DIST[z]) } }
@@ -216,10 +218,12 @@ async function cityRespawn() {
  const g0 = G, old = G.me; let md; try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', idx: 7}) } catch (e) { return }
  if (G !== g0) return; old.me = false; old.name = 'Your Old Car'; const T = CT, n = T.nodeAt(old.x, old.z), nb = T.nbrs(n[0], n[1]), Q = nb.length ? pick(nb) : n, ln = cityLane(n, Q);
  const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
- G.me = me; G.cars.unshift(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
+ G.me = me; G.cars.unshift(me); cityTune(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
+function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.18, acc: me.ph.acc * 1.22}) }
 function cityRules(dt) {
  const T = CT, me = G.me; if (T.sky) T.sky.position.set(CAM.position.x, 0, CAM.position.z);
- if (G.cashPick) { cityPay(G.cashPick); G.cashPick = 0 }
+ if (G.cashPick) { cityPay(G.cashPick); G.cashPick = 0 } if (G.cashProp) { cityPay(G.cashProp); G.cashProp = 0 } if (G.cashAir) { cityPay(G.cashAir); G.cashAir = 0 }
+ cityArcade(dt);
  if (!me.alive) { if (!G.respawn && G.t - me.deathT > 3.2) { G.respawn = 1; cityRespawn() } return }
  if (G.heat > 0) { G.heatT += dt; if (G.heatT > 25) { G.heat--; G.heatT = 0; if (!G.heat) { say('EVERYONE CALMED DOWN', 1.4, 'good'); for (const c of G.cars) if (c.cop) c.ai.P = null } } }
  G.mgrT -= dt; if (G.mgrT > 0) return; G.mgrT = .5;
@@ -228,10 +232,11 @@ function cityRules(dt) {
  const z = T.zoneAt(me.x, me.z); if (z !== G.zone && z <= 5) { G.zone = z; if (!S.disc.includes(z)) { S.disc.push(z); cityPay(500, 'New district: ' + DIST[z]); sfx.cash() } say(DIST[z].toUpperCase(), 1.6, ''); sub(S.turf.includes(z) ? 'Your turf' : GANGS[z][0] + ' turf') }
  // tidy up what is far behind, then top the streets back up
  for (const c of G.cars.slice()) { if (c === me) continue; const d2 = (c.x - me.x) ** 2 + (c.z - me.z) ** 2; if (c.alive ? d2 > (c.civ ? 190 : 260) ** 2 : (d2 > 130 * 130 || (G.t - c.deathT > 45 && d2 > 55 * 55))) cityGone(c) }
- if (G.pend > 1) return; const live = G.cars.filter(c => c.alive), nCiv = live.filter(c => c.civ).length, cops = live.filter(c => c.cop), wantC = IS_PHONE ? 5 : IS_TAB ? 7 : 9;
+ if (G.pend > 1) return; const live = G.cars.filter(c => c.alive), nCiv = live.filter(c => c.civ).length, cops = live.filter(c => c.cop), wantC = IS_PHONE ? 6 : IS_TAB ? 9 : 12;
  if (cops.length < G.heat) citySpawn('cop', {big: G.heat >= 4 && !cops.some(c => c.big), minD: 60, maxD: 120});
  else if (G.cars.length < wantC + 12 && nCiv < wantC) citySpawn('civ', G.t < 3 ? {minD: 30, maxD: 120} : {});
  G.gT -= .5; if (G.gT <= 0) { G.gT = 2.5; if (z <= 5 && !S.turf.includes(z)) { const n = live.filter(c => c.gang && c.gz === z).length; if (n < ((G.gh[z] || 0) >= 2 ? (IS_PHONE ? 3 : 4) : 2)) citySpawn('gang', {z, minD: 60, maxD: 150}) } }
+ cityPropsTick();
  // pick-ups follow you around town
  for (const p of PU) { if ((p.x - me.x) ** 2 + (p.z - me.z) ** 2 < 170 * 170) continue; const s = citySpot(50, 140); if (!s) continue; p.x = s.x; p.z = s.z; p.g.position.set(s.x, 0, s.z); p.t = 0 }
  G.saveT -= .5; if (G.saveT <= 0 && G.dirty) { G.saveT = 15; G.dirty = 0; save() }
@@ -254,9 +259,67 @@ async function startCity(tod) {
  catch (e) { console.error(e); if (tok === loadTok) { hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return; const T = CT, C = T.C;
  G = {mode: 'city', o: {mode: 'city', city: 1}, arena: A, guns: 1, cars: [], t: 0, state: 'run', introT: 0, cd: 0, demo: false, diff: S.q.diff, tier: S.tier, wrecks: 0, dealt: 0, props: 0, wave: 0, waveT: 0, hulks: [], limit: 1e9, sd: 0, lock: null, spawnQ: [], won: 0, ended: 0, me: null,
-  pend: 0, heat: 0, heatT: 0, gh: {}, ghSaid: {}, flow: null, mgrT: 0, gT: 0, saveT: 15, zone: -1, cityCash: 0, respawn: 0, onWreck: cityWreck};
+  pend: 0, heat: 0, heatT: 0, gh: {}, ghSaid: {}, flow: null, mgrT: 0, gT: 0, saveT: 15, zone: -1, cityCash: 0, respawn: 0, onWreck: cityWreck, cmb: {n: 0, t: 0, x: 1, pts: 0}, gey: [], drift: 0};
  const ln = cityLane([C.BX, C.BY], [C.BX + 1, C.BY]);
- G.me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 14, z: ln.az + ln.dz * 14, h: M.atan2(-ln.dz, ln.dx)}); G.cars.push(G.me);
- buildPickups(1); G.camYaw = G.me.h; cam.x = G.me.x - 10; cam.y = 6; cam.z = G.me.z;
+ G.me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 14, z: ln.az + ln.dz * 14, h: M.atan2(-ln.dz, ln.dx)}); G.cars.push(G.me); cityTune(G.me);
+ buildPickups(1); cityProps(); G.camYaw = G.me.h; cam.x = G.me.x - 10; cam.y = 6; cam.z = G.me.z;
  hideLoad(); $('app').classList.remove('derby'); $('hud').classList.remove('hide'); $('ctl').classList.remove('hide'); stickLayout(); say('SCRAP CITY', 2.2, ''); sub('Wreck traffic for salvage. Parking Enforcement will get mad'); music('race'); S.st.matches++; save(); tagsBuild();
 }
+
+// ---------- arcade layer: smashable streets, mayhem chains, ramps ----------
+// Cues: Burnout (boost for risky driving, slow-motion takedowns), Crazy Taxi and Carmageddon (score chains, everything on the kerb breaks), Vigilante 8 (ramps and pick-ups in the road).
+PK.hydrant = {r: .32, m: 28, hp: 99, h: .9, geo: mergeGeometries([new THREE.CylinderGeometry(.17, .2, .7, 10).translate(0, .35, 0), new THREE.SphereGeometry(.19, 10, 8).translate(0, .72, 0), new THREE.CylinderGeometry(.08, .08, .5, 8).rotateZ(M.PI / 2).translate(0, .45, 0)]), mat: new THREE.MeshStandardMaterial({color: '#d8261b', metalness: .4, roughness: .45})};
+PK.meter = {r: .2, m: 5, hp: 99, h: 1.4, geo: mergeGeometries([new THREE.CylinderGeometry(.04, .04, 1.15, 6).translate(0, .575, 0), new THREE.BoxGeometry(.2, .3, .14).translate(0, 1.28, 0)]), mat: new THREE.MeshStandardMaterial({color: '#4a5058', metalness: .7, roughness: .4})};
+PK.mailbox = {r: .4, m: 22, hp: 99, h: 1.2, geo: mergeGeometries([new THREE.BoxGeometry(.6, .8, .5).translate(0, .75, 0), new THREE.CylinderGeometry(.25, .25, .6, 10, 1, false, 0, M.PI).rotateZ(M.PI / 2).rotateY(M.PI / 2).translate(0, 1.15, 0), new THREE.BoxGeometry(.5, .35, .4).translate(0, .18, 0)]), mat: new THREE.MeshStandardMaterial({color: '#2456c8', metalness: .5, roughness: .4})};
+PK.bin = {r: .36, m: 9, hp: 99, h: 1, geo: new THREE.CylinderGeometry(.34, .28, .95, 12).translate(0, .475, 0), mat: new THREE.MeshStandardMaterial({color: '#3f7a4a', metalness: .3, roughness: .6})};
+PK.sign = {r: .18, m: 6, hp: 99, h: 2.6, geo: mergeGeometries([new THREE.CylinderGeometry(.035, .035, 2.4, 6).translate(0, 1.2, 0), new THREE.BoxGeometry(.06, .6, .6).translate(0, 2.3, 0)]), mat: new THREE.MeshStandardMaterial({color: '#e8e8e8', metalness: .5, roughness: .5})};
+const CPROP = {cone: 14, crate: 9, barrel: 7, hydrant: 7, meter: 16, mailbox: 6, bin: 9, sign: 8};
+const SMASH = {hydrant: ['HYDRANT', 40], meter: ['PARKING METER', 25], mailbox: ['YOU GOT MAIL', 30], bin: ['BIN DAY', 15], sign: ['NO PARKING', 20], cone: ['', 5], crate: ['CRATE', 20], barrel: ['', 10]};
+function cityPropSpot(k, minD, maxD) { const s = citySpot(minD, maxD); if (!s) return null; const ln = cityLane(s.P, s.Q), half = CT.half(s.P[0], s.P[1], s.Q[0], s.Q[1]), road = k === 'cone' || k === 'crate' || k === 'barrel', off = road ? rnd(-1.5, half * .5 - 1.2) : half - M.min(half * .5, 4.6) + rnd(.9, 1.6); const x = s.x - ln.dz * off, z = s.z + ln.dx * off; return citySdf(x, z) > .7 ? {x, z} : null }
+function cityProps() {
+ for (const k in PIM) SC.remove(PIM[k]); PROPS.length = 0; const sc = IS_PHONE ? .7 : 1;
+ for (const k in CPROP) { const n = M.round(CPROP[k] * sc), d = PK[k], im = new THREE.InstancedMesh(d.geo, d.mat, n); im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
+  for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: 0, vx: 0, vz: 0, vy: 0, a: rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
+ propDraw(1) }
+function citySmash(p, hit) { if (p.hitT && G.t - p.hitT < 2) return; p.hitT = G.t; const q = SMASH[p.k]; if (!q) return; cityCombo(q[1], q[0]);
+ if (p.k === 'hydrant') { G.gey.push({x: p.x0 ?? p.x, z: p.z0 ?? p.z, t: 7}); fx('thud', .7) } else if (p.k === 'meter') { for (let n = 0; n < 8; n++) PADD.add(p.x, 1.2, p.z, rnd(-3, 3), rnd(3, 7), rnd(-3, 3), .7, .22, 0, 1, .85, .3, 1, 12, 1); G.meters = (G.meters || 0) + 1; cityPay(5); if (G.meters % 6 === 0) cityHeat(1) }
+ else if (p.k === 'mailbox') for (let n = 0; n < 10; n++) PADD.add(p.x, 1, p.z, rnd(-4, 4), rnd(3, 8), rnd(-4, 4), 1.1, .3, 0, 1, 1, 1, 1, 7, 1.5) }
+// one chain of mayhem: every stunt adds to it and tops up the boost; let it run out and it pays
+function cityCombo(pts, label) { const C = G.cmb; C.n++; C.t = 4.5; C.x = M.min(10, 1 + (C.n / 3 | 0)); C.pts += pts * C.x; const me = G.me; me.tank = M.min(me.ph.tank, me.tank + me.ph.tank * (pts >= 100 ? .5 : .14)); if (label) popTxt(me, label + ' +' + pts * C.x, '#ffd23f'); C.dirty = 1 }
+function cityComboStep(dt) { const C = G.cmb, el = $('cmb'); if (C.n) { C.t -= dt; if (C.t <= 0) { const pay = M.round(C.pts / 10) * 10; if (C.n >= 3) { cityPay(pay); say('MAYHEM ' + fmt(pay), 1.4, 'good'); dropSalvage(G.me, M.min(6, pay / 400 | 0)); if (pay >= 400) sfx.cash() } else cityPay(pay); C.n = 0; C.pts = 0; C.x = 1; C.dirty = 1 } }
+ if (C.dirty || C.n) { C.dirty = 0; el.classList.toggle('hide', C.n < 2); if (C.n >= 2) { $('cmbX').textContent = 'x' + C.x; $('cmbP').textContent = M.round(C.pts).toLocaleString('en-CA'); $('cmbT').style.transform = `scaleX(${clamp(C.t / 4.5, 0, 1)})` } } }
+function cityArcade(dt) { // every frame: near misses, drifts, geysers, punted traffic
+ const me = G.me, v = M.hypot(me.vx, me.vz); cityComboStep(dt); if (!me.alive) return;
+ for (const c of G.cars) { if (c === me || !c.alive) continue; const d2 = (c.x - me.x) ** 2 + (c.z - me.z) ** 2;
+  if (c.lastHit && c.lastHit.by === me && c.lastHit.how !== 'gun' && c.lastHit.t !== c.puntT && G.t - c.lastHit.t < .05 && v > 9 && c.civ) { c.puntT = c.lastHit.t; c.vy = 4 + v * .22; c.air = 1; c.airT = 0; c.w += rnd(-5, 5); const f = fwd(me, _f); c.vx += f.x * v * .5; c.vz += f.z * v * .5; cityCombo(30, 'PUNT'); shake(.4) }
+  if (c.nm) { if (G.t - c.nm > .4) { if (!(c.lastHit && c.lastHit.by === me && c.lastHit.t >= c.nm) && !(me.lastHit && me.lastHit.by === c && me.lastHit.t >= c.nm)) cityCombo(25, 'NEAR MISS'); c.nm = 0; c.nmT = G.t } }
+  else if (d2 < 21 && v > 15 && G.t - (c.nmT || -9) > 4 && M.hypot(c.vx - me.vx, c.vz - me.vz) > 9) c.nm = G.t }
+ const s = side(me, _s), vs = M.abs(me.vx * s.x + me.vz * s.z); if (vs > 5.5 && v > 10 && !me.air) { G.drift += dt; if (G.drift > 1) { G.drift = 0; cityCombo(20, 'DRIFT') } } else G.drift = M.max(0, G.drift - dt * 2);
+ if (me.air && me.airT > .9 && !me.airPaid) { me.airPaid = 1; cityCombo(100, 'BIG AIR') } if (!me.air) me.airPaid = 0;
+ for (let i = G.gey.length - 1; i >= 0; i--) { const g = G.gey[i]; g.t -= dt; if (g.t <= 0) { G.gey.splice(i, 1); continue } if (camDist2(g.x, g.z) < 110 * 110) for (let n = 0; n < 3; n++) PADD.add(g.x + rnd(-.1, .1), .4, g.z + rnd(-.1, .1), rnd(-1.2, 1.2), rnd(11, 15) * M.min(1, g.t), rnd(-1.2, 1.2), 1.3, .5, .6, .7, .88, 1, .55, 14, .3) }
+}
+function cityPropsTick() { const me = G.me; let moved = 0; for (const p of PROPS) { const d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (d2 < (p.on && !p.hitT ? 165 : 70) ** 2) continue; const s = cityPropSpot(p.k, 60, 150); if (!s) continue; Object.assign(p, {x: s.x, z: s.z, x0: s.x, z0: s.z, y: 0, vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, lit: 0, on: 1, hitT: 0, moved: 1, a: rnd(TAU)}); if (++moved > 6) break } }
+// jump ramps in the right-hand lane of the long streets, the same ones every visit
+function cityRamps() { const T = CT, C = T.C, out = []; let sd = 7771; const sr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+ for (let t = 0; t < 400 && out.length < 16; t++) { const i = sr() * (C.NX + 1) | 0, j = sr() * (C.NY + 1) | 0, nb = T.nbrs(i, j); if (!nb.length) continue; const Q = nb[sr() * nb.length | 0], ln = cityLane([i, j], Q); if (ln.l < 55 || j === C.JC || Q[1] === C.JC + 1 && j === C.JC) continue; const x = ln.ax + ln.dx * ln.l * .5, z = ln.az + ln.dz * ln.l * .5; if (out.some(r => (r[0] - x) ** 2 + (r[1] - z) ** 2 < 90 * 90) || M.hypot(x - T.nx[C.BX], z - T.nz[C.BY]) < 40) continue; out.push([x, z, M.atan2(-ln.dz, ln.dx), 5, 9, 1.5]) }
+ return out }
+function cityRampMeshes(A) { const rampM = new THREE.MeshStandardMaterial({side: THREE.DoubleSide, map: hazTex(), roughness: .8});
+ for (const r of A.ramps) { const w = r[3] / 2, l = r[4] / 2, up = l * .5, hh = r[5], pos = [], uv = [], idx = [], v0 = (u, y, v, uu, vv) => { pos.push(u, y, v); uv.push(uu, vv); return pos.length / 3 - 1 };
+  const a = v0(-l, .01, -w, 0, 0), b = v0(up, hh, -w, 1, 0), c = v0(-l, .01, w, 0, 2), d = v0(up, hh, w, 1, 2); idx.push(a, c, b, b, c, d); const e = v0(up, hh, -w, 0, 0), f = v0(l, .01, -w, .5, 0), g2 = v0(up, hh, w, 0, 2), h2 = v0(l, .01, w, .5, 2); idx.push(e, g2, f, f, g2, h2);
+  for (const s of [-1, 1]) { const p0 = v0(-l, 0, s * w, 0, 0), p1 = v0(up, hh, s * w, .5, .3), p2 = v0(l, 0, s * w, 1, 0); if (s < 0) idx.push(p0, p1, p2); else idx.push(p0, p2, p1) }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, rampM); m.position.set(r[0], 0, r[1]); m.rotation.y = r[2]; m.castShadow = m.receiveShadow = true; ARG.add(m) } }
+// shopfronts along the street and billboards on the roofs
+const SHOPS = ['DENT CITY', 'GRAVY-TEK', 'NAP KING', 'HONK SYSTEMS', 'SOGGY TOAST', 'MEAT TORNADO', 'BUMPER BOYS', 'CHAIR WAX', 'PIZZA?', 'TIRES TIRES TIRES', 'USED SOUP', 'BIG SAUCE', 'KEYS CUT BADLY', 'DONUTS', 'CRUNCHO', 'TURBO DINGUS'];
+function cityDress(A) { const T = CT, night = A.night;
+ const shopT = cvTex(2048, 128, (g, w, h) => { for (let k = 0; k < 16; k++) { const x = k * 128, hue = (k * 67) % 360; g.fillStyle = `hsl(${hue},18%,${night ? 22 : 34}%)`; g.fillRect(x, 0, 128, h); g.fillStyle = night ? '#ffe9b0' : '#9fc4d8'; g.fillRect(x + 8, 52, 70, 60); g.fillStyle = '#ffffff30'; g.fillRect(x + 8, 52, 70, 14); g.fillStyle = '#2a2420'; g.fillRect(x + 88, 50, 30, 78); g.fillStyle = '#d8b040'; g.fillRect(x + 112, 92, 3, 6);
+   g.fillStyle = `hsl(${hue},70%,45%)`; for (let s = 0; s < 8; s++) { g.fillStyle = s % 2 ? '#f4f4f4' : `hsl(${hue},70%,45%)`; g.fillRect(x + s * 16, 36, 16, 12) } g.fillStyle = '#16181b'; g.fillRect(x + 4, 6, 120, 26); g.fillStyle = `hsl(${hue},90%,${night ? 70 : 62}%)`; g.font = '900 ' + (SHOPS[k].length > 11 ? 11 : SHOPS[k].length > 8 ? 14 : 17) + 'px "Russo One",Impact,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(SHOPS[k], x + 64, 20) } }); shopT.wrapS = THREE.RepeatWrapping;
+ const sp = [], su = [], si = [], bp = [], bu = [], bi = [];
+ for (const b of T.blds) { if (b.ty === 'ware') continue; const e = .06, x0 = b.x0 - e, x1 = b.x1 + e, z0 = b.z0 - e, z1 = b.z1 + e;
+  const face = (ax, az, bx, bz) => { const len = M.hypot(bx - ax, bz - az), n = sp.length / 3, u0 = (M.random() * 16 | 0) / 16, u1 = u0 + M.max(1, M.round(len / 7)) / 16; sp.push(ax, .05, az, bx, .05, bz, ax, 3.7, az, bx, 3.7, bz); su.push(u0, 0, u1, 0, u0, 1, u1, 1); si.push(n, n + 1, n + 2, n + 2, n + 1, n + 3) };
+  face(x0, z1, x1, z1); face(x1, z1, x1, z0); face(x1, z0, x0, z0); face(x0, z0, x0, z1);
+  if (M.random() < .16 && b.h > 9) { const hz = M.random() < .5, n = bp.length / 3, w = M.min(11, (hz ? b.x1 - b.x0 : b.z1 - b.z0) - 2), cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2, y = b.h + 1, u0 = M.random(), u1 = u0 + w / 44, ed = M.random() < .5 ? -1 : 1;
+   if (hz) { const z = ed > 0 ? b.z1 - .3 : b.z0 + .3; bp.push(cx - w / 2, y, z, cx + w / 2, y, z, cx - w / 2, y + 3.4, z, cx + w / 2, y + 3.4, z) } else { const x = ed > 0 ? b.x1 - .3 : b.x0 + .3; bp.push(x, y, cz - w / 2, x, y, cz + w / 2, x, y + 3.4, cz - w / 2, x, y + 3.4, cz + w / 2) }
+   bu.push(u0, 0, u1, 0, u0, 1, u1, 1); bi.push(n, n + 1, n + 2, n + 2, n + 1, n + 3) } }
+ const mk = (P, U, I, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; ARG.add(m) };
+ mk(sp, su, si, new THREE.MeshStandardMaterial({map: shopT, roughness: .7, emissiveMap: shopT, emissive: '#ffffff', emissiveIntensity: night ? .75 : A.lamps ? .35 : .06}));
+ const bt = bannerTex(A); bt.wrapS = THREE.RepeatWrapping; mk(bp, bu, bi, new THREE.MeshStandardMaterial({map: bt, side: THREE.DoubleSide, roughness: .6, emissiveMap: bt, emissive: '#ffffff', emissiveIntensity: night ? .9 : A.lamps ? .5 : .1})) }

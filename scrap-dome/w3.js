@@ -321,22 +321,19 @@ function dress(src, o) {
   // rockets: 1 one pod a side, 2 bigger pods, 3 double-stacked pods with glowing warheads
   if (rkl) { const s = rkl >= 2 ? .66 : .5; for (const sd of [-1, 1]) { ok &= add('rockets', A.A_roof, roofBusy ? -.3 : 0, -.02, sd * (meta.roofw || .6) * .5, s);
     if (rkl >= 3) { ok &= add('rockets', A.A_roof, roofBusy ? -.3 : 0, .17, sd * (meta.roofw || .6) * .5, s); boxM(.06, .06, .06, glowM('#ff3b2f'), (A.A_roof.x + (roofBusy ? -.3 : 0)) + .32, A.A_roof.y + .3, sd * (meta.roofw || .6) * .5) } } }
-  // nitro: 1 one bottle, 2 twin bottles, 3 twin with chrome feed lines and glowing caps, 4 quad rack
-  if (tbl) { const at = deckFree ? A.A_deck : R0, top = deckFree, n = tbl >= 4 ? 4 : tbl >= 2 ? 2 : 1, y = top ? at.y + .1 : yb + .42, x = top ? at.x - .05 : R0.x + .1;
-    for (let k = 0; k < n; k++) { const z = (k - (n - 1) / 2) * .19; cylX(.075, .55, BL, x, y, z); cylX(.05, .07, CH, x + .3, y, z); if (tbl >= 3) cylX(.06, .03, glowM('#2f9bff'), x + .345, y, z);
-      if (tbl >= 3) mesh(new THREE.TorusGeometry(.078, .012, 6, 18), CH, x - .15, y, z, 0, Math.PI / 2) }
-    if (tbl >= 2) boxM(.5, .03, n * .19 + .05, GM, x, y - .08, 0) }
+  // nitro: no bottles on show. The tail pipes get a blue-hot ring that grows with the level
+  if (tbl) for (const sz of [-1, 1]) { const r = .05 + tbl * .008; cylX(r, .12, CH, R0.x + .0, yb + .12, sz * W * .45, r * .9); mesh(new THREE.TorusGeometry(r * .85, .014, 8, 20), glowM('#2f9bff', 1.2 + tbl * .3), R0.x - .065, yb + .12, sz * W * .45, 0, Math.PI / 2) }
   // mines: 1 small dispenser, 2 bigger, 3 twin dispensers, 4 twin with hazard beacon
   if (mnl) { const s = mnl >= 2 ? .72 : .58; if (mnl >= 3) for (const sz of [-1, 1]) ok &= add('mines', R0, -.02, -.12, sz * W * .4, s, Math.PI / 2, 0); else ok &= add('mines', R0, -.02, -.12, 0, s, Math.PI / 2, 0);
     if (mnl >= 4) { cylY(.05, .08, HZ, R0.x - .05, yb + .55, 0); cylY(.04, .05, glowM('#ffb020'), R0.x - .05, yb + .62, 0) } }
   // spikes: never on the wheels. 1 bumper spikes, 2 more and bigger, 3 plus sill blades. Heavy trucks get steel ram teeth, low cars get corner fangs
   if (spl) { const F = A.A_front || new THREE.Vector3(L, yb + .2, 0);
     if (PF.arm === 'heavy') { const n = spl >= 2 ? 5 : 3, s = .07 + spl * .02; for (let k = 0; k < n; k++) mesh(new THREE.ConeGeometry(s, s * 3, 4), upMat('gun'), F.x + .12 + s * 1.2, F.y - .02, (k - (n - 1) / 2) * W * 1.5 / n, 0, Math.PI / 4, -Math.PI / 2);
-      if (spl >= 3) for (const sd of [-1, 1]) for (let k = 0; k < 4; k++) mesh(new THREE.ConeGeometry(.06, .2, 4), upMat('gun'), -L * .4 + k * L * .26, yb + .08, sd * (W + .16), sd * Math.PI / 2, 0, 0) }
+      }
     else if (PF.arm === 'skirt') { for (const sd of [-1, 1]) { const b = boxM(.16 + spl * .05, .025, .06, CH, F.x + .04, yb + .16, sd * W * .8); b.rotation.y = -sd * .25; if (spl >= 2) { const c2 = boxM(.12 + spl * .04, .02, .05, CH, F.x + .03, yb + .26, sd * W * .55); c2.rotation.y = -sd * .15 } }
-      if (spl >= 3) for (const sd of [-1, 1]) boxM(L * .7, .012, .1, CH, 0, yb + .03, sd * (W + .1)) }
+      }
     else { const n = spl >= 2 ? 5 : 3; for (let k = 0; k < n; k++) mesh(new THREE.ConeGeometry(spl >= 2 ? .05 : .04, spl >= 2 ? .22 : .16, 10), CH, F.x + .12, F.y - .05, (k - (n - 1) / 2) * W * 1.3 / n, 0, 0, -Math.PI / 2);
-      if (spl >= 3) for (const sd of [-1, 1]) for (let k = 0; k < 5; k++) mesh(new THREE.ConeGeometry(.04, .16, 8), CH, -L * .45 + k * L * .22, yb + .02, sd * (W + .1), sd * Math.PI / 2, 0, 0) } }
+      } }
   // the body rides up on bigger tires and lifted suspension
   if (lift) for (const ch of g.children) ch.position.y += lift;
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);

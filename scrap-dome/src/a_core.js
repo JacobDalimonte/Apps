@@ -77,7 +77,7 @@ const UPG = [
  {k:'engine',n:'Engine',d:'More top speed and pull. Hood scoop, ram-air, then a supercharger.',max:4,base:700},
  {k:'armor',n:'Armour',d:'Take more punishment. Side plates, window cage, bush guard, roof plate.',max:4,base:600},
  {k:'tires',n:'Tires',d:'More grip and sharper turns. Bigger, wider wheels every level.',max:4,base:500},
- {k:'spikes',n:'Ram Spikes',d:'Your rams hurt them more and you less. Hub spikes, bumper spikes, sill blades.',max:3,base:1200},
+ {k:'spikes',n:'Ram Spikes',d:'Your rams hurt them more and you less. Steel teeth on the front bumper, more and bigger each level.',max:3,base:1200},
  {k:'exhaust',n:'Exhaust',d:'Quicker off the line. Tail pipes, side pipes, afterburner tips.',max:3,base:600},
  {k:'susp',n:'Suspension',d:'Lands jumps cleanly and grips on the banks. Visible coilovers.',max:3,base:550},
  {k:'guns',n:'Gatling Damage',d:'30% more damage per level for the twin Gatlings, on this car.',max:5,base:900,w:1},

@@ -204,7 +204,7 @@ function propStep(dt) {
   if (p.lit) { p.lit -= dt; if (M.random() < .5) fire(p.x, p.y + 1.1, p.z, .6); if (p.lit <= 0) { p.on = 0; p.moved = 1; explode(p.x, p.y + .6, p.z, 1.1, p.by || null, 30, null, 'boom'); continue } }
   const sp = p.vx * p.vx + p.vz * p.vz + p.vy * p.vy; if (sp < .0004 && !p.air) continue; p.moved = 1;
   p.x += p.vx * dt; p.z += p.vz * dt; p.a += p.w * dt; const gh = hgt(p.x, p.z);
-  if (p.air || p.y > gh + .01) { p.vy -= GRAV * dt; p.y += p.vy * dt; p.tx += p.w * dt * .7; if (p.y <= gh) { p.y = gh; p.vy = M.abs(p.vy) > 3 ? -p.vy * .3 : 0; p.air = p.vy > 0 ? 1 : 0; if (!p.air) { p.tx = p.k === 'cone' || p.k === 'barrel' ? (M.random() < .5 ? M.PI / 2 : 0) : 0 } } }
+  if (p.air || p.y > gh + .01) { p.vy -= GRAV * dt; p.y += p.vy * dt; p.tx += p.w * dt * .7; if (p.y <= gh) { p.y = gh; p.vy = M.abs(p.vy) > 3 ? -p.vy * .3 : 0; p.air = p.vy > 0 ? 1 : 0; if (!p.air) { p.tx = p.k === 'meter' || p.k === 'sign' || p.k === 'hydrant' || p.k === 'bin' ? M.PI / 2 : p.k === 'cone' || p.k === 'barrel' ? (M.random() < .5 ? M.PI / 2 : 0) : 0 } } }
   else { p.y = gh; const f = 1 - M.min(1, 3.2 * dt); p.vx *= f; p.vz *= f; p.w *= f }
   const d = sdf(p.x, p.z); if (d < p.r) { sdfN(p.x, p.z, _n); p.x += _n.x * (p.r - d); p.z += _n.z * (p.r - d); const vn = p.vx * _n.x + p.vz * _n.z; if (vn < 0) { p.vx -= 1.4 * vn * _n.x; p.vz -= 1.4 * vn * _n.z } }
   if (p.k !== 'cone' && inLava(p.x, p.z) && p.k === 'barrel' && !p.lit) p.lit = .4 }
@@ -215,6 +215,7 @@ function propStep(dt) {
   p.x += nx * pen; p.z += nz * pen; const [px, pz] = toWorld(c, cu, cvv), rx = px - c.x, rz = pz - c.z, cvx = c.vx + c.w * rz, cvz = c.vz - c.w * rx, vn = (p.vx - cvx) * nx + (p.vz - cvz) * nz;
   if (vn < 0) { const j = -(1.3) * vn / (1 / p.m + 1 / c.m); p.vx += j * nx / p.m; p.vz += j * nz / p.m; c.vx -= j * nx / c.m; c.vz -= j * nz / c.m; const hit = j / p.m;
    if (hit > 4) { p.vy = M.min(9, hit * (p.k === 'cone' ? .6 : .35)); p.air = 1; p.w = rnd(-8, 8); p.moved = 1; G.props++; if (c.me && G.props % 12 === 0) announce('smashing') }
+   if (c.me && hit > 2.5 && G.mode === 'city') citySmash(p, hit);
    if (p.k === 'tires' && hit > 3) sfx.thud(M.min(1, hit / 12)); if (p.k === 'barrel' && hit > 9 && !p.lit) { p.lit = .25; p.by = c } if (p.k === 'crate' && hit > 5) { p.on = 0; p.moved = 1; debris(null, p.x, p.y + .6, p.z, 8, '#9a6a3a'); sfx.thud(.8); if (c.me) G.cashProp = (G.cashProp || 0) + 20 } if (p.k === 'barrel' && hit > 3) sfx.thud(.5) } }
  propDraw(0) }
 function propDraw(all) { const dirty = {}; for (const p of PROPS) { if (!p.moved && !all) continue; p.moved = 0; dirty[p.k] = 1; const im = PIM[p.k]; if (!p.on) { _o3.scale.set(0, 0, 0) } else { _o3.position.set(p.x, p.y, p.z); _o3.rotation.set(p.tx, p.a, 0); _o3.scale.set(1, 1, 1) } _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix) } for (const k in dirty) PIM[k].instanceMatrix.needsUpdate = true }
