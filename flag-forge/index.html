@@ -29,8 +29,24 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+
+<style id="bootCss">#bootL{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,22px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(120% 90% at 50% 35%,#28407a 0%,#0E1630 70%);color:#fff;font-family:"Atkinson Hyperlegible",system-ui,sans-serif;text-align:center;transition:opacity .45s ease,visibility .45s;-webkit-user-select:none;user-select:none;touch-action:none}
+#bootL.out{opacity:0;visibility:hidden}
+#bootL img{width:clamp(84px,22vmin,150px);height:auto;border-radius:24%;box-shadow:0 10px 40px #0008,0 0 0 2px #ffffff14;animation:bootP 1.6s ease-in-out infinite}
+#bootL h1{margin:0;font-size:clamp(30px,8vmin,58px);line-height:1;letter-spacing:.02em;text-shadow:0 4px 0 #0006}
+#bootL h2{margin:0;font-size:clamp(13px,2.8vmin,18px);font-weight:600;opacity:.75;letter-spacing:.12em;text-transform:uppercase}
+#bootL .bb{width:min(70vw,360px);height:12px;border-radius:8px;background:#ffffff1c;overflow:hidden;box-shadow:inset 0 0 0 2px #ffffff14}
+#bootL .bb i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ffd23f,#fff);box-shadow:0 0 14px #ffd23f;transition:width .25s ease}
+#bootL p{margin:0;font-size:clamp(13px,2.6vmin,17px);opacity:.8;max-width:min(84vw,520px);min-height:2.6em}
+@keyframes bootP{50%{transform:scale(1.05) rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){#bootL img{animation:none}}</style>
 </head>
-<body>
+<body><div id="bootL" role="status" aria-label="Loading Flag Forge"><img src="icon-192.png" alt=""><h1>Flag Forge</h1><h2>Heating Up The Forge</h2><div class="bb"><i id="bootI"></i></div><p id="bootT"></p></div><script>(()=>{const L=document.getElementById('bootL'),I=document.getElementById('bootI'),T=document.getElementById('bootT'),tips=["Stitching stripes.", "Mixing new colours.", "Inventing a country nobody has heard of.", "Ironing out the wrinkles.", "Raising the flagpole."],t0=performance.now();let p=0,done=0,ti=Math.random()*tips.length|0;
+const tip=()=>{T.textContent=tips[ti++%tips.length]};tip();const tt=setInterval(tip,2600);
+const tick=setInterval(()=>{if(!done){p+=(92-p)*.06;I.style.width=p+'%'}},60);
+const fin=()=>{if(done)return;done=1;I.style.width='100%';const wait=Math.max(0,900-(performance.now()-t0));setTimeout(()=>{L.classList.add('out');clearInterval(tick);clearInterval(tt);setTimeout(()=>L.remove(),600)},wait+250)};
+window.__bootDone=fin;const ready=[new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r,{once:true}))];if(document.fonts)ready.push(document.fonts.ready.catch(()=>0));
+Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait).catch(()=>0):0).then(fin);setTimeout(fin,12000)})()</script>
 <style>
 .app{height:100vh;height:100dvh;display:grid;gap:8px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
  grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"top" "body" "info" "act";max-width:1600px;margin:0 auto}

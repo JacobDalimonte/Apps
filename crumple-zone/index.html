@@ -48,8 +48,24 @@ p{margin:4px 0}
 #clT{color:#9aa3ad;margin-top:8px!important;font-size:13px}#clTip{margin-top:12px!important;color:#d6dbe0;font-size:15px;border-left:3px solid #ffc233;padding-left:10px;min-height:2.4em}
 #czVeil{position:absolute;inset:0;z-index:40;background:#0b0c0e;opacity:0;pointer-events:none;transition:opacity .22s ease}#czVeil.on{opacity:1;pointer-events:auto}
 </style>
+<script>window.__bootWait=new Promise(r=>window.__bootGo=r)</script>
+<style id="bootCss">#bootL{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,22px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(120% 90% at 50% 35%,#3b2a08 0%,#0d0f12 70%);color:#fff;font-family:"Russo One",Barlow,system-ui,sans-serif;text-align:center;transition:opacity .45s ease,visibility .45s;-webkit-user-select:none;user-select:none;touch-action:none}
+#bootL.out{opacity:0;visibility:hidden}
+#bootL img{width:clamp(84px,22vmin,150px);height:auto;border-radius:24%;box-shadow:0 10px 40px #0008,0 0 0 2px #ffffff14;animation:bootP 1.6s ease-in-out infinite}
+#bootL h1{margin:0;font-size:clamp(30px,8vmin,58px);line-height:1;letter-spacing:.02em;text-shadow:0 4px 0 #0006}
+#bootL h2{margin:0;font-size:clamp(13px,2.8vmin,18px);font-weight:600;opacity:.75;letter-spacing:.12em;text-transform:uppercase}
+#bootL .bb{width:min(70vw,360px);height:12px;border-radius:8px;background:#ffffff1c;overflow:hidden;box-shadow:inset 0 0 0 2px #ffffff14}
+#bootL .bb i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ffb020,#fff);box-shadow:0 0 14px #ffb020;transition:width .25s ease}
+#bootL p{margin:0;font-size:clamp(13px,2.6vmin,17px);opacity:.8;max-width:min(84vw,520px);min-height:2.6em}
+@keyframes bootP{50%{transform:scale(1.05) rotate(-2deg)}}
+@media (prefers-reduced-motion:reduce){#bootL img{animation:none}}</style>
 </head>
-<body>
+<body><div id="bootL" role="status" aria-label="Loading Crumple Zone"><img src="icon-192.png" alt=""><h1>Crumple Zone</h1><h2>Warming Up The Crash Test</h2><div class="bb"><i id="bootI"></i></div><p id="bootT"></p></div><script>(()=>{const L=document.getElementById('bootL'),I=document.getElementById('bootI'),T=document.getElementById('bootT'),tips=["Unbending the bumpers.", "Strapping in the test dummy.", "Sweeping up glass.", "Checking the airbags. Mostly.", "Lining up the cones."],t0=performance.now();let p=0,done=0,ti=Math.random()*tips.length|0;
+const tip=()=>{T.textContent=tips[ti++%tips.length]};tip();const tt=setInterval(tip,2600);
+const tick=setInterval(()=>{if(!done){p+=(92-p)*.06;I.style.width=p+'%'}},60);
+const fin=()=>{if(done)return;done=1;I.style.width='100%';const wait=Math.max(0,900-(performance.now()-t0));setTimeout(()=>{L.classList.add('out');clearInterval(tick);clearInterval(tt);setTimeout(()=>L.remove(),600)},wait+250)};
+window.__bootDone=fin;const ready=[new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r,{once:true}))];if(document.fonts)ready.push(document.fonts.ready.catch(()=>0));
+Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait).catch(()=>0):0).then(fin);setTimeout(fin,12000)})()</script>
 <div id="app">
 <canvas id="cv"></canvas>
 
@@ -2815,7 +2831,7 @@ const TEX={};function loadTex(){return Promise.all(['asphalt_02','concrete_pavem
 function tileImg(g,img,w,h,n,a=1){if(!img)return 0;const s=w/n;g.save();g.globalAlpha=a;for(let x=0;x<n;x++)for(let y=0;y*s<h;y++)g.drawImage(img,x*s,y*s,s,s);g.restore();return 1}
 function boot(){$('load').textContent='Loading cars and buildings… 0%';
  Promise.all([loadAll(f=>{$('load').textContent='Loading cars and buildings… '+M.round(f*100)+'%'}),loadTex()]).then(()=>{$('load').textContent='Building the island…';return new Promise(r=>setTimeout(r,30))}).then(()=>{
-  buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);warmGPU();loadBaked();prefetchCars();$('tPlay').disabled=false;$('tPlay').querySelector('b').textContent='Play';$('load').textContent='';requestAnimationFrame(frame)}).catch(e=>{$('load').textContent='Error: '+e.message;console.error(e)})}
+  buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);warmGPU();loadBaked();prefetchCars();$('tPlay').disabled=false;$('tPlay').querySelector('b').textContent='Play';$('load').textContent='';window.__bootGo&&window.__bootGo();requestAnimationFrame(frame)}).catch(e=>{window.__bootGo&&window.__bootGo();$('load').textContent='Error: '+e.message;console.error(e)})}
 boot();
 window.__cz={sbSet:v=>{SBON=v},CITY,PATHS,hwD,placeCar,LODS,PK,PKA,STAT,sampleL,toW,inStatic,recover,boxHit,TILT,ground,applyCfg,lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
 </script>
