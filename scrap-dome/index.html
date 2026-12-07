@@ -904,7 +904,7 @@ function land(c, imp) {
  c.airT = 0 }
 
 // ================= COLLISIONS =================
-const E_CAR = .38, E_WALL = .22;
+const E_CAR = .55, E_WALL = .34;
 const corners = (c) => { const ca = M.cos(c.h), sa = M.sin(c.h), out = []; for (const [u, v] of [[c.L, c.Wd], [c.L, -c.Wd], [-c.L, -c.Wd], [-c.L, c.Wd], [c.L, 0], [-c.L, 0], [0, c.Wd], [0, -c.Wd]]) out.push([c.x + u * ca + v * sa, c.z - u * sa + v * ca, u, v]); return out };
 function impulse(a, b, px, pz, nx, nz, e) {   // n points from a to b; b may be null (static)
  const rax = px - a.x, raz = pz - a.z, vax = a.vx + a.w * raz, vaz = a.vz - a.w * rax;
@@ -964,8 +964,8 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
   hurt(b, dB, a, a.ramT > 0 ? 'total' : 'ram'); hurt(a, dA, b, b.ramT > 0 ? 'total' : 'ram');
   dent(a, px, pz, py, nx, nz, k); dent(b, px, pz, py, -nx, -nz, k);
   if (S.set.phys !== 1 && k > 20 && sdf(px, pz) > (AR.bank || 0) + 4) { const lt = a.m < b.m ? a : b, zl = zone(lt, px, pz), up = M.min(2.4, (k - 16) * .09), dir = lt === a ? -1 : 1;
-   if (!lt.air) { lt.vy = up * (zl === 'S' ? 1.2 : .7); lt.air = 1; lt.airT = 0 } if (zl === 'S' && k > 30) { const sd = side(lt, _s); lt.rollV += -M.sign((nx * sd.x + nz * sd.z) * dir || 1) * M.min(7, (k - 30) * .3); lt.vy = M.max(lt.vy, 4) } lt.w += rnd(-1, 1) * k * .05 }
-  if ((a.me || b.me) && k > 16) G.hitStop = M.min(.11, .04 + k * .002);
+   if (!lt.air) { lt.vy = up * (zl === 'S' ? 1.2 : .7); lt.air = 1; lt.airT = 0 } if (zl === 'S' && k > 30) { const sd = side(lt, _s); lt.rollV += -M.sign((nx * sd.x + nz * sd.z) * dir || 1) * M.min(7, (k - 30) * .3); lt.vy = M.max(lt.vy, 4) } lt.w += rnd(-1, 1) * k * .09 }
+  if ((a.me || b.me) && k > 22) G.hitStop = M.min(.06, .025 + k * .001);
   wheelHit(a, px, pz, k); wheelHit(b, px, pz, k); if (k > 18) { panelHit(a, za, k); panelHit(b, zb, k) }
   if (a.me || b.me) { const other = a.me ? b : a, dealt = a.me ? dB : dA; if (k > 9) shake(M.min(1, k / 26)); if (dealt > 12 && other.alive) popTxt(other, (dealt > 30 ? 'MASSIVE HIT ' : 'HIT ') + M.round(dealt), dealt > 30 ? '#ffd23f' : '#fff'); if (k > 26) announce(pick(['demolition','smashing'])); buzz(k > 15 ? 40 : 15) }
  } else { hurt(a, dA, null, 'wall'); dent(a, px, pz, py, nx, nz, k * .8); if (a.me && k > 8) shake(M.min(.8, k / 30)) }
@@ -1145,21 +1145,21 @@ const trM = new THREE.InstancedMesh(trGeo, new THREE.MeshBasicMaterial({map: FXT
 trM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trM.frustumCulled = false; trM.renderOrder = 4; trM.count = 0; SC.add(trM); for (let i = 0; i < TRN; i++) trM.setColorAt(i, _c3.setRGB(1, .78, .4));
 const _q = new THREE.Quaternion(), _u = new THREE.Vector3(1, 0, 0), _d = new THREE.Vector3();
 // what the guns aim at: the nearest enemy inside a cone in front
-const AIM_ARC = M.PI / 6;   // auto-aim: the guns swing up to 30 degrees either side of straight ahead
+const AIM_ARC = M.PI / 6, GUN_RANGE = 55;   // metres: guns lock on and reach this far   // auto-aim: the guns swing up to 30 degrees either side of straight ahead
 function lockOn(c, cone, range) { let best = null, bs = 1e9; const f = fwd(c, _f); for (const o of G.cars) { if (o === c || !o.alive || o.ghost > 0 || o.cloak > 0 || (G.mode === 'survival' && !c.me && !o.me)) continue; const dx = o.x - c.x, dz = o.z - c.z, d = M.hypot(dx, dz); if (d > range || d < 1) continue;
   const a = M.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)); if (a > cone) continue; const s = d * (1 + a * 2.5); if (s < bs) { bs = s; best = o } } return best }
 function muzzles(c) { const mz = c.md.muz; if (mz && mz.length >= 2) return mz.map(m => { const [x, z] = toWorld(c, m[0], m[2]); return [x, z, m[1]] });
  const m = c.md.root.userData.meta, hx = (m.L || 2.5) * .62, hy = M.max(.9, (m.yb || .3) + (m.H || .7) * .9), wz = (m.W || .95) * .5; return [toWorld(c, hx, -wz).concat(hy), toWorld(c, hx, wz).concat(hy)] }
 function fireGuns(c, dt) {
  const g = c.gun; if (!g || !c.alive) return;
- const tgt = lockOn(c, c.me ? (S.set.aim ? AIM_ARC : .18) : .2, 90); if (c.me) G.lock = tgt;
+ const tgt = lockOn(c, c.me ? (S.set.aim ? AIM_ARC : .18) : .2, GUN_RANGE); if (c.me) G.lock = tgt;
  const f = fwd(c, _f); let ax = f.x, az = f.z, ay = 0;
  if (tgt) { const d = M.hypot(tgt.x - c.x, tgt.z - c.z), tl = d / g.sp; const tx = tgt.x + tgt.vx * tl - c.x, tz = tgt.z + tgt.vz * tl - c.z, l = M.hypot(tx, tz); ax = tx / l; az = tz / l; ay = clamp((tgt.y + .7 - (c.y + 1)) / d, -.3, .3) }
  c.spin2 = M.min(1, (c.spin2 || 0) + dt * 3); c.gunT -= dt; if (c.gunT > 0) return;
  c.gunT += g.rate / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; c.bar = ((c.bar || 0) + 1) % 2;
  // you fire both Gatlings every tick; rivals alternate barrels with heavier rounds, same damage, half the bullets to draw
  for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k], sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
-  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: .7, dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: c.me ? 0 : c.bar});
+  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: GUN_RANGE / g.sp, dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: c.me ? 0 : c.bar});
   if (near) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .055, s: rnd(.8, 1.25) * (c.me ? 1.15 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .05, c.me ? 2.4 : 1.8, 6, 1, .8, .4, .9) } }
  if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, 0xffa030, 55, .09, c);
   c.shellT = (c.shellT || 0) + 1; if (c.shellT % 2 === 0) { const [ex, ez] = toWorld(c, c.md.muz && c.md.muz[0] ? c.md.muz[0][0] - .5 : c.L * .35, (c.shellT % 4 ? 1 : -1) * c.Wd * .6); debris(c, ex, c.y + my, ez, 1, '#d9a83a', .032) } if (c.shellT % 3 === 0) shake(.07) }
@@ -1877,12 +1877,12 @@ async function parkedLoad() { if (PKD) return PKD; const J = await fetch('assets
   const key = 'pk' + k; PK[key] = {r: D.W * .47, seg: D.L / 2 - D.W * .47, m: 1100, hp: 99, h: 1.5, geo: g, mat, L: D.L, W: D.W}; return key }); return PKD }
 // bays 2.7 m wide and 5.5 m deep, double rows nose to nose with a 6.5 m aisle between pairs
 function cityParked() { const out = [], lines = [], T = CT; for (const b of T.blocks) { if (b.kind !== 'lot' && b.kind !== 'gas') continue; const x0 = b.x0 + T.SW + 1, x1 = b.x1 - T.SW - 1, z0 = b.z0 + T.SW + 1, z1 = b.z1 - T.SW - 1, along = x1 - x0 >= z1 - z0, A = along ? x1 - x0 : z1 - z0, D = along ? z1 - z0 : x1 - x0;
-  let sd = b.seed + 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, BW = 2.7, BD = 5.5, AI = 6.5, nb = M.min(b.kind === 'gas' ? 6 : 10, M.floor(A / BW)), u0 = (A - nb * BW) / 2, rows = []; let v = 0;
+  let sd = b.seed + 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, BW = 2.7, BD = 5.5, AI = 6.5, nb = M.min(b.kind === 'gas' ? 6 : 12, M.floor(A / BW)), u0 = (A - nb * BW) / 2, rows = []; let v = 0;
   // small lots: one double row (gas stations one single row), the rest of the block stays open tarmac
-  const maxR = b.kind === 'gas' ? 1 : 2; while (v + BD <= D && rows.length < maxR) { rows.push([v, 1]); v += BD; if (v + BD <= D && rows.length < maxR) { rows.push([v, -1]); v += BD } v += AI }
+  const maxR = b.kind === 'gas' ? 1 : 4; while (v + BD <= D && rows.length < maxR) { rows.push([v, 1]); v += BD; if (v + BD <= D && rows.length < maxR) { rows.push([v, -1]); v += BD } v += AI }
   const P = (u, w) => along ? [x0 + u, z0 + w] : [x0 + w, z0 + u];
   for (const [v0, dir] of rows) { for (let k = 0; k <= nb; k++) { const [ax, az] = P(u0 + k * BW, v0), [bx, bz] = P(u0 + k * BW, v0 + BD); lines.push([ax, az, bx, bz]) }
-   for (let k = 0; k < nb; k++) { if (r() < .55) continue; const [cx, cz] = P(u0 + (k + .5) * BW, v0 + BD / 2), hd = (along ? -M.PI / 2 : 0) + (r() < .5 ? 0 : M.PI) + (r() - .5) * .06; out.push({x: cx + (r() - .5) * .2, z: cz + (r() - .5) * .3, a: hd}) } } }
+   for (let k = 0; k < nb; k++) { if (r() < .25) continue; const [cx, cz] = P(u0 + (k + .5) * BW, v0 + BD / 2), hd = (along ? -M.PI / 2 : 0) + (r() < .5 ? 0 : M.PI) + (r() - .5) * .06; out.push({x: cx + (r() - .5) * .2, z: cz + (r() - .5) * .3, a: hd}) } } }
  return {out, lines} }
 function cityProps() {
  for (const k in PIM) SC.remove(PIM[k]); PROPS.length = 0; const sc = IS_PHONE ? .7 : 1;
@@ -1890,7 +1890,7 @@ function cityProps() {
   for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
  if (PKD) { const {out} = cityParked(), pc = ['#c41c12', '#2456c8', '#e8e8e8', '#16181b', '#7a8088', '#3f7a4a', '#d8c070', '#8a4a2a', '#b8bcc4', '#3a3f6a', '#6a1a1a', '#f2f2f2'], cc = new THREE.Color(), byK = {};
   // only the parked cars near you are real: a fixed number of slots per model, handed to the closest cars as you drive
-  const NS = IS_PHONE ? 5 : IS_PC && !WEAK ? 12 : 8;
+  const NS = IS_PHONE ? 8 : IS_PC && !WEAK ? 18 : 13;
   for (const p of out) { const k = PKD[(M.random() * PKD.length) | 0]; (byK[k] = byK[k] || []).push(p) }
   for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b }
    g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, NS); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
@@ -2057,7 +2057,7 @@ function playerInput(c) {
  const kL = kb.ArrowLeft || kb.a, kR = kb.ArrowRight || kb.d, kU = kb.ArrowUp || kb.w, kD = kb.ArrowDown || kb.s;
  if (kL || kR || kU || kD) { st = (kR ? 1 : 0) - (kL ? 1 : 0); th = (kU ? 1 : 0) - (kD ? 1 : 0) }
  ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb[' '] || kb.f) && G.guns ? 1 : 0;
- if (S.set.auto && G.guns && !ip.fire && lockOn(c, AIM_ARC, 60)) ip.fire = 1;
+ if (S.set.auto && G.guns && !ip.fire && lockOn(c, AIM_ARC, GUN_RANGE * .85)) ip.fire = 1;
  if ((inp.rk || kb.q) && G.guns) { fireMissile(c, inp.rkC); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
  if (inp.aoe || kb.g) { if (!shockwave(c) && inp.aoe) sfx.click(); inp.aoe = 0; kb.g = 0 }
  if ((inp.sp || kb.e || kb.r) && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } inp.sp = 0; kb.e = 0; kb.r = 0 }
@@ -2140,7 +2140,7 @@ function tick(dt) {
  for (const c of G.cars) if (c.ai) aiThink(c, dt);
  const run = G.state === 'run' || G.state === 'over';
  if (run) {
-  if (G.hitStop > 0) { G.hitStop -= dt; dt *= .12 }
+  if (G.hitStop > 0) { G.hitStop -= dt; dt *= .35 }
   simAcc += dt; let n = 0;
   while (simAcc >= DT && n < 8) { simAcc -= DT; n++; G.t += DT;
    for (const c of G.cars) carStep(c, DT);

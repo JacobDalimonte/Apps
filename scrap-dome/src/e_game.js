@@ -108,7 +108,7 @@ function playerInput(c) {
  const kL = kb.ArrowLeft || kb.a, kR = kb.ArrowRight || kb.d, kU = kb.ArrowUp || kb.w, kD = kb.ArrowDown || kb.s;
  if (kL || kR || kU || kD) { st = (kR ? 1 : 0) - (kL ? 1 : 0); th = (kU ? 1 : 0) - (kD ? 1 : 0) }
  ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb[' '] || kb.f) && G.guns ? 1 : 0;
- if (S.set.auto && G.guns && !ip.fire && lockOn(c, AIM_ARC, 60)) ip.fire = 1;
+ if (S.set.auto && G.guns && !ip.fire && lockOn(c, AIM_ARC, GUN_RANGE * .85)) ip.fire = 1;
  if ((inp.rk || kb.q) && G.guns) { fireMissile(c, inp.rkC); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
  if (inp.aoe || kb.g) { if (!shockwave(c) && inp.aoe) sfx.click(); inp.aoe = 0; kb.g = 0 }
  if ((inp.sp || kb.e || kb.r) && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } inp.sp = 0; kb.e = 0; kb.r = 0 }
@@ -191,7 +191,7 @@ function tick(dt) {
  for (const c of G.cars) if (c.ai) aiThink(c, dt);
  const run = G.state === 'run' || G.state === 'over';
  if (run) {
-  if (G.hitStop > 0) { G.hitStop -= dt; dt *= .12 }
+  if (G.hitStop > 0) { G.hitStop -= dt; dt *= .35 }
   simAcc += dt; let n = 0;
   while (simAcc >= DT && n < 8) { simAcc -= DT; n++; G.t += DT;
    for (const c of G.cars) carStep(c, DT);
