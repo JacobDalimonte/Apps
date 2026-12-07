@@ -249,6 +249,8 @@ p{margin:3px 0}
 
 /* settings and modal */
 #sModal{z-index:20;background:#000c}
+#sModal .panel{max-height:calc(100% - 20px);overflow-y:auto;overscroll-behavior:contain}
+.devg{display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center}.devg button{font:400 12px 'Russo One';text-transform:uppercase;background:#23262c;color:#e8ecf2;border:1px solid #ffffff22;padding:7px 10px;cursor:pointer}.devg button.on{background:var(--gold);color:#1a1200}.devg input{font:400 14px Barlow,sans-serif;padding:7px 10px;background:#0b0c0e;color:#fff;border:1px solid #ffffff33;width:150px}#devMsg{font-size:12px;color:#ff8a7a}
 .setg{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
 .sl{background:#16181c;border:1px solid var(--line);padding:8px 12px}.sl h4{font-size:14px;text-transform:uppercase;margin-bottom:5px}.sl .seg button{min-height:38px;font-size:13px}
 #load{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#111214;transition:opacity .45s ease}
