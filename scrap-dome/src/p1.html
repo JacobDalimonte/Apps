@@ -225,7 +225,7 @@ p{margin:3px 0}
 .gn{background:#16181c;border:1px solid var(--line);color:#fff;padding:6px 8px;text-align:left;cursor:pointer;min-height:0}
 .gn b{display:block;font:400 13px "Russo One";text-transform:uppercase}.gn span{display:block;font-size:11.5px;color:var(--mut);line-height:1.15}.gn em{font:600 12px Barlow;color:var(--cash);font-style:normal}
 .gn.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.gn i{font-style:normal;color:var(--gold)}
-.pnt{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.pnt{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
 .prow{display:flex;align-items:center;gap:8px}.prow>span{font:400 11px "Russo One";letter-spacing:.1em;color:var(--mut);width:62px;flex:none;text-transform:uppercase}
 .sw{display:flex;flex-wrap:wrap;gap:5px;flex:1}
 .sw button{width:32px;height:32px;border:2px solid #fff3;padding:0;cursor:pointer;transform:skew(-8deg)}.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--red)}
@@ -268,7 +268,13 @@ p{margin:3px 0}
 .short .menu{gap:6px;grid-template-columns:1fr 1fr}.short .menu .btn small{display:none}.short .logo{font-size:calc(var(--vh)*12.5)}.short .tag{font-size:12px;margin-bottom:2px}.short .menu .btn{min-height:40px;font-size:16px}.short #sTitle .tl{gap:6px}
 .short .up{padding:3px 8px}.short .up h4{font-size:12px}.short .up p{display:none}.short .up .btn{min-height:32px;font-size:12px;padding:2px 10px}
 .short .gn{padding:3px 6px}.short .gn span{display:none}.short .gn b{font-size:11px}
-.short .sw button{width:24px;height:24px}.short .op button{min-height:26px;font-size:10.5px;padding:2px 6px}.short .pnt{gap:3px}
+.short .pnt{gap:4px}.short .prow>span{width:46px;font-size:9.5px;letter-spacing:.04em}
+.short .op,.short .sw{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-width:0;padding-bottom:1px}.short .op::-webkit-scrollbar,.short .sw::-webkit-scrollbar{display:none}
+.short .op button{flex:none;min-height:30px;font-size:11px;padding:2px 8px}.short .sw button{flex:none;width:28px;height:28px}
+.short #sGar .gw{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:10px}
+.short .lo{grid-template-columns:minmax(88px,26%) 1fr;gap:6px}.short .lohd p{display:none}.short .lohd h4{font-size:12px}
+.short .lofin{gap:3px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.short .lofin::-webkit-scrollbar{display:none}.short .lofin button{flex:none;width:22px;height:22px}.short .lofin b{display:none}.short .lofin span{font-size:9.5px;white-space:nowrap}
+.short .losh button{width:28px;height:28px;font-size:13px}.short .lw u{font-size:9.5px;padding:2px 5px}.short .lw b{font-size:11px}.short .lw em{font-size:11px}
 .short .ct b{font-size:10px}.short .pager button{width:38px;height:34px}
 .short .gfoot{margin-top:5px}.short .gfoot p{font-size:11.5px}
 .short .hcap p{display:none}.short .stats{gap:1px 12px}.short .st{font-size:9.5px;grid-template-columns:56px 1fr}
