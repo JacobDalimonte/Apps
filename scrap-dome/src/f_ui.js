@@ -21,12 +21,13 @@ async function loadDone() { const cap = setTimeout(() => { if (HOLD) { HOLD = 0;
 async function warmUp() {
  const tok = loadTok, tick1 = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
  $('ldI').style.width = '92%'; $('ldT').textContent = 'Warming up';
+ const zoo = new THREE.Group(); try { for (let t = 0; t < 4; t++) zoo.add(salvModel(t)); for (const k of SPH) zoo.add(sprHead(k)); zoo.add(new THREE.Mesh(sprGeo, sprM)); for (const k in PUK) zoo.add(puModel(k)); zoo.add(new THREE.Mesh(mnGeo, mnMat)); zoo.add(new THREE.Mesh(rkGeo, rkMat)); if (typeof WARMMD !== 'undefined') { for (const md of WARMMD) zoo.add(md.root); WARMMD.length = 0 } zoo.position.set(CAM.position.x, -50, CAM.position.z); SC.add(zoo) } catch (e) { console.warn('zoo', e) }
  try { const hid = []; SC.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true } });   // pooled effects, beams and pick-ups too
   const tx = new Set(); SC.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k in m) { const v = m[k]; if (v && v.isTexture) tx.add(v) } });
   if (SC.background && SC.background.isTexture) tx.add(SC.background); if (SC.environment) tx.add(SC.environment);
   for (const t of tx) { try { RD.initTexture(t) } catch (e) {} }
-  RD.compile(SC, CAM);   // plain compile: compileAsync can wait forever on some phone browsers
-  for (const o of hid) o.visible = false } catch (e) {}
+  const pc0 = RD.info.programs.length; RD.compile(SC, CAM); console.log('warm programs', pc0, RD.info.programs.length);   // plain compile: compileAsync can wait forever on some phone browsers
+  for (const o of hid) o.visible = false } catch (e) { console.warn('warm', e) } SC.remove(zoo);
  if (tok !== loadTok) return;
  for (let k = 0; k < 50 && (!FXB || !ENGB) && ac; k++) await wait(60);   // sounds, at most 3 s
  $('ldI').style.width = '97%';

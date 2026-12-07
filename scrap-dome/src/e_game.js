@@ -178,6 +178,7 @@ function hud(dt) {
   { const ac = me.aoeCD > 0 ? clamp(me.aoeCD / AOE_CD, 0, 1) : 0; $('bAoe').style.setProperty('--cd', (ac * 360) + 'deg'); $('bAoe').classList.toggle('rdy', !ac); $('nAoe').textContent = ac ? M.ceil(me.aoeCD) : 'GO'; $('bFire').classList.toggle('auto', true) }
   const cd = me.roofW ? (me.roofT > 0 && me.roofW.rate > .5 ? clamp(me.roofT / me.roofW.rate, 0, 1) : 0) : me.spCD > 0 ? clamp(me.spCD / me.spMax, 0, 1) : 0; $('bSp').style.setProperty('--cd', (cd * 360) + 'deg'); $('bSp').classList.toggle('rdy', cd === 0); $('nSp').textContent = me.roofW ? (cd ? '…' : 'GO') : cd ? M.ceil(me.spCD) : 'GO';
   gpHud(me);
+  { const kmh = M.hypot(me.vx, me.vz) * 3.6, top = me.ph.vmax * 3.6 * 1.45, f = M.min(1, kmh / top), r = M.round(kmh); if (r !== G.spdR) { G.spdR = r; $('spdN').textContent = r; $('spdA').style.strokeDashoffset = (212 * (1 - f)).toFixed(1); const el = $('spdo'); el.classList.toggle('fast', f > .62 && !me.boost); el.classList.toggle('boost', !!me.boost) } }
   { const t = S.sv[me.i].reduce((a, b) => a + b, 0); $('salvI').style.transform = `scaleX(${t / 400})`; $('salvL').textContent = S.ff[me.i] ? 'FINAL FORM' : 'SALVAGE ' + M.round(t / 4) + '%' } $('bTurbo').classList.toggle('emp', me.tank < .2);
   const alive = G.cars.filter(c => c.alive).length;
   if (G.mode === 'city') cityHud(); else if (G.mode === 'survival') { $('mLeft').textContent = G.wave; $('mLab').textContent = 'Wave'; $('mTime').textContent = G.cars.filter(c => c.alive && !c.me).length + G.spawnQ.length; $('mTL').textContent = 'Enemies' }

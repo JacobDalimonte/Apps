@@ -182,6 +182,9 @@ function cityBuild(A) {
  { const pts = []; for (let j = 0; j <= C.NY; j++) for (let i = 0; i <= C.NX; i++) { if (!T.nbrs(i, j).length) continue; const hx = T.wx[i] / 2 + .7, hz = T.wz[j] / 2 + .7; pts.push([T.nx[i] + hx, T.nz[j] + hz], [T.nx[i] - hx, T.nz[j] - hz]) }
   const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.09, .13, 7, 6), new THREE.MeshStandardMaterial({color: '#3a3f46', metalness: .7, roughness: .5}), pts.length);
   pts.forEach((p, n) => { dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.position.set(p[0], 3.5 + KERB, p[1]); dm.updateMatrix(); pole.setMatrixAt(n, dm.matrix) }); ARG.add(pole);
+  // pools of warm light on the pavement under every lamp: drawn, not real lights, so they cost almost nothing
+  if (A.lamps) { const pool = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 24).rotateX(-M.PI / 2), new THREE.MeshBasicMaterial({map: glowTex, color: night ? '#ffc47a' : '#ffd9a0', transparent: true, opacity: night ? .55 : .3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4}), pts.length); pool.userData.keepMat = 1;
+   pts.forEach((p, n) => { dm.rotation.set(0, 0, 0); dm.scale.set(9, 1, 9); dm.position.set(p[0], KERB + .05, p[1]); dm.updateMatrix(); pool.setMatrixAt(n, dm.matrix) }); ARG.add(pool) }
   if (A.lamps) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => [p[0], 7.2, p[1]]), 3)); ARG.add(new THREE.Points(g, new THREE.PointsMaterial({map: glowTex, color: '#ffd9a0', size: night ? 5 : 3.5, transparent: true, opacity: night ? .95 : .6, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true}))) } }
  // traffic lights: a mast arm from one corner of every busy junction, a four-way signal over the middle; the lights change in turn
  { const J = []; for (let j = 0; j <= C.NY; j++) for (let i = 0; i <= C.NX; i++) { if (T.nbrs(i, j).length < 3 || (i === C.BX && j === C.BY)) continue; const hx = T.wx[i] / 2 + .7, hz = T.wz[j] / 2 + .7; J.push([T.nx[i], T.nz[j], T.nx[i] - hx, T.nz[j] + hz]) }
@@ -223,12 +226,22 @@ function citySpot(minD, maxD, zone) { // a lane point that far from the player, 
   if (d < minD || d > maxD || citySdf(x, z) < 1.6) continue; if (zone !== undefined && T.zoneAt(x, z) !== zone) continue; if (G.cars.some(o => (o.x - x) ** 2 + (o.z - z) ** 2 < 90)) continue;
   const s = {x, z, h: M.atan2(-ln.dz, ln.dx), P: [i, j], Q}; if (t < 25 && cityLOS(me.x, me.z, x, z)) { fall = fall || s; continue } return s }
  return fall }
+// traffic pool: every traffic, police and gang car type is built while the loading screen is up, and a few ready-made
+// traffic cars wait in a pool, so nothing has to be downloaded or assembled in the middle of a drive
+const CPOOL = {}, WARMMD = [];
+function civLook(i) { const cs = cos0(i); cs.paint = i === 5 ? '#ffd23f' : i === 17 ? '#3f7a4a' : i === 13 ? '#1a1a1e' : i === 2 ? '#f4c6d8' : pick(PAINT); cs.stripe = i === 5 ? 1 : 0; return cs }
+async function cityPrewarm(prog) { const civ = [...new Set(CIVS.map(q => q[0]))], jobs = [];
+ for (const i of civ) jobs.push(async () => { const cs = civLook(i), md = await carModel(i, {up: up0(), cos: cs, sv: sv0(), gun: '', idx: 30}); (CPOOL[i] = CPOOL[i] || []).push({md, cs}); WARMMD.push(md) });
+ for (const i of [4, 6]) jobs.push(() => carModel(i, {up: Object.assign(up0(), {engine: 2, tires: 2, armor: 1}), cos: Object.assign(cos0(i), {paint: '#f2f2f2', stripe: 1, roof: 'bar', front: 'bull'}), sv: sv0(), gun: '', idx: 31}).then(md => WARMMD.push(md)));
+ for (const i of [3, 9, 10, 12]) jobs.push(() => carModel(i, {up: Object.assign(up0(), {engine: 1, armor: 1, guns: 1, tires: 1}), cos: Object.assign(cos0(i), {stripe: 2, decal: 'flames'}), sv: sv0(), gun: 'mini', idx: 32}).then(md => WARMMD.push(md)));
+ let done = 0; await Promise.all(jobs.map(j => j().catch(() => {}).then(() => prog && prog(++done / jobs.length)))) }
+function cityPoolTop() { if (!G || G.mode !== 'city' || G.poolT > G.t) return; G.poolT = G.t + 4; const civ = [...new Set(CIVS.map(q => q[0]))], i = civ.find(k => !(CPOOL[k] && CPOOL[k].length)); if (i === undefined) return; const cs = civLook(i); carModel(i, {up: up0(), cos: cs, sv: sv0(), gun: '', idx: 30}).then(md => (CPOOL[i] = CPOOL[i] || []).push({md, cs})).catch(() => {}) }
 async function citySpawn(kind, o = {}) {
  const g0 = G; g0.pend++; let i, name, cs, up = up0(), hpK = .4, skill = .5, aggr = .5, gun = '';
- if (kind === 'civ') { const q = pick(CIVS); i = q[0]; name = q[1]; cs = cos0(i); cs.paint = i === 5 ? '#ffd23f' : i === 17 ? '#3f7a4a' : i === 13 ? '#1a1a1e' : i === 2 ? '#f4c6d8' : pick(PAINT); cs.stripe = i === 5 ? 1 : 0 }
+ let pre = null; if (kind === 'civ') { const q = pick(CIVS); i = q[0]; name = q[1]; pre = CPOOL[i] && CPOOL[i].pop(); cs = pre ? pre.cs : civLook(i) }
  else if (kind === 'cop') { i = o.big ? 6 : 4; name = o.big ? 'Head Of Parking' : 'Parking Enforcement'; cs = cos0(i); cs.paint = '#f2f2f2'; cs.stripe = 1; cs.roof = 'bar'; cs.front = 'bull'; up.engine = 2; up.tires = 2; up.armor = o.big ? 3 : 1; hpK = o.big ? .9 : .55; skill = .75; aggr = .9 }
  else { i = pick([3, 9, 10, 12]); name = GANGS[o.z][0]; cs = cos0(i); cs.paint = GANGS[o.z][1]; cs.stripe = 2; cs.decal = 'flames'; const t = M.min(3, S.tier); up.engine = t; up.armor = t; up.guns = t; up.tires = 1; hpK = .6 + t * .08; skill = .55 + t * .08; aggr = .7; gun = 'mini' }
- let md; try { md = await carModel(i, {up, cos: cs, sv: sv0(), gun, idx: 30 + (g0.cars.length % 40)}) } catch (e) { g0.pend--; return null }
+ let md; if (pre) md = pre.md; else try { md = await carModel(i, {up, cos: cs, sv: sv0(), gun, idx: 30 + (g0.cars.length % 40)}) } catch (e) { g0.pend--; return null }
  g0.pend--; if (G !== g0) return null; const p = o.at || citySpot(o.minD || 85, o.maxD || 150, kind === 'gang' ? o.z : undefined); if (!p) return null;
  const c = mkCar(i, {name, model: md, up, sv: sv0(), guns: gun ? 1 : 0, gunK: 'mini', col: cs.paint, ai: mkAI({style: 'ram', skill, aggr}), x: p.x, z: p.z, h: p.h});
  c.hp = c.hpMax = c.hpMax * hpK; c[kind] = 1; if (kind === 'gang') c.gz = o.z; if (o.big) c.big = 1; c.ai.P = p.P; c.ai.Q = p.Q; c.ai.cap = kind === 'civ' ? (i === 17 ? 9 : rnd(10, 14)) : 13; c.ai.losT = 0; c.spCD = 1e9; if (kind === 'civ') { c.m *= .55; c.I *= .55 }
@@ -278,14 +291,14 @@ async function cityRespawn() {
  if (G !== g0) return; old.me = false; old.name = 'Your Old Car'; const T = CT, n = T.nodeAt(old.x, old.z), nb = T.nbrs(n[0], n[1]), Q = nb.length ? pick(nb) : n, ln = cityLane(n, Q);
  const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', lo: loOf(S.car), col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
  G.me = me; G.cars.unshift(me); cityTune(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
-function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.18, acc: me.ph.acc * 1.22}) }
+function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.06, acc: me.ph.acc * 1.15}) }
 function citySignals(dt) { const T = CT, sg = T && T.sig, me = G.me; if (sg) { const t = G.t % 16, ph = t < 6.5 ? 0 : t < 8 ? 1 : t < 14.5 ? 2 : 3; if (ph !== sg.ph) { sg.ph = ph; const c = new THREE.Color(), on = ['#ff2a1a', '#ffb020', '#3aff6a'], off = ['#3a0c08', '#3a2a08', '#0c3a14'];
    // phase 0: north-south green, east-west red; 1: north-south amber; 2: east-west green; 3: east-west amber
    const lit = ax => ax === 0 ? (ph === 0 ? 2 : ph === 1 ? 1 : 0) : (ph === 2 ? 2 : ph === 3 ? 1 : 0);
    for (const [n, ax, k] of sg.info) sg.lens.setColorAt(n, c.set(lit(ax) === k ? on[k] : off[k])); sg.lens.instanceColor.needsUpdate = true;
    const P = sg.glow.attributes.position, Cc = sg.glow.attributes.color; let q = 0; for (const J of sg.J) for (let f = 0; f < 4; f++) { const ry = f * M.PI / 2, ax = f % 2, k = lit(ax); P.setXYZ(q, J[4] + M.sin(ry) * .4, KERB + 5.48 - k * .37, J[5] + M.cos(ry) * .4); c.set(on[k]); Cc.setXYZ(q, c.r, c.g, c.b); q++ } P.needsUpdate = Cc.needsUpdate = true } }
  if (T && T.vents && me) for (const [x, z] of T.vents) { if ((x - me.x) ** 2 + (z - me.z) ** 2 > 3600 || M.random() > dt * 5) continue; PSMK.add(x + rnd(-.3, .3), .1, z + rnd(-.3, .3), rnd(-.2, .2), rnd(1.2, 2), rnd(-.2, .2), rnd(2.2, 3.4), rnd(.5, .8), 1.4, .86, .86, .88, .26, -.2, .4) } }
-function cityRules(dt) { citySignals(dt);
+function cityRules(dt) { citySignals(dt); cityPoolTop();
  const T = CT, me = G.me; if (T.sky) T.sky.position.set(CAM.position.x, 0, CAM.position.z);
  if (G.cashPick) { cityPay(G.cashPick); G.cashPick = 0 } if (G.cashProp) { cityPay(G.cashProp); G.cashProp = 0 } if (G.cashAir) { cityPay(G.cashAir); G.cashAir = 0 }
  cityArcade(dt);
@@ -319,7 +332,8 @@ async function startCity(tod) {
  const tok = ++loadTok; audio(); await loadScreen({art: 'city', name: 'Scrap City', mode: 'Free Roam', t: 'Building the streets'}); if (tok !== loadTok) return; clearMatch(); hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
  try { await parkedLoad() } catch (e) {} await new Promise(r => setTimeout(r, 30)); const A = Object.assign({}, CITY, TOD[tod] || pick([TOD[0], TOD[0], TOD[0], TOD[1], TOD[2]])); buildArena(A);
  for (const k of ['disc', 'turf']) if (!Array.isArray(S[k])) S[k] = []; if (!Array.isArray(S.gk)) S.gk = [0, 0, 0, 0, 0, 0];
- showLoad(.55, 'Loading your car'); let md;
+ showLoad(.5, 'Parking the traffic'); try { await cityPrewarm(f => showLoad(.5 + f * .2, 'Parking the traffic')) } catch (e) {} if (tok !== loadTok) return;
+ showLoad(.72, 'Loading your car'); let md;
  try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', lo: loOf(S.car), idx: 7}) }
  catch (e) { console.error(e); if (tok === loadTok) { hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return; const T = CT, C = T.C;
@@ -419,10 +433,13 @@ function cityRampMeshes(A) { const rampM = new THREE.MeshStandardMaterial({side:
 const SHOPS = ['DENT CITY', 'GRAVY-TEK', 'NAP KING', 'HONK SYSTEMS', 'SOGGY TOAST', 'MEAT TORNADO', 'BUMPER BOYS', 'CHAIR WAX', 'PIZZA?', 'TIRES TIRES TIRES', 'USED SOUP', 'BIG SAUCE', 'KEYS CUT BADLY', 'DONUTS', 'CRUNCHO', 'TURBO DINGUS'];
 // the city's static scenery uses a cheaper lighting model: buildings fill most of the screen downtown, and the realistic
 // metal-and-roughness shader worked out every moving light (flashes, explosions, pickups) for every pixel of every wall
-function cityCheap(root) { const done = new Map();
+// the cheaper shader ignores the sky light (the room environment) that lit the old one; add a matching ambient back so nothing goes dark
+const CAMB = {value: new THREE.Color(1, 1, 1)};
+function cityCheap(root) { const done = new Map(); CAMB.value.setScalar((SC.environmentIntensity ?? 1) * .62);
+ const amb = sh => { sh.uniforms.uCAmb = CAMB; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uCAmb;\nvoid main() {').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance += uCAmb;') };
  root.traverse(o => { if (!o.isMesh || o.userData.keepMat) return; const one = m => { if (!m || m.type !== 'MeshStandardMaterial') return m; if (done.has(m)) return done.get(m);
   const n = new THREE.MeshLambertMaterial({color: m.color, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, flatShading: m.flatShading, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, fog: m.fog});
-  if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { n.onBeforeCompile = m.onBeforeCompile; const ck = m.onBeforeCompile.toString(); n.customProgramCacheKey = () => ck } done.set(m, n); return n }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material) }) }
+  const ob = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null; n.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); amb(sh) }; const ck = 'amb' + (ob ? ob.toString() : ''); n.customProgramCacheKey = () => ck; done.set(m, n); return n }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material) }) }
 function cityDress(A) { const T = CT, night = A.night;
  const sp = [], su = [], si = [], bp = [], bu = [], bi = [];
  for (const b of T.blds) { if (b.ty === 'ware') continue; const e = .06, x0 = b.x0 - e, x1 = b.x1 + e, z0 = b.z0 - e, z1 = b.z1 + e;

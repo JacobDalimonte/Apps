@@ -39,6 +39,11 @@ p{margin:3px 0}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;z-index:5;pointer-events:none}
+#spdo{position:absolute;left:50%;bottom:max(8px,var(--sb));transform:translateX(-50%);width:clamp(74px,9vw,104px);aspect-ratio:1;pointer-events:none;z-index:5;display:grid;place-items:center;background:radial-gradient(circle,#0b0c0ed0 58%,#0b0c0e00 71%);border-radius:50%}
+#spdo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#spdo path{fill:none;stroke-width:6;stroke-linecap:round}#spdo .tr{stroke:#ffffff1c}#spdo .ar{stroke:url(#spdGr);stroke:#5fe0ff;stroke-dasharray:212;stroke-dashoffset:212;filter:drop-shadow(0 0 4px #5fe0ff88);transition:stroke .3s}
+#spdo.fast .ar{stroke:#ffb020;filter:drop-shadow(0 0 5px #ffb020aa)}#spdo.boost .ar{stroke:#ff4ad8;filter:drop-shadow(0 0 6px #ff4ad8)}
+#spdo b{font:400 clamp(20px,2.6vw,30px) 'Russo One',sans-serif;color:#fff;line-height:1;margin-top:-4px;font-variant-numeric:tabular-nums}#spdo small{position:absolute;bottom:22%;font:400 8px 'Russo One';letter-spacing:.14em;color:#ffffff88}
+.gp #spdo{bottom:calc(max(8px,var(--sb)) + 70px)}.derby.hide #spdo{display:none}
 #hpBox{position:absolute;left:max(12px,var(--sl));top:max(10px,var(--st));width:clamp(180px,26vw,300px);background:linear-gradient(90deg,#0b0c0ee6,#0b0c0e99);padding:7px 12px 20px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 #hpName{font-size:14px;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px}#hpName span{color:var(--mut)}
 .hpb{position:relative;height:14px;margin-top:5px;background:#ffffff14;overflow:hidden;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
@@ -218,7 +223,7 @@ p{margin:3px 0}
 .lw b{font:400 12.5px "Russo One";text-transform:uppercase}.lw span{font-size:11px;color:var(--mut);line-height:1.15}.lw em{font:700 12px Barlow;font-style:normal;color:var(--cash);margin-top:auto}
 .lw.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.lw.on em{color:var(--gold)}.lw.no em{color:#ff8a7a}
 .ulk{display:inline-block;margin-left:6px;font:400 9.5px 'Russo One';text-transform:uppercase;padding:2px 6px;background:#23262c;color:#cfd3da;border:1px solid #ffffff22;cursor:pointer;vertical-align:middle}.ulk.old{background:var(--gold);color:#1a1200;border-color:var(--gold)}
-.lw .mk{display:inline-flex;gap:3px;margin-left:7px;vertical-align:middle}.lw .mk s{width:7px;height:7px;transform:skewX(-14deg);background:#ffffff22}.lw .mk s.on{background:var(--wc)}.lw .mk s[data-wl]{cursor:pointer;width:11px;height:11px}.lw .mk s.lk{outline:2px solid #fff;outline-offset:1px}
+.lw .mk{display:inline-flex;gap:3px;margin-left:7px;vertical-align:middle}.lw .mk s{width:7px;height:7px;transform:skewX(-14deg);background:#ffffff22}.lw .mk s.on{background:var(--wc)}.lw .mk s[data-wl]{cursor:pointer;width:9px;height:9px}.lw .mk s.lk{box-shadow:0 0 0 1.5px #fff}
 .lw u{text-decoration:none;font:400 11px 'Russo One';text-transform:uppercase;margin-top:3px;padding:3px 6px;background:#ffd23f;color:#1a1200;align-self:flex-start;cursor:pointer}.lw u.no{background:#3a3d44;color:#999}.lw u.max{background:none;color:var(--mut);padding:3px 0;cursor:default}
 .short .lw span{display:none}.short .lw{min-height:38px}
 .guns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:none;margin-bottom:6px}
@@ -280,7 +285,7 @@ p{margin:3px 0}
 .short .hcap p{display:none}.short .stats{gap:1px 12px}.short .st{font-size:9.5px;grid-template-columns:56px 1fr}
 .short .setg{grid-template-columns:repeat(3,1fr);gap:5px}.short .sl .seg button{min-height:30px;font-size:12px;padding:2px 4px}.short #sModal .panel{gap:5px;padding:8px 14px}.short #sModal .panel h2{font-size:20px}.short #sModal .btn{min-height:36px}.short .khint{display:none}.short .panel{padding:12px 16px;gap:7px}.short .panel h2{font-size:26px}.short .sl{padding:5px 8px}.short .sl h4{font-size:12px;margin-bottom:3px}
 .short .earn{font-size:14px}.short .earn td{padding:2px}.short .stand{font-size:13px;gap:2px}.short .stand li{padding:2px 8px}.short .rh{font-size:19px}
-.short #hpBox{padding:5px 10px 7px}.short #modeBox b{font-size:22px}.short .hb{width:42px;height:42px}
+.short #hpBox{padding:5px 10px 18px}.short #modeBox b{font-size:22px}.short .hb{width:42px;height:42px}
 </style>
 </head>
 <body>
@@ -292,6 +297,7 @@ p{margin:3px 0}
 <div id="pops"></div>
 
 <div id="hud" class="hide">
+  <div id="spdo"><svg viewBox="0 0 100 100"><path class="tr" d="M18.2 81.8A45 45 0 1 1 81.8 81.8"/><path id="spdA" class="ar" d="M18.2 81.8A45 45 0 1 1 81.8 81.8"/></svg><b id="spdN">0</b><small>KM/H</small><i id="spdG"></i></div>
   <div id="hpBox"><div id="hpName" class="rz"><b id="hpN">RUSTBUCKET</b><span id="hpP">100%</span></div><div class="hpb" id="hpBar"><s id="hpS"></s><i id="hpI"></i></div><div id="boostB"><i id="boostI"></i></div><div id="salvB"><i id="salvI"></i><b id="salvL"></b></div></div>
   <div id="modeBox"><div><b id="mLeft">5</b><span id="mLab">Cars Left</span></div><div><b id="mTime">2:30</b><span id="mTL">Time</span></div><div><b id="mWr">0</b><span>Wrecks</span></div></div>
   <div id="topR"><button id="bBack" class="hb" aria-label="Look behind"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg></button><button id="bCam" class="hb" aria-label="Change camera"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="#fff" stroke-width="2"/></svg></button><canvas id="mini" width="124" height="124" aria-label="Arena map"></canvas><button id="pauseB" class="hb" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" fill="#fff"/><rect x="14" y="4" width="5" height="16" fill="#fff"/></svg></button></div>

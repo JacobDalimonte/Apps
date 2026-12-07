@@ -42,6 +42,11 @@ p{margin:3px 0}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;z-index:5;pointer-events:none}
+#spdo{position:absolute;left:50%;bottom:max(8px,var(--sb));transform:translateX(-50%);width:clamp(74px,9vw,104px);aspect-ratio:1;pointer-events:none;z-index:5;display:grid;place-items:center;background:radial-gradient(circle,#0b0c0ed0 58%,#0b0c0e00 71%);border-radius:50%}
+#spdo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#spdo path{fill:none;stroke-width:6;stroke-linecap:round}#spdo .tr{stroke:#ffffff1c}#spdo .ar{stroke:url(#spdGr);stroke:#5fe0ff;stroke-dasharray:212;stroke-dashoffset:212;filter:drop-shadow(0 0 4px #5fe0ff88);transition:stroke .3s}
+#spdo.fast .ar{stroke:#ffb020;filter:drop-shadow(0 0 5px #ffb020aa)}#spdo.boost .ar{stroke:#ff4ad8;filter:drop-shadow(0 0 6px #ff4ad8)}
+#spdo b{font:400 clamp(20px,2.6vw,30px) 'Russo One',sans-serif;color:#fff;line-height:1;margin-top:-4px;font-variant-numeric:tabular-nums}#spdo small{position:absolute;bottom:22%;font:400 8px 'Russo One';letter-spacing:.14em;color:#ffffff88}
+.gp #spdo{bottom:calc(max(8px,var(--sb)) + 70px)}.derby.hide #spdo{display:none}
 #hpBox{position:absolute;left:max(12px,var(--sl));top:max(10px,var(--st));width:clamp(180px,26vw,300px);background:linear-gradient(90deg,#0b0c0ee6,#0b0c0e99);padding:7px 12px 20px;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}
 #hpName{font-size:14px;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px}#hpName span{color:var(--mut)}
 .hpb{position:relative;height:14px;margin-top:5px;background:#ffffff14;overflow:hidden;clip-path:polygon(0 0,100% 0,calc(100% - 6px) 100%,0 100%)}
@@ -221,7 +226,7 @@ p{margin:3px 0}
 .lw b{font:400 12.5px "Russo One";text-transform:uppercase}.lw span{font-size:11px;color:var(--mut);line-height:1.15}.lw em{font:700 12px Barlow;font-style:normal;color:var(--cash);margin-top:auto}
 .lw.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.lw.on em{color:var(--gold)}.lw.no em{color:#ff8a7a}
 .ulk{display:inline-block;margin-left:6px;font:400 9.5px 'Russo One';text-transform:uppercase;padding:2px 6px;background:#23262c;color:#cfd3da;border:1px solid #ffffff22;cursor:pointer;vertical-align:middle}.ulk.old{background:var(--gold);color:#1a1200;border-color:var(--gold)}
-.lw .mk{display:inline-flex;gap:3px;margin-left:7px;vertical-align:middle}.lw .mk s{width:7px;height:7px;transform:skewX(-14deg);background:#ffffff22}.lw .mk s.on{background:var(--wc)}.lw .mk s[data-wl]{cursor:pointer;width:11px;height:11px}.lw .mk s.lk{outline:2px solid #fff;outline-offset:1px}
+.lw .mk{display:inline-flex;gap:3px;margin-left:7px;vertical-align:middle}.lw .mk s{width:7px;height:7px;transform:skewX(-14deg);background:#ffffff22}.lw .mk s.on{background:var(--wc)}.lw .mk s[data-wl]{cursor:pointer;width:9px;height:9px}.lw .mk s.lk{box-shadow:0 0 0 1.5px #fff}
 .lw u{text-decoration:none;font:400 11px 'Russo One';text-transform:uppercase;margin-top:3px;padding:3px 6px;background:#ffd23f;color:#1a1200;align-self:flex-start;cursor:pointer}.lw u.no{background:#3a3d44;color:#999}.lw u.max{background:none;color:var(--mut);padding:3px 0;cursor:default}
 .short .lw span{display:none}.short .lw{min-height:38px}
 .guns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:none;margin-bottom:6px}
@@ -283,7 +288,7 @@ p{margin:3px 0}
 .short .hcap p{display:none}.short .stats{gap:1px 12px}.short .st{font-size:9.5px;grid-template-columns:56px 1fr}
 .short .setg{grid-template-columns:repeat(3,1fr);gap:5px}.short .sl .seg button{min-height:30px;font-size:12px;padding:2px 4px}.short #sModal .panel{gap:5px;padding:8px 14px}.short #sModal .panel h2{font-size:20px}.short #sModal .btn{min-height:36px}.short .khint{display:none}.short .panel{padding:12px 16px;gap:7px}.short .panel h2{font-size:26px}.short .sl{padding:5px 8px}.short .sl h4{font-size:12px;margin-bottom:3px}
 .short .earn{font-size:14px}.short .earn td{padding:2px}.short .stand{font-size:13px;gap:2px}.short .stand li{padding:2px 8px}.short .rh{font-size:19px}
-.short #hpBox{padding:5px 10px 7px}.short #modeBox b{font-size:22px}.short .hb{width:42px;height:42px}
+.short #hpBox{padding:5px 10px 18px}.short #modeBox b{font-size:22px}.short .hb{width:42px;height:42px}
 </style>
 </head>
 <body>
@@ -295,6 +300,7 @@ p{margin:3px 0}
 <div id="pops"></div>
 
 <div id="hud" class="hide">
+  <div id="spdo"><svg viewBox="0 0 100 100"><path class="tr" d="M18.2 81.8A45 45 0 1 1 81.8 81.8"/><path id="spdA" class="ar" d="M18.2 81.8A45 45 0 1 1 81.8 81.8"/></svg><b id="spdN">0</b><small>KM/H</small><i id="spdG"></i></div>
   <div id="hpBox"><div id="hpName" class="rz"><b id="hpN">RUSTBUCKET</b><span id="hpP">100%</span></div><div class="hpb" id="hpBar"><s id="hpS"></s><i id="hpI"></i></div><div id="boostB"><i id="boostI"></i></div><div id="salvB"><i id="salvI"></i><b id="salvL"></b></div></div>
   <div id="modeBox"><div><b id="mLeft">5</b><span id="mLab">Cars Left</span></div><div><b id="mTime">2:30</b><span id="mTL">Time</span></div><div><b id="mWr">0</b><span>Wrecks</span></div></div>
   <div id="topR"><button id="bBack" class="hb" aria-label="Look behind"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg></button><button id="bCam" class="hb" aria-label="Change camera"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="#fff" stroke-width="2"/></svg></button><canvas id="mini" width="124" height="124" aria-label="Arena map"></canvas><button id="pauseB" class="hb" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" fill="#fff"/><rect x="14" y="4" width="5" height="16" fill="#fff"/></svg></button></div>
@@ -494,7 +500,7 @@ function visUp(u, sv, ff) { if (ff) return {engine: 0, tires: 4, armor: 0, exhau
 function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: '', decal: '', flame: '', kit: ''}} }
 function phys(i, u, sv) {
  const c = CARS[i]; u = u || up0(); sv = sv || sv0(); const k = sv.map(v => v / 100), p = physB(c, u);
- p.vmax *= (1 + .1 * k[0]) * .88; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
+ p.vmax *= (1 + .1 * k[0]) * .76; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
 function physB(c, u) {
  return {mass:900 + c.hp * 7,vmax:(16.5 + (c.spd - 330) * .062) * (1 + .045 * u.engine),acc:(6.2 + (c.acc - 260) * .028) * (1 + .07 * u.engine) * (1 + .06 * u.exhaust),
   grip:(.95 + (c.grip - 7) * .085) * (1 + .06 * u.tires + .025 * u.susp),hp:c.hp * (1 + .22 * u.armor) * 1.1,ram:1 + .25 * u.spikes,ramT:1 - .1 * u.spikes,gun:1 + .3 * u.guns,
@@ -1192,7 +1198,7 @@ const trM = new THREE.InstancedMesh(trGeo, new THREE.MeshBasicMaterial({map: FXT
 trM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trM.frustumCulled = false; trM.renderOrder = 4; trM.count = 0; SC.add(trM); for (let i = 0; i < TRN; i++) trM.setColorAt(i, _c3.setRGB(1, .78, .4));
 const _q = new THREE.Quaternion(), _u = new THREE.Vector3(1, 0, 0), _d = new THREE.Vector3();
 // what the guns aim at: the nearest enemy inside a cone in front
-const AIM_ARC = M.PI / 6, GUN_RANGE = 55;   // metres: guns lock on and reach this far   // auto-aim: the guns swing up to 30 degrees either side of straight ahead
+const AIM_ARC = M.PI / 6, GUN_RANGE = 46;   // metres: guns lock on and reach this far   // auto-aim: the guns swing up to 30 degrees either side of straight ahead
 function lockOn(c, cone, range) { let best = null, bs = 1e9; const f = fwd(c, _f); for (const o of G.cars) { if (o === c || !o.alive || o.ghost > 0 || o.cloak > 0 || (G.mode === 'survival' && !c.me && !o.me)) continue; const dx = o.x - c.x, dz = o.z - c.z, d = M.hypot(dx, dz); if (d > range || d < 1) continue;
   const a = M.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)); if (a > cone) continue; const s = d * (1 + a * 2.5); if (s < bs && clearLine(c.x, c.z, o.x, o.z, d)) { bs = s; best = o } } return best }
 // line of sight: no lock-on through buildings, walls or pillars
@@ -1209,7 +1215,7 @@ function fireGuns(c, dt) {
  c.gunT += g.rate * (c.od > 0 ? .55 : 1) / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; wst(c, g); c.bar = ((c.bar || 0) + 1) % 2;
  // you fire both Gatlings every tick; rivals alternate barrels with heavier rounds, same damage, half the bullets to draw
  for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k]; for (let pq = 0; pq < (g.pellets || 1); pq++) { const sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
-  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: (g.range || GUN_RANGE) / g.sp * (g.pellets ? rnd(.75, 1) : 1), dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: c.me || g.w > 2.5 ? 0 : c.bar, col: g.colC || (g.colC = new THREE.Color(g.col || '#ffd040')), w: g.w || 2});
+  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: (g.range || GUN_RANGE) / g.sp * (g.pellets ? rnd(.75, 1) : 1), dmg: g.dmg * c.ph.gun * (c.me ? 1.45 : 1.35), o: c, g, hit: null, tr: c.me || g.w > 2.5 ? 0 : c.bar, col: g.colC || (g.colC = new THREE.Color(g.col || '#ffd040')), w: g.w || 2});
   if (near && pq === 0) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .07, s: rnd(1, 1.45) * (c.me ? 1.35 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .06, c.me ? 3.2 : 2.2, 6, 1, .8, .4, .95); if (c.me || M.random() < .4) PSMK.add(mx + dx * .5, y0 + .05, mzz + dz * .5, c.vx * .7 + dx * 3 + rnd(-.4, .4), rnd(.5, 1.2), c.vz * .7 + dz * 3 + rnd(-.4, .4), rnd(.4, .7), rnd(.25, .4), 1.8, .62, .6, .58, .22, -.3, 2.2); if (c.me) for (let e = 0; e < 2; e++) PADD.add(mx + dx * .4, y0, mzz + dz * .4, c.vx + (dx + rnd(-.5, .5)) * rnd(8, 16), rnd(-1, 2), c.vz + (dz + rnd(-.5, .5)) * rnd(8, 16), rnd(.08, .16), .18, 0, 1, .75, .35, 1, 6, 1) } c.rec = 1; } }
  if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, g.col || 0xffa030, 55, .09, c);
   c.shellT = (c.shellT || 0) + 1; if (c.shellT % 2 === 0) { const [ex, ez] = toWorld(c, c.md.muz && c.md.muz[0] ? c.md.muz[0][0] - .5 : c.L * .35, (c.shellT % 4 ? 1 : -1) * c.Wd * .6); debris(c, ex, c.y + my, ez, 1, '#d9a83a', .032) } if (c.shellT % 3 === 0) shake(.07) }
@@ -1738,7 +1744,7 @@ function turretAt(c) { const t = c.md.turret; if (!t) return [c.x, c.y + c.Hh, c
 // nearest car you can see from the roof, any direction
 function turretTarget(c, range) { let best = null, bd = range; const [tx, , tz] = turretAt(c); for (const o of G.cars) { if (o === c || !o.alive || o.ghost > 0 || o.cloak > 0 || (c.civ && !o.me) || (G.mode === 'survival' && !c.me && !o.me)) continue; if (c.me && o.civ && !o.cop) continue; const d = M.hypot(o.x - tx, o.z - tz); if (d < bd && clearLine(tx, tz, o.x, o.z, d)) { bd = d; best = o } } return best }
 // one generic bullet, coloured per weapon (the tracer and its glowing head take the weapon colour)
-function shoot(c, g, x, y, z, dx, dy, dz) { BUL.push({x: x + dx * .2, y, z: z + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: (g.range || GUN_RANGE) / g.sp, dmg: (g.dmg || .62) * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: 0, col: g.colC || (g.colC = new THREE.Color(g.col)), w: g.w || 2}) }
+function shoot(c, g, x, y, z, dx, dy, dz) { BUL.push({x: x + dx * .2, y, z: z + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: (g.range || GUN_RANGE) / g.sp, dmg: (g.dmg || .62) * c.ph.gun * (c.me ? 1.45 : 1.35), o: c, g, hit: null, tr: 0, col: g.colC || (g.colC = new THREE.Color(g.col)), w: g.w || 2}) }
 function zapChain(c, x, y, z, range, n, col, from0) { const hit = []; let fx0 = x, fy0 = y, fz0 = z; for (let k = 0; k < n; k++) { let best = null, bd = k ? range * .8 : range; for (const o of enemies(c)) { if (hit.includes(o)) continue; const d = M.hypot(o.x - fx0, o.z - fz0); if (d < bd && (k || clearLine(fx0, fz0, o.x, o.z, d))) { bd = d; best = o } } if (!best) break; bolt(fx0, fy0, fz0, best.x, best.y + 1, best.z, col); hurt(best, 14 - k * 3, c, 'total'); best.emp = M.max(best.emp || 0, .5); hit.push(best); fx0 = best.x; fy0 = best.y + 1; fz0 = best.z } return hit.length }
 // hood weapons that are not plain bullets (bullets go through fireGuns)
 function hoodSpecial(c, g, dt, ax, ay, az, tgt) {
@@ -1991,6 +1997,9 @@ function cityBuild(A) {
  { const pts = []; for (let j = 0; j <= C.NY; j++) for (let i = 0; i <= C.NX; i++) { if (!T.nbrs(i, j).length) continue; const hx = T.wx[i] / 2 + .7, hz = T.wz[j] / 2 + .7; pts.push([T.nx[i] + hx, T.nz[j] + hz], [T.nx[i] - hx, T.nz[j] - hz]) }
   const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.09, .13, 7, 6), new THREE.MeshStandardMaterial({color: '#3a3f46', metalness: .7, roughness: .5}), pts.length);
   pts.forEach((p, n) => { dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.position.set(p[0], 3.5 + KERB, p[1]); dm.updateMatrix(); pole.setMatrixAt(n, dm.matrix) }); ARG.add(pole);
+  // pools of warm light on the pavement under every lamp: drawn, not real lights, so they cost almost nothing
+  if (A.lamps) { const pool = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 24).rotateX(-M.PI / 2), new THREE.MeshBasicMaterial({map: glowTex, color: night ? '#ffc47a' : '#ffd9a0', transparent: true, opacity: night ? .55 : .3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4}), pts.length); pool.userData.keepMat = 1;
+   pts.forEach((p, n) => { dm.rotation.set(0, 0, 0); dm.scale.set(9, 1, 9); dm.position.set(p[0], KERB + .05, p[1]); dm.updateMatrix(); pool.setMatrixAt(n, dm.matrix) }); ARG.add(pool) }
   if (A.lamps) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => [p[0], 7.2, p[1]]), 3)); ARG.add(new THREE.Points(g, new THREE.PointsMaterial({map: glowTex, color: '#ffd9a0', size: night ? 5 : 3.5, transparent: true, opacity: night ? .95 : .6, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true}))) } }
  // traffic lights: a mast arm from one corner of every busy junction, a four-way signal over the middle; the lights change in turn
  { const J = []; for (let j = 0; j <= C.NY; j++) for (let i = 0; i <= C.NX; i++) { if (T.nbrs(i, j).length < 3 || (i === C.BX && j === C.BY)) continue; const hx = T.wx[i] / 2 + .7, hz = T.wz[j] / 2 + .7; J.push([T.nx[i], T.nz[j], T.nx[i] - hx, T.nz[j] + hz]) }
@@ -2032,12 +2041,22 @@ function citySpot(minD, maxD, zone) { // a lane point that far from the player, 
   if (d < minD || d > maxD || citySdf(x, z) < 1.6) continue; if (zone !== undefined && T.zoneAt(x, z) !== zone) continue; if (G.cars.some(o => (o.x - x) ** 2 + (o.z - z) ** 2 < 90)) continue;
   const s = {x, z, h: M.atan2(-ln.dz, ln.dx), P: [i, j], Q}; if (t < 25 && cityLOS(me.x, me.z, x, z)) { fall = fall || s; continue } return s }
  return fall }
+// traffic pool: every traffic, police and gang car type is built while the loading screen is up, and a few ready-made
+// traffic cars wait in a pool, so nothing has to be downloaded or assembled in the middle of a drive
+const CPOOL = {}, WARMMD = [];
+function civLook(i) { const cs = cos0(i); cs.paint = i === 5 ? '#ffd23f' : i === 17 ? '#3f7a4a' : i === 13 ? '#1a1a1e' : i === 2 ? '#f4c6d8' : pick(PAINT); cs.stripe = i === 5 ? 1 : 0; return cs }
+async function cityPrewarm(prog) { const civ = [...new Set(CIVS.map(q => q[0]))], jobs = [];
+ for (const i of civ) jobs.push(async () => { const cs = civLook(i), md = await carModel(i, {up: up0(), cos: cs, sv: sv0(), gun: '', idx: 30}); (CPOOL[i] = CPOOL[i] || []).push({md, cs}); WARMMD.push(md) });
+ for (const i of [4, 6]) jobs.push(() => carModel(i, {up: Object.assign(up0(), {engine: 2, tires: 2, armor: 1}), cos: Object.assign(cos0(i), {paint: '#f2f2f2', stripe: 1, roof: 'bar', front: 'bull'}), sv: sv0(), gun: '', idx: 31}).then(md => WARMMD.push(md)));
+ for (const i of [3, 9, 10, 12]) jobs.push(() => carModel(i, {up: Object.assign(up0(), {engine: 1, armor: 1, guns: 1, tires: 1}), cos: Object.assign(cos0(i), {stripe: 2, decal: 'flames'}), sv: sv0(), gun: 'mini', idx: 32}).then(md => WARMMD.push(md)));
+ let done = 0; await Promise.all(jobs.map(j => j().catch(() => {}).then(() => prog && prog(++done / jobs.length)))) }
+function cityPoolTop() { if (!G || G.mode !== 'city' || G.poolT > G.t) return; G.poolT = G.t + 4; const civ = [...new Set(CIVS.map(q => q[0]))], i = civ.find(k => !(CPOOL[k] && CPOOL[k].length)); if (i === undefined) return; const cs = civLook(i); carModel(i, {up: up0(), cos: cs, sv: sv0(), gun: '', idx: 30}).then(md => (CPOOL[i] = CPOOL[i] || []).push({md, cs})).catch(() => {}) }
 async function citySpawn(kind, o = {}) {
  const g0 = G; g0.pend++; let i, name, cs, up = up0(), hpK = .4, skill = .5, aggr = .5, gun = '';
- if (kind === 'civ') { const q = pick(CIVS); i = q[0]; name = q[1]; cs = cos0(i); cs.paint = i === 5 ? '#ffd23f' : i === 17 ? '#3f7a4a' : i === 13 ? '#1a1a1e' : i === 2 ? '#f4c6d8' : pick(PAINT); cs.stripe = i === 5 ? 1 : 0 }
+ let pre = null; if (kind === 'civ') { const q = pick(CIVS); i = q[0]; name = q[1]; pre = CPOOL[i] && CPOOL[i].pop(); cs = pre ? pre.cs : civLook(i) }
  else if (kind === 'cop') { i = o.big ? 6 : 4; name = o.big ? 'Head Of Parking' : 'Parking Enforcement'; cs = cos0(i); cs.paint = '#f2f2f2'; cs.stripe = 1; cs.roof = 'bar'; cs.front = 'bull'; up.engine = 2; up.tires = 2; up.armor = o.big ? 3 : 1; hpK = o.big ? .9 : .55; skill = .75; aggr = .9 }
  else { i = pick([3, 9, 10, 12]); name = GANGS[o.z][0]; cs = cos0(i); cs.paint = GANGS[o.z][1]; cs.stripe = 2; cs.decal = 'flames'; const t = M.min(3, S.tier); up.engine = t; up.armor = t; up.guns = t; up.tires = 1; hpK = .6 + t * .08; skill = .55 + t * .08; aggr = .7; gun = 'mini' }
- let md; try { md = await carModel(i, {up, cos: cs, sv: sv0(), gun, idx: 30 + (g0.cars.length % 40)}) } catch (e) { g0.pend--; return null }
+ let md; if (pre) md = pre.md; else try { md = await carModel(i, {up, cos: cs, sv: sv0(), gun, idx: 30 + (g0.cars.length % 40)}) } catch (e) { g0.pend--; return null }
  g0.pend--; if (G !== g0) return null; const p = o.at || citySpot(o.minD || 85, o.maxD || 150, kind === 'gang' ? o.z : undefined); if (!p) return null;
  const c = mkCar(i, {name, model: md, up, sv: sv0(), guns: gun ? 1 : 0, gunK: 'mini', col: cs.paint, ai: mkAI({style: 'ram', skill, aggr}), x: p.x, z: p.z, h: p.h});
  c.hp = c.hpMax = c.hpMax * hpK; c[kind] = 1; if (kind === 'gang') c.gz = o.z; if (o.big) c.big = 1; c.ai.P = p.P; c.ai.Q = p.Q; c.ai.cap = kind === 'civ' ? (i === 17 ? 9 : rnd(10, 14)) : 13; c.ai.losT = 0; c.spCD = 1e9; if (kind === 'civ') { c.m *= .55; c.I *= .55 }
@@ -2087,14 +2106,14 @@ async function cityRespawn() {
  if (G !== g0) return; old.me = false; old.name = 'Your Old Car'; const T = CT, n = T.nodeAt(old.x, old.z), nb = T.nbrs(n[0], n[1]), Q = nb.length ? pick(nb) : n, ln = cityLane(n, Q);
  const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', lo: loOf(S.car), col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
  G.me = me; G.cars.unshift(me); cityTune(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
-function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.18, acc: me.ph.acc * 1.22}) }
+function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.06, acc: me.ph.acc * 1.15}) }
 function citySignals(dt) { const T = CT, sg = T && T.sig, me = G.me; if (sg) { const t = G.t % 16, ph = t < 6.5 ? 0 : t < 8 ? 1 : t < 14.5 ? 2 : 3; if (ph !== sg.ph) { sg.ph = ph; const c = new THREE.Color(), on = ['#ff2a1a', '#ffb020', '#3aff6a'], off = ['#3a0c08', '#3a2a08', '#0c3a14'];
    // phase 0: north-south green, east-west red; 1: north-south amber; 2: east-west green; 3: east-west amber
    const lit = ax => ax === 0 ? (ph === 0 ? 2 : ph === 1 ? 1 : 0) : (ph === 2 ? 2 : ph === 3 ? 1 : 0);
    for (const [n, ax, k] of sg.info) sg.lens.setColorAt(n, c.set(lit(ax) === k ? on[k] : off[k])); sg.lens.instanceColor.needsUpdate = true;
    const P = sg.glow.attributes.position, Cc = sg.glow.attributes.color; let q = 0; for (const J of sg.J) for (let f = 0; f < 4; f++) { const ry = f * M.PI / 2, ax = f % 2, k = lit(ax); P.setXYZ(q, J[4] + M.sin(ry) * .4, KERB + 5.48 - k * .37, J[5] + M.cos(ry) * .4); c.set(on[k]); Cc.setXYZ(q, c.r, c.g, c.b); q++ } P.needsUpdate = Cc.needsUpdate = true } }
  if (T && T.vents && me) for (const [x, z] of T.vents) { if ((x - me.x) ** 2 + (z - me.z) ** 2 > 3600 || M.random() > dt * 5) continue; PSMK.add(x + rnd(-.3, .3), .1, z + rnd(-.3, .3), rnd(-.2, .2), rnd(1.2, 2), rnd(-.2, .2), rnd(2.2, 3.4), rnd(.5, .8), 1.4, .86, .86, .88, .26, -.2, .4) } }
-function cityRules(dt) { citySignals(dt);
+function cityRules(dt) { citySignals(dt); cityPoolTop();
  const T = CT, me = G.me; if (T.sky) T.sky.position.set(CAM.position.x, 0, CAM.position.z);
  if (G.cashPick) { cityPay(G.cashPick); G.cashPick = 0 } if (G.cashProp) { cityPay(G.cashProp); G.cashProp = 0 } if (G.cashAir) { cityPay(G.cashAir); G.cashAir = 0 }
  cityArcade(dt);
@@ -2128,7 +2147,8 @@ async function startCity(tod) {
  const tok = ++loadTok; audio(); await loadScreen({art: 'city', name: 'Scrap City', mode: 'Free Roam', t: 'Building the streets'}); if (tok !== loadTok) return; clearMatch(); hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
  try { await parkedLoad() } catch (e) {} await new Promise(r => setTimeout(r, 30)); const A = Object.assign({}, CITY, TOD[tod] || pick([TOD[0], TOD[0], TOD[0], TOD[1], TOD[2]])); buildArena(A);
  for (const k of ['disc', 'turf']) if (!Array.isArray(S[k])) S[k] = []; if (!Array.isArray(S.gk)) S.gk = [0, 0, 0, 0, 0, 0];
- showLoad(.55, 'Loading your car'); let md;
+ showLoad(.5, 'Parking the traffic'); try { await cityPrewarm(f => showLoad(.5 + f * .2, 'Parking the traffic')) } catch (e) {} if (tok !== loadTok) return;
+ showLoad(.72, 'Loading your car'); let md;
  try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', lo: loOf(S.car), idx: 7}) }
  catch (e) { console.error(e); if (tok === loadTok) { hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return; const T = CT, C = T.C;
@@ -2228,10 +2248,13 @@ function cityRampMeshes(A) { const rampM = new THREE.MeshStandardMaterial({side:
 const SHOPS = ['DENT CITY', 'GRAVY-TEK', 'NAP KING', 'HONK SYSTEMS', 'SOGGY TOAST', 'MEAT TORNADO', 'BUMPER BOYS', 'CHAIR WAX', 'PIZZA?', 'TIRES TIRES TIRES', 'USED SOUP', 'BIG SAUCE', 'KEYS CUT BADLY', 'DONUTS', 'CRUNCHO', 'TURBO DINGUS'];
 // the city's static scenery uses a cheaper lighting model: buildings fill most of the screen downtown, and the realistic
 // metal-and-roughness shader worked out every moving light (flashes, explosions, pickups) for every pixel of every wall
-function cityCheap(root) { const done = new Map();
+// the cheaper shader ignores the sky light (the room environment) that lit the old one; add a matching ambient back so nothing goes dark
+const CAMB = {value: new THREE.Color(1, 1, 1)};
+function cityCheap(root) { const done = new Map(); CAMB.value.setScalar((SC.environmentIntensity ?? 1) * .62);
+ const amb = sh => { sh.uniforms.uCAmb = CAMB; sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 uCAmb;\nvoid main() {').replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nirradiance += uCAmb;') };
  root.traverse(o => { if (!o.isMesh || o.userData.keepMat) return; const one = m => { if (!m || m.type !== 'MeshStandardMaterial') return m; if (done.has(m)) return done.get(m);
   const n = new THREE.MeshLambertMaterial({color: m.color, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, flatShading: m.flatShading, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, fog: m.fog});
-  if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { n.onBeforeCompile = m.onBeforeCompile; const ck = m.onBeforeCompile.toString(); n.customProgramCacheKey = () => ck } done.set(m, n); return n }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material) }) }
+  const ob = m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile ? m.onBeforeCompile : null; n.onBeforeCompile = (sh, r) => { if (ob) ob(sh, r); amb(sh) }; const ck = 'amb' + (ob ? ob.toString() : ''); n.customProgramCacheKey = () => ck; done.set(m, n); return n }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material) }) }
 function cityDress(A) { const T = CT, night = A.night;
  const sp = [], su = [], si = [], bp = [], bu = [], bi = [];
  for (const b of T.blds) { if (b.ty === 'ware') continue; const e = .06, x0 = b.x0 - e, x1 = b.x1 + e, z0 = b.z0 - e, z1 = b.z1 + e;
@@ -2527,6 +2550,7 @@ function hud(dt) {
   { const ac = me.aoeCD > 0 ? clamp(me.aoeCD / AOE_CD, 0, 1) : 0; $('bAoe').style.setProperty('--cd', (ac * 360) + 'deg'); $('bAoe').classList.toggle('rdy', !ac); $('nAoe').textContent = ac ? M.ceil(me.aoeCD) : 'GO'; $('bFire').classList.toggle('auto', true) }
   const cd = me.roofW ? (me.roofT > 0 && me.roofW.rate > .5 ? clamp(me.roofT / me.roofW.rate, 0, 1) : 0) : me.spCD > 0 ? clamp(me.spCD / me.spMax, 0, 1) : 0; $('bSp').style.setProperty('--cd', (cd * 360) + 'deg'); $('bSp').classList.toggle('rdy', cd === 0); $('nSp').textContent = me.roofW ? (cd ? '…' : 'GO') : cd ? M.ceil(me.spCD) : 'GO';
   gpHud(me);
+  { const kmh = M.hypot(me.vx, me.vz) * 3.6, top = me.ph.vmax * 3.6 * 1.45, f = M.min(1, kmh / top), r = M.round(kmh); if (r !== G.spdR) { G.spdR = r; $('spdN').textContent = r; $('spdA').style.strokeDashoffset = (212 * (1 - f)).toFixed(1); const el = $('spdo'); el.classList.toggle('fast', f > .62 && !me.boost); el.classList.toggle('boost', !!me.boost) } }
   { const t = S.sv[me.i].reduce((a, b) => a + b, 0); $('salvI').style.transform = `scaleX(${t / 400})`; $('salvL').textContent = S.ff[me.i] ? 'FINAL FORM' : 'SALVAGE ' + M.round(t / 4) + '%' } $('bTurbo').classList.toggle('emp', me.tank < .2);
   const alive = G.cars.filter(c => c.alive).length;
   if (G.mode === 'city') cityHud(); else if (G.mode === 'survival') { $('mLeft').textContent = G.wave; $('mLab').textContent = 'Wave'; $('mTime').textContent = G.cars.filter(c => c.alive && !c.me).length + G.spawnQ.length; $('mTL').textContent = 'Enemies' }
@@ -2639,12 +2663,13 @@ async function loadDone() { const cap = setTimeout(() => { if (HOLD) { HOLD = 0;
 async function warmUp() {
  const tok = loadTok, tick1 = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
  $('ldI').style.width = '92%'; $('ldT').textContent = 'Warming up';
+ const zoo = new THREE.Group(); try { for (let t = 0; t < 4; t++) zoo.add(salvModel(t)); for (const k of SPH) zoo.add(sprHead(k)); zoo.add(new THREE.Mesh(sprGeo, sprM)); for (const k in PUK) zoo.add(puModel(k)); zoo.add(new THREE.Mesh(mnGeo, mnMat)); zoo.add(new THREE.Mesh(rkGeo, rkMat)); if (typeof WARMMD !== 'undefined') { for (const md of WARMMD) zoo.add(md.root); WARMMD.length = 0 } zoo.position.set(CAM.position.x, -50, CAM.position.z); SC.add(zoo) } catch (e) { console.warn('zoo', e) }
  try { const hid = []; SC.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true } });   // pooled effects, beams and pick-ups too
   const tx = new Set(); SC.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k in m) { const v = m[k]; if (v && v.isTexture) tx.add(v) } });
   if (SC.background && SC.background.isTexture) tx.add(SC.background); if (SC.environment) tx.add(SC.environment);
   for (const t of tx) { try { RD.initTexture(t) } catch (e) {} }
-  RD.compile(SC, CAM);   // plain compile: compileAsync can wait forever on some phone browsers
-  for (const o of hid) o.visible = false } catch (e) {}
+  const pc0 = RD.info.programs.length; RD.compile(SC, CAM); console.log('warm programs', pc0, RD.info.programs.length);   // plain compile: compileAsync can wait forever on some phone browsers
+  for (const o of hid) o.visible = false } catch (e) { console.warn('warm', e) } SC.remove(zoo);
  if (tok !== loadTok) return;
  for (let k = 0; k < 50 && (!FXB || !ENGB) && ac; k++) await wait(60);   // sounds, at most 3 s
  $('ldI').style.width = '97%';
@@ -2891,7 +2916,7 @@ function stickLayout() {
  const derby = ap.classList.contains('derby'), Fz = tab ? 128 : 104, bz = tab ? 86 : 70, sm = tab ? 70 : 58, gap = tab ? 12 : 8, r1 = Fz / 2 + gap + bz / 2 + 8, r2 = r1 + bz / 2 + gap + sm / 2;
  const put = (id, size, ang, r) => { const b = $(id), a = ang * M.PI / 180; b.style.width = b.style.height = size + 'px'; b.style.right = (r ? Fz / 2 - r * M.cos(a) - size / 2 : 0) + 'px'; b.style.bottom = (r ? Fz / 2 + r * M.sin(a) - size / 2 : 0) + 'px' };
  if (derby) { put('bTurbo', Fz, 0, 0); put('bHb', bz, 135, r1); put('bAoe', bz, 80, r1) }
- else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 186, r1); put('bSp', bz * 1.12, 135, r1 + 4); put('bRk', bz, 84, r1); put('bHb', sm, 161, r2); put('bAoe', sm, 110, r2 + 2) }
+ else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 180, r1); put('bSp', bz, 135, r1); put('bRk', bz, 90, r1); put('bHb', sm, 157.5, r2 - 6); put('bAoe', sm, 112.5, r2 - 6) }
  $('act').style.width = $('act').style.height = (Fz / 2 + r2 + sm) + 'px' }
 { const z = $('stickZ'), k = $('stick'), kn = k.querySelector('i');
  const put = e => { const p = appPt(e), R0 = STK.R; let dx = p.x - STK.cx, dy = p.y - STK.cy, d = M.hypot(dx, dy); if (d > R0 * 1.15) { const f = (d - R0 * 1.15) / d; stkPlace(STK.cx + dx * f, STK.cy + dy * f); dx = p.x - STK.cx; dy = p.y - STK.cy; d = M.hypot(dx, dy) }
@@ -2998,7 +3023,7 @@ function frame(now) {
 }
 resize(); buildArena(ARENAS[M.random() * ARENAS.length | 0]); requestAnimationFrame(frame);
 setTimeout(() => { hideLoad(); toTitle() }, 350);
-window.__sd = {GP, gpOn, STAT, shockwave, CAM, SC, RD2: () => RD, PU, SALV, dropSalvage, WSTAT, WPN, arm, rearFire, bumpHit, counts: () => ({bul: BUL.length, rk: RK.length, mn: MN.length, zn: ZONES.length, rng: RINGS.length, fx: KF ? KF.filter(k => k.t > 0).length : 0}), prof(on) { if (on) { PROF = {n:0,tick:0,draw:0,frame:0,calls:0,tris:0,slow:0}; return } const p = PROF, n = M.max(1, p.n); PROF = null; return {frames:p.n, fps:+(1000 / (p.frame / n)).toFixed(1), tickMs:+(p.tick / n).toFixed(2), drawMs:+(p.draw / n).toFixed(2), calls:p.calls / n | 0, ktris:p.tris / n / 1000 | 0, slowFrames:p.slow, QL, DPR, comp:!!(HI() && QL < 2), lights:SC ? (() => { let k = 0; SC.traverse(o => { if (o.isLight && o.visible) k++ }); return k })() : 0} }, get HOLD() { return HOLD },get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
+window.__sd = {carModel, cos0, up0, sv0, GP, gpOn, STAT, shockwave, CAM, SC, RD2: () => RD, PU, SALV, dropSalvage, WSTAT, WPN, arm, rearFire, bumpHit, counts: () => ({bul: BUL.length, rk: RK.length, mn: MN.length, zn: ZONES.length, rng: RINGS.length, fx: KF ? KF.filter(k => k.t > 0).length : 0}), prof(on) { if (on) { PROF = {n:0,tick:0,draw:0,frame:0,calls:0,tris:0,slow:0}; return } const p = PROF, n = M.max(1, p.n); PROF = null; return {frames:p.n, fps:+(1000 / (p.frame / n)).toFixed(1), tickMs:+(p.tick / n).toFixed(2), drawMs:+(p.draw / n).toFixed(2), calls:p.calls / n | 0, ktris:p.tris / n / 1000 | 0, slowFrames:p.slow, QL, DPR, comp:!!(HI() && QL < 2), lights:SC ? (() => { let k = 0; SC.traverse(o => { if (o.isLight && o.visible) k++ }); return k })() : 0} }, get HOLD() { return HOLD },get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
 
 </script>
 </body>
