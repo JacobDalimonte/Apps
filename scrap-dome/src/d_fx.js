@@ -123,13 +123,14 @@ const trM = new THREE.InstancedMesh(trGeo, new THREE.MeshBasicMaterial({map: FXT
 trM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trM.frustumCulled = false; trM.renderOrder = 4; trM.count = 0; SC.add(trM); for (let i = 0; i < TRN; i++) trM.setColorAt(i, _c3.setRGB(1, .78, .4));
 const _q = new THREE.Quaternion(), _u = new THREE.Vector3(1, 0, 0), _d = new THREE.Vector3();
 // what the guns aim at: the nearest enemy inside a cone in front
+const AIM_ARC = M.PI / 6;   // auto-aim: the guns swing up to 30 degrees either side of straight ahead
 function lockOn(c, cone, range) { let best = null, bs = 1e9; const f = fwd(c, _f); for (const o of G.cars) { if (o === c || !o.alive || o.ghost > 0 || o.cloak > 0 || (G.mode === 'survival' && !c.me && !o.me)) continue; const dx = o.x - c.x, dz = o.z - c.z, d = M.hypot(dx, dz); if (d > range || d < 1) continue;
   const a = M.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)); if (a > cone) continue; const s = d * (1 + a * 2.5); if (s < bs) { bs = s; best = o } } return best }
 function muzzles(c) { const mz = c.md.muz; if (mz && mz.length >= 2) return mz.map(m => { const [x, z] = toWorld(c, m[0], m[2]); return [x, z, m[1]] });
  const m = c.md.root.userData.meta, hx = (m.L || 2.5) * .62, hy = M.max(.9, (m.yb || .3) + (m.H || .7) * .9), wz = (m.W || .95) * .5; return [toWorld(c, hx, -wz).concat(hy), toWorld(c, hx, wz).concat(hy)] }
 function fireGuns(c, dt) {
  const g = c.gun; if (!g || !c.alive) return;
- const tgt = lockOn(c, c.me ? (S.set.aim ? .42 : .18) : .2, 90); if (c.me) G.lock = tgt;
+ const tgt = lockOn(c, c.me ? (S.set.aim ? AIM_ARC : .18) : .2, 90); if (c.me) G.lock = tgt;
  const f = fwd(c, _f); let ax = f.x, az = f.z, ay = 0;
  if (tgt) { const d = M.hypot(tgt.x - c.x, tgt.z - c.z), tl = d / g.sp; const tx = tgt.x + tgt.vx * tl - c.x, tz = tgt.z + tgt.vz * tl - c.z, l = M.hypot(tx, tz); ax = tx / l; az = tz / l; ay = clamp((tgt.y + .7 - (c.y + 1)) / d, -.3, .3) }
  c.spin2 = M.min(1, (c.spin2 || 0) + dt * 3); c.gunT -= dt; if (c.gunT > 0) return;
