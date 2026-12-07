@@ -3292,14 +3292,18 @@ function car3dDraw(g,mesh,cx0,cy0,S,yaw,pit,t){const cy=M.cos(yaw),sy=M.sin(yaw)
 function w3obj(c){const k=kitOf(c),sp=c.sp,cs=c.cos||{stripe:sp.stripe?1:0,sc:sp.stripe||'#f4f4f4'},plain=c.civ||c.cop||c.junk;return{name:sp.name,look:{col:c.col,cos:cs},up:c.up||{},vis:c.vis||{},gun:c.gun?c.gun.k:plain?null:'mg',kit:{p:k.p,a:k.a,r:k.r},idx:c.ci!=null?c.ci:M.max(0,CARS.findIndex(x=>x.name===sp.name))}}
 // top-down race sprite cut from the same 3D model; null until it is ready (the old drawing is used meanwhile)
 // in races the cars use the classic 2D art; the 3D picture is only for the menu preview car
-function carSprite(c){if(!(spin&&spin.car===c))return null;if(!window.W3||!W3.loaded||W3.fail||!c.sp||c.rig||c.l!==c.sp.l||S.set.retro)return null;W3.gap=R&&R.count<=0&&!paused?1200:34;if(c._spr&&c._sprN-->0)return c._spr;try{const t=W3.top(w3obj(c),spin&&spin.car===c?90:34);if(t){c._spr=t;c._sprN=90}return t}catch(e){console.warn(e);W3.fail=1;return null}}
+function carSprite(c){const pv=spin&&spin.car===c;if(!pv&&!c._3d)return null;if(!window.W3||!W3.loaded||W3.fail||!c.sp||c.rig||c.l!==c.sp.l||S.set.retro)return null;if(!pv&&R&&R.count<=0&&!paused)return c._spr||null;W3.gap=34;if(c._spr&&c._sprN-->0)return c._spr;try{const t=W3.top(w3obj(c),spin&&spin.car===c?90:34);if(t){c._spr=t;c._sprN=90}return t}catch(e){console.warn(e);W3.fail=1;return null}}
 function spr2(g,x,y,c){spr(g,'muz',x+13,y,c.hot>0?34:28,0,M.PI/2+rnd(-.15,.15));spr(g,'muz2',x+3,y,18,0,rnd(TAU))}
 // shrink the showroom info text until it fits, so the panel never needs a scrollbar
 function fitHero(){const el=document.querySelector('.carp.hero .cari');if(!el)return;el.style.fontSize='';let f=100;while(el.scrollHeight>el.clientHeight+1&&f>62){f-=4;el.style.fontSize=f+'%'}}
 function fitEvi(){for(const el of document.querySelectorAll('.evi')){el.style.fontSize='';let f=100;while((el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1)&&f>60){f-=4;el.style.fontSize=f+'%'}}}
 addEventListener('resize',()=>requestAnimationFrame(()=>{fitHero();fitEvi()}));
 let w3q=null;
-function w3warm(){return;if(!window.W3||!W3.loaded||W3.fail||S.set.retro)return;if(R&&R.count<=0&&!paused)return;
+function w3warm(){if(!window.W3||!W3.loaded||W3.fail||S.set.retro)return;
+ // hybrid: you and your rivals get the 3D look, made during the countdown; traffic, cops and gangs stay classic 2D
+ if(R&&!R._w3h){R._w3h=1;for(const c of R.cars||[])if(c&&c.sp&&!c.rig&&!c.civ&&!c.cop&&!c.gang&&!c.parked&&!c.junk&&c.l===c.sp.l)c._3d=1}
+ if(R&&R.count>0)for(const c of R.cars||[])if(c._3d&&!c._spr){W3.gap=34;carSprite(c);return}
+ return;if(R&&R.count<=0&&!paused)return;
  if(!w3q){w3q=[];for(const ci of [0,5,6,1,2])for(const col of CIVCOL){try{const c=mkCiv(true,ci,col);if(c.l===c.sp.l)w3q.push(w3obj(c))}catch(e){}}
   for(let z=0;z<GANGS.length;z++)for(const ci of [2,3,4,7]){try{const c=mkGang(z,0);c.sp=Object.assign({},CARS[ci],{stripe:'#f2c230'});c.ci=ci;c.l=CARS[ci].l;w3q.push(w3obj(c))}catch(e){}}}
  // at the start of each race, queue everyone on the grid plus this zone's cops so nothing renders mid-race
