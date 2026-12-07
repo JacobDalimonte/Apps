@@ -229,7 +229,7 @@ function dress(src, o) {
   if (front === 'opt_bull' && a >= 3) show.delete('opt_bull');
   g.traverse(n => { if (n.name.startsWith('opt_')) n.visible = show.has(n.name) });
   // tires: bigger and wider every level, the body rides up on them
-  const TK = 1 + (([1, 1.07, 1.14, 1.21, 1.28][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.14, 1.26, 1.38, 1.5][tl] || 1) - 1) * (PF.tk ?? 1);
+  const TK = 1 + (([1, 1.035, 1.07, 1.1, 1.13][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.2, 1.4, 1.6, 1.8][tl] || 1) - 1) * (PF.tk ?? 1);
   g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * TK, s0.y * TK, s0.z * TW); const p0 = n.userData.p0 || (n.userData.p0 = n.position.clone()); n.position.z = p0.z + Math.sign(p0.z || 1) * (meta.ww || .25) * (TW - 1) * .5 } });
   // a bigger tyre lifts the body twice as far as the hub, so the tyre top never pokes up through the fender
   const grow = (meta.wr || .35) * (TK - 1), lift = grow + [0, .06, .12, .2][sl];
@@ -396,7 +396,7 @@ function dress(src, o) {
         if (k === 'rkpod') { for (const z of [-.13, .13]) tube(.55, -.02, hb - .02, z, .22) }
         else if (k === 'swarm') { for (const z of [-.15, -.05, .05, .15]) tube(.42, -.02, hb - .02 + (Math.abs(z) < .1 ? .1 : 0), z, .3) }
         else if (k === 'fworks') { pm2(t, new THREE.BoxGeometry(.44, .2, .4), dk, 0, hb + .08, 0); pm2(t, new THREE.BoxGeometry(.46, .03, .42), lt, 0, hb + .19, 0); const cs = ['#ff3a6a', '#3aff8a', '#3a9aff', '#ffd23f', '#ff6aff', '#ffffff']; for (let i = 0; i < 6; i++) { const x = (i % 3 - 1) * .13, z = (i < 3 ? -1 : 1) * .1; pm2(t, new THREE.CylinderGeometry(.045, .045, .24, 10), lt, x + .04, hb + .3, z, 0, 0, -.35); pm2(t, new THREE.SphereGeometry(.043, 10, 8), glowM(cs[i], 1.2), x + .08, hb + .41, z) } }
-        else if (k === 'tcoil') { pm2(t, new THREE.CylinderGeometry(.05, .08, .55, 10), lt, 0, hb + .27, 0); for (let i = 0; i < 4; i++) pm2(t, new THREE.TorusGeometry(.13 - i * .016, .024, 8, 20), new THREE.MeshStandardMaterial({color: '#b87333', metalness: .9, roughness: .28}), 0, hb + .14 + i * .09, 0, Math.PI / 2); pm2(t, new THREE.SphereGeometry(.1, 14, 10), glowM('#9fe8ff', 1.8), 0, hb + .6, 0) } }  if (LO.vl && LO.vl.roof) mkDeco(t, lbox(t), LO.vl.roof, acc, fin, glowM) }
+        else if (k === 'tcoil') { pm2(t, new THREE.CylinderGeometry(.05, .08, .55, 10), lt, 0, hb + .27, 0); for (let i = 0; i < 4; i++) pm2(t, new THREE.TorusGeometry(.13 - i * .016, .024, 8, 20), new THREE.MeshStandardMaterial({color: '#b87333', metalness: .9, roughness: .28}), 0, hb + .14 + i * .09, 0, Math.PI / 2); pm2(t, new THREE.SphereGeometry(.1, 14, 10), glowM('#9fe8ff', 1.8), 0, hb + .6, 0) } }  if (LO.vl && LO.vl.roof) { const tb = lbox(t), L2 = tb.max.x - tb.min.x, H2 = tb.max.y - tb.min.y, cz2 = (tb.min.z + tb.max.z) / 2, hz = (tb.max.z - tb.min.z) * .26; tb.min.y += H2 * .5; tb.min.x += L2 * .2; tb.max.x -= L2 * .02; tb.min.z = cz2 - hz; tb.max.z = cz2 + hz; mkDeco(t, tb, LO.vl.roof, acc, fin, glowM) } }
     if (LO.rear) { const k = LO.rear, rx = R0.x - .02, ry = Math.max(yb + .16, R0.y - .08);
       if (k === 'mines') ok &= add('mines', R0, -.02, -.12, 0, .62, Math.PI / 2, 0);
       else if (k === 'rgun') { const q2 = qBuild(['Body_SMG_1', 'Barrel_Single'], F0, WCOL.rgun); if (!q2) ok = 0; else { const w2 = qFit(q2, .6); w2.rotation.y = Math.PI; w2.position.set(rx + .12, ry + .02, 0); g.add(w2); if (LO.vl && LO.vl.rear) mkDeco(w2, lbox(w2), LO.vl.rear, WCOL.rgun, F0, glowM) } }
@@ -430,7 +430,9 @@ function dress(src, o) {
     for (const f of [outF(n)]) { const zf = f * ww * .5 / s0.z * 1.01;
       const band = mesh(new THREE.TorusGeometry(rr * .84, .018 / s0.x, 6, 36), lmat('tyreband'), 0, 0, zf, 0, 0, 0, n); band.castShadow = false;
       if (tl >= 2) { const pin = mesh(new THREE.TorusGeometry(rr * .93, .007 / s0.x, 4, 40), accM(PF.acc || '#ffd23f'), 0, 0, zf, 0, 0, 0, n); pin.castShadow = false } }
-    if (tl >= 3 && PF.whl === 'bead') { const nl = 18; for (let k = 0; k < nl; k++) { const an = k / nl * Math.PI * 2; for (const f of [-1, 1]) { const lug = mesh(new THREE.BoxGeometry(.09 / s0.x, .05 / s0.x, ww * .42 / s0.z), lmat('tyre'), Math.cos(an) * rr * 1.0, Math.sin(an) * rr * 1.0, f * ww * .22 / s0.z, 0, 0, an + f * .25, n); lug.castShadow = false } } } });
+    if (tl >= 3 && PF.whl === 'bead') { const nl = 18; for (let k = 0; k < nl; k++) { const an = k / nl * Math.PI * 2; for (const f of [-1, 1]) { const lug = mesh(new THREE.BoxGeometry(.09 / s0.x, .05 / s0.x, ww * .42 / s0.z), lmat('tyre'), Math.cos(an) * rr * 1.0, Math.sin(an) * rr * 1.0, f * ww * .22 / s0.z, 0, 0, an + f * .25, n); lug.castShadow = false } } }
+    // top tyre: a deep directional chevron tread all the way round, and a raised shoulder block on each edge
+    if (tl >= 4) { const nl = 28, d = .045 / s0.x; for (let k = 0; k < nl; k++) { const an = (k + .5) / nl * Math.PI * 2, cx = Math.cos(an) * rr * 1.005, cy = Math.sin(an) * rr * 1.005; for (const f of [-1, 1]) { const b2 = mesh(new THREE.BoxGeometry(.055 / s0.x, d, ww * .3 / s0.z), lmat('tyre'), cx, cy, f * ww * .17 / s0.z, 0, 0, an + Math.PI / 2, n); b2.rotation.order = 'ZYX'; b2.rotation.y = f * .55; b2.castShadow = false; if (k % 2) { const sh = mesh(new THREE.BoxGeometry(.07 / s0.x, d * .8, ww * .1 / s0.z), lmat('tyre'), cx, cy, f * ww * .44 / s0.z, 0, 0, an + Math.PI / 2, n); sh.castShadow = false } } } } });
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
 }
