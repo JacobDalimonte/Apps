@@ -3,7 +3,7 @@
 // rear (the REAR button, on a cooldown) and bumper (works on contact). Small cars get hood + rear, mid cars add the roof,
 // big cars add the bumper.
 const SLOTK = ['hood', 'roof', 'rear', 'bump'], SLOTN = {hood: 'Hood', roof: 'Roof Turret', rear: 'Rear', bump: 'Bumper'};
-const SLOTD = {hood: 'Fires ahead while you hold FIRE. Auto-aim swings it 30° either side.', roof: 'A turret: turns all the way round and fires at the nearest car you can see while you hold FIRE.', rear: 'Press REAR. Recharges after every use.', bump: 'Works on its own whenever you hit a car with your front end.'};
+const SLOTD = {hood: 'Fires on its own whenever a car is in front of you. Auto-aim swings it 30° either side.', roof: 'A turret: turns all the way round and fires at the nearest car you can see while you hold the turret button (Space on a keyboard). Replaces the car\'s special.', rear: 'Press REAR. Recharges after every use.', bump: 'Works on its own whenever you hit a car with your front end.'};
 const CSIZE = {Rustbucket: 3, Gnat: 2, Scoop: 3, Stinger: 3, 'Soccer Mom': 3, Cabbie: 3, Brick: 4, Mule: 4, Bulldog: 4, 'Dune Bug': 2, Switchblade: 2, Rattler: 3, Hearse: 3, Fang: 3, 'Garbage King': 4, Hellfire: 2, Voidrunner: 2, Comet: 2, Warhorse: 4, 'Rocket Sled': 2, Phantom: 2};
 const slotsOf = i => { const n = CSIZE[CARS[i].name] || 3; return n >= 4 ? SLOTK.slice() : n === 3 ? ['hood', 'roof', 'rear'] : ['hood', 'rear'] };
 // t: how it works · m: what sits on the car · col: its colour · p: price
@@ -20,14 +20,14 @@ const WPN = [
  {k:'rail', s:'hood', n:'Rail Gun', d:'Charges for a beat, then a blue line straight through everything.', p:16000, t:'rail', m:'gun_laser', rate:1.3, range:70, col:'#2fd0ff', long:1},
  {k:'acid', s:'hood', n:'Acid Hose', d:'Lobs green globs that leave sizzling puddles.', p:9000, t:'acid', m:'acid', rate:.3, range:24, col:'#7dff3a'},
  // ---- roof: 360° turrets ----
- {k:'rkpod', s:'roof', n:'Rocket Pod', d:'A homing rocket every second and a half.', p:8000, t:'rocket', m:'rockets', rate:1.5, range:60, col:'#ffc070'},
- {k:'tgun', s:'roof', n:'Turret Gun', d:'A machine gun on a ring mount. Green tracers, all the way round.', p:6000, t:'bul', m:'gun_mg', rate:.11, sp:150, spread:.03, col:'#5fff7a', w:2},
- {k:'mortar', s:'roof', n:'Mortar', d:'Lobs a fat shell high over walls. Big bang where it lands.', p:9000, t:'mortar', m:'mortar', rate:1.9, range:55, col:'#ffb020'},
- {k:'fworks', s:'roof', n:'Firework Battery', d:'Three homing fireworks in every colour.', p:7000, t:'fworks', m:'fworks', rate:2.1, range:50, col:'#ff5ad0'},
- {k:'tcoil', s:'roof', n:'Tesla Coil', d:'Zaps the nearest car, then the one next to it.', p:12000, t:'tesla', m:'tcoil', rate:.9, range:20, chain:2, col:'#9fe8ff'},
- {k:'lturret', s:'roof', n:'Laser Turret', d:'Cyan light bolts on a spinning mount.', p:10000, t:'bul', m:'gun_laser', rate:.18, sp:230, spread:.004, col:'#2fe0ff', w:2.6, snd:0},
- {k:'swarm', s:'roof', n:'Swarm Pod', d:'Six little rockets in a fan, every three seconds.', p:11000, t:'swarm', m:'rockets2', rate:3, range:50, col:'#ff7a1a'},
- {k:'flak', s:'roof', n:'Flak Cannon', d:'Shells that burst in the air right over their target.', p:9000, t:'flak', m:'flak', rate:1.1, range:50, col:'#ffd23f'},
+ {k:'rkpod', s:'roof', lb:'ROCKETS', n:'Rocket Pod', d:'A homing rocket every second and a half.', p:8000, t:'rocket', m:'rockets', rate:1.5, range:60, col:'#ffc070'},
+ {k:'tgun', s:'roof', lb:'TURRET', n:'Turret Gun', d:'A machine gun on a ring mount. Green tracers, all the way round.', p:6000, t:'bul', m:'gun_mg', rate:.11, sp:150, spread:.03, col:'#5fff7a', w:2},
+ {k:'mortar', s:'roof', lb:'MORTAR', n:'Mortar', d:'Lobs a fat shell high over walls. Big bang where it lands.', p:9000, t:'mortar', m:'mortar', rate:1.9, range:55, col:'#ffb020'},
+ {k:'fworks', s:'roof', lb:'FIREWORK', n:'Firework Battery', d:'Three homing fireworks in every colour.', p:7000, t:'fworks', m:'fworks', rate:2.1, range:50, col:'#ff5ad0'},
+ {k:'tcoil', s:'roof', lb:'TESLA', n:'Tesla Coil', d:'Zaps the nearest car, then the one next to it.', p:12000, t:'tesla', m:'tcoil', rate:.9, range:20, chain:2, col:'#9fe8ff'},
+ {k:'lturret', s:'roof', lb:'LASER', n:'Laser Turret', d:'Cyan light bolts on a spinning mount.', p:10000, t:'bul', m:'gun_laser', rate:.18, sp:230, spread:.004, col:'#2fe0ff', w:2.6, snd:0},
+ {k:'swarm', s:'roof', lb:'SWARM', n:'Swarm Pod', d:'Six little rockets in a fan, every three seconds.', p:11000, t:'swarm', m:'rockets2', rate:3, range:50, col:'#ff7a1a'},
+ {k:'flak', s:'roof', lb:'FLAK', n:'Flak Cannon', d:'Shells that burst in the air right over their target.', p:9000, t:'flak', m:'flak', rate:1.1, range:50, col:'#ffd23f'},
  // ---- rear: the REAR button ----
  {k:'mines', s:'rear', lb:'MINES', n:'Mine Dropper', d:'Drops a mine. It arms in a second and waits.', p:3000, t:'mine', m:'mines', cd:1.6, col:'#ff2a1a'},
  {k:'oil', s:'rear', lb:'OIL', n:'Oil Slick', d:'A wide black slick. Anyone on it spins out.', p:3500, t:'oil', m:'oil', cd:5, col:'#c9a27a'},

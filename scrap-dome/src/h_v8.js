@@ -255,7 +255,7 @@ function puStep(dt) {
 function aiWeapons(c, ai, t, d, ang) {
  if (!G.guns || !t) return;
  if (c.rearW && (c.rearCD || 0) <= 0 && G.t > (ai.wpT || 0)) { const behind = G.cars.some(o => { if (o === c || !o.alive) return false; const [u, v] = toLocal(c, o.x, o.z); return u < -2 && u > -22 && M.abs(v) < 6 }); if (behind || M.random() < .2) { rearFire(c); ai.wpT = G.t + rnd(2, 5) / ai.aggr } }
- if (c.spCD <= 0 && G.t > ai.spT) { const q = AIK[spOf(c.i)[0]], back = M.abs(ang) > 2.4, ahead = M.abs(ang) < .3;
+ if (!c.roofW && c.spCD <= 0 && G.t > ai.spT) { const q = AIK[spOf(c.i)[0]], back = M.abs(ang) > 2.4, ahead = M.abs(ang) < .3;
   const behind = () => G.cars.some(o => { if (o === c || !o.alive) return false; const [u, v] = toLocal(c, o.x, o.z); return u < -2 && u > -q[1] && M.abs(v) < 4 });
   if (d >= q[0] && d <= q[1] && (q[2] === 'a' || (q[2] === 'f' && ahead) || (q[2] === 'r' && (back || behind())))) { special(c); ai.spT = G.t + rnd(1, 4) / ai.aggr } }
  if (c.hp < c.hpMax * .35 && !ai.fixGo) { let best = null, bd = 45; for (const p of PU) if (p.k === 'fix' && p.t <= 0) { const dd = M.hypot(p.x - c.x, p.z - c.z); if (dd < bd) { bd = dd; best = p } } if (best) { ai.fixGo = best; ai.fixT = 6 } }

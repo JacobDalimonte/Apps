@@ -372,7 +372,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import './w3.js';
+import './w3.js?v=60cf6863';
 const W3 = window.W3; window.__sdOK = 1;
 const $ = i => document.getElementById(i), M = Math, TAU = M.PI * 2, GRAV = 9.81;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t, rnd = (a = 1, b) => b === undefined ? M.random() * a : a + M.random() * (b - a), pick = a => a[M.random() * a.length | 0];
@@ -1590,7 +1590,7 @@ function puStep(dt) {
 function aiWeapons(c, ai, t, d, ang) {
  if (!G.guns || !t) return;
  if (c.rearW && (c.rearCD || 0) <= 0 && G.t > (ai.wpT || 0)) { const behind = G.cars.some(o => { if (o === c || !o.alive) return false; const [u, v] = toLocal(c, o.x, o.z); return u < -2 && u > -22 && M.abs(v) < 6 }); if (behind || M.random() < .2) { rearFire(c); ai.wpT = G.t + rnd(2, 5) / ai.aggr } }
- if (c.spCD <= 0 && G.t > ai.spT) { const q = AIK[spOf(c.i)[0]], back = M.abs(ang) > 2.4, ahead = M.abs(ang) < .3;
+ if (!c.roofW && c.spCD <= 0 && G.t > ai.spT) { const q = AIK[spOf(c.i)[0]], back = M.abs(ang) > 2.4, ahead = M.abs(ang) < .3;
   const behind = () => G.cars.some(o => { if (o === c || !o.alive) return false; const [u, v] = toLocal(c, o.x, o.z); return u < -2 && u > -q[1] && M.abs(v) < 4 });
   if (d >= q[0] && d <= q[1] && (q[2] === 'a' || (q[2] === 'f' && ahead) || (q[2] === 'r' && (back || behind())))) { special(c); ai.spT = G.t + rnd(1, 4) / ai.aggr } }
  if (c.hp < c.hpMax * .35 && !ai.fixGo) { let best = null, bd = 45; for (const p of PU) if (p.k === 'fix' && p.t <= 0) { const dd = M.hypot(p.x - c.x, p.z - c.z); if (dd < bd) { bd = dd; best = p } } if (best) { ai.fixGo = best; ai.fixT = 6 } }
@@ -1601,7 +1601,7 @@ function aiWeapons(c, ai, t, d, ang) {
 // rear (the REAR button, on a cooldown) and bumper (works on contact). Small cars get hood + rear, mid cars add the roof,
 // big cars add the bumper.
 const SLOTK = ['hood', 'roof', 'rear', 'bump'], SLOTN = {hood: 'Hood', roof: 'Roof Turret', rear: 'Rear', bump: 'Bumper'};
-const SLOTD = {hood: 'Fires ahead while you hold FIRE. Auto-aim swings it 30° either side.', roof: 'A turret: turns all the way round and fires at the nearest car you can see while you hold FIRE.', rear: 'Press REAR. Recharges after every use.', bump: 'Works on its own whenever you hit a car with your front end.'};
+const SLOTD = {hood: 'Fires on its own whenever a car is in front of you. Auto-aim swings it 30° either side.', roof: 'A turret: turns all the way round and fires at the nearest car you can see while you hold the turret button (Space on a keyboard). Replaces the car\'s special.', rear: 'Press REAR. Recharges after every use.', bump: 'Works on its own whenever you hit a car with your front end.'};
 const CSIZE = {Rustbucket: 3, Gnat: 2, Scoop: 3, Stinger: 3, 'Soccer Mom': 3, Cabbie: 3, Brick: 4, Mule: 4, Bulldog: 4, 'Dune Bug': 2, Switchblade: 2, Rattler: 3, Hearse: 3, Fang: 3, 'Garbage King': 4, Hellfire: 2, Voidrunner: 2, Comet: 2, Warhorse: 4, 'Rocket Sled': 2, Phantom: 2};
 const slotsOf = i => { const n = CSIZE[CARS[i].name] || 3; return n >= 4 ? SLOTK.slice() : n === 3 ? ['hood', 'roof', 'rear'] : ['hood', 'rear'] };
 // t: how it works · m: what sits on the car · col: its colour · p: price
@@ -1618,14 +1618,14 @@ const WPN = [
  {k:'rail', s:'hood', n:'Rail Gun', d:'Charges for a beat, then a blue line straight through everything.', p:16000, t:'rail', m:'gun_laser', rate:1.3, range:70, col:'#2fd0ff', long:1},
  {k:'acid', s:'hood', n:'Acid Hose', d:'Lobs green globs that leave sizzling puddles.', p:9000, t:'acid', m:'acid', rate:.3, range:24, col:'#7dff3a'},
  // ---- roof: 360° turrets ----
- {k:'rkpod', s:'roof', n:'Rocket Pod', d:'A homing rocket every second and a half.', p:8000, t:'rocket', m:'rockets', rate:1.5, range:60, col:'#ffc070'},
- {k:'tgun', s:'roof', n:'Turret Gun', d:'A machine gun on a ring mount. Green tracers, all the way round.', p:6000, t:'bul', m:'gun_mg', rate:.11, sp:150, spread:.03, col:'#5fff7a', w:2},
- {k:'mortar', s:'roof', n:'Mortar', d:'Lobs a fat shell high over walls. Big bang where it lands.', p:9000, t:'mortar', m:'mortar', rate:1.9, range:55, col:'#ffb020'},
- {k:'fworks', s:'roof', n:'Firework Battery', d:'Three homing fireworks in every colour.', p:7000, t:'fworks', m:'fworks', rate:2.1, range:50, col:'#ff5ad0'},
- {k:'tcoil', s:'roof', n:'Tesla Coil', d:'Zaps the nearest car, then the one next to it.', p:12000, t:'tesla', m:'tcoil', rate:.9, range:20, chain:2, col:'#9fe8ff'},
- {k:'lturret', s:'roof', n:'Laser Turret', d:'Cyan light bolts on a spinning mount.', p:10000, t:'bul', m:'gun_laser', rate:.18, sp:230, spread:.004, col:'#2fe0ff', w:2.6, snd:0},
- {k:'swarm', s:'roof', n:'Swarm Pod', d:'Six little rockets in a fan, every three seconds.', p:11000, t:'swarm', m:'rockets2', rate:3, range:50, col:'#ff7a1a'},
- {k:'flak', s:'roof', n:'Flak Cannon', d:'Shells that burst in the air right over their target.', p:9000, t:'flak', m:'flak', rate:1.1, range:50, col:'#ffd23f'},
+ {k:'rkpod', s:'roof', lb:'ROCKETS', n:'Rocket Pod', d:'A homing rocket every second and a half.', p:8000, t:'rocket', m:'rockets', rate:1.5, range:60, col:'#ffc070'},
+ {k:'tgun', s:'roof', lb:'TURRET', n:'Turret Gun', d:'A machine gun on a ring mount. Green tracers, all the way round.', p:6000, t:'bul', m:'gun_mg', rate:.11, sp:150, spread:.03, col:'#5fff7a', w:2},
+ {k:'mortar', s:'roof', lb:'MORTAR', n:'Mortar', d:'Lobs a fat shell high over walls. Big bang where it lands.', p:9000, t:'mortar', m:'mortar', rate:1.9, range:55, col:'#ffb020'},
+ {k:'fworks', s:'roof', lb:'FIREWORK', n:'Firework Battery', d:'Three homing fireworks in every colour.', p:7000, t:'fworks', m:'fworks', rate:2.1, range:50, col:'#ff5ad0'},
+ {k:'tcoil', s:'roof', lb:'TESLA', n:'Tesla Coil', d:'Zaps the nearest car, then the one next to it.', p:12000, t:'tesla', m:'tcoil', rate:.9, range:20, chain:2, col:'#9fe8ff'},
+ {k:'lturret', s:'roof', lb:'LASER', n:'Laser Turret', d:'Cyan light bolts on a spinning mount.', p:10000, t:'bul', m:'gun_laser', rate:.18, sp:230, spread:.004, col:'#2fe0ff', w:2.6, snd:0},
+ {k:'swarm', s:'roof', lb:'SWARM', n:'Swarm Pod', d:'Six little rockets in a fan, every three seconds.', p:11000, t:'swarm', m:'rockets2', rate:3, range:50, col:'#ff7a1a'},
+ {k:'flak', s:'roof', lb:'FLAK', n:'Flak Cannon', d:'Shells that burst in the air right over their target.', p:9000, t:'flak', m:'flak', rate:1.1, range:50, col:'#ffd23f'},
  // ---- rear: the REAR button ----
  {k:'mines', s:'rear', lb:'MINES', n:'Mine Dropper', d:'Drops a mine. It arms in a second and waits.', p:3000, t:'mine', m:'mines', cd:1.6, col:'#ff2a1a'},
  {k:'oil', s:'rear', lb:'OIL', n:'Oil Slick', d:'A wide black slick. Anyone on it spins out.', p:3500, t:'oil', m:'oil', cd:5, col:'#c9a27a'},
@@ -2211,11 +2211,13 @@ function playerInput(c) {
  if (GP.on && (inp.gpS || inp.gpT)) { st = inp.gpS; th = clamp(inp.gpT, -1, 1) }
  const kL = kb.ArrowLeft || kb.a, kR = kb.ArrowRight || kb.d, kU = kb.ArrowUp || kb.w, kD = kb.ArrowDown || kb.s;
  if (kL || kR || kU || kD) { st = (kR ? 1 : 0) - (kL ? 1 : 0); th = (kU ? 1 : 0) - (kD ? 1 : 0) }
- ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb[' '] || kb.f) && G.guns ? 1 : 0;
- if (S.set.auto && G.guns && !ip.fire && lockOn(c, AIM_ARC, GUN_RANGE * .85)) ip.fire = 1;
+ ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb.f) && G.guns ? 1 : 0;
+ // forward guns always fire on their own when a car is in your sights
+ if (G.guns && !ip.fire && lockOn(c, AIM_ARC, GUN_RANGE * .85)) ip.fire = 1;
+ const sec = !!(inp.sp || inp.gpSp || kb[' '] || kb.e || kb.r); ip.roof = c.roofW && G.guns ? sec : 0;
  if ((inp.rk || kb.q) && G.guns) { if (!rearFire(c) && inp.rk) sfx.click(); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
  if (inp.aoe || kb.g) { if (!shockwave(c) && inp.aoe) sfx.click(); inp.aoe = 0; kb.g = 0 }
- if ((inp.sp || kb.e || kb.r) && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } inp.sp = 0; kb.e = 0; kb.r = 0 }
+ if (!c.roofW && sec && !c.secWas && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } } c.secWas = sec;
  if (c.boost && !c.wasB) sfx.turbo(); c.wasB = c.boost;
 }
 
@@ -2262,9 +2264,9 @@ function hud(dt) {
  if (!G || G.demo) return; const me = G.me, hpF = clamp(me.hp / me.hpMax, 0, 1);
  hudT -= dt; if (hudT <= 0) { hudT = .1;
   $('hpN').textContent = CARS[me.i].name; $('hpP').textContent = M.ceil(hpF * 100) + '%'; $('hpI').style.transform = `scaleX(${hpF})`; $('hpS').style.transform = `scaleX(${hpF})`; $('hpBar').className = 'hpb' + (hpF < .25 ? ' low' : hpF < .5 ? ' mid' : '');
-  $('boostI').style.transform = `scaleX(${me.tank / me.ph.tank})`; const sp = spOf(me.i); { const rw = me.rearW, cd = M.max(0, me.rearCD || 0); $('bRk').classList.toggle('emp', !rw); $('rkN').textContent = rw ? rw.lb : 'REAR'; $('nRk').textContent = !rw ? '–' : cd > 0 ? M.ceil(cd) : 'GO'; $('bRk').style.setProperty('--cd', (rw && cd > 0 ? cd / (me.rearMax || 1) * 360 : 0) + 'deg'); $('bRk').classList.toggle('rdy', !!rw && cd <= 0) } $('spN').textContent = sp[5].toUpperCase(); $('bSp').style.setProperty('--sc', sp[4]);
-  { const ac = me.aoeCD > 0 ? clamp(me.aoeCD / AOE_CD, 0, 1) : 0; $('bAoe').style.setProperty('--cd', (ac * 360) + 'deg'); $('bAoe').classList.toggle('rdy', !ac); $('nAoe').textContent = ac ? M.ceil(me.aoeCD) : 'GO'; $('bFire').classList.toggle('auto', !!S.set.auto) }
-  const cd = me.spCD > 0 ? clamp(me.spCD / me.spMax, 0, 1) : 0; $('bSp').style.setProperty('--cd', (cd * 360) + 'deg'); $('bSp').classList.toggle('rdy', cd === 0); $('nSp').textContent = cd ? M.ceil(me.spCD) : 'GO';
+  $('boostI').style.transform = `scaleX(${me.tank / me.ph.tank})`; const sp = spOf(me.i); { const rw = me.rearW, cd = M.max(0, me.rearCD || 0); $('bRk').classList.toggle('emp', !rw); $('rkN').textContent = rw ? rw.lb : 'REAR'; $('nRk').textContent = !rw ? '–' : cd > 0 ? M.ceil(cd) : 'GO'; $('bRk').style.setProperty('--cd', (rw && cd > 0 ? cd / (me.rearMax || 1) * 360 : 0) + 'deg'); $('bRk').classList.toggle('rdy', !!rw && cd <= 0) } const rf = me.roofW; $('spN').textContent = rf ? rf.lb : sp[5].toUpperCase(); $('bSp').style.setProperty('--sc', rf ? rf.col : sp[4]);
+  { const ac = me.aoeCD > 0 ? clamp(me.aoeCD / AOE_CD, 0, 1) : 0; $('bAoe').style.setProperty('--cd', (ac * 360) + 'deg'); $('bAoe').classList.toggle('rdy', !ac); $('nAoe').textContent = ac ? M.ceil(me.aoeCD) : 'GO'; $('bFire').classList.toggle('auto', true) }
+  const cd = me.roofW ? (me.roofT > 0 && me.roofW.rate > .5 ? clamp(me.roofT / me.roofW.rate, 0, 1) : 0) : me.spCD > 0 ? clamp(me.spCD / me.spMax, 0, 1) : 0; $('bSp').style.setProperty('--cd', (cd * 360) + 'deg'); $('bSp').classList.toggle('rdy', cd === 0); $('nSp').textContent = me.roofW ? (cd ? '…' : 'GO') : cd ? M.ceil(me.spCD) : 'GO';
   gpHud(me);
   { const t = S.sv[me.i].reduce((a, b) => a + b, 0); $('salvI').style.transform = `scaleX(${t / 400})`; $('salvL').textContent = S.ff[me.i] ? 'FINAL FORM' : 'SALVAGE ' + M.round(t / 4) + '%' } $('bTurbo').classList.toggle('emp', me.tank < .2);
   const alive = G.cars.filter(c => c.alive).length;
@@ -2302,7 +2304,7 @@ function tick(dt) {
    for (let it = 0; it < 4; it++) { carHits(G.cars); for (const c of G.cars) wallHits(c) } }
   if (n >= 8) simAcc = 0;
   for (const c of G.cars) { if (c.inp.fire && c.alive) fireGuns(c, dt); else if (c.gun && c.gun.spin) c.spin2 = M.max(0, (c.spin2 || 0) - dt);
-   loStep(c, dt); if (c.roofW) roofStep(c, dt, c.inp.fire || (c.ai && !c.civ && ((G.t * .25 + c.i * .37) % 1) < .6)) }
+   loStep(c, dt); if (c.roofW) roofStep(c, dt, c.me ? c.inp.roof : (c.ai && !c.civ && ((G.t * .25 + c.i * .37) % 1) < .6)) }
   bulStep(dt); rkStep(dt); mnStep(dt); propStep(dt); puStep(dt); v8Step(dt);
   rules(dt)
  }
@@ -2604,9 +2606,10 @@ new MutationObserver(() => $('rGar').classList.toggle('hide', !!(G && G.o.arcade
 // ================= INPUT =================
 const lastTap = {};
 // right-thumb buttons. Hold FIRE and roll the thumb onto another button to use it without letting go of the trigger
-const BTN = {bFire: ['fire', 1], bTurbo: ['boost', 1], bHb: ['hb', 1], bBack: ['back', 1], bRk: ['rk', 0], bSp: ['sp', 0], bAoe: ['aoe', 0]};
+const BTN = {bFire: ['fire', 1], bTurbo: ['boost', 1], bHb: ['hb', 1], bBack: ['back', 1], bRk: ['rk', 0], bSp: ['sp', 1], bAoe: ['aoe', 0]};
 // double-tap FIRE to switch auto-fire on or off; it fires on its own whenever a car is in your sights
-function toggleAuto() { S.set.auto = S.set.auto ? 0 : 1; save(); $('bFire').classList.toggle('auto', !!S.set.auto); if (G && !G.demo) { sub(S.set.auto ? 'Auto-fire on. Double-tap FIRE to turn it off' : 'Auto-fire off', 1.6); sfx.click() } }
+function toggleAuto() { return; // forward guns always auto-fire now
+ S.set.auto = S.set.auto ? 0 : 1; save(); $('bFire').classList.toggle('auto', !!S.set.auto); if (G && !G.demo) { sub(S.set.auto ? 'Auto-fire on. Double-tap FIRE to turn it off' : 'Auto-fire off', 1.6); sfx.click() } }
 function press(id, on) { const [k, held] = BTN[id], b = $(id); if (on && id === 'bFire') { const now = performance.now(); if (now - (lastTap.fire2 || 0) < 300) toggleAuto(); lastTap.fire2 = now } if (on) { if (!held) { const now = performance.now(); if (now - (lastTap[k] || 0) < 320) inp[k + 'C'] = 1; lastTap[k] = now } inp[k] = 1; b.classList.add('on') } else { if (held) inp[k] = 0; b.classList.remove('on') } }
 for (const id in BTN) { const b = $(id); let over = null, down = 0;
  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId) } catch (_) {} down = 1; over = null; press(id, 1); audio() });
@@ -2667,7 +2670,7 @@ function gpPoll() {
    inp.gpS = M.abs(ax) > .12 ? M.sign(ax) * (M.abs(ax) - .12) / .88 : 0; inp.gpT = v(7) - v(6); if (M.abs(ay) > .5 && !v(7) && !v(6)) inp.gpT = -ay;
    inp.fire = on(5) ? 1 : 0; inp.boost = on(0) ? 1 : 0; inp.hb = on(1) ? 1 : 0; inp.back = on(10) ? 1 : 0; if (hit(4)) inp.aoe = 1;
    if (hit(2)) { const now = performance.now(); if (now - (GP.xT || 0) < 320) inp.rkC = 1; GP.xT = now; inp.rk = 1 }
-   if (hit(3)) inp.sp = 1; if (hit(8)) camNext(); if (hit(9)) pause()
+   inp.gpSp = on(3) ? 1 : 0; if (hit(8)) camNext(); if (hit(9)) pause()
   } else {
    // menus: the D-pad or stick moves between buttons, A presses, B goes back, Menu resumes
    inp.gpS = inp.gpT = 0; inp.fire = 0;
