@@ -8,10 +8,22 @@ const TownScript = preload("res://town.gd")
 const PIECE_LAYER := 2
 const ACTIVE_CAP := 450          # most loose debris pieces simulated at once
 const SETTLE_TIME := 6.0         # seconds before loose debris settles into rubble
-const CARS := ["rustbucket", "gnat", "scoop", "stinger", "soccer-mom", "cabbie", "brick", "mule", "hook", "bulldog", "dune-bug", "switchblade", "rattler", "hearse", "fang", "stretch", "juggernaut", "garbage-king", "thunder-bus", "hellfire", "voidrunner", "comet", "warhorse", "rocket-sled", "phantom"]
+const PAY_PIECE := 5
+const PAY_BLAST := 250
+const PAY_TARGET := 1500
 
 var car: RigidBody3D
-var car_i := 12
+var G
+var earned := 0
+var hud_money: Label
+var paused_game := false
+var pause_ui: CanvasLayer
+var end_ui: CanvasLayer
+var sounds := {}
+var players: Array = []
+var sfx_t := {}
+var engine_snd: AudioStreamPlayer
+var fonts := {}
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
@@ -40,9 +52,16 @@ var testing := false
 
 func _ready() -> void:
 	randomize()
+	G = get_node_or_null("/root/Game")
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_sfx()
 	shot_mode = OS.get_environment("KD_SHOT") != ""
 	testing = OS.get_environment("KD_TEST") != ""
 	_setup_env()
+	if G:
+		var q := int(G.data.settings.get("shadows", 2))
+		sun.shadow_enabled = q > 0
+		RenderingServer.directional_shadow_atlas_set_size(1024 if q == 1 else 4096, true)
 	props = new_group(self, false)
 	TownScript.new(self).build()
 	_spawn_car(Vector3(-24, 1.2, 2) if (shot_mode or testing) else Vector3(0, 1.2, 14))
@@ -246,7 +265,8 @@ func _spawn_car(p: Vector3) -> void:
 	car.set_script(CarScript)
 	car.position = p
 	car.main = self
-	car.model_name = CARS[car_i]
+	car.model_name = G.data.car if G else "rattler"
+	car.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(car)
 
 func _geyser(p: Vector3) -> void:
@@ -271,9 +291,6 @@ func _scorch(p: Vector3, r: float) -> void:
 	dc.rotation.y = randf() * TAU
 	add_child(dc)
 
-func _cycle_car(dir: int) -> void:
-	car_i = (car_i + dir + CARS.size()) % CARS.size()
-	car.set_model(CARS[car_i])
 
 func explosive(p: Vector3, kind: String) -> void:
 	var rb := RigidBody3D.new()
@@ -353,6 +370,14 @@ func release(rb: RigidBody3D, impulse: Vector3, at: Vector3) -> void:
 	rb.angular_velocity = Vector3(randf_range(-3, 3), randf_range(-3, 3), randf_range(-3, 3))
 	active.append([rb, 0.0])
 	smashed += 1
+	earned += PAY_PIECE
+	var kd: String = rb.get_meta("kind")
+	if kd == "wall" and randf() < 0.3:
+		sfx("glass", rb.global_position, -10.0, 0.06)
+	elif kd in ["pole", "metal", "hydrant"]:
+		sfx("metal", rb.global_position, -8.0, 0.08)
+	else:
+		sfx("wood", rb.global_position, -9.0, 0.05)
 	if randf() < 0.35:
 		_dust(rb.global_position, rb.get_meta("col"))
 	var kind: String = rb.get_meta("kind")
@@ -405,6 +430,10 @@ func check_group(h: Dictionary) -> void:
 	if h.target and not h.done and left < 0.4:
 		h.done = true
 		targets_done += 1
+		earned += PAY_TARGET
+		_popup("+%s  Building Flattened" % _money(PAY_TARGET))
+		if targets_done >= targets_total:
+			get_tree().create_timer(2.0).timeout.connect(_show_end)
 		if h.beacon:
 			h.beacon.queue_free()
 			h.beacon = null
@@ -443,6 +472,8 @@ func _explode(e: Dictionary) -> void:
 	var p: Vector3 = rb.global_position + Vector3(0, 0.8, 0)
 	var r: float = e.r
 	_boom_fx(p, e.power)
+	earned += PAY_BLAST
+	sfx("boom", p, 0.0, 0.0)
 	break_at(p, r, Vector3(0, 3.2, 0) * e.power, 6.0 * e.power)
 	# push everything loose nearby and set off neighbours
 	for other in explosives:
@@ -556,6 +587,9 @@ func _dust(p: Vector3, col: Color) -> void:
 	_particles(p, 6, 1.6, _quad_mat("dust", Color(1, 1, 1), false), 1.4, 2.0, -0.3, 60, _grad([Color(c.r, c.g, c.b, 0.55), Color(c.r, c.g, c.b, 0.0)]))
 
 func _boom_fx(p: Vector3, power: float) -> void:
+	_flip(p + Vector3(0, 1.0, 0), "explosion", 3, 6, 0.8, 4.5 * power, 5.0 * power, true)
+	_flip(p + Vector3(0, 0.6, 0), "fireball", 3, 4, 1.0, 3.5 * power, 7.0 * power, true)
+	_flip(p + Vector3(0, 2.0, 0), "blacksmoke", 5, 10, 3.5, 4.5 * power, 3.5 * power, false)
 	_particles(p, 40, 0.9, _quad_mat("fire", Color(1, 1, 1), true), 2.6 * power, 9.0 * power, 2.0, 180, _grad([Color(1, 0.95, 0.7, 1), Color(1, 0.55, 0.15, 0.9), Color(0.6, 0.15, 0.05, 0.0)]))
 	_particles(p, 30, 3.0, _quad_mat("smoke", Color(1, 1, 1), false), 3.2 * power, 4.0 * power, 1.2, 120, _grad([Color(0.2, 0.18, 0.16, 0.8), Color(0.3, 0.3, 0.3, 0.0)]), true, 2.6)
 	_particles(p, 60, 1.2, _quad_mat("spark", Color(1, 1, 1), true), 0.25, 18.0 * power, -14.0, 180, _grad([Color(1, 0.9, 0.5, 1), Color(1, 0.4, 0.1, 0.0)]), true, 0.6)
@@ -623,12 +657,18 @@ func _build_hud() -> void:
 	var vb := VBoxContainer.new()
 	panel.add_child(vb)
 	hud_goal = Label.new()
+	hud_goal.add_theme_font_override("font", _font("RussoOne"))
 	hud_goal.add_theme_font_size_override("font_size", 26)
 	hud_goal.add_theme_color_override("font_color", Color(1.0, 0.62, 0.25))
 	vb.add_child(hud_goal)
 	hud_label = Label.new()
 	hud_label.add_theme_font_size_override("font_size", 18)
 	vb.add_child(hud_label)
+	hud_money = Label.new()
+	hud_money.add_theme_font_override("font", _font("RussoOne"))
+	hud_money.add_theme_font_size_override("font_size", 34)
+	hud_money.add_theme_color_override("font_color", Color(0.55, 0.95, 0.35))
+	vb.add_child(hud_money)
 	hud_car = Label.new()
 	hud_car.add_theme_font_size_override("font_size", 16)
 	hud_car.add_theme_color_override("font_color", Color(0.6, 0.85, 1.0))
@@ -636,7 +676,7 @@ func _build_hud() -> void:
 	hud_tip = Label.new()
 	hud_tip.add_theme_font_size_override("font_size", 15)
 	hud_tip.add_theme_color_override("font_color", Color(0.75, 0.8, 0.85))
-	hud_tip.text = "Drive: WASD, or triggers and left stick   Aim: mouse or right stick   Fire: left click or RB   Handbrake: Space or A   Reset: R or Y"
+	hud_tip.text = "Drive: WASD, or triggers and left stick   Aim: mouse or right stick   Fire: left click or RB   Handbrake: Space or A   Reset: R or Y   Pause: Esc or Start"
 	hud_tip.position = Vector2(20, 0)
 	hud_tip.anchor_top = 1.0
 	hud_tip.anchor_bottom = 1.0
@@ -649,6 +689,8 @@ func _update_goal() -> void:
 
 # ---------------------------------------------------------------- loop
 func _physics_process(delta: float) -> void:
+	if paused_game:
+		return
 	for a in active:
 		a[1] += delta
 	var keep: Array = []
@@ -665,6 +707,10 @@ func _physics_process(delta: float) -> void:
 	active = keep
 
 func _process(delta: float) -> void:
+	if paused_game:
+		if Input.is_action_just_pressed("pause"):
+			_toggle_pause()
+		return
 	# burning houses come down piece by piece
 	for h in houses:
 		if h.burning >= 0.0 and not h.done:
@@ -717,11 +763,13 @@ func _process(delta: float) -> void:
 		cam.look_at(cam_pos + sh * 0.5, Vector3(0, 0, -1))
 		shake = max(0.0, shake - delta * 2.2)
 		hud_label.text = "Speed %d km/h    Smashed %d" % [int(spd * 3.6), smashed]
-		hud_car.text = "%s   (C / X or D-pad to switch car)" % String(CARS[car_i]).replace("-", " ").capitalize()
-	if Input.is_action_just_pressed("next_car"):
-		_cycle_car(1)
-	if Input.is_action_just_pressed("prev_car"):
-		_cycle_car(-1)
+		hud_car.text = String(G.car_info(G.data.car).name) if G else ""
+		hud_money.text = _money(earned)
+		if engine_snd:
+			engine_snd.pitch_scale = lerp(engine_snd.pitch_scale, 0.7 + clamp(spd / 30.0, 0.0, 1.6), min(1.0, delta * 5.0))
+			engine_snd.volume_db = -16.0 + clamp(spd / 30.0, 0.0, 1.0) * 5.0
+	if Input.is_action_just_pressed("pause") and not shot_mode:
+		_toggle_pause()
 	if shot_mode:
 		_shot_step(delta)
 	if OS.get_environment("KD_TEST") != "":
@@ -758,3 +806,232 @@ func _shot_step(delta: float) -> void:
 		shots_taken += 1
 	if shots_taken >= plan.size():
 		get_tree().quit()
+
+
+# ---------------------------------------------------------------- Kenney flipbook effects
+func _flip(p: Vector3, tex: String, frames: int, amount: int, life: float, size: float, vel: float, additive: bool) -> void:
+	var key := "flip_" + tex
+	if not mats.has(key):
+		var mt := StandardMaterial3D.new()
+		mt.albedo_texture = load("res://fx/%s.png" % tex)
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mt.vertex_color_use_as_albedo = true
+		mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mt.particles_anim_h_frames = frames
+		mt.particles_anim_v_frames = frames
+		mt.particles_anim_loop = false
+		if additive:
+			mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		mats[key] = mt
+	var ps := GPUParticles3D.new()
+	ps.amount = amount
+	ps.lifetime = life
+	ps.one_shot = true
+	ps.explosiveness = 0.85
+	ps.position = p
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 180
+	pm.initial_velocity_min = vel * 0.3
+	pm.initial_velocity_max = vel
+	pm.gravity = Vector3(0, 1.5 if not additive else 0.0, 0)
+	pm.damping_min = vel * 0.8
+	pm.damping_max = vel * 1.2
+	pm.scale_min = 0.7
+	pm.scale_max = 1.3
+	pm.angle_min = 0
+	pm.angle_max = 360
+	pm.anim_speed_min = 1.0
+	pm.anim_speed_max = 1.0
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = size * 0.25
+	if not additive:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0.85))
+		g.set_color(1, Color(1, 1, 1, 0.0))
+		var gt := GradientTexture1D.new()
+		gt.gradient = g
+		pm.color_ramp = gt
+	ps.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	q.material = mats[key]
+	ps.draw_pass_1 = q
+	add_child(ps)
+	ps.emitting = true
+	get_tree().create_timer(life + 0.5).timeout.connect(ps.queue_free)
+
+# ---------------------------------------------------------------- sound
+func _load_sfx() -> void:
+	for n in ["shot", "boom1", "boom2", "boom3", "glass1", "glass2", "hit1", "hit2", "metal1", "metal2", "scrape", "wood1", "wood2", "wood3", "wood4", "wood5"]:
+		var base: String = String(n).rstrip("0123456789")
+		if not sounds.has(base):
+			sounds[base] = []
+		sounds[base].append(load("res://sfx/%s.ogg" % n))
+	for i in range(16):
+		var a := AudioStreamPlayer.new()
+		add_child(a)
+		players.append(a)
+	engine_snd = AudioStreamPlayer.new()
+	var es: AudioStreamOggVorbis = load("res://sfx/engine.ogg")
+	es.loop = true
+	engine_snd.stream = es
+	engine_snd.volume_db = -16.0
+	engine_snd.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(engine_snd)
+	engine_snd.play()
+
+# one-shot sound, quieter the further it is from the car, with a per-sound cooldown so a collapse does not roar
+func sfx(name_: String, at: Vector3, vol: float, gap: float) -> void:
+	if not sounds.has(name_) or testing:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(sfx_t.get(name_, -9.0)) < gap:
+		return
+	sfx_t[name_] = now
+	var d := 0.0
+	if is_instance_valid(car):
+		d = car.global_position.distance_to(at)
+	var a: AudioStreamPlayer = null
+	for p in players:
+		if not p.playing:
+			a = p
+			break
+	if a == null:
+		return
+	var list: Array = sounds[name_]
+	a.stream = list[randi() % list.size()]
+	a.volume_db = vol - clamp(d / 3.0, 0.0, 18.0)
+	a.pitch_scale = randf_range(0.9, 1.1)
+	a.play()
+
+# ---------------------------------------------------------------- money, pause and the end screen
+func _money(n: int) -> String:
+	return G.fmt_money(n) if G else "$%d" % n
+
+func _font(n: String) -> FontFile:
+	if not fonts.has(n):
+		fonts[n] = load("res://fonts/%s.woff2" % n)
+	return fonts[n]
+
+var pop_cl: CanvasLayer
+func _popup(t: String) -> void:
+	if pop_cl == null:
+		pop_cl = CanvasLayer.new()
+		add_child(pop_cl)
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_override("font", _font("RussoOne"))
+	l.add_theme_font_size_override("font_size", 44)
+	l.add_theme_color_override("font_color", Color(1.0, 0.8, 0.25))
+	l.add_theme_constant_override("outline_size", 10)
+	l.add_theme_color_override("font_outline_color", Color(0.1, 0.03, 0.02))
+	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.position = Vector2(-400, 150)
+	l.size = Vector2(800, 60)
+	pop_cl.add_child(l)
+	var tw := create_tween()
+	tw.tween_property(l, "position:y", 110.0, 1.6)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.8)
+	tw.tween_callback(l.queue_free)
+
+func _menu_panel(title: String, sub: String, items: Array) -> CanvasLayer:
+	var cl := CanvasLayer.new()
+	cl.layer = 10
+	cl.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(cl)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.55)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cl.add_child(dim)
+	var vb := VBoxContainer.new()
+	vb.set_anchors_preset(Control.PRESET_CENTER)
+	vb.position = Vector2(-260, -230)
+	vb.custom_minimum_size = Vector2(520, 0)
+	vb.add_theme_constant_override("separation", 14)
+	dim.add_child(vb)
+	var t := Label.new()
+	t.text = title
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_override("font", _font("RussoOne"))
+	t.add_theme_font_size_override("font_size", 72)
+	t.add_theme_color_override("font_color", Color(0.89, 0.15, 0.11))
+	t.add_theme_constant_override("outline_size", 10)
+	t.add_theme_color_override("font_outline_color", Color(0.1, 0.02, 0.02))
+	vb.add_child(t)
+	if sub != "":
+		var s := Label.new()
+		s.text = sub
+		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		s.add_theme_font_override("font", _font("Barlow-600"))
+		s.add_theme_font_size_override("font_size", 28)
+		vb.add_child(s)
+	var first: Button = null
+	for it in items:
+		var b := Button.new()
+		b.text = it[0]
+		b.custom_minimum_size = Vector2(0, 66)
+		b.add_theme_font_override("font", _font("RussoOne"))
+		b.add_theme_font_size_override("font_size", 30)
+		for st in [["normal", 0.0], ["hover", 0.15], ["pressed", -0.15], ["focus", 0.15]]:
+			var sb := StyleBoxFlat.new()
+			var base: Color = it[2] if it.size() > 2 else Color(0.15, 0.17, 0.2)
+			sb.bg_color = base.lightened(st[1]) if st[1] >= 0 else base.darkened(-st[1])
+			sb.skew = Vector2(-0.25, 0)
+			sb.set_corner_radius_all(4)
+			if st[0] == "focus":
+				sb.border_color = Color(0.37, 0.89, 0.95)
+				sb.set_border_width_all(3)
+			b.add_theme_stylebox_override(st[0], sb)
+		b.pressed.connect(it[1])
+		vb.add_child(b)
+		if first == null:
+			first = b
+	first.call_deferred("grab_focus")
+	return cl
+
+func _toggle_pause() -> void:
+	if end_ui:
+		return
+	paused_game = not paused_game
+	get_tree().paused = paused_game
+	if paused_game:
+		pause_ui = _menu_panel("PAUSED", "Earned so far: " + _money(earned), [
+			["RESUME", _toggle_pause, Color(0.89, 0.15, 0.11)],
+			["RESTART", func(): _leave("res://main.tscn")],
+			["GARAGE", func(): _leave("res://menu.tscn")],
+			["QUIT GAME", func(): _leave("")],
+		])
+	elif pause_ui:
+		pause_ui.queue_free()
+		pause_ui = null
+
+func _show_end() -> void:
+	if end_ui:
+		return
+	end_ui = _menu_panel("STREET FLATTENED", "Smashed %d pieces.  Earned %s" % [smashed, _money(earned)], [
+		["KEEP SMASHING", func(): end_ui.queue_free(); end_ui = null, Color(0.89, 0.15, 0.11)],
+		["GARAGE", func(): _leave("res://menu.tscn")],
+		["PLAY AGAIN", func(): _leave("res://main.tscn")],
+	])
+
+var left_scene := false
+func _leave(to: String) -> void:
+	if left_scene:
+		return
+	left_scene = true
+	if G:
+		G.data.smashed_total = int(G.data.get("smashed_total", 0)) + smashed
+		G.add_money(earned)
+	get_tree().paused = false
+	if to == "":
+		get_tree().quit()
+	else:
+		get_tree().change_scene_to_file(to)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and not left_scene and G:
+		left_scene = true
+		G.add_money(earned)

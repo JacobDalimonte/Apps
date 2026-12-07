@@ -38,6 +38,9 @@ func _ready() -> void:
 	pm.bounce = 0.05
 	physics_material_override = pm
 	_setup_input()
+	var G = get_node_or_null("/root/Game")
+	if G:
+		paint_col = G.paint_of(model_name)
 	set_model(model_name)
 
 func set_model(n: String) -> void:
@@ -82,6 +85,7 @@ func set_model(n: String) -> void:
 	add_child(body_shape)
 	mass = clamp(aabb.size.x * aabb.size.z * aabb.size.y * 260.0, 1400.0, 9000.0)
 	engine_force = mass * 13.0
+	_apply_stats()
 	var hp := Vector3(0, 1.1, -half.z * 0.5)
 	if hood:
 		hp = model.transform * _xf_to(hood, model).origin
@@ -91,6 +95,27 @@ func set_model(n: String) -> void:
 		add_child(g)
 		_gun_mesh(g)
 		guns.append(g)
+
+var gun_dmg := 1.0
+var plow := 1.0
+var gun_rate := 0.075
+var ram := 1.0
+var blast_res := 1.0
+# Wreck Rally's stats and the car's own upgrades from the Garage
+func _apply_stats() -> void:
+	var G = get_node_or_null("/root/Game")
+	if G == null:
+		return
+	var c: Dictionary = G.car_info(model_name)
+	var e: int = G.up_level(model_name, "engine")
+	top_speed = c.spd / 12.5 + e * 1.6 + (3.0 if c.tr == "fire" else 0.0)
+	engine_force = mass * (c.acc / 22.0 + e * 1.3) * (1.25 if c.tr == "turbo" else 1.0)
+	grip = c.grip + G.up_level(model_name, "tires") * 0.6
+	steer_rate = 2.3 + G.up_level(model_name, "tires") * 0.12 + (0.3 if c.tr == "slip" else 0.0)
+	gun_dmg = 1.0 + G.up_level(model_name, "guns") * 0.3
+	gun_rate = 0.06 if c.tr == "guns" else 0.075
+	plow = 1.0 + G.up_level(model_name, "plow") * 0.3 + (0.5 if c.tr == "ram" else 0.0)
+	blast_res = 0.35 if c.tr == "blast" else 1.0
 
 func _all(n: Node) -> Array:
 	var out := []
@@ -148,7 +173,7 @@ func _gun_mesh(g: Node3D) -> void:
 func _setup_input() -> void:
 	var binds := {
 		"gas": [KEY_W, KEY_UP], "brake": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
-		"handbrake": [KEY_SPACE], "reset": [KEY_R], "fire_key": [KEY_F], "next_car": [KEY_C], "prev_car": [KEY_X],
+		"handbrake": [KEY_SPACE], "reset": [KEY_R], "fire_key": [KEY_F], "pause": [KEY_ESCAPE, KEY_P],
 	}
 	for a in binds:
 		if not InputMap.has_action(a):
@@ -157,8 +182,10 @@ func _setup_input() -> void:
 				var ev := InputEventKey.new()
 				ev.physical_keycode = k
 				InputMap.action_add_event(a, ev)
-	var pads := {"handbrake": JOY_BUTTON_A, "reset": JOY_BUTTON_Y, "next_car": JOY_BUTTON_DPAD_RIGHT, "prev_car": JOY_BUTTON_DPAD_LEFT}
+	var pads := {"handbrake": JOY_BUTTON_A, "reset": JOY_BUTTON_Y, "pause": JOY_BUTTON_START}
 	for a in pads:
+		if InputMap.action_get_events(a).any(func(x): return x is InputEventJoypadButton):
+			continue
 		var ev := InputEventJoypadButton.new()
 		ev.button_index = pads[a]
 		InputMap.action_add_event(a, ev)
@@ -195,6 +222,8 @@ func _physics_process(delta: float) -> void:
 		var sf: float = clamp(abs(fs) / 6.0, 0.0, 1.0) * sign(fs if abs(fs) > 0.5 else 1.0)
 		var want := -steer * steer_rate * sf * (1.35 if hb else 1.0)
 		angular_velocity.y = lerp(angular_velocity.y, want, min(1.0, delta * 6.0))
+	if main.paused_game:
+		return
 	if Input.is_action_just_pressed("reset"):
 		global_position = Vector3(global_position.x, 1.5, global_position.z)
 		rotation = Vector3(0, rotation.y, 0)
@@ -207,9 +236,9 @@ func _physics_process(delta: float) -> void:
 		n.basis = Basis(Vector3.UP, -st) * w[1] * Basis(Vector3(0, 0, 1), -spin)
 	if fs > 4.0:
 		var ahead := global_position + fwd * (half.z + 0.6 + fs * 0.05) + Vector3(0, 0.8, 0)
-		var n2: int = main.break_at(ahead, max(half.x, 1.0) + 0.3 + fs * 0.04, v * 0.14 + Vector3(0, 1.5, 0), fs * 0.3 * mass / 3000.0)
+		var n2: int = main.break_at(ahead, max(half.x, 1.0) + 0.3 + fs * 0.04, v * 0.14 + Vector3(0, 1.5, 0), fs * 0.3 * mass / 3000.0 * plow)
 		if n2 > 0:
-			linear_velocity *= maxf(0.8, 1.0 - n2 * 0.025 * 3000.0 / mass)
+			linear_velocity *= maxf(0.8, 1.0 - n2 * 0.025 * 3000.0 / mass / plow)
 	var st2 := PhysicsServer3D.body_get_direct_state(get_rid())
 	if st2:
 		var speed := v.length()
@@ -219,7 +248,7 @@ func _physics_process(delta: float) -> void:
 				continue
 			var p := st2.get_contact_collider_position(i)
 			if c is RigidBody3D and c.is_in_group("piece"):
-				main.break_at(p, 0.9 + speed * 0.05, (v + fwd * 4.0 * throttle) * 0.12 + Vector3(0, 1.0, 0), speed * 0.35 + absf(throttle) * 0.22)
+				main.break_at(p, 0.9 + speed * 0.05, (v + fwd * 4.0 * throttle) * 0.12 + Vector3(0, 1.0, 0), (speed * 0.35 + absf(throttle) * 0.22) * plow)
 			elif c is RigidBody3D and c.is_in_group("explosive") and speed > 6.0:
 				main.hit_explosive(c, speed * 0.25)
 	_aim_and_fire(delta)
@@ -250,7 +279,7 @@ func _aim_and_fire(delta: float) -> void:
 	fire_t -= delta
 	var firing := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed("fire_key") or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
 	if firing and fire_t <= 0.0 and guns.size() == 2:
-		fire_t = 0.075
+		fire_t = gun_rate
 		gun_side = -gun_side
 		var g: Node3D = guns[0 if gun_side < 0 else 1]
 		var dir: Vector3 = (-g.global_transform.basis.z).normalized()
@@ -264,10 +293,11 @@ func _aim_and_fire(delta: float) -> void:
 			end = res.position
 			var c = res.collider
 			if c is RigidBody3D and c.is_in_group("piece"):
-				main.damage_piece(c, 1.0, dir * c.mass * 2.0, end)
+				main.damage_piece(c, gun_dmg, dir * c.mass * 2.0, end)
 			elif c is RigidBody3D and c.is_in_group("explosive"):
-				main.hit_explosive(c, 1.0)
+				main.hit_explosive(c, gun_dmg)
 			main.impact(end)
 		main.tracer(from, end)
 		main.muzzle(from, dir)
+		main.sfx("shot", from, -14.0, 0.15)
 		main.shake = max(main.shake, 0.08)
