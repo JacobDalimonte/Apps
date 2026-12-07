@@ -30,10 +30,10 @@ const CARS = [
  {name:'Rattler',price:20000,spd:440,acc:400,grip:7.6,hp:165,col:'#d42a1e',stripe:'#fff',blurb:'All engine, no manners.'},
  {name:'Hearse',price:25000,spd:430,acc:345,grip:7.9,hp:235,col:'#1a1a1e',stripe:0,blurb:'There is somebody in the back. Do not look in the back.'},
  {name:'Fang',price:30000,spd:455,acc:385,grip:8.6,hp:155,col:'#f0301f',stripe:'#111',blurb:'Low, sharp and very fast.'},
- {name:'Whiplash',price:38000,spd:455,acc:370,grip:8.6,hp:190,col:'#f2f2f2',stripe:'#e3261b',blurb:'A rally coupe with a wing the size of a door. Corners sideways, on purpose.'},
- {name:'Deuce',price:45000,spd:470,acc:395,grip:8,hp:260,col:'#7a1424',stripe:0,blurb:'A 1930s hot rod with the engine on the outside. Loud, heavy and very proud of itself.'},
+ {name:'Whiplash',off:1,price:38000,spd:455,acc:370,grip:8.6,hp:190,col:'#f2f2f2',stripe:'#e3261b',blurb:'A rally coupe with a wing the size of a door. Corners sideways, on purpose.'},
+ {name:'Deuce',off:1,price:45000,spd:470,acc:395,grip:8,hp:260,col:'#7a1424',stripe:0,blurb:'A 1930s hot rod with the engine on the outside. Loud, heavy and very proud of itself.'},
  {name:'Garbage King',price:52000,spd:425,acc:330,grip:7.6,hp:390,col:'#3f7a4a',stripe:0,blurb:'Tuesday is his day. Every day is Tuesday.'},
- {name:'Blackjack',price:60000,spd:500,acc:430,grip:9,hp:210,col:'#16181b',stripe:'#e3261b',blurb:'A black race roadster. Low, mean and always one car length ahead.'},
+ {name:'Blackjack',off:1,price:60000,spd:500,acc:430,grip:9,hp:210,col:'#16181b',stripe:'#e3261b',blurb:'A black race roadster. Low, mean and always one car length ahead.'},
  {name:'Hellfire',price:70000,spd:510,acc:435,grip:9.2,hp:200,col:'#b3120a',stripe:'#ffb020',blurb:'The fastest thing on four wheels.'},
  {name:'Voidrunner',price:120000,spd:560,acc:470,grip:9.7,hp:225,col:'#5b2bd8',stripe:'#2fe0ff',blurb:'Nobody built it. It was just in the garage one day.'},
  {name:'Comet',price:160000,spd:585,acc:485,grip:9.9,hp:235,col:'#f2f2f2',stripe:'#2f7ff0',blurb:'It has been to space. It will not talk about it.'},
@@ -94,7 +94,7 @@ const RIM = [['','Chrome'],['#f2f2f2','White'],['#e3261b','Red'],['#16181b','Bla
 const FINS = [['','Gloss'],['metal','Metal'],['pearl','Pearl'],['matte','Matte'],['chrome','Chrome']];
 const STRIPES = ['None','Centre','Twin','Sides','Neon'];
 const ROOF = [['','None'],['wing','Wing'],['bar','Lights'],['rack','Rack'],['scoop','Scoop'],['jet','Jet Wing']];
-const FRONT = [['','None'],['bull','Bull Bar'],['plow','Ram Plate'],['jaw','Shark Jaw']];
+const FRONT = [['','None'],['bull','Bull Bar'],['plow','Ram Plate']];
 const DECAL = [['','None'],['num','Number'],['flames','Flames'],['check','Checker'],['bolt','Lightning']];
 const cos0 = i => ({paint:CARS[i].col,fin:'',stripe:CARS[i].stripe ? 1 : 0,glow:'',rim:'',roof:'',front:'',decal:'',flame:'',kit:''});
 function look(cs) { const h = cs.paint, l = parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .6 + parseInt(h.slice(5, 7), 16) * .1; return {col:h,cos:{stripe:cs.stripe,sc:l > 150 ? '#16181b' : '#f4f4f4',glow:cs.glow,rim:cs.rim,fin:cs.fin || '',roof:cs.roof || '',front:cs.front || '',decal:cs.decal || '',flame:cs.flame || '',kit:cs.kit || ''}} }
@@ -106,7 +106,7 @@ const sv0 = () => [0, 0, 0, 0], svLv = v => v >= 100 ? 2 : v >= 50 ? 1 : 0;
 // what the car shows: the better of what was bought and what was salvaged. The Final Form absorbs the bolt-ons
 function visUp(u, sv, ff) { if (ff) return {engine: 0, tires: 4, armor: 0, exhaust: 3, guns: u.guns, susp: 3};
  const l = sv.map(svLv); return {engine: M.max(u.engine, [0, 1, 3][l[0]]), armor: M.max(u.armor, [0, 2, 4][l[1]]), exhaust: M.max(u.exhaust, [0, 2, 3][l[2]]), tires: M.max(u.tires, [0, 2, 4][l[3]]), susp: M.max(u.susp, [0, 1, 3][l[3]]), guns: u.guns} }
-function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: 'jaw', decal: '', flame: '', kit: ''}} }
+function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: '', decal: '', flame: '', kit: ''}} }
 function phys(i, u, sv) {
  const c = CARS[i]; u = u || up0(); sv = sv || sv0(); const k = sv.map(v => v / 100), p = physB(c, u);
  p.vmax *= 1 + .1 * k[0]; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
@@ -147,17 +147,19 @@ const EVENTS = [
 
 // ================= SAVE =================
 const KEY = 'scrapdome1';
+// retired cars: refund their price once and move the driver to a car that is still in the game
+function retire() { for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i] && i) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 } }
 const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
  set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
 let S = def0();
 function load() {
  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.owned) { const d = def0(); S = Object.assign(d, j); if (j.set && !j.set.camv) { j.set.cam = j.set.cam === 2 ? 4 : j.set.cam === 0 ? 0 : 2; j.set.camv = 1 } for (const k of ['st','q','set','aq']) S[k] = Object.assign(def0()[k], j[k] || {});
-  for (let i = 0; i < CARS.length; i++) { if (S.owned[i] === undefined) S.owned[i] = 0; S.up[i] = Object.assign(up0(), S.up[i] || {}); S.cos[i] = Object.assign(cos0(i), S.cos[i] || {}); if (!Array.isArray(S.sv[i])) S.sv[i] = sv0(); if (S.ff[i] === undefined) S.ff[i] = 0 } return } } catch (e) {}
+  for (let i = 0; i < CARS.length; i++) { if (S.owned[i] === undefined) S.owned[i] = 0; S.up[i] = Object.assign(up0(), S.up[i] || {}); S.cos[i] = Object.assign(cos0(i), S.cos[i] || {}); if (!Array.isArray(S.sv[i])) S.sv[i] = sv0(); if (S.ff[i] === undefined) S.ff[i] = 0 } retire(); return } } catch (e) {}
  // first run: bring the Wreck Rally garage over (same site, same browser), cars and paint jobs, not the money
  try { const w = JSON.parse(localStorage.getItem('wreckrally1')); if (w && w.owned) { let n = 0; CARS.forEach((c, i) => { const wi = WR_IDX[c.name]; if (wi !== undefined && w.owned[wi] && i) { S.owned[i] = 1; n++ } if (wi !== undefined && w.cos && w.cos[wi]) S.cos[i] = Object.assign(cos0(i), w.cos[wi]) });
   if (n) S.imported = n } } catch (e) {}
- for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i]) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 }
+ retire()
 }
 const WR_ORDER = ['Rustbucket','Stinger','Bulldog','Fang','Hellfire','Gnat','Brick','Rattler','Juggernaut','Soccer Mom','Mule','Switchblade','Hearse','Thunder Bus','Voidrunner','Scoop','Hook','Cabbie','Stretch','Dune Bug','Garbage King','Comet','Warhorse','Rocket Sled','Phantom'];
 const WR_IDX = {}; WR_ORDER.forEach((n, i) => WR_IDX[n] = i);

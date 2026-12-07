@@ -5,17 +5,33 @@ function hideAll() { for (const s of SCRS) $(s).classList.add('hide'); garOn = 0
 function show(id) { hideAll(); $(id).classList.remove('hide'); cashChips() }
 function cashChips() { for (const k of ['tCash', 'cCash', 'qCash', 'gCash']) $(k).textContent = fmt(S.money) }
 function showLoad(f, t, force) { const l = $('load'); if (G && G.demo && !force && l.classList.contains('out')) return; l.classList.remove('out', 'hide'); $('ldI').style.width = (f * 100) + '%'; if (t) $('ldT').textContent = t }
-function hideLoad() { $('load').classList.add('out'); clearInterval(tipT) }
+function hideLoad() { HOLD = 0; $('load').classList.add('out'); clearInterval(tipT) }
 // loading screens: the place you are heading, a tip, a bar; faded in before the heavy work starts and out once the first frames are drawn
 const TIPS = ['Ride the bowl rim straight up and let gravity bring you back down.', 'Near misses, drifts and big air fill your boost in the city.', 'Pick-ups fly to you once you are close. No need to stop.', 'Every wreck drops salvage. Grab it: the parts stay on your car for good.',
  'Total a car with a huge hit for triple salvage.', 'Hit Parking Enforcement and the heat goes up. Lie low and it drops a level every 25 seconds.', 'Barrels blow up. Shove one into a crowd.', 'Your special recharges on its own. Watch the ring on the button.',
  'Wreck a gang eight times and their district is yours.', 'Hydrants make a geyser. Meters spill coins. Both add to your mayhem chain.', 'Missiles home in. Save them for the fast cars.', 'Back into them. The rear of a car takes a hit better than the front.'];
 let tipT = 0;
-function loadScreen(o) { const l = $('load'); l.classList.remove('out', 'hide'); l.classList.add('fade'); $('ldArt').style.backgroundImage = o.art ? `url(shots/${o.art}.jpg)` : ''; l.classList.toggle('art', !!o.art);
+function loadScreen(o) { HOLD = 1; const l = $('load'); l.classList.remove('out', 'hide'); l.classList.add('fade'); $('ldArt').style.backgroundImage = o.art ? `url(shots/${o.art}.jpg)` : ''; l.classList.toggle('art', !!o.art);
  $('ldDest').classList.toggle('hide', !o.name); $('ldName').textContent = o.name || ''; $('ldMode').textContent = o.mode || ''; $('ldI').style.width = '4%'; $('ldT').textContent = o.t || 'Loading';
  const tip = $('ldTip'); tip.classList.toggle('hide', !o.art); let k = M.random() * TIPS.length | 0; tip.textContent = TIPS[k]; clearInterval(tipT); tipT = setInterval(() => { k = (k + 1) % TIPS.length; tip.textContent = TIPS[k] }, 4500);
  void l.offsetWidth; l.classList.remove('fade'); return new Promise(r => setTimeout(r, 280)) }
-async function loadDone() { $('ldI').style.width = '100%'; $('ldT').textContent = 'Ready'; try { RD && RD.compile(SC, CAM) } catch (e) {} await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await new Promise(r => setTimeout(r, 120)); hideLoad() }
+// the match stays frozen behind the loading screen until every texture is on the GPU, every shader is built,
+// the sounds are decoded and the frame rate has settled; only then does the screen lift and the clock start
+async function loadDone() {
+ const tok = loadTok, tick1 = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
+ $('ldI').style.width = '92%'; $('ldT').textContent = 'Warming up';
+ try { const hid = []; SC.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true } });   // pooled effects, beams and pick-ups too
+  const tx = new Set(); SC.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k in m) { const v = m[k]; if (v && v.isTexture) tx.add(v) } });
+  if (SC.background && SC.background.isTexture) tx.add(SC.background); if (SC.environment) tx.add(SC.environment);
+  for (const t of tx) { try { RD.initTexture(t) } catch (e) {} }
+  if (RD.compileAsync) await RD.compileAsync(SC, CAM); else RD.compile(SC, CAM);
+  for (const o of hid) o.visible = false } catch (e) {}
+ if (tok !== loadTok) return;
+ for (let k = 0; k < 50 && (!FXB || !ENGB) && ac; k++) await wait(60);   // sounds, at most 3 s
+ $('ldI').style.width = '97%';
+ // let the first frames draw behind the screen; lift once 8 frames in a row come in under 28 ms (or after 2.5 s)
+ let good = 0, t = performance.now(), t0 = t; while (good < 8 && performance.now() - t0 < 2500) { await tick1(); const n = performance.now(); good = n - t < 28 ? good + 1 : 0; t = n; if (tok !== loadTok) return }
+ $('ldI').style.width = '100%'; $('ldT').textContent = 'Ready'; await wait(90); HOLD = 0; last = performance.now(); hideLoad() }
 // a quick dip to black between menus and matches
 function veil(fn) { const v = $('veil'); v.classList.add('on'); setTimeout(() => { try { fn() } finally { requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))) } }, 230) }
 function modal(h) { $('mBody').innerHTML = h; $('sModal').classList.remove('hide') }
@@ -61,7 +77,7 @@ const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i
 const AU = {engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2};
 const aObj = i => { const u = visUp(AU, S.sv[i], S.ff[i]); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {rk: 0, tb: 2, spk: 1}, gun: 'mini', kit: null, idx: 7} };
 const svHtml = i => `<span class="svg">${SVK.map((k, n) => `<span title="${k[2]}"><b style="color:${k[1]}">${k[0]}</b><i><u style="width:${S.sv[i][n]}%;background:${k[1]}"></u><em></em></i></span>`).join('')}</span>` + (S.ff[i] ? `<b class="ffb" style="color:${spOf(i)[4]}">★ Final Form</b>` : '');
-function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(CARS.map(c => c.name)); gTabDraw() }
+function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(IDS.map(i => CARS[i].name)); gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
 $('gTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; sfx.click(); gTab = b.dataset.t; for (const x of $('gTabs').children) x.classList.toggle('on', x === b); gTabDraw() };
 function statsDraw() {
@@ -123,7 +139,7 @@ function garDraw(dt) {
 
 // ---------- arcade: every car, fully kitted, scores not cash ----------
 let arcOn = 0, aSel = 0, aPage = -1, aYaw = -2.3;
-function arcade() { aSel = S.arcSel ?? S.car; show('sArc'); arcOn = 1; W3.preload(CARS.map(c => c.name)); arcDraw() }
+function arcade() { aSel = S.arcSel ?? S.car; show('sArc'); arcOn = 1; W3.preload(IDS.map(i => CARS[i].name)); arcDraw() }
 function arcDraw() { const i = aSel, sp = spOf(i), p = phys(i, AU, S.sv[i]), row = (n, v, mx) => `<div class="st">${n}<i><u style="width:${clamp(v / mx, 0, 1) * 100}%"></u></i></div>`;
  $('aName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('aBlurb').innerHTML = `<b style="color:${sp[4]}">${sp[1]}</b> · ${sp[2]}`; $('aSv').innerHTML = svHtml(i);
  $('aStats').innerHTML = row('Speed', p.vmax, 42) + row('Pull', p.acc, 26) + row('Armour', p.hp, 880) + row('Grip', p.grip, 1.8) + row('Weight', p.mass, 4200) + row('Recharge', 14 - sp[3] * p.sp, 10);

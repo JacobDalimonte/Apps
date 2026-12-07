@@ -380,10 +380,10 @@ const CARS = [
  {name:'Rattler',price:20000,spd:440,acc:400,grip:7.6,hp:165,col:'#d42a1e',stripe:'#fff',blurb:'All engine, no manners.'},
  {name:'Hearse',price:25000,spd:430,acc:345,grip:7.9,hp:235,col:'#1a1a1e',stripe:0,blurb:'There is somebody in the back. Do not look in the back.'},
  {name:'Fang',price:30000,spd:455,acc:385,grip:8.6,hp:155,col:'#f0301f',stripe:'#111',blurb:'Low, sharp and very fast.'},
- {name:'Whiplash',price:38000,spd:455,acc:370,grip:8.6,hp:190,col:'#f2f2f2',stripe:'#e3261b',blurb:'A rally coupe with a wing the size of a door. Corners sideways, on purpose.'},
- {name:'Deuce',price:45000,spd:470,acc:395,grip:8,hp:260,col:'#7a1424',stripe:0,blurb:'A 1930s hot rod with the engine on the outside. Loud, heavy and very proud of itself.'},
+ {name:'Whiplash',off:1,price:38000,spd:455,acc:370,grip:8.6,hp:190,col:'#f2f2f2',stripe:'#e3261b',blurb:'A rally coupe with a wing the size of a door. Corners sideways, on purpose.'},
+ {name:'Deuce',off:1,price:45000,spd:470,acc:395,grip:8,hp:260,col:'#7a1424',stripe:0,blurb:'A 1930s hot rod with the engine on the outside. Loud, heavy and very proud of itself.'},
  {name:'Garbage King',price:52000,spd:425,acc:330,grip:7.6,hp:390,col:'#3f7a4a',stripe:0,blurb:'Tuesday is his day. Every day is Tuesday.'},
- {name:'Blackjack',price:60000,spd:500,acc:430,grip:9,hp:210,col:'#16181b',stripe:'#e3261b',blurb:'A black race roadster. Low, mean and always one car length ahead.'},
+ {name:'Blackjack',off:1,price:60000,spd:500,acc:430,grip:9,hp:210,col:'#16181b',stripe:'#e3261b',blurb:'A black race roadster. Low, mean and always one car length ahead.'},
  {name:'Hellfire',price:70000,spd:510,acc:435,grip:9.2,hp:200,col:'#b3120a',stripe:'#ffb020',blurb:'The fastest thing on four wheels.'},
  {name:'Voidrunner',price:120000,spd:560,acc:470,grip:9.7,hp:225,col:'#5b2bd8',stripe:'#2fe0ff',blurb:'Nobody built it. It was just in the garage one day.'},
  {name:'Comet',price:160000,spd:585,acc:485,grip:9.9,hp:235,col:'#f2f2f2',stripe:'#2f7ff0',blurb:'It has been to space. It will not talk about it.'},
@@ -444,7 +444,7 @@ const RIM = [['','Chrome'],['#f2f2f2','White'],['#e3261b','Red'],['#16181b','Bla
 const FINS = [['','Gloss'],['metal','Metal'],['pearl','Pearl'],['matte','Matte'],['chrome','Chrome']];
 const STRIPES = ['None','Centre','Twin','Sides','Neon'];
 const ROOF = [['','None'],['wing','Wing'],['bar','Lights'],['rack','Rack'],['scoop','Scoop'],['jet','Jet Wing']];
-const FRONT = [['','None'],['bull','Bull Bar'],['plow','Ram Plate'],['jaw','Shark Jaw']];
+const FRONT = [['','None'],['bull','Bull Bar'],['plow','Ram Plate']];
 const DECAL = [['','None'],['num','Number'],['flames','Flames'],['check','Checker'],['bolt','Lightning']];
 const cos0 = i => ({paint:CARS[i].col,fin:'',stripe:CARS[i].stripe ? 1 : 0,glow:'',rim:'',roof:'',front:'',decal:'',flame:'',kit:''});
 function look(cs) { const h = cs.paint, l = parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .6 + parseInt(h.slice(5, 7), 16) * .1; return {col:h,cos:{stripe:cs.stripe,sc:l > 150 ? '#16181b' : '#f4f4f4',glow:cs.glow,rim:cs.rim,fin:cs.fin || '',roof:cs.roof || '',front:cs.front || '',decal:cs.decal || '',flame:cs.flame || '',kit:cs.kit || ''}} }
@@ -456,7 +456,7 @@ const sv0 = () => [0, 0, 0, 0], svLv = v => v >= 100 ? 2 : v >= 50 ? 1 : 0;
 // what the car shows: the better of what was bought and what was salvaged. The Final Form absorbs the bolt-ons
 function visUp(u, sv, ff) { if (ff) return {engine: 0, tires: 4, armor: 0, exhaust: 3, guns: u.guns, susp: 3};
  const l = sv.map(svLv); return {engine: M.max(u.engine, [0, 1, 3][l[0]]), armor: M.max(u.armor, [0, 2, 4][l[1]]), exhaust: M.max(u.exhaust, [0, 2, 3][l[2]]), tires: M.max(u.tires, [0, 2, 4][l[3]]), susp: M.max(u.susp, [0, 1, 3][l[3]]), guns: u.guns} }
-function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: 'jaw', decal: '', flame: '', kit: ''}} }
+function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: '', decal: '', flame: '', kit: ''}} }
 function phys(i, u, sv) {
  const c = CARS[i]; u = u || up0(); sv = sv || sv0(); const k = sv.map(v => v / 100), p = physB(c, u);
  p.vmax *= 1 + .1 * k[0]; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
@@ -497,17 +497,19 @@ const EVENTS = [
 
 // ================= SAVE =================
 const KEY = 'scrapdome1';
+// retired cars: refund their price once and move the driver to a car that is still in the game
+function retire() { for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i] && i) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 } }
 const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
  set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
 let S = def0();
 function load() {
  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.owned) { const d = def0(); S = Object.assign(d, j); if (j.set && !j.set.camv) { j.set.cam = j.set.cam === 2 ? 4 : j.set.cam === 0 ? 0 : 2; j.set.camv = 1 } for (const k of ['st','q','set','aq']) S[k] = Object.assign(def0()[k], j[k] || {});
-  for (let i = 0; i < CARS.length; i++) { if (S.owned[i] === undefined) S.owned[i] = 0; S.up[i] = Object.assign(up0(), S.up[i] || {}); S.cos[i] = Object.assign(cos0(i), S.cos[i] || {}); if (!Array.isArray(S.sv[i])) S.sv[i] = sv0(); if (S.ff[i] === undefined) S.ff[i] = 0 } return } } catch (e) {}
+  for (let i = 0; i < CARS.length; i++) { if (S.owned[i] === undefined) S.owned[i] = 0; S.up[i] = Object.assign(up0(), S.up[i] || {}); S.cos[i] = Object.assign(cos0(i), S.cos[i] || {}); if (!Array.isArray(S.sv[i])) S.sv[i] = sv0(); if (S.ff[i] === undefined) S.ff[i] = 0 } retire(); return } } catch (e) {}
  // first run: bring the Wreck Rally garage over (same site, same browser), cars and paint jobs, not the money
  try { const w = JSON.parse(localStorage.getItem('wreckrally1')); if (w && w.owned) { let n = 0; CARS.forEach((c, i) => { const wi = WR_IDX[c.name]; if (wi !== undefined && w.owned[wi] && i) { S.owned[i] = 1; n++ } if (wi !== undefined && w.cos && w.cos[wi]) S.cos[i] = Object.assign(cos0(i), w.cos[wi]) });
   if (n) S.imported = n } } catch (e) {}
- for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i]) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 }
+ retire()
 }
 const WR_ORDER = ['Rustbucket','Stinger','Bulldog','Fang','Hellfire','Gnat','Brick','Rattler','Juggernaut','Soccer Mom','Mule','Switchblade','Hearse','Thunder Bus','Voidrunner','Scoop','Hook','Cabbie','Stretch','Dune Bug','Garbage King','Comet','Warhorse','Rocket Sled','Phantom'];
 const WR_IDX = {}; WR_ORDER.forEach((n, i) => WR_IDX[n] = i);
@@ -1097,7 +1099,7 @@ const KAT = {regular: FXT('kx_regular'), sonic: FXT('kx_sonic'), fire: FXT('kx_f
 const KN = IS_PHONE ? 90 : 160, KF = [];
 for (let i = 0; i < KN; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({transparent: true, depthWrite: false, toneMapped: false, fog: false})); s.visible = false; s.renderOrder = 6; SC.add(s); const tx = {}; for (const k in KAT) { tx[k] = KAT[k].clone(); tx[k].repeat.set(1 / 3, 1 / 3) } KF.push({s, t: 0, tx}) }
 let kfI = 0;
-function kfx(tx, x, y, z, s0, s1, life, col, o = {}) { const k = KF[kfI]; kfI = (kfI + 1) % KN; const m = k.s.material; k.at = KAT[tx] ? tx : null; k.cell = o.cell ?? (M.random() * 9 | 0); m.map = k.at ? k.tx[tx] : KTX[tx]; if (k.at) k.tx[tx].offset.set((k.cell % 3) / 3, 1 - ((k.cell / 3 | 0) + 1) / 3); m.color.set(col); m.blending = o.add ? THREE.AdditiveBlending : THREE.NormalBlending; m.depthTest = o.over ? false : true; m.rotation = o.rot ?? rnd(TAU); m.needsUpdate = true;
+function kfx(tx, x, y, z, s0, s1, life, col, o = {}) { const k = KF[kfI]; kfI = (kfI + 1) % KN; const m = k.s.material; k.at = KAT[tx] ? tx : null; k.cell = o.cell ?? (M.random() * 9 | 0); m.map = k.at ? k.tx[tx] : KTX[tx]; if (k.at) k.tx[tx].offset.set((k.cell % 3) / 3, 1 - ((k.cell / 3 | 0) + 1) / 3); m.color.set(col); m.blending = o.add ? THREE.AdditiveBlending : THREE.NormalBlending; m.depthTest = o.over ? false : true; m.rotation = o.rot ?? rnd(TAU);
  Object.assign(k, {x, y, z, s0, s1, t: life, T: life, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, rv: o.rv || 0, drag: o.drag ?? 2, pop: o.pop ?? .3, hold: o.hold ?? .55, fps: o.fps || 30, a0: o.a ?? 1, dl: o.delay || 0, col2: o.col2 ? new THREE.Color(o.col2) : null, c0: o.col2 ? new THREE.Color(col) : null}); k.s.visible = false }
 function kfxStep(dt) { for (const k of KF) { if (k.t <= 0) continue; if (k.dl > 0) { k.dl -= dt; continue } k.t -= dt; if (k.t <= 0) { k.s.visible = false; continue }
   const d = M.exp(-k.drag * dt); k.vx *= d; k.vy *= d; k.vz *= d; k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt;
@@ -2178,17 +2180,33 @@ function hideAll() { for (const s of SCRS) $(s).classList.add('hide'); garOn = 0
 function show(id) { hideAll(); $(id).classList.remove('hide'); cashChips() }
 function cashChips() { for (const k of ['tCash', 'cCash', 'qCash', 'gCash']) $(k).textContent = fmt(S.money) }
 function showLoad(f, t, force) { const l = $('load'); if (G && G.demo && !force && l.classList.contains('out')) return; l.classList.remove('out', 'hide'); $('ldI').style.width = (f * 100) + '%'; if (t) $('ldT').textContent = t }
-function hideLoad() { $('load').classList.add('out'); clearInterval(tipT) }
+function hideLoad() { HOLD = 0; $('load').classList.add('out'); clearInterval(tipT) }
 // loading screens: the place you are heading, a tip, a bar; faded in before the heavy work starts and out once the first frames are drawn
 const TIPS = ['Ride the bowl rim straight up and let gravity bring you back down.', 'Near misses, drifts and big air fill your boost in the city.', 'Pick-ups fly to you once you are close. No need to stop.', 'Every wreck drops salvage. Grab it: the parts stay on your car for good.',
  'Total a car with a huge hit for triple salvage.', 'Hit Parking Enforcement and the heat goes up. Lie low and it drops a level every 25 seconds.', 'Barrels blow up. Shove one into a crowd.', 'Your special recharges on its own. Watch the ring on the button.',
  'Wreck a gang eight times and their district is yours.', 'Hydrants make a geyser. Meters spill coins. Both add to your mayhem chain.', 'Missiles home in. Save them for the fast cars.', 'Back into them. The rear of a car takes a hit better than the front.'];
 let tipT = 0;
-function loadScreen(o) { const l = $('load'); l.classList.remove('out', 'hide'); l.classList.add('fade'); $('ldArt').style.backgroundImage = o.art ? `url(shots/${o.art}.jpg)` : ''; l.classList.toggle('art', !!o.art);
+function loadScreen(o) { HOLD = 1; const l = $('load'); l.classList.remove('out', 'hide'); l.classList.add('fade'); $('ldArt').style.backgroundImage = o.art ? `url(shots/${o.art}.jpg)` : ''; l.classList.toggle('art', !!o.art);
  $('ldDest').classList.toggle('hide', !o.name); $('ldName').textContent = o.name || ''; $('ldMode').textContent = o.mode || ''; $('ldI').style.width = '4%'; $('ldT').textContent = o.t || 'Loading';
  const tip = $('ldTip'); tip.classList.toggle('hide', !o.art); let k = M.random() * TIPS.length | 0; tip.textContent = TIPS[k]; clearInterval(tipT); tipT = setInterval(() => { k = (k + 1) % TIPS.length; tip.textContent = TIPS[k] }, 4500);
  void l.offsetWidth; l.classList.remove('fade'); return new Promise(r => setTimeout(r, 280)) }
-async function loadDone() { $('ldI').style.width = '100%'; $('ldT').textContent = 'Ready'; try { RD && RD.compile(SC, CAM) } catch (e) {} await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await new Promise(r => setTimeout(r, 120)); hideLoad() }
+// the match stays frozen behind the loading screen until every texture is on the GPU, every shader is built,
+// the sounds are decoded and the frame rate has settled; only then does the screen lift and the clock start
+async function loadDone() {
+ const tok = loadTok, tick1 = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
+ $('ldI').style.width = '92%'; $('ldT').textContent = 'Warming up';
+ try { const hid = []; SC.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true } });   // pooled effects, beams and pick-ups too
+  const tx = new Set(); SC.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k in m) { const v = m[k]; if (v && v.isTexture) tx.add(v) } });
+  if (SC.background && SC.background.isTexture) tx.add(SC.background); if (SC.environment) tx.add(SC.environment);
+  for (const t of tx) { try { RD.initTexture(t) } catch (e) {} }
+  if (RD.compileAsync) await RD.compileAsync(SC, CAM); else RD.compile(SC, CAM);
+  for (const o of hid) o.visible = false } catch (e) {}
+ if (tok !== loadTok) return;
+ for (let k = 0; k < 50 && (!FXB || !ENGB) && ac; k++) await wait(60);   // sounds, at most 3 s
+ $('ldI').style.width = '97%';
+ // let the first frames draw behind the screen; lift once 8 frames in a row come in under 28 ms (or after 2.5 s)
+ let good = 0, t = performance.now(), t0 = t; while (good < 8 && performance.now() - t0 < 2500) { await tick1(); const n = performance.now(); good = n - t < 28 ? good + 1 : 0; t = n; if (tok !== loadTok) return }
+ $('ldI').style.width = '100%'; $('ldT').textContent = 'Ready'; await wait(90); HOLD = 0; last = performance.now(); hideLoad() }
 // a quick dip to black between menus and matches
 function veil(fn) { const v = $('veil'); v.classList.add('on'); setTimeout(() => { try { fn() } finally { requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))) } }, 230) }
 function modal(h) { $('mBody').innerHTML = h; $('sModal').classList.remove('hide') }
@@ -2234,7 +2252,7 @@ const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i
 const AU = {engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2};
 const aObj = i => { const u = visUp(AU, S.sv[i], S.ff[i]); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {rk: 0, tb: 2, spk: 1}, gun: 'mini', kit: null, idx: 7} };
 const svHtml = i => `<span class="svg">${SVK.map((k, n) => `<span title="${k[2]}"><b style="color:${k[1]}">${k[0]}</b><i><u style="width:${S.sv[i][n]}%;background:${k[1]}"></u><em></em></i></span>`).join('')}</span>` + (S.ff[i] ? `<b class="ffb" style="color:${spOf(i)[4]}">★ Final Form</b>` : '');
-function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(CARS.map(c => c.name)); gTabDraw() }
+function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(IDS.map(i => CARS[i].name)); gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
 $('gTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; sfx.click(); gTab = b.dataset.t; for (const x of $('gTabs').children) x.classList.toggle('on', x === b); gTabDraw() };
 function statsDraw() {
@@ -2296,7 +2314,7 @@ function garDraw(dt) {
 
 // ---------- arcade: every car, fully kitted, scores not cash ----------
 let arcOn = 0, aSel = 0, aPage = -1, aYaw = -2.3;
-function arcade() { aSel = S.arcSel ?? S.car; show('sArc'); arcOn = 1; W3.preload(CARS.map(c => c.name)); arcDraw() }
+function arcade() { aSel = S.arcSel ?? S.car; show('sArc'); arcOn = 1; W3.preload(IDS.map(i => CARS[i].name)); arcDraw() }
 function arcDraw() { const i = aSel, sp = spOf(i), p = phys(i, AU, S.sv[i]), row = (n, v, mx) => `<div class="st">${n}<i><u style="width:${clamp(v / mx, 0, 1) * 100}%"></u></i></div>`;
  $('aName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('aBlurb').innerHTML = `<b style="color:${sp[4]}">${sp[1]}</b> · ${sp[2]}`; $('aSv').innerHTML = svHtml(i);
  $('aStats').innerHTML = row('Speed', p.vmax, 42) + row('Pull', p.acc, 26) + row('Armour', p.hp, 880) + row('Grip', p.grip, 1.8) + row('Weight', p.mass, 4200) + row('Recharge', 14 - sp[3] * p.sp, 10);
@@ -2485,6 +2503,7 @@ let COMP = null;
 function mkComp() { const rt = new THREE.WebGLRenderTarget(W * DPR, H * DPR, {type: THREE.HalfFloatType, samples: 4}); COMP = new EffectComposer(RD, rt); COMP.setPixelRatio(DPR); COMP.setSize(W, H); COMP.addPass(new RenderPass(SC, CAM)); COMP.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .55, .5, .82)); COMP.addPass(new OutputPass()) }
 
 // ================= LOOP =================
+let HOLD = 0, PROF = null; // HOLD: the loading screen is up, draw but don't run the match
 let last = performance.now(), slow = 1 / 60, qT = 0, fpsN = 0, fpsT = 0, fpsEl = null;
 function frame(now) {
  requestAnimationFrame(frame);
@@ -2495,14 +2514,17 @@ function frame(now) {
  if (solid) return;
  // auto quality: step the resolution (and then shadows) down if frames run slow, back up if there is room
  if (G && !paused && raw < .2 && S.set.q === 0) { slow += (raw - slow) * .05; qT += raw; if (qT > (IS_PHONE ? 1.5 : 2.5)) { if (slow > .0195 && QL < 3) { QL++; qT = 0; slow = 1 / 60; applyQ() } else if (slow < .0145 && QL > 0 && qT > 12) { QL--; qT = 0; applyQ() } } }
- tick(dt);
+ const t0 = PROF ? performance.now() : 0;
+ if (HOLD) { if (G && G.me) camFollow(1 / 30) } else tick(dt);
  if (!G) camFollow(dt);
+ const t1 = PROF ? performance.now() : 0;
  if (HI() && QL < 2) { if (!COMP) mkComp(); COMP.render() } else RD.render(SC, CAM);
+ if (PROF) { const t2 = performance.now(); PROF.n++; PROF.tick += t1 - t0; PROF.draw += t2 - t1; PROF.frame += raw * 1000; PROF.calls += RD.info.render.calls; PROF.tris += RD.info.render.triangles; if (raw > .033) PROF.slow++ }
  if (S.set.fps) { fpsN++; fpsT += raw; if (fpsT > .5) { if (!fpsEl) { fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:absolute;left:50%;bottom:4px;z-index:50;font:12px monospace;color:#0f0;background:#000a;padding:2px 6px;transform:translateX(-50%);pointer-events:none'; $('app').appendChild(fpsEl) } fpsEl.textContent = M.round(fpsN / fpsT) + ' fps · Q' + QL + ' · ' + RD.info.render.calls + ' calls · ' + (RD.info.render.triangles / 1000 | 0) + 'k tris'; fpsN = fpsT = 0 } } else if (fpsEl) { fpsEl.remove(); fpsEl = null }
 }
 resize(); buildArena(ARENAS[M.random() * ARENAS.length | 0]); requestAnimationFrame(frame);
 setTimeout(() => { hideLoad(); toTitle() }, 350);
-window.__sd = {get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
+window.__sd = {prof(on) { if (on) { PROF = {n:0,tick:0,draw:0,frame:0,calls:0,tris:0,slow:0}; return } const p = PROF, n = M.max(1, p.n); PROF = null; return {frames:p.n, fps:+(1000 / (p.frame / n)).toFixed(1), tickMs:+(p.tick / n).toFixed(2), drawMs:+(p.draw / n).toFixed(2), calls:p.calls / n | 0, ktris:p.tris / n / 1000 | 0, slowFrames:p.slow, QL, DPR, comp:!!(HI() && QL < 2), lights:SC ? (() => { let k = 0; SC.traverse(o => { if (o.isLight && o.visible) k++ }); return k })() : 0} }, get HOLD() { return HOLD },get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
 
 </script>
 </body>

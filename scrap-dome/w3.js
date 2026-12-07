@@ -182,16 +182,15 @@ function dress(src, o) {
   // ---------- upgrades: every level adds its own visible part, each one bigger than the last ----------
   const show = new Set();
   const roof = {wing: 'opt_wing', bar: 'opt_bar', rack: 'opt_rack', scoop: 'opt_rscoop', jet: 'opt_jet'}[cs.roof]; if (roof) show.add(roof);
-  const front = {bull: 'opt_bull', plow: 'opt_plow', jaw: 'opt_jaw'}[cs.front]; if (front && meta.xt !== 'plow') show.add(front);
+  const front = {bull: 'opt_bull', plow: 'opt_plow'}[cs.front]; if (front && meta.xt !== 'plow') show.add(front);
   const e = up.engine || 0, a = up.armor || 0, xl = up.exhaust || 0, tl = up.tires || 0, sl = up.susp || 0;
   const rkl = +vis.rk || 0, mnl = +vis.mn || 0, tbl = +vis.tb || 0, spl = +vis.spk || 0;
   if ((e === 1 || e === 2) && (PF.eng === 'blower' || PF.eng === 'scoop')) show.add('opt_scoop');
-  if (a >= 1 && PF.arm !== 'skirt') { show.add('opt_armorL'); show.add('opt_armorR') } if (a >= 2) show.add('opt_cage'); if (a >= 3 && PF.arm !== 'skirt') show.add('opt_rubber');
-  if (xl >= 2) { show.add('opt_pipeL'); show.add('opt_pipeR') }
+  if (a >= 1 && PF.arm !== 'skirt') { show.add('opt_armorL'); show.add('opt_armorR') } if (a >= 2) show.add('opt_cage');
   if (front === 'opt_bull' && a >= 3) show.delete('opt_bull');
   g.traverse(n => { if (n.name.startsWith('opt_')) n.visible = show.has(n.name) });
   // tires: bigger and wider every level, the body rides up on them
-  const TK = 1 + (([1, 1.05, 1.1, 1.15, 1.2][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.1, 1.18, 1.26, 1.34][tl] || 1) - 1) * (PF.tk ?? 1);
+  const TK = 1 + (([1, 1.03, 1.06, 1.08, 1.1][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.04, 1.07, 1.1, 1.12][tl] || 1) - 1) * (PF.tk ?? 1);
   g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * TK, s0.y * TK, s0.z * TW) } });
   // a bigger tyre lifts the body twice as far as the hub, so the tyre top never pokes up through the fender
   const grow = (meta.wr || .35) * (TK - 1), lift = grow + [0, .06, .12, .2][sl];
@@ -278,7 +277,7 @@ function dress(src, o) {
   // exhaust: 1 chrome tail tips, 2 side pipes, 3 afterburner tips with glowing rings and heat shields
   if (xl >= 1) for (const sz of [-1, 1]) {
     const r = xl >= 3 ? .085 : .06; cylX(r, .2, CH, R0.x + .02, yb + .12, sz * W * .45, r * .9);
-    if (xl >= 3) { mesh(new THREE.TorusGeometry(r * .8, .018, 8, 20), glowM('#ff6a1a'), R0.x - .085, yb + .12, sz * W * .45, 0, Math.PI / 2); boxM(.5, .015, .09, CH, -L * .25, yb + .02, sz * (W * 1.03 + .08)) }
+    if (xl >= 3) { mesh(new THREE.TorusGeometry(r * .8, .018, 8, 20), glowM('#ff6a1a'), R0.x - .085, yb + .12, sz * W * .45, 0, Math.PI / 2) }
   }
   // armour extras by style
   if (a && PF.arm === 'heavy') {
@@ -289,7 +288,7 @@ function dress(src, o) {
       if (a >= 2) for (const v of [-.3, .3]) boxM(.07, hh * 1.3, th + .03, upMat('gun'), c.x + ll * v, c.y + hh * .04, sd * (Math.abs(c.z) + th / 2 + .03)) });
     if (a >= 2) g.traverse(n => { if (!n.name.startsWith('wheel_') || n.userData.fend) return; n.userData.fend = 1; const sd = n.position.z < 0 ? -1 : 1, R = wr * TK, fw = R * 1.5, zc = sd * (W + .05);
       const y = Math.max(n.position.y + R * .9, yb + .25); boxM(fw, .06, .1 + ww * .2, kp, n.position.x, y + .12, zc); for (const fx of [-1, 1]) { const m = boxM(fw * .42, .06, .1 + ww * .2, kp, n.position.x + fx * fw * .62, y + .02, zc); m.rotation.z = -fx * .6 } for (const fx of [-.4, 0, .4]) bolt(n.position.x + fx * fw, y + .155, zc, .024) });
-    if (a >= 3 && A.A_front && meta.xt !== 'plow') { const F = A.A_front, pw = W * 1.9; boxM(.07, .34, pw, kp, F.x + .1, F.y - .02, 0); boxM(.075, .05, pw, HZ, F.x + .1, F.y + .15, 0); for (let k = -3; k <= 3; k++) { const m = boxM(.16, .3, .05, upMat('gun'), F.x + .05, F.y - .02, k * pw * .15); } }
+    // no front ram slab: it stuck out past the bumper like a row of teeth
   }
   if (a && PF.arm === 'scrap') {
     // mismatched junkyard panels: an off-colour patch plate and a welded strap on each side
@@ -297,10 +296,10 @@ function dress(src, o) {
       const p = boxM(ll * .34, hh * .8, .03, lmat('patch'), c.x + ll * .22 * sd, c.y + hh * .1, sd * (Math.abs(c.z) + .05)); p.rotation.z = .07 * sd; if (a >= 2) { const q = boxM(ll * .2, hh * .5, .03, lmat('patch2'), c.x - ll * .3 * sd, c.y - hh * .1, sd * (Math.abs(c.z) + .055)); q.rotation.z = -.1 } if (a >= 3) boxM(ll * 1.02, .05, .02, lmat('patch2'), c.x, c.y - hh * .35, sd * (Math.abs(c.z) + .07)) }) }
   if (a && PF.arm === 'skirt') {
     // low carbon sill blades with an accent line; splitter and canards instead of bull bars
-    const col = glowM(PF.acc || '#19c7d4', .9), x0 = -L * .5, x1 = L * .56, sl = x1 - x0;
-    for (const sd of [-1, 1]) { boxM(sl, .07 + a * .012, .06, kp, (x0 + x1) / 2, yb + .05, sd * (W + .02)); boxM(sl * .96, .012, .012, col, (x0 + x1) / 2, yb + .095 + a * .006, sd * (W + .052));
-      if (a >= 2) { const f = boxM(.3, .02, .14, kp, x1 + .02, yb + .2, sd * (W + .04)); f.rotation.x = sd * .35 } }
-    if (a >= 3 && A.A_front) { boxM(.2, .03, W * 1.9, kp, A.A_front.x - .12, yb + .02, 0); for (const sd of [-1, 1]) boxM(.3, .16, .025, kp, A.A_front.x - .04, yb + .1, sd * W * .98) }
+    // sill blades run only between the wheel arches, so nothing passes through a tyre; no splitter or canards
+    const col = glowM(PF.acc || '#19c7d4', .9), wx = []; g.traverse(n => { if (n.name.startsWith('wheel_')) wx.push(n.position.x) });
+    const R = wr * TK * 1.15, x0 = (wx.length ? Math.min(...wx) : -L * .5) + R, x1 = (wx.length ? Math.max(...wx) : L * .5) - R, sl = x1 - x0;
+    if (sl > .3) for (const sd of [-1, 1]) { boxM(sl, .07 + a * .012, .06, kp, (x0 + x1) / 2, yb + .05, sd * (W + .02)); boxM(sl * .96, .012, .012, col, (x0 + x1) / 2, yb + .095 + a * .006, sd * (W + .052)) }
   }
   // armour 4: armoured roof plate with glowing seams
   if (a >= 4) { const rz = (meta.gz || 1.4) + .02, rw = (meta.roofw || .6); boxM(.9, .04, rw * 1.5, GM, meta.gx || 0, rz, 0); for (const sz of [-1, 1]) boxM(.9, .02, .025, glowM('#19c7d4'), meta.gx || 0, rz + .025, sz * rw * .7) }
@@ -326,22 +325,12 @@ function dress(src, o) {
   // mines: 1 small dispenser, 2 bigger, 3 twin dispensers, 4 twin with hazard beacon
   if (mnl) { const s = mnl >= 2 ? .72 : .58; if (mnl >= 3) for (const sz of [-1, 1]) ok &= add('mines', R0, -.02, -.12, sz * W * .4, s, Math.PI / 2, 0); else ok &= add('mines', R0, -.02, -.12, 0, s, Math.PI / 2, 0);
     if (mnl >= 4) { cylY(.05, .08, HZ, R0.x - .05, yb + .55, 0); cylY(.04, .05, glowM('#ffb020'), R0.x - .05, yb + .62, 0) } }
-  // spikes: never on the wheels. 1 bumper spikes, 2 more and bigger, 3 plus sill blades. Heavy trucks get steel ram teeth, low cars get corner fangs
-  if (spl) { const F = A.A_front || new THREE.Vector3(L, yb + .2, 0);
-    if (PF.arm === 'heavy') { const n = spl >= 2 ? 5 : 3, s = .07 + spl * .02; for (let k = 0; k < n; k++) mesh(new THREE.ConeGeometry(s, s * 3, 4), upMat('gun'), F.x + .12 + s * 1.2, F.y - .02, (k - (n - 1) / 2) * W * 1.5 / n, 0, Math.PI / 4, -Math.PI / 2);
-      }
-    else if (PF.arm === 'skirt') { for (const sd of [-1, 1]) { const b = boxM(.16 + spl * .05, .025, .06, CH, F.x + .04, yb + .16, sd * W * .8); b.rotation.y = -sd * .25; if (spl >= 2) { const c2 = boxM(.12 + spl * .04, .02, .05, CH, F.x + .03, yb + .26, sd * W * .55); c2.rotation.y = -sd * .15 } }
-      }
-    else { const n = spl >= 2 ? 5 : 3; for (let k = 0; k < n; k++) mesh(new THREE.ConeGeometry(spl >= 2 ? .05 : .04, spl >= 2 ? .22 : .16, 10), CH, F.x + .12, F.y - .05, (k - (n - 1) / 2) * W * 1.3 / n, 0, 0, -Math.PI / 2);
-      } }
+  // no bumper spikes: they read as random teeth sticking out of the front
   // the body rides up on bigger tires and lifted suspension
   if (lift) for (const ch of g.children) ch.position.y += lift + (ch.name.startsWith('wheel_') ? 0 : grow);
   // fender flares: once the tyres grow, a body-coloured arch hugs each one so the wider tread is covered
   const flM = pm.clone(); flM.side = THREE.DoubleSide;
   const WH = []; g.traverse(n => { if (n.name.startsWith('wheel_')) WH.push(n) });
-  if (tl >= 2) WH.forEach(n => { if (!n.name.startsWith('wheel_') || n.userData.flare) return; n.userData.flare = 1; g.updateMatrixWorld(true); const P = g.worldToLocal(n.getWorldPosition(new THREE.Vector3())), sd = P.z < 0 ? -1 : 1, R = wr * TK + .07, wd = ww * TW + .08;
-   const fl = mesh(new THREE.CylinderGeometry(R, R, wd, 26, 1, true, Math.PI / 2, Math.PI), flM, P.x, P.y, P.z + sd * .02, Math.PI / 2, 0, 0); fl.castShadow = true;
-   const lip = mesh(new THREE.TorusGeometry(R, .028, 6, 26, Math.PI), kp, P.x, P.y, P.z + sd * (wd / 2 + .02)); lip.rotation.set(0, sd < 0 ? Math.PI : 0, 0) });
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
 }
