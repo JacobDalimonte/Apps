@@ -130,6 +130,7 @@ function keyOf(o) { return [o.name, o.look.col, JSON.stringify(o.look.cos), JSON
 // ---------------------------------------------------------------- build a car's blocks
 const built = {};
 function build(o) {
+  if (o.v2d) return o.v2d;
   const d = data[slug(o.name)]; if (!d) { load(o.name); return null }
   const k = keyOf(o); if (built[k]) return built[k];
   const cs = (o.look && o.look.cos) || {}, u0 = o.up || {}, vis = o.vis || {};
@@ -306,6 +307,7 @@ W3.draw = (g2, W, H, o, view) => {
   g2.save();
   const r0 = P(0, 0, 0);
   g2.fillStyle = 'rgba(0,0,0,.45)'; g2.beginPath(); g2.ellipse(r0[0], r0[1], b.ext[0] * S * 1.05, b.ext[0] * S * 1.05 * sp, 0, 0, TAU); g2.fill();
+  if (b.uglow) { const gc = b.uglow === 'rainbow' ? `hsl(${(view.t || 0) * 60 % 360},90%,60%)` : b.uglow, gr = g2.createRadialGradient(r0[0], r0[1], 0, r0[0], r0[1], b.ext[0] * S * 1.3); gr.addColorStop(0, gc); gr.addColorStop(1, 'rgba(0,0,0,0)'); g2.save(); g2.globalCompositeOperation = 'lighter'; g2.globalAlpha = .55; g2.translate(r0[0], r0[1]); g2.scale(1, sp); g2.translate(-r0[0], -r0[1]); g2.fillStyle = gr; g2.beginPath(); g2.arc(r0[0], r0[1], b.ext[0] * S * 1.3, 0, TAU); g2.fill(); g2.restore() }
   if (view.ring) { const rr = reach * .5 * S * 1.02; g2.strokeStyle = 'rgba(227,38,27,.85)'; g2.lineWidth = M.max(2, S * .8); g2.shadowColor = '#e3261b'; g2.shadowBlur = 18; g2.beginPath(); g2.ellipse(r0[0], r0[1], rr, rr * sp, 0, 0, TAU); g2.stroke(); g2.shadowBlur = 0 }
   // one shaded cube per colour, drawn once into an atlas, then stamped for every block
   const n = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], lightD = [-.35, .85, .4];
@@ -3263,7 +3265,166 @@ function w3warm(){if(!window.W3||!W3.loaded||W3.fail||S.set.retro)return;
  if(R&&!R._w3w){R._w3w=1;const add=c=>{try{if(c&&c.sp&&!c.rig&&c.l===c.sp.l)w3q.unshift(w3obj(c))}catch(e){}};for(const c of R.cars||[])add(c);try{add(mkCop(0,0));add(mkCop(0,1))}catch(e){}}
  W3.gap=34;while(w3q.length){const t=W3.top(w3q[0],34);if(!t)return;w3q.shift()}}
 setInterval(w3warm,60);
-function w3draw(g,W,H,c,view){if(!window.W3||!W3.loaded||W3.fail)return false;try{return W3.draw(g,W,H,w3obj(c),view)}catch(e){console.warn(e);W3.fail=1;return false}}
+// ===== 3D cars built from the 2D drawings =====
+// The menu car is the race drawing pushed up into chunky blocks: the full drawing paints the tops, the bare body
+// sets the height (low at the edges, a raised cabin with sloped glass), bolt-ons sit on top, and round block wheels grow with the tyres.
+const V2D={};
+function v2dBuild(c){const sp=c.sp,u=c.up||{},cs=c.cos||{};const key=[sp.name,c.col,JSON.stringify(u),JSON.stringify(c.vis||{}),JSON.stringify(cs),c.gun?c.gun.k:''].join('|');if(V2D[key])return V2D[key];
+ const K=4,L=c.l/2,Wd=c.w/2,pad=26,GW=M.ceil(c.l+pad*2),GH=M.ceil(c.w+pad*2),cv=document.createElement('canvas');cv.width=GW*K;cv.height=GH*K;const g=cv.getContext('2d',{willReadFrequently:true});
+ const keep={x:c.x,y:c.y,a:c.a,flash:c.flash,pop:c.pop,kick:c.kick,roll:c.roll,air:c.air,ft:c.ft,steer:c.steer,mfS:c.mfS,cos:c.cos,brk:c.brk};
+ Object.assign(c,{x:0,y:0,a:0,flash:0,pop:0,kick:0,roll:0,air:0,ft:0,steer:0,mfS:null,brk:0,cos:Object.assign({},cs,{glow:''})});
+ const shot=()=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(K,0,0,K,GW*K/2,GH*K/2);try{drawCar(g,c)}catch(e){}g.setTransform(1,0,0,1,0,0);return g.getImageData(0,0,cv.width,cv.height).data};
+ const full=shot();
+ // bare body: no bolt-ons and no wheels
+ const st={drawGuns,drawExtras,drawArmor,drawCage,drawHood,drawPipes,drawWheel};drawGuns=()=>0;drawExtras=()=>{};drawArmor=drawCage=drawHood=drawPipes=drawWheel=()=>{};const cs0=c.cos;c.cos=Object.assign({},cs0,{roof:'',front:''});
+ let bare;try{bare=shot()}finally{drawGuns=st.drawGuns;drawExtras=st.drawExtras;drawArmor=st.drawArmor;drawCage=st.drawCage;drawHood=st.drawHood;drawPipes=st.drawPipes;drawWheel=st.drawWheel}
+ Object.assign(c,keep);
+ // sample one block per game unit, from the middle of each 4x4 cell
+ const at=(d,i,j)=>{const q=((j*K+(K>>1))*GW*K+(i*K+(K>>1)))*4;return[d[q],d[q+1],d[q+2],d[q+3]]};
+ const N=GW*GH,body=new Uint8Array(N),part=new Uint8Array(N),col=new Array(N),raise=new Uint8Array(N);
+ const unshade=(p,y)=>{const t=clamp((y+Wd)/(2*Wd),0,1);if(t<.42){const a=.34*(1-t/.42);return p.map((v,k)=>k<3?clamp((v-255*a)/(1-a),0,255):v)}const a=.42*((t-.42)/.58);return p.map((v,k)=>k<3?clamp(v/(1-a),0,255):v)};
+ for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const n=j*GW+i,yy=j-GH/2+.5;let f=at(full,i,j),b=at(bare,i,j);if(b[3]>200){body[n]=1;if(M.abs(yy)<Wd){f=unshade(f,yy);b=unshade(b,yy)}}if(f[3]>200){part[n]=1;col[n]=f;if(body[n]&&(M.abs(f[0]-b[0])+M.abs(f[1]-b[1])+M.abs(f[2]-b[2])>60))raise[n]=1}}
+ // wheels become round block wheels, so leave their spots out of the columns
+ const t=u.t||0,wr=6.4*(1+.07*t),ww=4.2*(1+.07*t),wpo=t*.9,WP=[[L*.58,-Wd-wpo],[L*.58,Wd+wpo],[-L*.6,-Wd-wpo],[-L*.6,Wd+wpo]];
+ const inWheel=(x,y)=>WP.some(w=>M.abs(x-w[0])<wr+1&&M.abs(y-w[1])<ww/2+1.5);
+ // how far each body cell is from the body's edge (rounds the sides off)
+ const dist=new Float32Array(N).fill(99);for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const n=j*GW+i;if(!body[n]){dist[n]=0;continue}let best=99;for(let dj=-4;dj<=4;dj++)for(let di=-4;di<=4;di++){const q=(j+dj)*GW+(i+di);if(!body[q])best=M.min(best,M.hypot(di,dj))}dist[n]=best}
+ const c0=sp.cab[0]*L,c1=sp.cab[1]*L,cw=Wd*.8,lum=p=>p[0]*.3+p[1]*.59+p[2]*.11;
+ // an inside colour for outline cells so the sides are paint, not black
+ const fixCol=(i,j)=>{const p=col[j*GW+i];if(lum(p)>40)return p;for(let r=1;r<4;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const q=(j+dj)*GW+(i+di),v=col[q];if(v&&body[q]&&lum(v)>40)return v}return p};
+ const lift=M.round(wr-6.4+[0,.6,1.2,2][u.s||0]),base=3+lift,V=[],vmap=new Set(),put=(x,y,z,r,gg,b,gl)=>{const k=x*4096+y*64+z;if(vmap.has(k))return;vmap.add(k);V.push([x,y,z,r|0,gg|0,b|0,gl?1:0])};
+ let maxY=0;
+ for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const n=j*GW+i;if(!part[n])continue;const x=i-GW/2+.5,y=j-GH/2+.5;if(!body[n]&&inWheel(x,y))continue;
+  let top,bot=base;
+  if(body[n]){const e=M.min(4,dist[n]);top=base+3+M.round(e*1.4);
+   const inCab=x>c0&&x<c1&&M.abs(y)<cw;if(inCab){const ec=M.min(x-c0,c1-x,cw-M.abs(y));top=M.max(top,base+8+M.round(M.min(5,ec*1.5)))}
+   if(raise[n])top+=3}
+  else{bot=base+1;top=base+4}
+  const p=col[n],pc=hexRGB(c.col),sd=body[n]&&!raise[n]?(lum(p)<40?pc:fixCol(i,j)):p,gl=lum(p)>200&&(M.max(p[0],p[1],p[2])-M.min(p[0],p[1],p[2]))>120;
+  for(let z=bot;z<=top;z++){const isTop=z===top,cc=isTop?p:sd,sh=isTop?1:.82-.04*(top-z)/M.max(1,top-bot);put(i,z,j,cc[0]*sh,cc[1]*sh,cc[2]*sh,isTop&&gl)}
+  if(top>maxY)maxY=top}
+ // round block wheels: dark tyre, rim, glowing ring from tyres 3
+ const rim=cs.rim&&cs.rim!=='neon'?hexRGB(cs.rim):cs.rim==='neon'?[47,224,255]:[160,166,174],ring=t>=4?[255,47,208]:t>=3?[25,199,212]:null;
+ for(const w of WP){const cx0=w[0]+GW/2,cy0=wr,zc=w[1]+GH/2,z0=M.round(zc-ww/2),z1=M.round(zc+ww/2);
+  for(let x=M.floor(cx0-wr);x<=M.ceil(cx0+wr);x++)for(let y=0;y<=M.ceil(wr*2);y++){const q=M.hypot(x+.5-cx0,y+.5-cy0);if(q>wr)continue;for(let z=z0;z<=z1;z++){const side=z===z0||z===z1;if(side&&q<wr*.62){if(ring&&q>wr*.44)put(x,y,z,ring[0],ring[1],ring[2],1);else put(x,y,z,...(q<wr*.2?[60,64,70]:rim),0)}else put(x,y,z,28,28,30,0)}}}
+ // keep only blocks with an open side
+ const out=V.filter(v=>{const [x,y,z]=v;return !(vmap.has((x+1)*4096+y*64+z)&&vmap.has((x-1)*4096+y*64+z)&&vmap.has(x*4096+(y+1)*64+z)&&vmap.has(x*4096+(y-1)*64+z)&&vmap.has(x*4096+y*64+z+1)&&vmap.has(x*4096+y*64+z-1))});
+ const res={V:out,vs:.1,cx:GW/2,cz:GH/2,ext:[L+8,Wd+wpo+ww+2,maxY+2],wheels:[],rainbow:cs.glow==='rainbow',uglow:cs.glow||''};
+ const ks=Object.keys(V2D);if(ks.length>60)for(const q of ks.slice(0,20))delete V2D[q];return V2D[key]=res}
+function hexRGB(h){if(!h||h[0]!=='#')return[200,200,200];const n=parseInt(h.length===4?h[1]+h[1]+h[2]+h[2]+h[3]+h[3]:h.slice(1,7),16);return[n>>16&255,n>>8&255,n&255]}
+// ===== Toon 3D cars for the menus =====
+// Smooth cartoon cars built from the 2D race drawing: the drawing becomes a height field (rounded body, raised cabin,
+// bolt-ons on top), coloured from the drawing itself, lit with three-step toon shading and wrapped in a thick black outline.
+const TOON=window.TOON={ready:0,cache:{}};
+(()=>{let TH;import('./lib/three.module.min.js').then(m=>{TH=m;TOON.TH=m;try{init()}catch(e){console.warn('toon',e)}}).catch(e=>console.warn('toon load',e));
+ function init(){const T=TH;const cv=document.createElement('canvas');const r=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;
+  const sc=new T.Scene(),cam=new T.PerspectiveCamera(24,1,1,4000);sc.add(new T.HemisphereLight(0xffffff,0x3a3f48,1.15));const sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(-60,140,90);sc.add(sun);const rim=new T.DirectionalLight(0x9fd8ff,.6);rim.position.set(80,40,-120);sc.add(rim);
+  const gm=new Uint8Array([70,70,70,255,160,160,160,255,255,255,255,255]),grad=new T.DataTexture(gm,3,1,T.RGBAFormat);grad.minFilter=grad.magFilter=T.NearestFilter;grad.needsUpdate=true;
+  const toon=o=>new T.MeshToonMaterial(Object.assign({gradientMap:grad},o));
+  const inkM=new T.MeshBasicMaterial({color:0x140d0a,side:T.BackSide});inkM.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += normal * 0.38;')};
+  const ink=geo=>new T.Mesh(geo,inkM);
+  TOON.r=r;TOON.sc=sc;TOON.cam=cam;TOON.toon=toon;TOON.ink=ink;TOON.ready=1}
+ TOON.build=c=>{const T=TH,f=v2dField(c);let g;try{g=TOON.buildCar(c)}catch(e){console.warn('car mesh',e);g=null}if(g){TOON.wheels(g,f);return{g,f}}g=new T.Group();
+  // body: one smooth height field
+  const {CW,CH,h,col,part,res}=f,VW=CW+1,VH=CH+1,pos=new Float32Array(VW*VH*3),cl=new Float32Array(VW*VH*3),idx=[];
+  for(let j=0;j<VH;j++)for(let i=0;i<VW;i++){let hs=0,n=0,cr=0,cg=0,cb=0,all=1,any=0;for(const [di,dj] of [[-1,-1],[0,-1],[-1,0],[0,0]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=CW||jj>=CH){all=0;continue}const q=jj*CW+ii;if(part[q]){any=1;hs+=h[q];n++;cr+=col[q*3];cg+=col[q*3+1];cb+=col[q*3+2]}else all=0}
+   const k=(j*VW+i)*3;pos[k]=i/res-CW/res/2;pos[k+2]=j/res-CH/res/2;pos[k+1]=any?(all?hs/n:f.base*.55):0;
+   if(any){if(all){cl[k]=cr/n/255;cl[k+1]=cg/n/255;cl[k+2]=cb/n/255}else{const s=f.side(i,j);cl[k]=s[0]/255;cl[k+1]=s[1]/255;cl[k+2]=s[2]/255}}}
+  for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){if(!part[j*CW+i])continue;const a=j*VW+i,b=a+1,c2=a+VW,d=c2+1;idx.push(a,c2,b,b,c2,d)}
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(cl,3));geo.setIndex(idx);geo.computeVertexNormals();
+  const cols=geo.attributes.color;for(let q=0;q<cols.count;q++){cols.setXYZ(q,...[cols.getX(q),cols.getY(q),cols.getZ(q)].map(v=>M.pow(v,2.2)))}
+  g.add(new T.Mesh(geo,TOON.toon({vertexColors:true})));g.add(TOON.ink(geo));
+  TOON.wheels(g,f);return {g,f}};
+ TOON.wheels=(g,f)=>{const T=TH;if(window.__noWheels)return;
+  for(const w of f.wheels){const wg=new T.Group();const ty=new T.CylinderGeometry(f.wr,f.wr,f.ww,28);ty.rotateX(M.PI/2);wg.add(new T.Mesh(ty,TOON.toon({color:0x45474d})));wg.add(TOON.ink(ty));
+   const rg=new T.CylinderGeometry(f.wr*.6,f.wr*.6,f.ww+.3,24);rg.rotateX(M.PI/2);wg.add(new T.Mesh(rg,TOON.toon({color:new T.Color(`rgb(${f.rim.join(',')})`)})));
+   const hub=new T.CylinderGeometry(f.wr*.2,f.wr*.2,f.ww+.6,12);hub.rotateX(M.PI/2);wg.add(new T.Mesh(hub,TOON.toon({color:0x3a3d42})));
+   if(f.ring){const tr=new T.TorusGeometry(f.wr*.66,f.wr*.07,8,32);for(const s of[-1,1]){const m=new T.Mesh(tr,new T.MeshBasicMaterial({color:new T.Color(`rgb(${f.ring.join(',')})`)}));m.position.z=s*(f.ww/2+.2);wg.add(m)}}
+   wg.position.set(w[0],f.wr,w[1]);g.add(wg)}};
+// standard car body (lofted cross-sections shaped by the 2D silhouette and car type) with the 2D drawing projected on top
+TOON.buildCar=c=>{const T=TOON.TH,f=v2dField(c),sp=c.sp,ty=sp.ty||'sedan',L=c.l/2,Wd=c.w/2,g=new T.Group();
+ const P={hyper:[4.6,8.6,.9],super:[4.8,9.2,.9],coupe:[5.2,10.4,1],sedan:[5.4,11.2,1],hatch:[5.4,11.4,1],muscle:[5.4,10.4,1],pickup:[6.2,12.6,.9],van:[6.4,14.2,.8],armored:[6.6,13.4,.7]}[ty]||[5.4,11,1];
+ const base=f.base-.6,belt=base+P[0],roofH=base+P[1],crown=P[2],c0=sp.cab[0]*L,c1=sp.cab[1]*L,cl=c1-c0,fs=c1-cl*.38,rs=c0+cl*.22;
+ // half-width of the body at each station, read from the drawing
+ const hwAt=x=>{const i=M.round((x+f.GW/2)*f.res);let m=0;if(i<0||i>=f.CW)return 0;for(let j=0;j<f.CH;j++)if(f.body[j*f.CW+i])m=M.max(m,M.abs((j+.5)/f.res-f.GH/2));return m};
+ const NS=64,xs=[],hws=[];let xmin=1e9,xmax=-1e9;for(let i=0;i<=NS;i++){const x=-L-2+(c.l+4)*i/NS,hw=hwAt(x);if(hw>.5){xmin=M.min(xmin,x);xmax=M.max(xmax,x)}}
+ for(let i=0;i<=NS;i++){const x=xmin+(xmax-xmin)*i/NS;xs.push(x);hws.push(M.max(.6,hwAt(x)))}
+ for(let k=0;k<2;k++)for(let i=1;i<NS;i++)hws[i]=(hws[i-1]+hws[i]*2+hws[i+1])/4;
+ // the height of the car's roofline and hood along its length
+ const ends=x=>{const fn=(x-(L-L*sp.nose))/(L*sp.nose+1),tn=((-L+L*sp.tail)-x)/(L*sp.tail+1);return M.max(0,fn,tn)};
+ const beltAt=x=>belt-ends(x)*2.2,roofAt=x=>x<rs?beltAt(x)+(roofH-beltAt(x))*M.min(1,M.max(0,(x-c0)/(rs-c0))):x>fs?beltAt(x)+(roofH-beltAt(x))*M.min(1,M.max(0,(c1-x)/(c1-fs))):roofH;
+ const inCab=x=>x>c0&&x<c1;
+ // ring of points around each cross-section, left bottom to right bottom; kind 0 paint, 1 drawing, 2 glass
+ const ring=(x,hw)=>{const b=beltAt(x),cab=inCab(x),r=cab?roofAt(x):b+crown,gw=hw*.84,rw=hw*.66;
+  const L1=[[-hw*.9,base,0],[-hw,base+1.2,0],[-hw,b-1.1,0],[-hw*.95,b-.2,1],[-hw*.86,b+.2,1]],mid=cab?[[-gw,b+.35,2],[-rw,r-.5,2],[-rw*.86,r,1],[0,r+.35,1]]:[[-hw*.6,b+crown*.7,1],[-hw*.3,b+crown*.95,1],[-hw*.12,b+crown,1],[0,b+crown,1]];
+  const left=L1.concat(mid),right=left.slice(0,-1).reverse().map(p=>[-p[0],p[1],p[2]]);return left.concat(right)};
+ const R0=ring(xs[0],hws[0]).length,pos=[],kind=[],uv=[],idx=[];
+ const U=(x,z)=>[(x+f.GW/2)/f.GW,1-((z*.9)+f.GH/2)/f.GH];
+ for(let i=0;i<=NS;i++){const r=ring(xs[i],hws[i]);for(const p of r){pos.push(xs[i],p[1],p[0]);kind.push(p[2]);uv.push(...U(xs[i],p[0]))}}
+ for(let i=0;i<NS;i++)for(let k=0;k<R0-1;k++){const a=i*R0+k,b=a+1,cc=a+R0,d=cc+1;idx.push(a,b,cc,b,d,cc)}
+ // end caps (nose and tail) as fans
+ for(const [i,s] of [[0,1],[NS,-1]]){const cIdx=pos.length/3,r=ring(xs[i],hws[i]);let cy=0;for(const p of r)cy+=p[1];pos.push(xs[i]-s*.6,cy/r.length,0);kind.push(1);uv.push(...U(xs[i],0));for(let k=0;k<R0-1;k++){const a=i*R0+k;if(s>0)idx.push(cIdx,a+1,a);else idx.push(cIdx,a,a+1)}}
+ let geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setAttribute('kind',new T.Float32BufferAttribute(kind,1));geo.setIndex(idx);geo.computeVertexNormals();
+ // the drawing as a texture
+ const tex=new T.CanvasTexture(f.tex);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ const pc=new T.Color(c.col),mat=TOON.toon({map:tex});
+ mat.onBeforeCompile=s=>{s.uniforms.paint={value:pc};s.uniforms.glass={value:new T.Color(0x1b2a3a)};
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float kind;\nvarying float vK;').replace('#include <begin_vertex>','#include <begin_vertex>\n vK=kind;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform vec3 paint;uniform vec3 glass;varying float vK;').replace('#include <map_fragment>','#include <map_fragment>\n if(vK<0.5) diffuseColor.rgb=paint; else if(vK>1.5) diffuseColor.rgb=glass;')};
+ g.add(new T.Mesh(geo,mat));g.add(TOON.ink(geo));
+ // glass shine on the side windows
+ // bolt-ons that stick up or out: small height-field pieces coloured from the drawing
+ const topAt=(x,z)=>{const hw=M.max(.6,hwAt(x));if(inCab(x)&&M.abs(z)<hw*.66)return roofAt(x)+.35;return beltAt(x)+crown*(1-M.min(1,(z/hw)**2))};
+ const {CW,CH,res,col,part,body,raise}=f,VW=CW+1,VH=CH+1,want=new Uint8Array(CW*CH);
+ for(let n=0;n<CW*CH;n++)if(part[n]&&(raise[n]||!body[n]))want[n]=1;
+ const hp=new Float32Array(VW*VH*3),hc=new Float32Array(VW*VH*3),hi=[],ht=new Float32Array(CW*CH);
+ for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){const n=j*CW+i;if(!want[n])continue;const x=(i+.5)/res-f.GW/2,z=(j+.5)/res-f.GH/2;ht[n]=body[n]?topAt(x,z)+2.2:base+4}
+ for(let j=0;j<VH;j++)for(let i=0;i<VW;i++){let s=0,k=0,all=1,r=0,gg=0,b=0,bot=0;for(const [di,dj] of [[-1,-1],[0,-1],[-1,0],[0,0]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=CW||jj>=CH){all=0;continue}const q=jj*CW+ii;if(want[q]){s+=ht[q];k++;r+=col[q*3];gg+=col[q*3+1];b+=col[q*3+2];bot=body[q]?1:bot}else all=0}
+  const q=(j*VW+i)*3,x=i/res-f.GW/2,z=j/res-f.GH/2;hp[q]=x;hp[q+2]=z;hp[q+1]=k?(all?s/k:(bot?topAt(x,z)-.2:base+.8)):0;if(k){hc[q]=M.pow(r/k/255,2.2);hc[q+1]=M.pow(gg/k/255,2.2);hc[q+2]=M.pow(b/k/255,2.2);if(!all){hc[q]*=.6;hc[q+1]*=.6;hc[q+2]*=.6}}}
+ for(let j=0;j<CH;j++)for(let i=0;i<CW;i++)if(want[j*CW+i]){const a=j*VW+i,b=a+1,cc=a+VW,d=cc+1;hi.push(a,cc,b,b,cc,d)}
+ if(hi.length&&!window.__noOver){const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(hp,3));pg.setAttribute('color',new T.BufferAttribute(hc,3));pg.setIndex(hi);pg.computeVertexNormals();g.add(new T.Mesh(pg,TOON.toon({vertexColors:true})));g.add(TOON.ink(pg))}
+ return g};
+ TOON.draw=(g2,W,H,c,view)=>{if(!TOON.ready)return false;const T=TH,key=v2dKey(c);let e=TOON.cache[key];if(!e){e=TOON.cache[key]=TOON.build(c);const ks=Object.keys(TOON.cache);if(ks.length>24){const old=TOON.cache[ks[0]];old.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});delete TOON.cache[ks[0]]}}
+  const sc=TOON.sc,cam=TOON.cam,r=TOON.r;if(TOON.cur!==e.g){if(TOON.cur)sc.remove(TOON.cur);sc.add(e.g);TOON.cur=e.g}
+  const yaw=(view&&view.yaw)||0,pit=(view&&view.pit)||.42,L=e.f.L,reach=M.hypot(e.f.L,e.f.Wd+e.f.ww)*2.25*((view&&view.zoom)||1)*(view&&view.fit?.62:1.08),asp=W/H,fov=24*M.PI/180,dist=M.max(reach/(2*M.tan(fov/2)*M.min(1,asp)),reach*.5/M.tan(fov/2))*1.05;
+  e.g.rotation.y=-yaw;cam.aspect=asp;cam.position.set(0,M.sin(pit)*dist+e.f.top*.3,M.cos(pit)*dist);cam.lookAt(0,e.f.top*.35,0);cam.updateProjectionMatrix();void L;
+  const dpr=1;if(r.domElement.width!==W*dpr||r.domElement.height!==H*dpr)r.setSize(W*dpr,H*dpr,false);r.render(sc,cam);
+  // floor shadow and underglow first, then the car
+  const cx=W/2,cy=H*.56,sw=W*.34;g2.save();g2.fillStyle='rgba(0,0,0,.4)';g2.beginPath();g2.ellipse(cx,cy+H*.1,sw,sw*M.sin(pit)*.9,0,0,TAU);g2.fill();
+  if(e.f.uglow){const gc=e.f.uglow==='rainbow'?`hsl(${((view&&view.t)||0)*60%360},90%,60%)`:e.f.uglow,gr=g2.createRadialGradient(cx,cy+H*.1,0,cx,cy+H*.1,sw*1.2);gr.addColorStop(0,gc);gr.addColorStop(1,'rgba(0,0,0,0)');g2.globalCompositeOperation='lighter';g2.globalAlpha=.5;g2.fillStyle=gr;g2.beginPath();g2.ellipse(cx,cy+H*.1,sw*1.2,sw*1.2*M.sin(pit),0,0,TAU);g2.fill()}
+  g2.restore();g2.drawImage(r.domElement,0,0,W,H);return true}})();
+function v2dKey(c){const cs=c.cos||{};return[c.sp.name,c.col,JSON.stringify(c.up||{}),JSON.stringify(c.vis||{}),JSON.stringify(cs),c.gun?c.gun.k:''].join('|')}
+// the 2D drawing as a height field: res cells per game unit
+function v2dField(c){const sp=c.sp,u=c.up||{},cs=c.cos||{},K=4,res=4,L=c.l/2,Wd=c.w/2,pad=24,GW=M.ceil(c.l+pad*2),GH=M.ceil(c.w+pad*2),cv=document.createElement('canvas');cv.width=GW*K;cv.height=GH*K;const g=cv.getContext('2d',{willReadFrequently:true});
+ const keep={x:c.x,y:c.y,a:c.a,flash:c.flash,pop:c.pop,kick:c.kick,roll:c.roll,air:c.air,ft:c.ft,steer:c.steer,mfS:c.mfS,cos:c.cos,brk:c.brk,hp:c.hp};
+ Object.assign(c,{x:0,y:0,a:0,flash:0,pop:0,kick:0,roll:0,air:0,ft:0,steer:0,mfS:null,brk:0,hp:c.maxHp,cos:Object.assign({},cs,{glow:''})});
+ const shot=()=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.setTransform(K,0,0,K,GW*K/2,GH*K/2);try{drawCar(g,c)}catch(e){}g.setTransform(1,0,0,1,0,0);return g.getImageData(0,0,cv.width,cv.height).data};
+ const full=shot();const st={drawGuns,drawExtras,drawArmor,drawCage,drawHood,drawPipes,drawWheel};drawGuns=()=>0;drawExtras=()=>{};drawArmor=drawCage=drawHood=drawPipes=drawWheel=()=>{};const cs0=c.cos;c.cos=Object.assign({},cs0,{roof:'',front:''});
+ let bare;try{bare=shot()}finally{drawGuns=st.drawGuns;drawExtras=st.drawExtras;drawArmor=st.drawArmor;drawCage=st.drawCage;drawHood=st.drawHood;drawPipes=st.drawPipes;drawWheel=st.drawWheel}
+ Object.assign(c,keep);
+ const CW=GW*res,CH=GH*res,N=CW*CH,px=(d,i,j)=>{const x=M.floor((i+.5)*K/res),y=M.floor((j+.5)*K/res),q=(y*GW*K+x)*4;return[d[q],d[q+1],d[q+2],d[q+3]]};
+ const unshade=(p,y)=>{const t=clamp((y+Wd)/(2*Wd),0,1);if(t<.42){const a=.34*(1-t/.42);return p.map((v,k)=>k<3?clamp((v-255*a)/(1-a),0,255):v)}const a=.42*((t-.42)/.58);return p.map((v,k)=>k<3?clamp(v/(1-a),0,255):v)};
+ const body=new Uint8Array(N),part=new Uint8Array(N),raise=new Uint8Array(N),col=new Uint8Array(N*3);
+ const t=u.t||0,wr=6.4*(1+.07*t),ww=4.2*(1+.07*t),wpo=t*.9,WP=[[L*.58,-Wd-wpo],[L*.58,Wd+wpo],[-L*.6,-Wd-wpo],[-L*.6,Wd+wpo]];
+ const wl2=7.5*(1+.045*t)+1.2,ww2=4.5*(1+.065*t)/2+1.6,inWheel=(x,y)=>WP.some(w=>M.abs(x-w[0])<M.max(wr+.5,wl2)&&M.abs(y-w[1])<M.max(ww/2+1,ww2));
+ for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){const n=j*CW+i,x=(i+.5)/res-GW/2,y=(j+.5)/res-GH/2;let f=px(full,i,j),b=px(bare,i,j);
+  if(b[3]>200){body[n]=1;if(M.abs(y)<Wd){f=unshade(f,y);b=unshade(b,y)}}const nearW=!body[n]&&WP.some(w=>M.abs(x-w[0])<11*(1+.05*t)&&M.abs(y-w[1])<6*(1+.07*t))&&(f[0]*.3+f[1]*.59+f[2]*.11)<90;if(f[3]>200&&(body[n]||!inWheel(x,y)&&!nearW)){part[n]=1;col[n*3]=f[0];col[n*3+1]=f[1];col[n*3+2]=f[2];if(body[n]&&M.abs(f[0]-b[0])+M.abs(f[1]-b[1])+M.abs(f[2]-b[2])>60)raise[n]=1}}
+ // distance to the body's edge, in game units (a cheap two-pass chamfer)
+ const dist=new Float32Array(N);for(let n=0;n<N;n++)dist[n]=body[n]?1e9:0;
+ for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){const n=j*CW+i;if(!body[n])continue;let d=dist[n];if(i>0)d=M.min(d,dist[n-1]+1);if(j>0)d=M.min(d,dist[n-CW]+1);if(i>0&&j>0)d=M.min(d,dist[n-CW-1]+1.41);if(i<CW-1&&j>0)d=M.min(d,dist[n-CW+1]+1.41);dist[n]=d}
+ for(let j=CH-1;j>=0;j--)for(let i=CW-1;i>=0;i--){const n=j*CW+i;if(!body[n])continue;let d=dist[n];if(i<CW-1)d=M.min(d,dist[n+1]+1);if(j<CH-1)d=M.min(d,dist[n+CW]+1);if(i<CW-1&&j<CH-1)d=M.min(d,dist[n+CW+1]+1.41);if(i>0&&j<CH-1)d=M.min(d,dist[n+CW-1]+1.41);dist[n]=d}
+ const lift=wr-6.4+[0,.6,1.2,2][u.s||0],base=3+lift,c0=sp.cab[0]*L,c1=sp.cab[1]*L,cw=Wd*.8;
+ let h=new Float32Array(N),top=0;
+ for(let j=0;j<CH;j++)for(let i=0;i<CW;i++){const n=j*CW+i;if(!part[n])continue;const x=(i+.5)/res-GW/2,y=(j+.5)/res-GH/2;let v;
+  if(body[n]){const e=M.min(3.2,dist[n]/res);v=base+2.5+M.sqrt(e/3.2)*4.5;const ec=M.min(x-c0,c1-x,cw-M.abs(y));if(ec>0)v=M.max(v,base+7+M.sqrt(M.min(1,ec/4))*5);if(raise[n])v+=2.4}
+  else v=base+3.5;h[n]=v;if(v>top)top=v}
+ // round the edges off: blur the heights among the car's own cells
+ for(let pass=0;pass<3;pass++){const h2=new Float32Array(h);for(let j=1;j<CH-1;j++)for(let i=1;i<CW-1;i++){const n=j*CW+i;if(!part[n])continue;let s=0,k=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const q=n+dj*CW+di;if(part[q]){s+=h[q];k++}}h2[n]=s/k}h=h2}
+ const pc=hexRGB(c.col),side=(i,j)=>{for(const [di,dj] of [[-1,-1],[0,-1],[-1,0],[0,0]]){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=CW||jj>=CH)continue;const q=jj*CW+ii;if(part[q])return body[q]?pc.map(v=>v*.88):[col[q*3]*.7,col[q*3+1]*.7,col[q*3+2]*.7]}return[40,40,40]};
+ const rim=cs.rim&&cs.rim!=='neon'?hexRGB(cs.rim):cs.rim==='neon'?[47,224,255]:[176,182,190];
+ const tc=document.createElement('canvas');tc.width=cv.width;tc.height=cv.height;{const tg=tc.getContext('2d'),id=tg.createImageData(cv.width,cv.height),D=id.data;for(let q=0;q<full.length;q+=4){const y=(M.floor(q/4/cv.width)+.5)/K-GH/2;let p=[full[q],full[q+1],full[q+2],full[q+3]];if(M.abs(y)<Wd)p=unshade(p,y);D[q]=p[0];D[q+1]=p[1];D[q+2]=p[2];D[q+3]=255;if(full[q+3]<200){const pcc=hexRGB(c.col);D[q]=pcc[0];D[q+1]=pcc[1];D[q+2]=pcc[2]}}tg.putImageData(id,0,0)}
+ return{tex:tc,GW,GH,body,raise,CW,CH,res,h,col,part,side,base,top,L:L+6,Wd,wr,ww,rim,ring:t>=4?[255,47,208]:t>=3?[25,199,212]:null,uglow:cs.glow||'',wheels:WP.map(w=>[w[0]+(GW/2-GW/2),w[1]])}}
+function w3draw(g,W,H,c,view){if(c&&c.sp&&!c.rig&&!c.wh){const k='_tc'+v2dKey(c);c=w3draw[k]||(w3draw[k]=mkCar({sp:c.sp,name:c.sp.name,col:c.col,l:c.sp.l,w:c.sp.w,maxHp:100,cos:c.cos||{},up:c.up&&c.up.e!=null?c.up:{e:0,t:0,a:0,x:0,s:0,g:0},vis:c.vis||{},gun:c.gun||null}))}if(c&&c.sp&&!c.rig&&TOON.ready){try{return TOON.draw(g,W,H,c,view)}catch(e){console.warn('toon draw',e);TOON.ready=0}}if(!window.W3||!W3.loaded||W3.fail)return false;try{if(c&&c.sp&&!c.rig)return W3.draw(g,W,H,{v2d:v2dBuild(c)},view);return W3.draw(g,W,H,w3obj(c),view)}catch(e){console.warn(e);W3.fail=1;return false}}
 function car3dScene(g,W,H,sp,lk,up,yaw,t,thumb,vis,gun){const mesh=car3dMesh(sp,lk.cos,lk.col,up,vis,gun),S=M.min(W/(mesh.L*2*(tab==='shop'&&!thumb?1.05:1.25)),H/(mesh.L*(thumb?1.85:tab==='shop'?1.3:1.55)));car3dDraw(g,mesh,W/2,H*(thumb?.62:.64),S,yaw,thumb?.5:.42,t)}
 
 function drawSpin(now){if(spin.drv)return drawDrvSpin(now);const g=spin.g;{const cvn=g.canvas,dp=M.min(2,window.devicePixelRatio||1),w2=M.round(cvn.clientWidth*dp),h2=M.round(cvn.clientHeight*dp);if(cvn.clientWidth>60&&cvn.clientHeight>60&&(M.abs(cvn.width-w2)>2||M.abs(cvn.height-h2)>2)){cvn.width=w2;cvn.height=h2}}const CW=g.canvas.width,CH=g.canvas.height,ks=M.min(CW/260,CH/200),ox=(CW-260*ks)/2,oy=(CH-200*ks)/2;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);g.setTransform(ks,0,0,ks,ox,oy);{const pg=g.createRadialGradient(130,118,4,130,118,122);pg.addColorStop(0,'#2b3038');pg.addColorStop(.75,'#121418');pg.addColorStop(1,'#0b0c0e');g.save();g.translate(130,116);g.scale(1,.62);g.translate(-130,-116);g.fillStyle=pg;g.beginPath();g.arc(130,116,120,0,TAU);g.fill();g.shadowColor='#ff3b1a';g.shadowBlur=14;g.strokeStyle='#e3261b';g.lineWidth=3.2;g.stroke();g.shadowBlur=0;g.strokeStyle='#ffffff14';g.lineWidth=1;for(const r of[100,78]){g.beginPath();g.arc(130,116,r,0,TAU);g.stroke()}g.strokeStyle='#ffffff22';g.lineWidth=2;for(let k=0;k<48;k++){const a=k/48*TAU+(spin.tk=(spin.tk||0)+.0004);g.beginPath();g.moveTo(130+M.cos(a)*111,116+M.sin(a)*111);g.lineTo(130+M.cos(a)*(k%4?115:118),116+M.sin(a)*(k%4?115:118));g.stroke()}g.restore()}
