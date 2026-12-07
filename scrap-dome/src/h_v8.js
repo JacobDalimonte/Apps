@@ -127,7 +127,7 @@ function v8Step(dt) {
   if (c.hover > 0) { c.hover -= dt; if (c.hover <= 0 && c.me) say('HOVER GONE', .8, 'bad') }
   if (c.tread > 0) { c.tread -= dt; if (c.tread <= 0 && c.me) say('TREADS GONE', .8, 'bad') }
   hoverVis(c, dt); treadVis(c, dt); shieldVis(c) }
- salvStep(dt); puAnim(dt); partStep(dt); healStep(dt);
+ salvStep(dt); puAnim(dt); partStep(dt); healStep(dt); pullStep(dt);
 }
 const shGeo = new THREE.SphereGeometry(1, 28, 18), shMat = new THREE.MeshBasicMaterial({color: '#2fe0ff', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false});
 function shieldVis(c) { const on = (c.shield > 0 || c.frz > 0) && c.alive; if (!on && !c.shG) return; if (!c.shG) { c.shG = new THREE.Mesh(shGeo, shMat.clone()); c.shG.scale.set(c.L * 1.25, c.Hh * 1.05, c.Wd * 1.8); c.shG.position.y = c.Hh * .45; c.mesh.add(c.shG) }
@@ -313,10 +313,31 @@ function springs(c, n = 8) { for (let i = 0; i < n; i++) { const hk = c.me && SP
 function sprStep(dt) { for (let i = SPR.length - 1; i >= 0; i--) { const p = SPR[i]; p.t += dt; const u = p.t / p.T; if (u >= 1) { SC.remove(p.g); SPR.splice(i, 1); continue }
   const ext = u < .3 ? 1 - (1 - u / .3) ** 3 : u < .55 ? 1 + M.sin((u - .3) / .25 * M.PI * 3) * .08 * (1 - (u - .3) / .25) : 1 - ((u - .55) / .45) ** 2, L = M.max(.05, p.L * ext);
   p.g.position.set(p.c.x, p.c.y + .75, p.c.z); p.s.scale.set(L, 1, 1); p.pad.position.x = L + (p.hk === 'pad' ? .07 : p.hk === 'mace' ? .42 : p.hk === 'star' ? .63 : p.hk === 'saw' ? .67 : .07); if (p.hk === 'star') p.pad.rotation.x += dt * 40; else if (p.hk === 'saw') p.pad.rotation.y += dt * 45; else if (p.hk === 'mace') p.pad.rotation.x += dt * 12 } }
-function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
+// blast types: Springs (the shockwave), EMP Pulse, Gravity Well, Flame Nova, Frost Nova. Picked in the garage Loadout tab
+const BLK = ['spring', 'emp', 'grav', 'flame', 'frost'], BLN = {spring: 'Spring Shockwave', emp: 'EMP Pulse', grav: 'Gravity Well', flame: 'Flame Nova', frost: 'Frost Nova'}, BLI = {spring: '✹', emp: '⚡', grav: '🌀', flame: '🔥', frost: '❄'};
+const PULLS = [];
+function blastDmg() { return G.mode === 'city' ? 46 : G.guns ? 20 : 8 }
+function blastOther(c, t) { const x = c.x, y = c.y, z = c.z, R = AOE_R * (t === 'grav' ? 1.25 : 1), col = {emp: '#7fd0ff', grav: '#b36bff', flame: '#ff7a1a', frost: '#bfefff'}[t];
+ const hit = []; for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > R) continue; hit.push([o, dx, dz, d, 1 - d / R]) }
+ for (const [o, dx, dz, d, k] of hit) { o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 }
+  if (t === 'emp') { o.emp = M.max(o.emp || 0, 2.2 + 1.3 * k); o.spCD = M.max(o.spCD || 0, 3); hurt(o, o.civ ? 999 : blastDmg() * .45 * (.4 + .6 * k), c, 'total'); if (typeof bolt === 'function') bolt(x, y + 1.2, z, o.x, o.y + 1, o.z, '#9fe0ff'); sparks(o.x, o.y + 1, o.z, 12, 0, 0) }
+  else if (t === 'grav') { hurt(o, o.civ ? 999 : blastDmg() * .35 * (.4 + .6 * k), c, 'total') }
+  else if (t === 'flame') { o.burn = M.max(o.burn || 0, 2.5 + 1.5 * k); o.burnBy = c; const p = 9 * k; o.vx += dx / (d || 1) * p; o.vz += dz / (d || 1) * p; hurt(o, o.civ ? 999 : blastDmg() * .4 * (.4 + .6 * k), c, 'fire') }
+  else if (t === 'frost') { o.frz = M.max(o.frz || 0, 3 + 1.5 * k); o.vx *= .35; o.vz *= .35; hurt(o, o.civ ? 999 : blastDmg() * .4 * (.4 + .6 * k), c, 'total') } }
+ if (t === 'grav') PULLS.push({c, t: 0, T: .9, R, x, z});
+ ringFx(x, y, z, col, R, .5); ringFx(x, y, z, '#ffffff', R * .5, .3); kfx('flash', x, y + 1, z, 3, 12, .14, col, {add: 1, pop: .3, hold: .3});
+ const n = t === 'grav' ? 0 : 40; for (let i = 0; i < n; i++) { const a = i / n * TAU, v = rnd(16, 26), cc = new THREE.Color(col); PADD.add(x + M.cos(a), y + .6, z + M.sin(a), M.cos(a) * v, rnd(.5, 2), M.sin(a) * v, rnd(.4, .7), t === 'frost' ? .5 : .7, 1, cc.r, cc.g, cc.b, 1, 0, 2.5) }
+ if (t === 'flame') for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; fire(x + M.cos(a) * R * .55, y + .4, z + M.sin(a) * R * .55, 1) }
+ lightAt(x, y + 2, z, col, 150, .35); shake(c.me ? .8 : .35); fx(t === 'emp' ? 'zap' : t === 'flame' ? 'flame' : t === 'frost' ? 'freeze' : 'pound', dv(x, z));
+ if (c.me) popTxt(c, BLN[t].toUpperCase(), col) }
+function pullStep(dt) { for (let i = PULLS.length - 1; i >= 0; i--) { const P = PULLS[i]; P.t += dt; const c = P.c, x = c.x, z = c.z;
+  for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = x - o.x, dz = z - o.z, d = M.hypot(dx, dz); if (d > P.R || d < c.L * 1.4) continue; const f = 34 * dt * (1 - d / P.R * .5); o.vx += dx / d * f; o.vz += dz / d * f }
+  for (let n = 0; n < 6; n++) { const a = rnd(TAU), r = P.R * rnd(.5, 1); PADD.add(x + M.cos(a) * r, c.y + rnd(.3, 2), z + M.sin(a) * r, -M.cos(a) * r * 2.2 - M.sin(a) * 8, 0, -M.sin(a) * r * 2.2 + M.cos(a) * 8, .4, .35, -.3, .7, .42, 1, 1, 0, 0) }
+  if (P.t >= P.T) { ringFx(x, c.y, z, '#e0b8ff', P.R * .7, .35); for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d < P.R * .6) { o.vx += dx / (d || 1) * 14; o.vz += dz / (d || 1) * 14; o.vy = M.max(o.vy, 4); if (!o.air) { o.air = 1; o.airT = 0 } } } PULLS.splice(i, 1) } } }
+function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const bt = c.me ? (BLK.includes(S.set.blast) ? S.set.blast : 'spring') : c.boss ? 'spring' : 'spring'; if (bt !== 'spring') { blastOther(c, bt); return true } const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
  for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m));
   o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 5 + 6 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
-  hurt(o, o.civ ? 999 : (G.guns ? 46 : 18) * (.4 + .6 * k), c, 'total'); o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 } }
+  hurt(o, o.civ ? 999 : blastDmg() * (.4 + .6 * k), c, 'total'); o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 } }
  for (const p of PROPS) { if (!p.on) continue; const dx = p.x - x, dz = p.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R; p.vx += dx / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vz += dz / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vy += 6 * k; p.air = 1; p.moved = 1; if (p.sm === 'parked') { p.hp -= 30 * k; p.by = c } if (p.k === 'barrel' && !p.lit) { p.lit = .2; p.by = c } }
  ringFx(x, y, z, '#5fe0ff', AOE_R, .45); ringFx(x, y, z, '#ffffff', AOE_R * .6, .3);
  kfx('flash', x, y + 1, z, 3, 14, .14, '#bff4ff', {add: 1, pop: .3, hold: .3}); kfx('ring', x, y + 1, z, 2, AOE_R * 2.2, .35, '#7fe8ff', {add: 1, pop: .9, hold: .4, rot: 0, fps: 30, delay: .08});

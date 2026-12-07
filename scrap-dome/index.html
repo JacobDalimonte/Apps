@@ -55,6 +55,12 @@ p{margin:3px 0}
 .hpb.mid i{background:linear-gradient(90deg,#e0a000,#ffd23f)}.hpb.low i{background:linear-gradient(90deg,#b3120a,#ff4a3a);animation:blink .8s infinite}
 @keyframes blink{50%{opacity:.6}}
 #boostB{height:6px;margin-top:4px;background:#ffffff14}#boostB i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#1f6fe0,var(--cyan));transform-origin:left}
+#intro{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}#intro .lb{position:absolute;left:0;right:0;height:11%;background:#000;transition:transform .5s cubic-bezier(.2,.8,.2,1)}#intro .lb.t{top:0;transform:translateY(-100%)}#intro .lb.b{bottom:0;transform:translateY(100%)}
+#intro.on .lb{transform:none}#app.intro #hud>:not(#intro),#app.intro #ctl,#app.intro #tags{opacity:0;pointer-events:none}#hud>*,#ctl{transition:opacity .5s}
+#intro .ic{position:absolute;left:6%;bottom:18%;display:flex;flex-direction:column;align-items:flex-start;opacity:0;transform:translateX(-30px);transition:opacity .4s,transform .5s cubic-bezier(.2,.8,.2,1)}#intro.on .ic{opacity:1;transform:none;transition-delay:.25s}
+#intro span{font:400 clamp(11px,1.6vw,15px) 'Russo One';letter-spacing:.2em;text-transform:uppercase;color:var(--gold);background:#000a;padding:3px 10px}#intro b{font:400 italic clamp(28px,5.5vw,60px)/1.05 'Russo One';text-transform:uppercase;color:#fff;text-shadow:0 4px 0 var(--red2),0 0 20px #000;margin:4px 0}#intro em{font:600 clamp(12px,1.6vw,16px) Barlow;font-style:normal;color:#dfe3ea;background:#000a;padding:3px 10px}
+#intro.boss span{color:#ff6a5a}#intro.boss b{text-shadow:0 4px 0 #6a0a06,0 0 26px #ff2a1a88}#intro:not(.on){transition:opacity .4s}
+#bossB{position:absolute;left:50%;top:calc(max(8px,var(--st)) + 62px);transform:translateX(-50%);width:min(46vw,420px);z-index:6;pointer-events:none;text-align:center}#bossB span{font:400 12px 'Russo One';letter-spacing:.12em;color:#ff6a5a;text-shadow:0 1px 2px #000;text-transform:uppercase}#bossB i{display:block;height:9px;margin-top:3px;background:#0b0c0ecc;border:1px solid #ff2a1a88;overflow:hidden}#bossB s{display:block;height:100%;width:100%;background:linear-gradient(90deg,#8a0f08,#ff2a1a,#ff8a3a);transform-origin:left;transition:transform .2s}.short #bossB{top:calc(max(8px,var(--st)) + 50px)}
 #modeBox{position:absolute;left:50%;top:max(8px,var(--st));transform:translateX(-50%);display:flex;align-items:stretch;background:#0b0c0ed9;clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 100%,0 100%);padding:4px 26px 6px;gap:14px;text-align:center}
 #modeBox div{display:flex;flex-direction:column;align-items:center;line-height:1}
 #modeBox b{font:400 28px "Russo One",sans-serif}#modeBox span{font-size:11px;letter-spacing:.12em;color:var(--mut);text-transform:uppercase;margin-top:3px}
@@ -304,6 +310,8 @@ p{margin:3px 0}
 <div id="hud" class="hide">
   <div id="spdo"><svg viewBox="0 0 100 100"><path class="tr" d="M18.2 81.8A45 45 0 1 1 81.8 81.8"/><path id="spdA" class="ar" d="M18.2 81.8A45 45 0 1 1 81.8 81.8"/></svg><b id="spdN">0</b><small>KM/H</small><i id="spdG"></i></div>
   <div id="hpBox"><div id="hpName" class="rz"><b id="hpN">RUSTBUCKET</b><span id="hpP">100%</span></div><div class="hpb" id="hpBar"><s id="hpS"></s><i id="hpI"></i></div><div id="boostB"><i id="boostI"></i></div><div id="salvB"><i id="salvI"></i><b id="salvL"></b></div></div>
+  <div id="intro"><i class="lb t"></i><i class="lb b"></i><div class="ic"><span id="inTop"></span><b id="inName"></b><em id="inSub"></em></div></div>
+  <div id="bossB" class="hide"><span id="bossN">BOSS</span><i><s id="bossI"></s></i></div>
   <div id="modeBox"><div><b id="mLeft">5</b><span id="mLab">Cars Left</span></div><div><b id="mTime">2:30</b><span id="mTL">Time</span></div><div><b id="mWr">0</b><span>Wrecks</span></div></div>
   <div id="topR"><button id="bBack" class="hb" aria-label="Look behind"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z" fill="none" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#fff"/></svg></button><button id="bCam" class="hb" aria-label="Change camera"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="#fff" stroke-width="2"/></svg></button><canvas id="mini" width="124" height="124" aria-label="Arena map"></canvas><button id="pauseB" class="hb" aria-label="Pause"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" fill="#fff"/><rect x="14" y="4" width="5" height="16" fill="#fff"/></svg></button></div>
   <div id="feed"></div>
@@ -530,13 +538,18 @@ const ARENAS = [
  {id:'neon',name:'Neon Dome',blurb:'A glowing grid under a black dome. Four ramps, one way out.',shape:'rect',hx:52,hz:52,r:18,bank:10,bh:5,grip:1.05,tex:'',tint:'#10141f',rep:1,grid:1,
   sky:['#02030a','#090c20','#1a0a2a'],fog:'#0a0c1a',sun:[.3,2,.4],sunC:'#b8c8ff',sunI:.7,hemi:['#5a6aff','#1a0a2a',.7],night:1,wall:'#2fd0ff',wall2:'#ff2fd0',
   ramps:[[-14,0,0,6,8,1.7],[14,0,M.PI,6,8,1.7],[0,-14,M.PI/2,6,8,1.7],[0,14,-M.PI/2,6,8,1.7]],obs:[],hulks:0,props:{barrel:6,tires:0,crate:6,cone:0},lava:[]}];
+// bigger stages with real ramp edges: every arena is a fifth larger and the bowl rim is a taller, wider ramp you can ride up
+for (const A of ARENAS) { if (A.shape === 'circle') A.R *= 1.2; else if (A.shape === 'rect') { A.hx *= 1.2; A.hz *= 1.2; A.r = (A.r || 0) * 1.2 } if (A.bank) { A.bank *= 1.3; A.bh *= 1.55 } }
 const MODES = {brawl:{n:'Brawl',d:'Gatlings, specials, missiles and rams. Last car running wins.',guns:1},derby:{n:'Derby',d:'No weapons. Pure demolition derby. Ram them till they stop.',guns:0},survival:{n:'Survival',d:'Endless waves of cars, all after you. How long can you last?',guns:1}};
 const TIERS = [{n:'Backyard Brawl',tag:'Easy',prize:[1500,700,300]},{n:'Street Wars',tag:'Medium',prize:[4000,2000,900]},{n:'Death Circuit',tag:'Hard',prize:[11000,5500,2500]},{n:'Legend Circuit',tag:'Legend',prize:[24000,12000,5500]}];
+// story: every circuit is four rounds and a boss. Win a round to open the next; beat the boss to open the next circuit.
+// a boss is a big truck, scaled up, armoured like a tank and angry: [name, mode, arena, escorts, truck, title]
 const EVENTS = [
- [['First Blood','brawl','junk',3],['Dirt Nap','derby','junk',4],['Lot Lizards','brawl','lot',4],['Ice Breaker','derby','ice',3],['Hold The Line','survival','junk',0]],
- [['Mall Brawl','brawl','lot',5],['Black Ice','brawl','ice',5],['Bump And Grind','derby','lot',5],['Hot Rocks','brawl','lava',4],['Last Stand','survival','lot',0]],
- [['Grid Lock','brawl','neon',6],['Meltdown','derby','lava',6],['Whiteout','brawl','ice',6],['Scrap Heap','derby','junk',7],['No Mercy','survival','neon',0]],
- [['Neon Nights','brawl','neon',7],['Volcano Derby','derby','lava',7],['Junkyard Kings','brawl','junk',7],['Glacier Grudge','derby','ice',7],['The Long Night','survival','lava',0]]];
+ [['First Blood','brawl','junk',3],['Dirt Nap','derby','junk',4],['Lot Lizards','brawl','lot',4],['Ice Breaker','derby','ice',3],['Big Bertha','brawl','junk',2,'Mule','The Junkyard Hauler']],
+ [['Mall Brawl','brawl','lot',5],['Black Ice','brawl','ice',5],['Bump And Grind','derby','lot',5],['Hot Rocks','brawl','lava',4],['The Compactor','brawl','lot',2,'Garbage King','King Of The Curb']],
+ [['Grid Lock','brawl','neon',6],['Meltdown','derby','lava',6],['Whiteout','brawl','ice',6],['Scrap Heap','derby','junk',7],['Iron Curtain','brawl','neon',3,'Brick','The Armoured Brick']],
+ [['Neon Nights','brawl','neon',7],['Volcano Derby','derby','lava',7],['Junkyard Kings','brawl','junk',7],['Glacier Grudge','derby','ice',7],['The Warlord','brawl','lava',3,'Warhorse','Lord Of The Pit']]];
+const evWon = (t, i) => (S.ev[evKey(t, EVENTS[t][i][4] ? 'boss' : i)] === 1);
 
 // ================= SAVE =================
 const KEY = 'scrapdome1';
@@ -686,7 +699,7 @@ function sdf(x, z) {
  const qx = M.abs(x) - (AR.hx - AR.r), qz = M.abs(z) - (AR.hz - AR.r), ox = M.max(qx, 0), oz = M.max(qz, 0);
  return -(M.hypot(ox, oz) + M.min(M.max(qx, qz), 0) - AR.r) }
 function sdfN(x, z, o) { const e = .05, a = sdf(x + e, z) - sdf(x - e, z), b = sdf(x, z + e) - sdf(x, z - e), l = M.hypot(a, b) || 1; o.x = a / l; o.z = b / l; return o }   // points inward
-function hBase(x, z) { if (!AR.bank) return 0; const d = sdf(x, z); if (d >= AR.bank) return 0; const t = 1 - M.max(0, d) / AR.bank; return AR.bh * M.pow(t, 2.3) }   // a quarter-pipe: flat in the bowl, steep at the wall
+function hBase(x, z) { if (!AR.bank) return 0; const d = sdf(x, z); if (d >= AR.bank) return 0; const t = 1 - M.max(0, d) / AR.bank; return AR.bh * M.pow(t, 1.75) }   // a ramp edge: flat in the bowl, rising steadily to a steep lip at the wall
 function hRamp(x, z) {
  let h = 0;
  for (const r of AR.ramps) { const dx = x - r[0], dz = z - r[1], ca = M.cos(r[2]), sa = M.sin(r[2]), u = dx * ca - dz * sa, v = dx * sa + dz * ca, w = r[3] / 2, l = r[4] / 2;
@@ -1492,7 +1505,7 @@ function v8Step(dt) {
   if (c.hover > 0) { c.hover -= dt; if (c.hover <= 0 && c.me) say('HOVER GONE', .8, 'bad') }
   if (c.tread > 0) { c.tread -= dt; if (c.tread <= 0 && c.me) say('TREADS GONE', .8, 'bad') }
   hoverVis(c, dt); treadVis(c, dt); shieldVis(c) }
- salvStep(dt); puAnim(dt); partStep(dt); healStep(dt);
+ salvStep(dt); puAnim(dt); partStep(dt); healStep(dt); pullStep(dt);
 }
 const shGeo = new THREE.SphereGeometry(1, 28, 18), shMat = new THREE.MeshBasicMaterial({color: '#2fe0ff', transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false});
 function shieldVis(c) { const on = (c.shield > 0 || c.frz > 0) && c.alive; if (!on && !c.shG) return; if (!c.shG) { c.shG = new THREE.Mesh(shGeo, shMat.clone()); c.shG.scale.set(c.L * 1.25, c.Hh * 1.05, c.Wd * 1.8); c.shG.position.y = c.Hh * .45; c.mesh.add(c.shG) }
@@ -1678,10 +1691,31 @@ function springs(c, n = 8) { for (let i = 0; i < n; i++) { const hk = c.me && SP
 function sprStep(dt) { for (let i = SPR.length - 1; i >= 0; i--) { const p = SPR[i]; p.t += dt; const u = p.t / p.T; if (u >= 1) { SC.remove(p.g); SPR.splice(i, 1); continue }
   const ext = u < .3 ? 1 - (1 - u / .3) ** 3 : u < .55 ? 1 + M.sin((u - .3) / .25 * M.PI * 3) * .08 * (1 - (u - .3) / .25) : 1 - ((u - .55) / .45) ** 2, L = M.max(.05, p.L * ext);
   p.g.position.set(p.c.x, p.c.y + .75, p.c.z); p.s.scale.set(L, 1, 1); p.pad.position.x = L + (p.hk === 'pad' ? .07 : p.hk === 'mace' ? .42 : p.hk === 'star' ? .63 : p.hk === 'saw' ? .67 : .07); if (p.hk === 'star') p.pad.rotation.x += dt * 40; else if (p.hk === 'saw') p.pad.rotation.y += dt * 45; else if (p.hk === 'mace') p.pad.rotation.x += dt * 12 } }
-function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
+// blast types: Springs (the shockwave), EMP Pulse, Gravity Well, Flame Nova, Frost Nova. Picked in the garage Loadout tab
+const BLK = ['spring', 'emp', 'grav', 'flame', 'frost'], BLN = {spring: 'Spring Shockwave', emp: 'EMP Pulse', grav: 'Gravity Well', flame: 'Flame Nova', frost: 'Frost Nova'}, BLI = {spring: '✹', emp: '⚡', grav: '🌀', flame: '🔥', frost: '❄'};
+const PULLS = [];
+function blastDmg() { return G.mode === 'city' ? 46 : G.guns ? 20 : 8 }
+function blastOther(c, t) { const x = c.x, y = c.y, z = c.z, R = AOE_R * (t === 'grav' ? 1.25 : 1), col = {emp: '#7fd0ff', grav: '#b36bff', flame: '#ff7a1a', frost: '#bfefff'}[t];
+ const hit = []; for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > R) continue; hit.push([o, dx, dz, d, 1 - d / R]) }
+ for (const [o, dx, dz, d, k] of hit) { o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 }
+  if (t === 'emp') { o.emp = M.max(o.emp || 0, 2.2 + 1.3 * k); o.spCD = M.max(o.spCD || 0, 3); hurt(o, o.civ ? 999 : blastDmg() * .45 * (.4 + .6 * k), c, 'total'); if (typeof bolt === 'function') bolt(x, y + 1.2, z, o.x, o.y + 1, o.z, '#9fe0ff'); sparks(o.x, o.y + 1, o.z, 12, 0, 0) }
+  else if (t === 'grav') { hurt(o, o.civ ? 999 : blastDmg() * .35 * (.4 + .6 * k), c, 'total') }
+  else if (t === 'flame') { o.burn = M.max(o.burn || 0, 2.5 + 1.5 * k); o.burnBy = c; const p = 9 * k; o.vx += dx / (d || 1) * p; o.vz += dz / (d || 1) * p; hurt(o, o.civ ? 999 : blastDmg() * .4 * (.4 + .6 * k), c, 'fire') }
+  else if (t === 'frost') { o.frz = M.max(o.frz || 0, 3 + 1.5 * k); o.vx *= .35; o.vz *= .35; hurt(o, o.civ ? 999 : blastDmg() * .4 * (.4 + .6 * k), c, 'total') } }
+ if (t === 'grav') PULLS.push({c, t: 0, T: .9, R, x, z});
+ ringFx(x, y, z, col, R, .5); ringFx(x, y, z, '#ffffff', R * .5, .3); kfx('flash', x, y + 1, z, 3, 12, .14, col, {add: 1, pop: .3, hold: .3});
+ const n = t === 'grav' ? 0 : 40; for (let i = 0; i < n; i++) { const a = i / n * TAU, v = rnd(16, 26), cc = new THREE.Color(col); PADD.add(x + M.cos(a), y + .6, z + M.sin(a), M.cos(a) * v, rnd(.5, 2), M.sin(a) * v, rnd(.4, .7), t === 'frost' ? .5 : .7, 1, cc.r, cc.g, cc.b, 1, 0, 2.5) }
+ if (t === 'flame') for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; fire(x + M.cos(a) * R * .55, y + .4, z + M.sin(a) * R * .55, 1) }
+ lightAt(x, y + 2, z, col, 150, .35); shake(c.me ? .8 : .35); fx(t === 'emp' ? 'zap' : t === 'flame' ? 'flame' : t === 'frost' ? 'freeze' : 'pound', dv(x, z));
+ if (c.me) popTxt(c, BLN[t].toUpperCase(), col) }
+function pullStep(dt) { for (let i = PULLS.length - 1; i >= 0; i--) { const P = PULLS[i]; P.t += dt; const c = P.c, x = c.x, z = c.z;
+  for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = x - o.x, dz = z - o.z, d = M.hypot(dx, dz); if (d > P.R || d < c.L * 1.4) continue; const f = 34 * dt * (1 - d / P.R * .5); o.vx += dx / d * f; o.vz += dz / d * f }
+  for (let n = 0; n < 6; n++) { const a = rnd(TAU), r = P.R * rnd(.5, 1); PADD.add(x + M.cos(a) * r, c.y + rnd(.3, 2), z + M.sin(a) * r, -M.cos(a) * r * 2.2 - M.sin(a) * 8, 0, -M.sin(a) * r * 2.2 + M.cos(a) * 8, .4, .35, -.3, .7, .42, 1, 1, 0, 0) }
+  if (P.t >= P.T) { ringFx(x, c.y, z, '#e0b8ff', P.R * .7, .35); for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d < P.R * .6) { o.vx += dx / (d || 1) * 14; o.vz += dz / (d || 1) * 14; o.vy = M.max(o.vy, 4); if (!o.air) { o.air = 1; o.airT = 0 } } } PULLS.splice(i, 1) } } }
+function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const bt = c.me ? (BLK.includes(S.set.blast) ? S.set.blast : 'spring') : c.boss ? 'spring' : 'spring'; if (bt !== 'spring') { blastOther(c, bt); return true } const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
  for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m));
   o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 5 + 6 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
-  hurt(o, o.civ ? 999 : (G.guns ? 46 : 18) * (.4 + .6 * k), c, 'total'); o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 } }
+  hurt(o, o.civ ? 999 : blastDmg() * (.4 + .6 * k), c, 'total'); o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 } }
  for (const p of PROPS) { if (!p.on) continue; const dx = p.x - x, dz = p.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R; p.vx += dx / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vz += dz / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vy += 6 * k; p.air = 1; p.moved = 1; if (p.sm === 'parked') { p.hp -= 30 * k; p.by = c } if (p.k === 'barrel' && !p.lit) { p.lit = .2; p.by = c } }
  ringFx(x, y, z, '#5fe0ff', AOE_R, .45); ringFx(x, y, z, '#ffffff', AOE_R * .6, .3);
  kfx('flash', x, y + 1, z, 3, 14, .14, '#bff4ff', {add: 1, pop: .3, hold: .3}); kfx('ring', x, y + 1, z, 2, AOE_R * 2.2, .35, '#7fe8ff', {add: 1, pop: .9, hold: .4, rot: 0, fps: 30, delay: .08});
@@ -2412,7 +2446,7 @@ const inp = {sx: 0, sy: 0, sm: 0, fire: 0, boost: 0, hb: 0, rk: 0, mn: 0, back: 
 const ext = () => (AR.shape === 'city' ? 40 : AR.shape === 'circle' ? AR.R : M.min(AR.hx, AR.hz));
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = M.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }
 function clearMatch() {
- if (!G) return; for (const c of G.cars) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove() } for (const h of G.hulks || []) SC.remove(h); wClear(); PADD.clear(); PSMK.clear(); PFX.clear(); PFLM.clear(); skClear(); for (const d of DEB) d.t = 0; kfxClear(); $('feed').innerHTML = ''; $('tags').innerHTML = ''; $('cmb').classList.add('hide'); G = null }
+ if (!G) return; for (const c of G.cars) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove() } for (const h of G.hulks || []) SC.remove(h); wClear(); PADD.clear(); PSMK.clear(); PFX.clear(); PFLM.clear(); skClear(); for (const d of DEB) d.t = 0; kfxClear(); $('feed').innerHTML = ''; $('tags').innerHTML = ''; $('intro').classList.remove('on'); $('app').classList.remove('intro'); $('cmb').classList.add('hide'); G = null }
 async function aiCar(tier, k, name, col, arc) {
  const T = AIT[clamp(tier, 0, 3)], i = arc ? pick(IDS) : pick(T.cars.filter(k => !CARS[k].off)), u = up0(); for (const key in u) u[key] = clamp(T.up + (M.random() < .4 ? 1 : 0) - (M.random() < .3 ? 1 : 0), 0, UPG.find(q => q.k === key).max);
  const cs = cos0(i); cs.paint = col || pick(PAINT); cs.stripe = M.random() < .5 ? (1 + (M.random() * 3 | 0)) : 0; cs.decal = pick(['', 'num', 'flames', 'check', '']); cs.glow = tier >= 2 && M.random() < .5 ? pick(GLOW.slice(1)) : ''; cs.roof = pick(['', '', 'wing', 'bar', 'rack']); cs.front = pick(['', 'bull', 'plow', '']); cs.rim = pick(['', '', '#16181b', '#f2f2f2']);
@@ -2424,7 +2458,8 @@ async function startMatch(o) {
  clearMatch(); if (!o.demo) hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
  const A = ARENAS[o.arena], guns = MODES[o.mode].guns; buildArena(A);
  const drivers = shuffle(DRV.slice()), tier = o.tier ?? 0, n = o.mode === 'survival' ? 3 : o.n;
- const specs = []; for (let k = 0; k < n; k++) { const sp = await aiCar(o.mode === 'survival' ? 0 : tier, k, drivers[k][0], drivers[k][1], o.arcade !== undefined); if (o.arcade !== undefined) { for (const key in sp.u) sp.u[key] = M.min(sp.u[key], 2); sp.skill *= .82; sp.aggr *= .78 } specs.push(sp) }
+ const specs = []; if (o.boss) { const bi = CARS.findIndex(c => c.name === o.boss.car), sp = await aiCar(tier, 0, o.boss.name, '#2a2d33', false); sp.i = bi; for (const key in sp.u) sp.u[key] = UPG.find(q => q.k === key).max; const cs = cos0(bi); cs.paint = ['#5a1a14', '#1e2a14', '#14181e', '#2a0a0a'][tier] || '#14181e'; cs.stripe = 2; cs.sc = '#ff2a1a'; cs.glow = '#ff2a1a'; cs.decal = 'flames'; cs.front = 'plow'; cs.rim = '#16181b'; sp.cs = cs; sp.col = cs.paint; sp.sv = [100, 100, 100, 100]; sp.ff = 0; sp.lo = {hood: pick(['hmg', 'mini', 'shred']), roof: pick(['mortar', 'tgun', 'lturret', 'rkpod']), rear: 'mines', bump: 'plow', fin: 'blk', lv: {hood: 2, roof: 2, rear: 2, bump: 2}, vl: {hood: 2, roof: 2, rear: 2, bump: 2}}; sp.style = 'ram'; sp.skill = M.min(1, sp.skill + .1); sp.aggr = 1; sp.boss = 1; specs.push(sp) }
+ for (let k = 0; k < n; k++) { const sp = await aiCar(o.mode === 'survival' ? 0 : tier, k, drivers[k][0], drivers[k][1], o.arcade !== undefined); if (o.arcade !== undefined) { for (const key in sp.u) sp.u[key] = M.min(sp.u[key], 2); sp.skill *= .82; sp.aggr *= .78 } specs.push(sp) }
  const ARCU = () => ({engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2});
  const me = o.demo ? null : o.arcade !== undefined ? {i: o.arcade, u: ARCU(), cs: S.cos[o.arcade], gunK: 'mini', lo: loOf(o.arcade)} : {i: S.car, u: S.up[S.car], cs: S.cos[S.car], gunK: 'mini', lo: loOf(S.car)}; if (me) { me.sv = S.sv[me.i].slice(); me.ff = S.ff[me.i] }
  let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { if (tok !== loadTok) return; done++; showLoad(.1 + done / tot * .8, 'Loading cars ' + done + ' of ' + tot) };
@@ -2432,12 +2467,12 @@ async function startMatch(o) {
  try { models = await Promise.all([me ? carModel(me.i, {up: me.u, cos: me.cs, sv: me.sv, ff: me.ff, gun: guns ? me.gunK : '', lo: me.lo, idx: 7}).then(m => (prog(), m)) : null, ...specs.map((s, k) => carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: guns ? s.gunK : '', lo: s.lo, idx: k + 11}).then(m => (prog(), m)))]) }
  catch (e) { console.error(e); if (o.demo) return; if (tok === loadTok) { showLoad(0, ''); hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return;
- G = {mode: o.mode, o, arena: A, guns, cars: [], t: 0, state: 'intro', introT: o.demo ? 0 : 2.6, cd: 3, demo: !!o.demo, diff: o.diff ?? S.q.diff, tier, wrecks: 0, dealt: 0, props: 0, wave: 0, waveT: 0, hulks: [], limit: o.mode === 'derby' ? 180 : 150, sd: 0, lock: null, spawnQ: [], won: 0, ended: 0, me: null};
+ G = {mode: o.mode, o, arena: A, guns, cars: [], t: 0, state: 'intro', introT: o.demo ? 0 : 3.4, introT0: 3.4, cd: 3, demo: !!o.demo, diff: o.diff ?? S.q.diff, tier, wrecks: 0, dealt: 0, props: 0, wave: 0, waveT: 0, hulks: [], limit: o.mode === 'derby' ? 180 : 150, sd: 0, lock: null, spawnQ: [], won: 0, ended: 0, me: null};
  const R0 = ext() * .58, N = specs.length + (me ? 1 : 0);
  const place = (k) => { const a = M.PI / 2 + k / N * TAU, x = M.cos(a) * R0, z = M.sin(a) * R0 * (AR.shape === 'rect' ? AR.hz / AR.hx : 1); return {x, z, h: M.atan2(z, -x)} };
  let slot = 0;
  if (me) { const p = place(slot++); G.me = mkCar(me.i, {me: 1, name: 'You', model: models[0], up: me.u, sv: me.sv, guns, gunK: me.gunK, lo: me.lo, col: me.cs.paint, easy: o.arcade !== undefined, ...p}); G.cars.push(G.me) }
- specs.forEach((s, k) => { if (o.mode === 'survival') return; const p = place(slot++); const ca = mkCar(s.i, {name: s.name, model: models[k + 1], up: s.u, sv: s.sv, guns, gunK: s.gunK, lo: s.lo, col: s.col, ai: mkAI(s), ...p}); if (o.arcade !== undefined) { ca.ai.wpT += 3; ca.ai.spT += 4 } G.cars.push(ca) });
+ specs.forEach((s, k) => { if (o.mode === 'survival') return; const p = place(slot++); const ca = mkCar(s.i, {name: s.name, model: models[k + 1], up: s.u, sv: s.sv, guns, gunK: s.gunK, lo: s.lo, col: s.col, ai: mkAI(s), ...p}); if (o.arcade !== undefined) { ca.ai.wpT += 3; ca.ai.spT += 4 } if (s.boss) { bossify(ca, tier); ca.name = o.boss.title } G.cars.push(ca) });
  if (o.mode === 'survival') { G.wave = 0; G.waveT = null; G.pend = 0 }
  // burnt-out hulks from last week, built from the cars already loaded
  const hn = IS_PHONE ? 0 : M.min(A.hulks, specs.length); for (let k = 0; k < hn; k++) { const md = await carModel(specs[k].i, {cos: Object.assign(cos0(specs[k].i), {paint: '#3a2a22'}), up: up0(), gun: ''}); if (tok !== loadTok) return;
@@ -2448,10 +2483,18 @@ async function startMatch(o) {
  drawMiniBase(); buildProps(A); buildPickups(guns);
  G.camYaw = G.me ? G.me.h : 0; cam.x = 0; cam.y = 30; cam.z = 60;
  if (G.demo) hideLoad(); else loadDone(); $('app').classList.toggle('derby', !guns);
- if (!G.demo) { $('hud').classList.remove('hide'); $('ctl').classList.toggle('hide', false); stickLayout(); say(A.name, 2.2, ''); sub(MODES[o.mode].n + (o.ev ? ' · ' + o.ev[2] : '')); music('race'); S.st.matches++; save() }
+ if (!G.demo) { $('hud').classList.remove('hide'); $('ctl').classList.toggle('hide', false); stickLayout(); introCard(1, o, A); music('race'); S.st.matches++; save() }
  else { G.state = 'run'; for (const c of G.cars) c.ai && (c.ai.calm = 1) }
  tagsBuild();
 }
+// a boss: the truck grows by half, weighs four times as much, carries six to ten times the armour and hits much harder
+function bossify(c, tier) { const K = 1.5; c.boss = 1; c.mesh.scale.setScalar(K); c.L *= K; c.Wd *= K; c.Hh *= K; c.m *= 4; c.I *= 4 * K * K; c.hp = c.hpMax = c.hpMax * (3.5 + tier * 1.2); c.ph = Object.assign({}, c.ph, {gun: c.ph.gun * 1.5, ram: (c.ph.ram || 1) * 2.2, vmax: c.ph.vmax * .92}); c.bossName = c.name; G.boss = c;
+ c.mesh.traverse(n => { if (n.isMesh && n.material && !Array.isArray(n.material) && n.material.emissive && n.material.emissiveIntensity > .3) { n.material = n.material.clone(); n.material.emissive.set('#ff2a1a') } }) }
+// the title card that plays over the intro sweep: letterbox bars, the round, the event and the arena
+function introCard(on, o, A) { const el = $('intro'); $('app').classList.toggle('intro', !!on); if (!on) { el.classList.remove('on'); return } const ev = o.ev, boss = o.boss;
+ const top = boss ? '☠ Boss Fight' : ev ? (TIERS[ev[0]].n + ' · Round ' + (ev[1] + 1)) : o.arcade !== undefined ? 'Arcade' : 'Quick Match';
+ $('inTop').textContent = top; $('inName').textContent = boss ? boss.title : ev ? ev[2] : MODES[o.mode].n; $('inSub').textContent = (boss ? boss.name + ' · ' : '') + MODES[o.mode].n + ' · ' + A.name;
+ el.classList.toggle('boss', !!boss); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on') }
 function mkAI(s) { return {style: s.style, skill: s.skill, aggr: s.aggr, tg: null, rt: 0, rev: 0, st: 0, rkT: rnd(4, 9), mnT: rnd(3, 6), fireT: 1.5, wpT: rnd(4, 8), spT: rnd(9, 15), seed: rnd(100), wob: 0} }
 function spawnWave() {
  G.wave++; const w = G.wave, n = M.min(1 + M.ceil(w * .7), 7), tier = M.min(3, (w - 1) / 3 | 0); say('WAVE ' + w, 2, 'good'); announce('wave ' + M.min(20, w)); sub(n + ' cars incoming');
@@ -2543,6 +2586,11 @@ const camAdj = {orb: 0, idle: 9};
 function camDist2(x, z) { return (x - CAM.position.x) ** 2 + (z - CAM.position.z) ** 2 }
 function camFollow(dt) {
  const e = ext();
+ // match intro: a slow sweep round the arena (past the boss if there is one), then the camera flies down in behind your car
+ if (G && G.state === 'intro' && !G.demo && G.me) { const u = clamp(1 - G.introT / (G.introT0 || 3.4), 0, 1), me = G.me, f = fwd(me, _f), foc = G.boss || G.cars.find(o => !o.me) || me;
+  const a0 = M.atan2(me.z, me.x) + M.PI * .55 - u * 1.3, r0 = e * .62, P = new THREE.Vector3(M.cos(a0) * r0, AR.bh * .5 + 7.5 - u * 2, M.sin(a0) * r0), L0 = new THREE.Vector3(foc.x, foc.y + 1.2, foc.z);
+  const P1 = new THREE.Vector3(me.x - f.x * 9.5, me.y + 3.8, me.z - f.z * 9.5), L1 = new THREE.Vector3(me.x + f.x * 3.5, me.y + 1.3, me.z + f.z * 3.5), k = u < .45 ? 0 : (u - .45) / .55, s = k * k * (3 - 2 * k);
+  CAM.position.copy(P.lerp(P1, s)); CAM.lookAt(L0.lerp(L1, s)); CAM.fov = 52 + 8 * s; CAM.updateProjectionMatrix(); cam.x = CAM.position.x; cam.y = CAM.position.y; cam.z = CAM.position.z; G.camYaw = me.h; return }
  if (!G || G.state === 'intro' || G.demo) { const t = (G ? G.t : performance.now() / 1000) * (G && G.demo ? .07 : .3) + (G && !G.demo ? -.8 : 0), r = e * (G && G.demo ? .95 : 1.05);
   CAM.position.set(M.cos(t) * r, AR.bh + (G && G.demo ? 11 : 16), M.sin(t) * r); CAM.lookAt(0, 1, 0); CAM.fov = 58; CAM.updateProjectionMatrix(); return }
  let c = G.me; if (!c.alive && G.t - c.deathT > 2) { const k = G.cars.filter(o => o.alive); if (k.length) { if (!G.spec || !G.spec.alive) G.spec = (c.lastHit && c.lastHit.by.alive) ? c.lastHit.by : k[0]; c = G.spec } }
@@ -2590,7 +2638,7 @@ function hud(dt) {
   const alive = G.cars.filter(c => c.alive).length;
   if (G.mode === 'city') cityHud(); else if (G.mode === 'survival') { $('mLeft').textContent = G.wave; $('mLab').textContent = 'Wave'; $('mTime').textContent = G.cars.filter(c => c.alive && !c.me).length + G.spawnQ.length; $('mTL').textContent = 'Enemies' }
   else { $('mLeft').textContent = alive; $('mLab').textContent = 'Cars Left'; const tl = M.max(0, G.limit - G.t); $('mTime').textContent = G.sd ? 'SUDDEN' : M.floor(tl / 60) + ':' + String(M.floor(tl % 60)).padStart(2, '0'); $('mTime').classList.toggle('sd', !!G.sd); $('mTL').textContent = G.sd ? 'Death' : 'Time' }
-  $('mWr').textContent = G.wrecks; miniDraw() }
+  $('mWr').textContent = G.wrecks; { const B = G.boss, el = $('bossB'); if (B && G.state !== 'intro') { el.classList.remove('hide'); $('bossN').textContent = '☠ ' + B.bossName + (B.alive ? '' : ' · WRECKED'); $('bossI').style.transform = `scaleX(${B.alive ? M.max(0, B.hp / B.hpMax) : 0})` } else el.classList.add('hide') } miniDraw() }
  for (const c of G.cars) { if (!c.tagEl) continue; const d2 = (c.x - CAM.position.x) ** 2 + (c.z - CAM.position.z) ** 2;
   if (!c.alive || d2 > 6400) { c.tagEl.style.display = 'none'; continue } const [x, y, ok] = scr(c.x, c.y + c.Hh + .9, c.z); if (!ok || x < -50 || x > W + 50 || y < -20 || y > H) { c.tagEl.style.display = 'none'; continue }
   c.tagEl.style.display = ''; c.tagEl.style.transform = `translate(${x | 0}px,${y | 0}px)`; c.tagU.style.transform = `scaleX(${clamp(c.hp / c.hpMax, 0, 1)})`; c.tagEl.classList.toggle('lk', G.lock === c); c.tagEl.style.opacity = d2 > 2500 ? .6 : 1 }
@@ -2608,7 +2656,7 @@ let simAcc = 0;
 const _e = new THREE.Euler(0, 0, 0, 'YZX');
 function tick(dt) {
  if (!G) return;
- if (!G.demo && !paused) { if (G.state === 'intro') { G.introT -= dt; if (G.introT <= 0) { G.state = 'count'; G.cdN = 4 } }
+ if (!G.demo && !paused) { if (G.state === 'intro') { G.introT -= dt; if (G.introT <= 0) { G.state = 'count'; G.cdN = 4; introCard(0) } }
   else if (G.state === 'count') { G.cd -= dt; const n = M.ceil(G.cd); if (n !== G.cdN && n > 0) { G.cdN = n; say(String(n), .9, ''); announce(String(n)); sfx.beep(0) } if (G.cd <= 0) { G.state = 'run'; say('WRECK EM!', 1.1, 'good'); announce('go'); sfx.beep(1); } } }
  if (paused) return;
  if (G.me) playerInput(G.me);
@@ -2732,10 +2780,11 @@ function career() { cTier = M.min(S.tier, cTier); show('sCareer'); careerDraw() 
 function careerDraw() {
  $('cTabs').innerHTML = TIERS.map((t, i) => `<button data-t="${i}" class="${i === cTier ? 'on' : ''}" ${i > S.tier ? 'disabled' : ''}>${i > S.tier ? '🔒 ' : ''}${t.n}<small>${t.tag} · win ${fmt(t.prize[0])}</small></button>`).join('');
  $('cEv').innerHTML = EVENTS[cTier].map((e, i) => { const A = ARENAS.find(a => a.id === e[2]), b = S.ev[evKey(cTier, i)], sv = e[1] === 'survival';
-  return `<div class="ev" style="--art:${artOf(A)}"><span class="res">${b ? (sv ? 'Best wave ' + b : b === 1 ? '🏆 Won' : 'Best ' + ord(b)) : ''}</span><span class="md ${e[1]}">${MODES[e[1]].n}</span><h3>${e[0]}</h3><p>${A.name}${sv ? ' · endless waves' : ' · ' + e[3] + ' rivals'}</p><p class="mut" style="font-size:12px">${MODES[e[1]].d}</p><div class="pr"><span>${sv ? fmt(300 * (cTier + 1)) + '/wave' : fmt(TIERS[cTier].prize[0])}</span><button class="btn" data-ev="${i}">Start</button></div></div>` }).join('');
+  const boss = !!e[4], bb = boss ? S.ev[evKey(cTier, 'boss')] : b, open = i === 0 || evWon(cTier, i - 1) || bb, won = bb === 1;
+  return `<div class="ev ${boss ? 'boss' : ''} ${open ? '' : 'lock'}" style="--art:${artOf(A)}"><span class="res">${won ? '🏆 Won' : bb ? 'Best ' + ord(bb) : ''}</span><span class="md ${e[1]}">${boss ? 'Boss' : 'Round ' + (i + 1)}</span><h3>${boss ? '☠ ' : ''}${e[0]}</h3><p>${MODES[e[1]].n} · ${A.name} · ${boss ? e[4] + ', ' + e[5] + (e[3] ? ' + ' + e[3] + ' escorts' : '') : e[3] + ' rivals'}</p><p class="mut" style="font-size:12px">${boss ? 'A giant armoured truck that soaks up bullets and hits like a train. Wreck it to win the circuit.' : MODES[e[1]].d}</p><div class="pr"><span>${fmt(TIERS[cTier].prize[0] * (boss ? 2 : 1))}</span><button class="btn" data-ev="${i}" ${open ? '' : 'disabled'}>${open ? (boss ? 'Fight' : 'Start') : '🔒 Win round ' + i}</button></div></div>` }).join('');
 }
 $('cTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b || b.disabled) return; sfx.click(); cTier = +b.dataset.t; careerDraw() };
-$('cEv').onclick = e => { const b = e.target.closest('[data-ev]'); if (!b) return; audio(); sfx.click(); const i = +b.dataset.ev, ev = EVENTS[cTier][i]; startMatch({mode: ev[1], arena: ARENAS.findIndex(a => a.id === ev[2]), n: ev[3], tier: cTier, diff: 1, ev: [cTier, i, ev[0]]}) };
+$('cEv').onclick = e => { const b = e.target.closest('[data-ev]'); if (!b) return; audio(); sfx.click(); const i = +b.dataset.ev, ev = EVENTS[cTier][i]; startMatch({mode: ev[1], arena: ARENAS.findIndex(a => a.id === ev[2]), n: ev[3], tier: cTier, diff: 1, ev: [cTier, i, ev[0]], boss: ev[4] ? {car: ev[4], title: ev[5], name: ev[0]} : null}) };
 
 // ---------- quick match ----------
 let qArc = 0;
@@ -2776,7 +2825,7 @@ function gTabDraw() {
   const own2 = k => WK[k].p === 0 || (S.wOwn || []).includes(k), list = WPN.filter(w => w.s === loSlot);
   const rows = (loSlot === 'hood' ? '' : `<button class="lw ${!lo[loSlot] ? 'on' : ''}" data-lw="" style="--wc:#555"><b>Nothing</b><span>Leave this mount empty.</span><em>${!lo[loSlot] ? 'Fitted' : 'Free'}</em></button>`) +
    list.map(w => { const on = lo[loSlot] === w.k, has = own2(w.k); const L = wLv(w.k), VL = S.wLook && S.wLook[w.k] != null ? M.min(S.wLook[w.k], L) : L, pips = `<i class="mk">${[0, 1, 2].map(q => `<s class="${q <= L ? 'on' : ''}${q === VL && L ? ' lk' : ''}" ${has && q <= L && L ? `data-wl="${w.k}" data-v="${q}" title="Show the ${MKN[q]} look"` : ''}></s>`).join('')}</i>`, upb = has && L < 2 ? `<u data-mk="${w.k}" class="${S.money < mkCost(w, L + 1) ? 'no' : ''}">Upgrade to ${MKN[L + 1]} · ${fmt(mkCost(w, L + 1))}</u>` : has ? '<u class="max">Mk III · maxed</u>' : ''; return `<button class="lw ${on ? 'on' : ''} ${!has && S.money < w.p ? 'no' : ''}" data-lw="${w.k}" style="--wc:${w.col}"><b>${w.n}${pips}</b><span>${w.d}</span><em>${on ? 'Fitted' : has ? 'Owned · fit it' : fmt(w.p)}</em>${upb}</button>` }).join('');
-  B.innerHTML = `<div class="lo"><div class="lomap"><div class="lcar">${['bump', 'hood', 'roof', 'rear'].map(tile).join('')}</div></div><div class="lolist"><div class="lofin"><span>Weapon finish</span>${FINK.map(f => `<button data-lf="${f}" class="${lo.fin === f ? 'on' : ''}" title="${FINN[f]}" style="background:linear-gradient(135deg,${FINC[f]},#fff8 55%,${FINC[f]})"></button>`).join('')}<b>${FINN[lo.fin]}</b></div><div class="lofin losh"><span>Shockwave heads</span>${SPH.map(h => `<button data-sh="${h}" class="${(S.set.sprH || 'mace') === h ? 'on' : ''}" title="${SPHN[h]}">${{mace: '✹', star: '✦', saw: '⚙', axe: '🪓', lance: '➤', pad: '●'}[h]}</button>`).join('')}<b>${SPHN[S.set.sprH || 'mace']}</b></div><div class="lohd"><h4>${SLOTN[loSlot]}</h4><p>${SLOTD[loSlot]} Buy a weapon once and fit it to any car.</p></div><div class="lows">${rows}</div></div></div>` }
+  B.innerHTML = `<div class="lo"><div class="lomap"><div class="lcar">${['bump', 'hood', 'roof', 'rear'].map(tile).join('')}</div></div><div class="lolist"><div class="lofin"><span>Weapon finish</span>${FINK.map(f => `<button data-lf="${f}" class="${lo.fin === f ? 'on' : ''}" title="${FINN[f]}" style="background:linear-gradient(135deg,${FINC[f]},#fff8 55%,${FINC[f]})"></button>`).join('')}<b>${FINN[lo.fin]}</b></div><div class="lofin losh"><span>Blast type</span>${BLK.map(b => `<button data-bl="${b}" class="${(S.set.blast || 'spring') === b ? 'on' : ''}" title="${BLN[b]}">${BLI[b]}</button>`).join('')}<b>${BLN[S.set.blast || 'spring']}</b></div>${(S.set.blast || 'spring') === 'spring' ? '' : '<!--'}<div class="lofin losh"><span>Shockwave heads</span>${SPH.map(h => `<button data-sh="${h}" class="${(S.set.sprH || 'mace') === h ? 'on' : ''}" title="${SPHN[h]}">${{mace: '✹', star: '✦', saw: '⚙', axe: '🪓', lance: '➤', pad: '●'}[h]}</button>`).join('')}<b>${SPHN[S.set.sprH || 'mace']}</b></div>${(S.set.blast || 'spring') === 'spring' ? '' : '-->'}<div class="lohd"><h4>${SLOTN[loSlot]}</h4><p>${SLOTD[loSlot]} Buy a weapon once and fit it to any car.</p></div><div class="lows">${rows}</div></div></div>` }
  else if (gTab === 'up') {
   if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to upgrade it.</p></div>`; return }
   const list = UPG.filter(u => u.k !== 'rockets'), u = S.up[i];
@@ -2800,6 +2849,7 @@ $('gBody').onclick = e => {
  const u = t.closest('[data-u]'); if (u) { const q = UPG.find(x => x.k === u.dataset.u), lv = S.up[i][q.k], pr = price(q, lv, i); if (lv < q.max && S.money >= pr) { S.money -= pr; S.up[i][q.k]++; if (S.uLook && S.uLook[i]) delete S.uLook[i][q.k]; save(); sfx.cash(); cashChips(); gTabDraw() } return }
  const g = 0 && t.closest('[data-g]'); if (g) { const k = g.dataset.g, gg = gunOf(k); if (!S.gunOwn.includes(k)) { if (S.money < gg.p) { sfx.click(); return } S.money -= gg.p; S.gunOwn.push(k); sfx.cash() } else sfx.click(); S.gun = k; save(); cashChips(); gTabDraw(); return }
  const ls = t.closest('[data-ls]'); if (ls && !ls.disabled) { sfx.click(); loSlot = ls.dataset.ls; gTabDraw(); return }
+ const bl = t.closest('[data-bl]'); if (bl) { S.set.blast = bl.dataset.bl; save(); sfx.click(); gTabDraw(); return }
  const sh = t.closest('[data-sh]'); if (sh) { S.set.sprH = sh.dataset.sh; save(); sfx.click(); gTabDraw(); return }
  const lf = t.closest('[data-lf]'); if (lf) { if (!S.lo) S.lo = {}; (S.lo[i] || (S.lo[i] = lo0(i))).fin = lf.dataset.lf; save(); sfx.click(); gTabDraw(); return }
  const wl = t.closest('[data-wl]'); if (wl) { const k = wl.dataset.wl, v = +wl.dataset.v; S.wLook = S.wLook || {}; if (v >= wLv(k)) delete S.wLook[k]; else S.wLook[k] = v; save(); sfx.click(); gTabDraw(); return }
@@ -2924,13 +2974,14 @@ function results() {
  add('Salvage: ' + (me.salv || 0), (me.salv || 0) * 8); add('Stunts', G.cashAir || 0); add('Pickups', G.cashPick || 0); add('Smashed crates', G.cashProp || 0);
  S.money += tot; S.st.wrecks += G.wrecks; S.st.dmg += M.round(G.dealt); if (place === 1) S.st.wins++; if (sv) S.st.wave = M.max(S.st.wave, G.wave);
  let unlock = '';
- if (ev) { const k = evKey(ev[0], ev[1]); if (sv) { S.ev[k] = M.max(S.ev[k] || 0, G.wave - (me.alive ? 0 : 1)) } else S.ev[k] = M.min(S.ev[k] || 99, place);
-  const wins = EVENTS[ev[0]].filter((e, i) => { const r = S.ev[evKey(ev[0], i)]; return e[1] === 'survival' ? r >= 5 : r === 1 }).length;
-  if (ev[0] === S.tier && wins >= 3 && S.tier < 3) { S.tier++; unlock = TIERS[S.tier].n } }
+ if (ev) { const isB = !!EVENTS[ev[0]][ev[1]][4], k = evKey(ev[0], isB ? 'boss' : ev[1]); if (sv) { S.ev[k] = M.max(S.ev[k] || 0, G.wave - (me.alive ? 0 : 1)) } else S.ev[k] = M.min(S.ev[k] || 99, place);
+  if (isB && place === 1) { S.money += TIERS[ev[0]].prize[0]; unlock = 'Boss beaten! +' + fmt(TIERS[ev[0]].prize[0]) }
+  if (ev[0] === S.tier && isB && place === 1 && S.tier < 3) { S.tier++; unlock += (unlock ? ' · ' : '') + 'Unlocked: ' + TIERS[S.tier].n }
+  else if (!isB && place === 1 && ev[1] < 4) unlock = 'Next: ' + (EVENTS[ev[0]][ev[1] + 1][4] ? 'the Boss' : 'Round ' + (ev[1] + 2)) }
  save(); sfx.cash();
  const pl = $('rPlace'); pl.textContent = sv ? 'Wave ' + G.wave : ord(place); pl.className = 'place' + (place === 1 || (sv && G.wave >= 5) ? '' : ' bad');
  $('rHead').textContent = sv ? (G.wave >= 5 ? 'Still standing, sort of' : 'They got you') : place === 1 ? 'Last car running' : place === 2 ? 'So close' : 'Wrecked';
- $('rSub').textContent = MODES[G.mode].n + ' · ' + G.arena.name + (unlock ? ' · Unlocked: ' + unlock : '');
+ $('rSub').textContent = MODES[G.mode].n + ' · ' + G.arena.name + (unlock ? ' · ' + unlock : '');
  const st = G.cars.slice().sort((a, b) => (b.alive - a.alive) || (b.deathT - a.deathT)).slice(0, 8);
  $('rStand').innerHTML = sv ? `<li class="me"><b>W${G.wave}</b><span>Best wave ever</span><b>${S.st.wave}</b></li>` : st.map((c, k) => `<li class="${c.me ? 'me' : ''}"><b>${k + 1}</b><span>${c.me ? 'You' : c.name} · ${CARS[c.i].name}</span><b>${c.wrecks} ✖</b></li>`).join('');
  $('rEarn').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>+${fmt(r[1])}</td></tr>`).join('') + `<tr class="tot"><td>Total</td><td>${fmt(tot)}</td></tr><tr><td class="mut">Cash now</td><td>${fmt(S.money)}</td></tr>`;

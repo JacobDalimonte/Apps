@@ -140,13 +140,18 @@ const ARENAS = [
  {id:'neon',name:'Neon Dome',blurb:'A glowing grid under a black dome. Four ramps, one way out.',shape:'rect',hx:52,hz:52,r:18,bank:10,bh:5,grip:1.05,tex:'',tint:'#10141f',rep:1,grid:1,
   sky:['#02030a','#090c20','#1a0a2a'],fog:'#0a0c1a',sun:[.3,2,.4],sunC:'#b8c8ff',sunI:.7,hemi:['#5a6aff','#1a0a2a',.7],night:1,wall:'#2fd0ff',wall2:'#ff2fd0',
   ramps:[[-14,0,0,6,8,1.7],[14,0,M.PI,6,8,1.7],[0,-14,M.PI/2,6,8,1.7],[0,14,-M.PI/2,6,8,1.7]],obs:[],hulks:0,props:{barrel:6,tires:0,crate:6,cone:0},lava:[]}];
+// bigger stages with real ramp edges: every arena is a fifth larger and the bowl rim is a taller, wider ramp you can ride up
+for (const A of ARENAS) { if (A.shape === 'circle') A.R *= 1.2; else if (A.shape === 'rect') { A.hx *= 1.2; A.hz *= 1.2; A.r = (A.r || 0) * 1.2 } if (A.bank) { A.bank *= 1.3; A.bh *= 1.55 } }
 const MODES = {brawl:{n:'Brawl',d:'Gatlings, specials, missiles and rams. Last car running wins.',guns:1},derby:{n:'Derby',d:'No weapons. Pure demolition derby. Ram them till they stop.',guns:0},survival:{n:'Survival',d:'Endless waves of cars, all after you. How long can you last?',guns:1}};
 const TIERS = [{n:'Backyard Brawl',tag:'Easy',prize:[1500,700,300]},{n:'Street Wars',tag:'Medium',prize:[4000,2000,900]},{n:'Death Circuit',tag:'Hard',prize:[11000,5500,2500]},{n:'Legend Circuit',tag:'Legend',prize:[24000,12000,5500]}];
+// story: every circuit is four rounds and a boss. Win a round to open the next; beat the boss to open the next circuit.
+// a boss is a big truck, scaled up, armoured like a tank and angry: [name, mode, arena, escorts, truck, title]
 const EVENTS = [
- [['First Blood','brawl','junk',3],['Dirt Nap','derby','junk',4],['Lot Lizards','brawl','lot',4],['Ice Breaker','derby','ice',3],['Hold The Line','survival','junk',0]],
- [['Mall Brawl','brawl','lot',5],['Black Ice','brawl','ice',5],['Bump And Grind','derby','lot',5],['Hot Rocks','brawl','lava',4],['Last Stand','survival','lot',0]],
- [['Grid Lock','brawl','neon',6],['Meltdown','derby','lava',6],['Whiteout','brawl','ice',6],['Scrap Heap','derby','junk',7],['No Mercy','survival','neon',0]],
- [['Neon Nights','brawl','neon',7],['Volcano Derby','derby','lava',7],['Junkyard Kings','brawl','junk',7],['Glacier Grudge','derby','ice',7],['The Long Night','survival','lava',0]]];
+ [['First Blood','brawl','junk',3],['Dirt Nap','derby','junk',4],['Lot Lizards','brawl','lot',4],['Ice Breaker','derby','ice',3],['Big Bertha','brawl','junk',2,'Mule','The Junkyard Hauler']],
+ [['Mall Brawl','brawl','lot',5],['Black Ice','brawl','ice',5],['Bump And Grind','derby','lot',5],['Hot Rocks','brawl','lava',4],['The Compactor','brawl','lot',2,'Garbage King','King Of The Curb']],
+ [['Grid Lock','brawl','neon',6],['Meltdown','derby','lava',6],['Whiteout','brawl','ice',6],['Scrap Heap','derby','junk',7],['Iron Curtain','brawl','neon',3,'Brick','The Armoured Brick']],
+ [['Neon Nights','brawl','neon',7],['Volcano Derby','derby','lava',7],['Junkyard Kings','brawl','junk',7],['Glacier Grudge','derby','ice',7],['The Warlord','brawl','lava',3,'Warhorse','Lord Of The Pit']]];
+const evWon = (t, i) => (S.ev[evKey(t, EVENTS[t][i][4] ? 'boss' : i)] === 1);
 
 // ================= SAVE =================
 const KEY = 'scrapdome1';
