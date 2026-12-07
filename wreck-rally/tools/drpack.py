@@ -1,7 +1,7 @@
 # Pack the pre-renders for the game: crop menu pictures, turn paint masks into alpha, save WebP, write one meta file.
 import json, os, glob
 from PIL import Image
-SRC, DST = '/tmp/rr', '/home/claude/wreck/dr'
+SRC, DST = '/tmp/rr2', '/home/claude/wreck/dr'
 os.makedirs(DST, exist_ok=True)
 meta = {}
 for js in sorted(glob.glob(f'{SRC}/*_s[0-2].json')):

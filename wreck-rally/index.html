@@ -1976,7 +1976,7 @@ function wzUpdate(dt){const T=R.T,m=R.me;if(!T.wzones||!m.alive)return;const inz
 function wzDraw(vis){const T=R.T;if(!T.wzones)return;for(const z of T.wzones){if(!vis(z.x+z.w/2,z.y+z.h/2))continue;const on=R.wz&&R.wz.z===z,cd=!on&&R.t-(z.cd||-99)<=15;cx.strokeStyle=on?'#ff8a2a':cd?'#ff8a2a44':'#ff8a2aaa';cx.lineWidth=on?7:5;cx.setLineDash([22,12]);cx.lineDashOffset=R.t*40;cx.strokeRect(z.x+8,z.y+8,z.w-16,z.h-16);cx.setLineDash([]);cx.fillStyle=cd?'#ff8a2a66':'#ff8a2a';cx.font='700 16px "Russo One",sans-serif';cx.textAlign='center';cx.fillText(z.junk?'WRECK YARD':'WRECK ZONE',z.x+z.w/2,z.y+30)}}
 function wzHud(k){const Z=R.wz;if(!Z)return;const w=M.min(W*.6,380*k),x=W/2-w/2,y=62*k,h=44*k;cx.save();cx.fillStyle='#0b0c0ed9';cx.fillRect(x,y,w,h);cx.fillStyle='#ff8a2a';cx.fillRect(x,y+h-4*k,w*M.max(0,M.min(1,Z.t/25)),4*k);cx.font=`${M.round(15*k)}px "Russo One",sans-serif`;cx.textBaseline='middle';cx.textAlign='left';cx.fillStyle='#ff8a2a';cx.fillText('WRECK-A-THON',x+10*k,y+h*.42);cx.textAlign='right';cx.fillStyle=Z.mult>=5?'#ff3b2f':'#ffd23f';cx.fillText((Z.mult>1?'×'+Z.mult+'  ':'')+Z.n+' SMASHED  '+Z.pts.toLocaleString(),x+w-10*k,y+h*.42);cx.restore()}
 function breakCrate(p){if(p.dead)return;p.dead=1;wzHit(p.x,p.y,10);if(R.o.city&&!R.o.demo)(R.resp=R.resp||[]).push({p:Object.assign({},p,{x:p.ox??p.x,y:p.oy??p.y,vx:0,vy:0,av:0,fuse:-1,hp:2,dead:0,src:null}),t:R.t+rnd(20,30)});debris(p.x,p.y,7,'#a9793f',p.vx,p.vy);if(vol(p.x,p.y)>.2)sfx.wood();if(M.random()<.3&&!R.o.demo)R.pk.push({x:p.x,y:p.y,ty:'cash',rt:0,once:1,v:100*(R.o.tier+1)})}
-function aim(c){c._tg=null;if(!c.player)return c.a;const gs=(c.gun&&c.gun.sp)||1100;let best=0,bs=1e9;for(const o of R.cars){if(o===c||!o.alive||o.civ&&!R.T.city)continue;const dx=o.x-c.x,dy=o.y-c.y,d=M.hypot(dx,dy);if(d>1000||d<20)continue;const t=d/gs,an=angN(M.atan2(dy+o.vy*t,dx+o.vx*t)-c.a),aa=M.abs(an);if(aa>.2)continue;const sc=d*(1+aa*2.5)*(o.civ?1.35:1);if(sc<bs){bs=sc;best=an;c._tg=o}}if(!c._tg)for(const o of R.cars){if(o===c||!o.alive||o.civ&&!R.T.city)continue;const dx=o.x-c.x,dy=o.y-c.y,d=M.hypot(dx,dy);if(d<1000&&M.abs(angN(M.atan2(dy,dx)-c.a))<.42){c._tg=o;break}}return c.a+best}
+function aim(c){c._tg=null;if(!c.player)return c.a;const gs=(c.gun&&c.gun.sp)||1100;let best=0,bs=1e9;for(const o of R.cars){if(o===c||!o.alive||o.civ&&!R.T.city)continue;const dx=o.x-c.x,dy=o.y-c.y,d=M.hypot(dx,dy);if(d>560||d<20)continue;const t=d/gs,an=angN(M.atan2(dy+o.vy*t,dx+o.vx*t)-c.a),aa=M.abs(an);if(aa>.2)continue;const sc=d*(1+aa*2.5)*(o.civ?1.35:1);if(sc<bs){bs=sc;best=an;c._tg=o}}if(!c._tg)for(const o of R.cars){if(o===c||!o.alive||o.civ&&!R.T.city)continue;const dx=o.x-c.x,dy=o.y-c.y,d=M.hypot(dx,dy);if(d<560&&M.abs(angN(M.atan2(dy,dx)-c.a))<.42){c._tg=o;break}}return c.a+best}
 const GUNS=[
  {k:'mg',n:'Machine Gun',d:'Twin hood guns. A steady stream that hits at any range.',st:'Steady Stream',p:0,rate:.1,dmg:1,sp:1100,spread:.025,col:'#ffae20',w:1},
  {k:'mini',n:'Minigun',d:'Takes a second to spin up, then sprays a wide cone of lead. Keep your finger down.',st:'Spin-Up Spray',p:7500,rate:.04,dmg:.44,sp:1200,spread:.1,col:'#ffd24a',w:.8,spin:1},
@@ -1995,7 +1995,7 @@ function gunSnd(k,v){if(k==='laser'){if(!smp(M.random()<.5?'las1':'las2',.5*v,rn
  if(k==='hmg'){noise(.05,.11*v,2200,'highpass');noise(.24,.15*v,700,'lowpass',110);tone(60,.2,'sine',.12*v,-28);return}
  if(k==='shred'){noise(.04,.1*v,2800,'highpass');noise(.17,.13*v,1000,'lowpass',170);tone(80,.12,'sine',.08*v,-40);return}
  noise(.035,.075*v,2600,'highpass');noise(.1,.07*v,900,'lowpass',220);tone(110,.08,'sine',.055*v,-60)}
-function beamFire(c,g){c.ft=.05;if(c.player){R.fired=1}const a=aim(c),ca=M.cos(a),sa=M.sin(a),ox=c.x+M.cos(c.a)*c.l*.55,oy=c.y+M.sin(c.a)*c.l*.55,rng=g.range*(c.player?1.1:1);let Lb=rng,hit=null;
+function beamFire(c,g){c.ft=.05;if(c.player){R.fired=1}const a=aim(c),ca=M.cos(a),sa=M.sin(a),ox=c.x+M.cos(c.a)*c.l*.55,oy=c.y+M.sin(c.a)*c.l*.55,rng=g.range*(c.player?.9:.8);let Lb=rng,hit=null;
  for(let d=12;d<=rng;d+=12){const x=ox+ca*d,y=oy+sa*d;if(R.T.city&&inBlock(x,y)){Lb=d;break}for(const o of R.cars){if(o===c||!o.alive)continue;const dx=x-o.x,dy=y-o.y;if(dx*dx+dy*dy<o.l*o.l*.3){hit=o;break}}if(hit){Lb=d;break}}
  c.beam={a,L:Lb,t:.1,x:ox,y:oy};const hx=ox+ca*Lb,hy=oy+sa*Lb;
  if(hit){const raw=c.gd*g.dps*.05,bd=raw*(R.T.city&&!hit.player?(c.player&&(hit.civ||hit.cop||hit.junk)?1.0:.6):.17);if(hit.rig)rigHit(hit,hx,hy,raw,c);else{hurt(hit,bd*(hit.player?.6:1),c,zoneOf(hit,hx,hy));if(c.player)hit.dmgA+=bd;hit.vx+=ca*4;hit.vy+=sa*4}sparks(hx,hy,2,-ca*80,-sa*80);if(M.random()<.3)smoke(hx,hy,0)}
@@ -2013,7 +2013,7 @@ function shoot(c){const g=c.gun||GUNS[0];if(g.beam)return beamFire(c,g);
  // twin hood guns: you fire both at once (Scrap Dome style), rivals alternate left and right
  for(const side of twin?[-1,1]:[c.gs]){const ox=c.x+ca*c.l*.5-sa*c.w*.32*side,oy=c.y+sa*c.l*.5+ca*c.w*.32*side;
  for(let k=0;k<fan;k++){const off=fan>1?(k-(fan-1)/2)*(g.fanW||.08)+rnd(-.02,.02):0,a=base+off+rnd(-g.spread,g.spread)*tight,spd=g.sp*(fan>1?rnd(.9,1.08):1);
-  R.bul.push({x:ox,y:oy,vx:M.cos(a)*spd+c.vx,vy:M.sin(a)*spd+c.vy,l:(g.rng||1045/g.sp*(g.las?1.25:1))*(c.player?1.1:1),own:c,tg:c._tg,l0:0,d:c.gd*g.dmg*(c.hot>0?1.8:1)*(twin?.6:1),hot:c.hot>0,col:c.player?(g.las?LASC(lv)[1]:g.col):'',w:g.w||1,las:g.las,push:g.push||1,pc:g.pierce||0});
+  R.bul.push({x:ox,y:oy,vx:M.cos(a)*spd+c.vx,vy:M.sin(a)*spd+c.vy,l:(g.rng||1045/g.sp*(g.las?1.25:1))*(c.player?.55:.62),own:c,tg:c._tg,l0:0,d:c.gd*g.dmg*(c.hot>0?1.8:1)*(twin?.6:1),hot:c.hot>0,col:c.player?(g.las?LASC(lv)[1]:g.col):'',w:g.w||1,las:g.las,push:g.push||1,pc:g.pierce||0});
   if(k===0)part(2,ox,oy,c.vx,c.vy,g.las?.09:.06,g.k==='hmg'?9:g.k==='shred'?12:g.las?11:6,g.las?LASC(lv)[0]:c.hot>0?'#ff8a6a':'#ffe9a0');if(g.las&&c.player){c.lasG=.12}}
  if(c.player){c.mfS=(c.mfS||[]);c.mfS.push({side,t:.055,s:rnd(.8,1.25)})}}
  const v=vol(c.x,c.y);if(v>.1&&R.t-R.gunT>(g.spin?.045:.07)){R.gunT=R.t;gunSnd(c.player?g.k:'mg',c.player?1:v*.6)}}
@@ -2156,7 +2156,7 @@ function human(c,dt){if(window.__auto)return ai(c,dt);if(R.jack){c.thr=-1;c.tb=0
   const ca=M.cos(c.a),sa=M.sin(c.a);for(const o of R.cars){if(o===c||!o.alive)continue;const dx=o.x-c.x,dy=o.y-c.y,ahead=dx*ca+dy*sa,side=M.abs(-dx*sa+dy*ca);if(ahead>0&&ahead<170&&side<34){want=M.min(want,M.max(90,(o.vx*ca+o.vy*sa)-10))}}
   th=sp>want*1.15?-1:sp>want?0:1}if(inp.brake||kb.ArrowDown||kb.s||PAD.on&&PAD.brk>.25)th=-1;c.thr=th;
  c.tb=inp.turbo||kb.Shift||PAD.turbo?1:0;
- let fir=inp.fire||kb[' ']||PAD.fire;if(!fir&&S.set.auto!==0&&c.ammo>0){aim(c);const t=c._tg;if(t&&(t.x-c.x)**2+(t.y-c.y)**2<720*720)fir=1}if(fir&&c.ammo>0&&c.ft<=0)shoot(c);if(!fir&&c.spinV)c.spinV=M.max(0,c.spinV-dt*1.2);
+ let fir=inp.fire||kb[' ']||PAD.fire;if(!fir&&S.set.auto!==0&&c.ammo>0){aim(c);const t=c._tg;if(t&&(t.x-c.x)**2+(t.y-c.y)**2<500*500)fir=1}if(fir&&c.ammo>0&&c.ft<=0)shoot(c);if(!fir&&c.spinV)c.spinV=M.max(0,c.spinV-dt*1.2);
  if((inp.mine||kb.m||PAD.mine)&&c.mines>0&&c.mt<=0)dropMine(c);
  if(inp.swarm&&c.rk>0&&c.mt2<=0){inp.swarm=0;const n=M.min(3,c.rk),a0=c.a;for(let q=0;q<n;q++){c.a=a0+(q-(n-1)/2)*.22;c.mt2=0;fireRocket(c)}c.a=a0;c.mt2=1.2;pop(c.x,c.y-50,'SWARM!','#ff6a4a',1)}else if((inp.rocket||kb.r||PAD.rk)&&c.rk>0&&c.mt2<=0)fireRocket(c);
  if(c.spCD>0)c.spCD-=dt;if(inp.sp||kb.f||PAD.sp||c.flT>0)special(c,dt);if(c.aoeCD>0)c.aoeCD-=dt;if(inp.aoe||kb.g||PAD.aoe){inp.aoe=0;shockwave(c)}}
@@ -2179,8 +2179,16 @@ function ai(c,dt){if(c.boss)return bossAI(c,dt);if(!c.civ&&!c.cop&&!c.parked&&!c
  else{const look=4+(sp/60|0),p=T.pts[(c.seg+look)%T.N],q=T.pts[(c.seg+look*2)%T.N],h=T.pts[c.seg];
   A.lt-=dt;if(A.lt<=0){A.lane=rnd(-.6,.6)*T.hw;A.lt=rnd(1.5,4)}A.lc+=(A.lane-A.lc)*M.min(1,dt*1.2);if(A.block&&R.me.alive&&!R.o.demo){const m=R.me,dp=prog(c)-prog(m);if(dp>0&&dp<14){const hh=T.pts[c.seg],ml=(m.x-hh.x)*(-hh.ty)+(m.y-hh.y)*hh.tx;A.lc+=(clamp(ml,-T.hw*.7,T.hw*.7)-A.lc)*M.min(1,dt*3)}}tx=p.x-p.ty*A.lc;ty=p.y+p.tx*A.lc;
   want=c.spd*(1-clamp(M.abs(angN(M.atan2(q.ty,q.tx)-M.atan2(h.ty,h.tx)))-.3,0,1)*.45*A.care);if(c.fin)want*=.5}
- if(!T.arena&&(A.ram||A.hate)){let tg=A.hate&&R.me.alive?R.me:null;if(!tg&&A.ram)for(const o of R.cars)if(o!==c&&o.alive&&(o.x-c.x)**2+(o.y-c.y)**2<220*220){tg=o;break}
+ if(!T.arena&&(A.ram||A.hate)&&!(A.kd&&A.hate)){let tg=A.hate&&R.me.alive?R.me:null;if(!tg&&A.ram)for(const o of R.cars)if(o!==c&&o.alive&&(o.x-c.x)**2+(o.y-c.y)**2<220*220){tg=o;break}
   if(tg){const dx=tg.x-c.x,dy=tg.y-c.y;if(dx*dx+dy*dy<280*280&&M.abs(angN(M.atan2(dy,dx)-c.a))<1.1){tx=tx*.3+(tg.x+tg.vx*.2)*.7;ty=ty*.3+(tg.y+tg.vy*.2)*.7}}}
+ A.kite=0;if(!c.civ&&!c.junk&&!c.rig&&!c.boss&&!c.tank&&!R.o.demo&&!R.o.derby&&R.me&&R.me.alive){const m=R.me,armed=!c.cop&&c.ammo>0,chase=T.city?(c.cop||c.gang&&(R.gh[c.gz]||0)>=2):T.arena?A.tg===m:A.hate;
+  if(chase){const dx=c.x-m.x,dy=c.y-m.y,d=M.hypot(dx,dy)||1;let hold=armed;if(c.cop){let n=0;for(const o of R.cars)if(o!==c&&o.cop&&o.alive&&(o.x-m.x)**2+(o.y-m.y)**2<d*d)n++;hold=n>=2}
+   if(A.kd==null){A.kd=rnd(280,380);A.side=M.random()<.5?-1:1;A.ph=0;A.pt=rnd(1,2)}
+   if(hold&&d<A.kd*1.7){A.kite=1;A.pt-=dt;if(A.pt<=0){A.ph=armed?A.ph^1:0;A.pt=A.ph?rnd(1,1.6):rnd(1.2,2.4);if(!A.ph&&M.random()<.35)A.side*=-1}
+    let nx,ny,nw;if(A.ph&&d>A.kd*.65){nx=m.x+m.vx*.3;ny=m.y+m.vy*.3;nw=d>A.kd*1.1?c.spd*.45:80}
+    else{const oa=M.atan2(dy,dx)+A.side*(d<A.kd*.8?.3:.85),rr=A.kd*1.1;nx=m.x+M.cos(oa)*rr;ny=m.y+M.sin(oa)*rr;nw=c.spd*(d<A.kd*.8?.85:.6)}
+    for(const o of R.cars)if(o!==c&&o.alive&&!o.civ&&!o.player){const ex=c.x-o.x,ey=c.y-o.y,e2=ex*ex+ey*ey;if(e2<110*110){const e=M.sqrt(e2)||1;nx+=ex/e*120;ny+=ey/e*120}}
+    if(T.city&&(inBlock(nx,ny)||inBlock((c.x+nx)/2,(c.y+ny)/2))){if(d<A.kd)want=M.min(want,c.spd*.35)}else{tx=nx;ty=ny;want=M.min(want,nw)}}}}
  const diff=angN(M.atan2(ty-c.y,tx-c.x)-c.a);let st=clamp(diff*2.4,-1,1),th=sp>want*1.12?-1:sp>want?0:1;
  if(!T.arena)for(const o of R.cars)if(!o.alive){const dx=o.x-c.x,dy=o.y-c.y;if(dx*dx+dy*dy<170*170){const an=angN(M.atan2(dy,dx)-c.a);if(M.abs(an)<.7)st=clamp(st+(an>0?-.9:.9),-1,1)}}
  if(sp<28){A.st+=dt;if(A.st>.9){A.rev=.8;A.st=0}}else A.st=0;
@@ -2188,8 +2196,8 @@ function ai(c,dt){if(c.boss)return bossAI(c,dt);if(!c.civ&&!c.cop&&!c.parked&&!c
  c.steer+=(st-c.steer)*M.min(1,dt*10);c.thr=th;
  A.tb-=dt;c.tb=A.tb>0?1:0;if(c.turbo>.3&&M.abs(diff)<.1&&M.random()<dt*.25)A.tb=1;
  if(R.t<A.peace||c.fin||c.cop)return;let fire=0;
- for(const o of R.cars){if(o===c||!o.alive||T.city&&!o.player)continue;const dx=o.x-c.x,dy=o.y-c.y,d=M.hypot(dx,dy);if(d>(A.snipe?720:430))continue;const an=M.abs(angN(M.atan2(dy,dx)-c.a));
-  if(an<(A.snipe?.24:.13)||A.hate&&o.player&&an<.2)fire=1;if(c.spT&&c.spN>0&&(c.spT==='shot'&&an<.25&&d<210||c.spT==='flame'&&an<.3&&d<150||c.spT==='oil'&&an>2.5&&d<200&&M.random()<dt*2||c.spT==='emp'&&d<200&&M.random()<dt))special(c,dt);if(an<.2&&d>120&&c.rk>0&&c.mt2<=0&&M.random()<dt*.6)fireRocket(c);if(an>2.5&&d<190&&c.mines>0&&c.mt<=0&&M.random()<dt*.9)dropMine(c)}
+ for(const o of R.cars){if(o===c||!o.alive||T.city&&!o.player)continue;const dx=o.x-c.x,dy=o.y-c.y,d=M.hypot(dx,dy);if(d>(A.snipe?620:520))continue;const an=M.abs(angN(M.atan2(dy,dx)-c.a));
+  if(an<(A.snipe?.24:A.kite&&o.player?.2:.13)||A.hate&&o.player&&an<.2)fire=1;if(c.spT&&c.spN>0&&(c.spT==='shot'&&an<.25&&d<210||c.spT==='flame'&&an<.3&&d<150||c.spT==='oil'&&an>2.5&&d<200&&M.random()<dt*2||c.spT==='emp'&&d<200&&M.random()<dt))special(c,dt);if(an<.2&&d>120&&c.rk>0&&c.mt2<=0&&M.random()<dt*.6)fireRocket(c);if(an>2.5&&d<190&&c.mines>0&&c.mt<=0&&M.random()<dt*.9)dropMine(c)}
  if(fire&&c.ammo>0&&c.ft<=0)shoot(c)}
 
 // ================= UPDATE =================

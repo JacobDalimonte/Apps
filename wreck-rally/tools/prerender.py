@@ -37,17 +37,64 @@ hood = A.get('A_hood', mathutils.Vector((1.6, 0, 1))) + mathutils.Vector((0, 0, 
 roof = A.get('A_roof', mathutils.Vector((-.4, 0, 1.5))) + mathutils.Vector((0, 0, lift))
 rear = A.get('A_rear', mathutils.Vector((-2.5, 0, .5))) + mathutils.Vector((0, 0, lift))
 front = A.get('A_front', mathutils.Vector((2.5, 0, .45))) + mathutils.Vector((0, 0, lift))
-# twin hood guns on every car (Wreck Rally's main guns), more gear with each stage
+# sleek twin guns that rise out of the hood or the front fenders, using Scrap Dome's Quaternius weapon parts.
+# Each car gets its own gun family and mount, so the grid is mixed; stage 2 swaps in the heavier gun of that family.
 W = max(abs(o.dimensions.y) for n, o in objs.items() if n == 'car_body') / 2
-for s in (-1, 1):
-    part('p_gun_mg', hood + mathutils.Vector((-.25, s * W * .5, -.02)), 0, .7 + .08 * stage)
-if stage >= 1:
-    part('p_rockets', roof + mathutils.Vector((-.15, .42, 0)), 0, .55)
-    part('p_rockets', roof + mathutils.Vector((-.15, -.42, 0)), 0, .55)
+BL = objs['car_body'].dimensions.x
+KS = max(.62, min(1.0, BL / 4.6))     # small cars get smaller add-ons
+QH = {'gat': ['Body_SMG_1', 'Barrel_Single'], 'mini': ['Body_AR_1', 'Barrel_AR_1'], 'hmg': ['Body_Grenade_1', 'Barrel_Grenade_1'],
+      'shred': ['Body_AR_5', 'Barrel_AR_3'], 'laser': ['Body_SMG_2', 'Barrel_Single', 'Sight_1'],
+      'beam': ['Body_Sniper_1', 'Body_Front_Sniper_1', 'Barrel_Sniper_1'], 'rail': ['Body_Sniper_3', 'Body_Front_Sniper_3', 'Barrel_Sniper_2', 'Scope_2'],
+      'tesla': ['Body_Pistol_1', 'Barrel_Pistol_1', 'Cylinder_Pistol_1']}
+FAM = [('gat', 'shred'), ('laser', 'rail'), ('mini', 'hmg'), ('tesla', 'beam'), ('gat', 'mini'), ('laser', 'beam')]
+ACC = [(1, .45, .05), (.05, .75, 1), (1, .12, .1), (.45, 1, .2), (1, .8, .1), (.75, .3, 1)]
+import glob, os
+CARS = sorted(os.path.basename(f)[4:-4] for f in glob.glob('/home/claude/kd/cars/car_*.glb'))
+ci = CARS.index(car) if car in CARS else 0
+fam = FAM[ci % len(FAM)]; gtype = fam[1] if stage >= 2 else fam[0]
+mount = 'fender' if ci % 2 == 0 else 'hood'
+acc = ACC[(ci * 7) % len(ACC)]
+bpy.context.view_layer.update()
+dg = bpy.context.evaluated_depsgraph_get()
+def surf(x, y):
+    hit, loc, *_ = sc.ray_cast(dg, mathutils.Vector((x, y, 20)), mathutils.Vector((0, 0, -1)))
+    return loc.z if hit else hood.z
+def gun(names, x, y, glen):
+    before = set(bpy.data.objects); 
+    for n in names: bpy.ops.import_scene.gltf(filepath=f'/tmp/parts/q/{n}.gltf')
+    new = [o for o in bpy.data.objects if o not in before]
+    e = bpy.data.objects.new('gun', None); bpy.context.collection.objects.link(e)
+    for o in new:
+        if o.parent is None: o.parent = e
+        if o.type == 'MESH':
+            for i, m in enumerate(o.data.materials):
+                if not m: continue
+                k = m.name.split('.')[0]; nm = m.copy(); nm.name = 'gunM'; o.data.materials[i] = nm
+                bs = nm.node_tree.nodes.get('Principled BSDF')
+                if not bs: continue
+                col = {'Black': (.03, .035, .04), 'Grey': (.18, .19, .2), 'White': (.5, .52, .55), 'LightGrey': (.5, .52, .55)}.get(k, acc)
+                bs.inputs['Base Color'].default_value = (*col, 1); bs.inputs['Metallic'].default_value = .5 if col == acc else .85
+                bs.inputs['Roughness'].default_value = .3 if col == acc else .26
+                if col == acc: bs.inputs['Emission Color'].default_value = (*acc, 1); bs.inputs['Emission Strength'].default_value = .6
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ mathutils.Vector(c) for o in new if o.type == 'MESH' for c in o.bound_box]
+    lo = [min(p[i] for p in pts) for i in range(3)]; hi = [max(p[i] for p in pts) for i in range(3)]
+    k = glen / max(.001, hi[0] - lo[0]); e.scale = (k, k, k)
+    # muzzle at x, the gun's upper half above the paint, the rest sunk into the body
+    zt = max(surf(x - glen * f, y) for f in (.15, .3, .45)); h = (hi[2] - lo[2]) * k
+    e.location = (x - hi[0] * k, y - (lo[1] + hi[1]) / 2 * k, zt - lo[2] * k - h * .6)
+    return x
+glen = BL * (.27 + .03 * stage) * (1.12 if gtype in ('rail', 'beam') else 1)
+gy = W * (.64 if mount == 'fender' else .3)
+mx = front.x - glen * (.12 if mount == 'fender' else .2)
+for sd in (-1, 1): gun(QH[gtype], mx, sd * gy, glen)
+if stage >= 1 and BL > 3.9:
+    part('p_rockets', roof + mathutils.Vector((-.15, .4 * KS, 0)), 0, .36 * KS)
+    part('p_rockets', roof + mathutils.Vector((-.15, -.4 * KS, 0)), 0, .36 * KS)
 if stage >= 2:
-    part('p_blower', hood + mathutils.Vector((-.15, 0, -.04)), 0, .75)
-    part('p_ram', front + mathutils.Vector((.05, 0, 0)), 0, W * .95)
-    part('p_turbo', rear + mathutils.Vector((-.05, 0, .1)), math.pi, .9)
+
+    if BL > 3.9: part('p_ram', front + mathutils.Vector((.05, 0, 0)), 0, W * .75 * KS)
+    part('p_turbo', rear + mathutils.Vector((-.05, 0, .1)), math.pi, .7 * KS)
 
 # paint and finish
 for m in bpy.data.materials:
@@ -113,5 +160,5 @@ for o in bpy.data.objects:
 shots('_m')
 wh = [[round(o.location.x * 10, 2), round(o.location.y * 10, 2)] for n, o in objs.items() if n.startswith('wheel_')]
 r0 = max((o.dimensions.z for n, o in objs.items() if n.startswith('wheel_')), default=.68) / 2
-json.dump({'len': LEN, 'wid': WID, 'ppm': PPM, 'wheels': wh, 'wr': round(r0 * 10, 2), 'gx': round((hood.x + .8) * 10, 2)}, open(f'{out}/{car}_s{stage}.json', 'w'))
+json.dump({'len': LEN, 'wid': WID, 'ppm': PPM, 'wheels': wh, 'wr': round(r0 * 10, 2), 'gx': round(mx * 10, 2), 'gy': round(gy * 10, 2), 'gun': gtype}, open(f'{out}/{car}_s{stage}.json', 'w'))
 print('DONE', car, stage)
