@@ -65,9 +65,9 @@ function flStep(dt) { for (const f of LP) { if (f.t <= 0) continue; f.t = M.max(
 // ================= EXPLOSIONS =================
 let QUIET = 0;
 function explode(x, y, z, sz = 1, by = null, dmg = 30, skip = null, how = 'boom') {
- for (let i = 0; i < 28 * sz; i++) { const a = rnd(TAU), s = rnd(2, 9) * sz; PADD.add(x, y + rnd(.3), z, M.cos(a) * s, rnd(2, 8) * sz, M.sin(a) * s, rnd(.35, .8), rnd(1.4, 2.6) * sz, 1.5, 1, rnd(.4, .75), .15, 1, -2, 2.5) }
- PADD.add(x, y + .5, z, 0, 0, 0, .22, 9 * sz, 10, 1, .9, .6, 1); burst(x, y + .6, z, 7 * sz, 1, .75, .4, .28); for (let i = 0; i < 8 * sz; i++) fire(x + rnd(-1.5, 1.5) * sz, y + rnd(.2, 1.2), z + rnd(-1.5, 1.5) * sz, 1.6 * sz);
- for (let i = 0; i < 16 * sz; i++) PSMK.add(x + rnd(-1.5, 1.5), y + rnd(1.5), z + rnd(-1.5, 1.5), rnd(-2, 2), rnd(2, 5), rnd(-2, 2), rnd(1.8, 3.4), rnd(1.6, 2.8) * sz, 1.8, .12, .1, .09, .7, -.5, .8);
+ kBoom(x, y, z, sz); for (let i = 0; i < 10 * sz; i++) { const a = rnd(TAU), s = rnd(2, 9) * sz; PADD.add(x, y + rnd(.3), z, M.cos(a) * s, rnd(2, 8) * sz, M.sin(a) * s, rnd(.35, .8), rnd(1.4, 2.6) * sz, 1.5, 1, rnd(.4, .75), .15, 1, -2, 2.5) }
+ PADD.add(x, y + .5, z, 0, 0, 0, .22, 9 * sz, 10, 1, .9, .6, 1); for (let i = 0; i < 3 * sz; i++) fire(x + rnd(-1.5, 1.5) * sz, y + rnd(.2, 1.2), z + rnd(-1.5, 1.5) * sz, 1.6 * sz);
+ for (let i = 0; i < 4 * sz; i++) PSMK.add(x + rnd(-1.5, 1.5), y + rnd(1.5), z + rnd(-1.5, 1.5), rnd(-2, 2), rnd(2, 5), rnd(-2, 2), rnd(1.8, 3.4), rnd(1.6, 2.8) * sz, 1.8, .12, .1, .09, .7, -.5, .8);
  sparks(x, y + .5, z, 26 * sz, 0, 0); debris(null, x, y + .5, z, 6 * sz | 0); flashLight(x, y, z, sz); if (sz >= .9) ringFx(x, y - .4, z, '#ffb060', 7 * sz, .45);
  const d2 = camDist2(x, z); if (!QUIET) sfx.boom(clamp(1.2 - M.sqrt(d2) / 70, .3, 1) * M.min(1, sz)); if (d2 < 900) shake(clamp(.9 - M.sqrt(d2) / 34, .15, .9) * M.min(1.2, sz));
  if (!G) return; const R0 = 5.5 * sz;
@@ -77,8 +77,42 @@ function explode(x, y, z, sz = 1, by = null, dmg = 30, skip = null, how = 'boom'
   if (p.k === 'barrel' && !p.lit) { p.lit = .15 + rnd(.15); p.by = by } else { p.vx += dx / (d || 1) * 14 * k; p.vz += dz / (d || 1) * 14 * k; p.vy += 8 * k; p.air = 1 } }
 }
 
+// ================= CARTOON FX: flat 2D shapes drawn into the 3D world, animated on stepped frames so they snap =================
+const KTX = (() => { const mk = (s, draw) => { const t = cvTex(s, s, (g) => draw(g, s / 2)); t.colorSpace = THREE.SRGBColorSpace; return t };
+ const spiky = (g, r, n, r0, r1, col, seed) => { let sd = seed; const sr = () => (sd = (sd * 16807) % 2147483647) / 2147483647; g.beginPath(); for (let i = 0; i <= n * 2; i++) { const a = i / (n * 2) * TAU, rr = i % 2 ? r0 * (.8 + sr() * .3) : r1 * (.75 + sr() * .25); g.lineTo(r + M.cos(a) * rr * r, r + M.sin(a) * rr * r) } g.fillStyle = col; g.fill() };
+ return {
+  star: mk(256, (g, r) => { spiky(g, r, 11, .46, .98, '#ff3d12', 7); spiky(g, r, 11, .38, .8, '#ff9a12', 13); spiky(g, r, 9, .3, .58, '#ffe23a', 29); g.fillStyle = '#fffbe0'; g.beginPath(); g.arc(r, r, r * .26, 0, TAU); g.fill() }),
+  flash: mk(128, (g, r) => { const gr = g.createRadialGradient(r, r, 0, r, r, r * .5); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.35, '#fff3c0'); gr.addColorStop(1, 'rgba(255,200,80,0)'); g.fillStyle = gr; g.fillRect(0, 0, r * 2, r * 2); g.fillStyle = '#ffffff';
+   for (const [a, l, w] of [[0, .98, .09], [M.PI / 2, .98, .09], [M.PI / 4, .55, .06], [-M.PI / 4, .55, .06]]) { g.save(); g.translate(r, r); g.rotate(a); g.beginPath(); g.moveTo(-l * r, 0); g.lineTo(0, -w * r); g.lineTo(l * r, 0); g.lineTo(0, w * r); g.closePath(); g.fill(); g.restore() } }),
+  puff: mk(128, (g, r) => { const C = [[0, 0, .5], [-.38, .12, .34], [.36, .14, .36], [-.12, -.32, .34], [.2, -.3, .3]]; g.lineJoin = 'round';
+   g.fillStyle = '#1a1614'; for (const [x, y, s] of C) { g.beginPath(); g.arc(r + x * r, r + y * r, s * r + 5, 0, TAU); g.fill() }
+   g.fillStyle = '#b9b2aa'; for (const [x, y, s] of C) { g.beginPath(); g.arc(r + x * r, r + y * r, s * r, 0, TAU); g.fill() }
+   g.fillStyle = '#ffffff'; for (const [x, y, s] of C) { g.beginPath(); g.arc(r + x * r - s * r * .22, r + y * r - s * r * .25, s * r * .72, 0, TAU); g.fill() } }),
+  ring: mk(128, (g, r) => { g.strokeStyle = '#ffffff'; g.lineWidth = r * .16; g.beginPath(); g.arc(r, r, r * .8, 0, TAU); g.stroke() })} })();
+const KN = IS_PHONE ? 90 : 160, KF = [];
+for (let i = 0; i < KN; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({transparent: true, depthWrite: false, toneMapped: false, fog: false})); s.visible = false; s.renderOrder = 6; SC.add(s); KF.push({s, t: 0}) }
+let kfI = 0;
+function kfx(tx, x, y, z, s0, s1, life, col, o = {}) { const k = KF[kfI]; kfI = (kfI + 1) % KN; const m = k.s.material; m.map = KTX[tx]; m.color.set(col); m.blending = o.add ? THREE.AdditiveBlending : THREE.NormalBlending; m.depthTest = o.over ? false : true; m.rotation = o.rot ?? rnd(TAU); m.needsUpdate = true;
+ Object.assign(k, {x, y, z, s0, s1, t: life, T: life, vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0, rv: o.rv || 0, drag: o.drag ?? 2, pop: o.pop ?? .3, hold: o.hold ?? .55, fps: o.fps || 30, a0: o.a ?? 1, dl: o.delay || 0, col2: o.col2 ? new THREE.Color(o.col2) : null, c0: o.col2 ? new THREE.Color(col) : null}); k.s.visible = false }
+function kfxStep(dt) { for (const k of KF) { if (k.t <= 0) continue; if (k.dl > 0) { k.dl -= dt; continue } k.t -= dt; if (k.t <= 0) { k.s.visible = false; continue }
+  const d = M.exp(-k.drag * dt); k.vx *= d; k.vy *= d; k.vz *= d; k.x += k.vx * dt; k.y += k.vy * dt; k.z += k.vz * dt;
+  const age = M.floor((k.T - k.t) * k.fps) / k.fps, u = M.min(1, age / k.T), p = M.min(1, u / k.pop), e = 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;   // ease out, a little overshoot
+  const sc = k.s0 + (k.s1 - k.s0) * e * (u > k.hold ? 1 - (u - k.hold) / (1 - k.hold) * .45 : 1); k.s.scale.set(sc, sc, 1); k.s.position.set(k.x, k.y, k.z); k.s.material.rotation += k.rv * dt;
+  k.s.material.opacity = k.a0 * (u < k.hold ? 1 : M.max(0, 1 - (u - k.hold) / (1 - k.hold))); if (k.col2) k.s.material.color.copy(k.c0).lerp(k.col2, M.min(1, u * 1.6)); k.s.visible = true } }
+function kfxClear() { for (const k of KF) { k.t = 0; k.s.visible = false } }
+// one explosion, comic-book style: a white pop, a spiky starburst, a burst of flat orange puffs that cool to black smoke
+function kBoom(x, y, z, sz = 1) {
+ kfx('flash', x, y + .4, z, 2 * sz, 16 * sz, .1, '#ffffff', {add: 1, pop: .3, hold: .3});
+ kfx('star', x, y + .5, z, 1.5 * sz, 9.5 * sz, .3, '#ffffff', {pop: .4, hold: .5, rv: rnd(-2, 2), fps: 24});
+ kfx('star', x, y + .5, z, 1 * sz, 6.5 * sz, .22, '#ffffff', {pop: .35, hold: .45, rv: rnd(-4, 4), fps: 24, delay: .04});
+ const n = M.round(7 * M.min(1.6, sz)); for (let i = 0; i < n; i++) { const a = i / n * TAU + rnd(-.3, .3), v = rnd(5, 9) * sz;
+  kfx('puff', x + M.cos(a) * sz, y + .6, z + M.sin(a) * sz, .8 * sz, rnd(2.6, 3.6) * sz, rnd(.7, 1.05), '#ff9a2a', {vx: M.cos(a) * v, vy: rnd(1.5, 4.5) * sz, vz: M.sin(a) * v, drag: 4, pop: .22, hold: .55, col2: '#3a332e', fps: 20, delay: .03 + rnd(.05)}) }
+ for (let i = 0; i < 3; i++) kfx('puff', x + rnd(-1, 1) * sz, y + 1 + i * .8 * sz, z + rnd(-1, 1) * sz, sz, rnd(3.6, 4.6) * sz, rnd(1.3, 1.8), '#4a423c', {vy: rnd(2, 3.5), drag: 1, pop: .25, hold: .5, col2: '#1e1a18', fps: 15, delay: .12 + i * .06, a: .92}) }
+// a bullet strike: a hard four-point flash and a little star, gone in a few frames
+function kHit(x, y, z, big) { kfx('flash', x, y, z, .6, big ? 2.6 : 2, .075, '#fff6d8', {add: 1, pop: .25, hold: .2, fps: 40});
+ if (M.random() < .6) kfx('star', x, y, z, .3, big ? 1.3 : 1, .1, '#ffffff', {pop: .3, hold: .3, fps: 30}) }
 // a rolling fireball that climbs off a wreck, with a black smoke column after it
-function fireball(c) { const x = c.x, y = c.y + 1, z = c.z; for (let i = 0; i < 26; i++) { const a = rnd(TAU), r = rnd(.2, 1.6); PFLM.add(x + M.cos(a) * r, y + rnd(.5), z + M.sin(a) * r, M.cos(a) * rnd(1, 3), rnd(4, 9), M.sin(a) * rnd(1, 3), rnd(.6, 1.1), rnd(2.4, 4), 2.2, 1, rnd(.45, .7), .18, 1, -2, 1.2) }
+function fireball(c) { const x = c.x, y = c.y + 1, z = c.z; kBoom(x, y, z, 1.6); for (let i = 0; i < 4; i++) kfx('puff', x + rnd(-1, 1), y + 1.5 + i, z + rnd(-1, 1), 1.5, rnd(4, 5.5), 2.2, '#ff7a1a', {vy: rnd(3, 5), drag: .8, pop: .2, hold: .45, col2: '#1a1614', fps: 12, delay: .2 + i * .12}); for (let i = 0; i < 26; i++) { const a = rnd(TAU), r = rnd(.2, 1.6); PFLM.add(x + M.cos(a) * r, y + rnd(.5), z + M.sin(a) * r, M.cos(a) * rnd(1, 3), rnd(4, 9), M.sin(a) * rnd(1, 3), rnd(.6, 1.1), rnd(2.4, 4), 2.2, 1, rnd(.45, .7), .18, 1, -2, 1.2) }
  for (let i = 0; i < 14; i++) PSMK.add(x + rnd(-1, 1), y + rnd(1, 3), z + rnd(-1, 1), rnd(-1, 1), rnd(4, 7), rnd(-1, 1), rnd(2.5, 4.5), rnd(2, 3.4), 2.2, .07, .06, .06, .8, -.6, .5); lightAt(x, y + 2, z, 0xff7a20, 160, .6) }
 // ================= WEAPONS =================
 const BUL = [], TRN = 420;
@@ -132,7 +166,7 @@ function segObb(c, x0, z0, x1, z1) {   // where along the segment it enters the 
  const [u0, v0] = toLocal(c, x0, z0), [u1, v1] = toLocal(c, x1, z1); let t0 = 0, t1 = 1; const du = u1 - u0, dv = v1 - v0;
  for (const [p, d, e] of [[u0, du, c.L], [v0, dv, c.Wd]]) { if (M.abs(d) < 1e-9) { if (p < -e || p > e) return null; continue } let a = (-e - p) / d, b = (e - p) / d; if (a > b) [a, b] = [b, a]; t0 = M.max(t0, a); t1 = M.min(t1, b); if (t0 > t1) return null } return t0 }
 // where a round lands: a hot white core, an orange bloom, sparks thrown back, chips and a puff of smoke, and light on the surroundings
-function impact(x, y, z, dx, dz, k, chip, wall) { burst(x, y, z, rnd(2.4, 3.4) * k, 1, .82, .5, .09); burst(x, y, z, 1.1 * k, 1, 1, 1, .05); sparks(x, y, z, wall ? 6 : 9, dx, dz);
+function impact(x, y, z, dx, dz, k, chip, wall) { kHit(x - dx * .2, y, z - dz * .2, k >= 1); sparks(x, y, z, wall ? 5 : 8, dx, dz);
  for (let i = 0; i < 3; i++) PADD.add(x, y, z, (-dx + rnd(-.5, .5)) * rnd(3, 7), rnd(1, 4), (-dz + rnd(-.5, .5)) * rnd(3, 7), rnd(.12, .22), rnd(.5, .9) * k, 2, 1, .7, .3, 1, 0, 3);
  PSMK.add(x, y, z, -dx * 1.2 + rnd(-.4, .4), rnd(.6, 1.4), -dz * 1.2 + rnd(-.4, .4), rnd(.5, .9), rnd(.35, .6) * k, 1.6, wall ? .55 : .2, wall ? .52 : .19, wall ? .48 : .18, .45, -.2, 1.2);
  if (M.random() < .3) debris(null, x, y, z, 1, chip, rnd(.05, .12)); if (G.t - (G.hitL || 0) > .035) { G.hitL = G.t; lightAt(x - dx * .4, y + .5, z - dz * .4, 0xffa040, 46 * k, .09) } }
@@ -218,12 +252,12 @@ function propStep(dt) {
   const d = sdf(p.x, p.z); if (d < p.r) { sdfN(p.x, p.z, _n); p.x += _n.x * (p.r - d); p.z += _n.z * (p.r - d); const vn = p.vx * _n.x + p.vz * _n.z; if (vn < 0) { p.vx -= 1.4 * vn * _n.x; p.vz -= 1.4 * vn * _n.z } }
   if (p.k !== 'cone' && inLava(p.x, p.z) && p.k === 'barrel' && !p.lit) p.lit = .4 }
  // cars against props: the car barely notices, the prop goes flying
- for (const c of G.cars) for (const p of PROPS) { if (!p.on) continue; const rr = c.L + p.r + .3; if ((c.x - p.x) ** 2 + (c.z - p.z) ** 2 > rr * rr || p.y > c.y + c.Hh) continue;
-  const [u, v] = toLocal(c, p.x, p.z), cu = clamp(u, -c.L, c.L), cvv = clamp(v, -c.Wd, c.Wd), du = u - cu, dv = v - cvv, dd = M.hypot(du, dv); if (dd >= p.r) continue;
+ for (const c of G.cars) for (const p of PROPS) for (let sg = -(p.seg ? 1 : 0); sg <= (p.seg ? 1 : 0); sg++) { if (!p.on) continue; const ox = p.x + M.cos(p.a) * (p.seg || 0) * sg, oz = p.z - M.sin(p.a) * (p.seg || 0) * sg, rr = c.L + p.r + .3; if ((c.x - ox) ** 2 + (c.z - oz) ** 2 > rr * rr || p.y > c.y + c.Hh) continue;
+  const [u, v] = toLocal(c, ox, oz), cu = clamp(u, -c.L, c.L), cvv = clamp(v, -c.Wd, c.Wd), du = u - cu, dv = v - cvv, dd = M.hypot(du, dv); if (dd >= p.r) continue;
   const ca = M.cos(c.h), sa = M.sin(c.h); let nu = dd > 1e-4 ? du / dd : M.sign(u) || 1, nv = dd > 1e-4 ? dv / dd : 0; const nx = nu * ca + nv * sa, nz = -nu * sa + nv * ca, pen = p.r - dd;
   p.x += nx * pen; p.z += nz * pen; const [px, pz] = toWorld(c, cu, cvv), rx = px - c.x, rz = pz - c.z, cvx = c.vx + c.w * rz, cvz = c.vz - c.w * rx, vn = (p.vx - cvx) * nx + (p.vz - cvz) * nz;
-  if (vn < 0) { const j = -(1.3) * vn / (1 / p.m + 1 / c.m); p.vx += j * nx / p.m; p.vz += j * nz / p.m; c.vx -= j * nx / c.m; c.vz -= j * nz / c.m; const hit = j / p.m;
-   if (hit > 4) { p.vy = M.min(9, hit * (p.k === 'cone' ? .6 : .35)); p.air = 1; p.w = rnd(-8, 8); p.moved = 1; G.props++; if (c.me && G.props % 12 === 0) announce('smashing') }
+  if (vn < 0) { const j = -(1.3) * vn / (1 / p.m + 1 / c.m); p.vx += j * nx / p.m; p.vz += j * nz / p.m; if (sg) p.w += sg * (nx * -M.sin(p.a) - nz * M.cos(p.a)) * j / p.m * .35; c.vx -= j * nx / c.m; c.vz -= j * nz / c.m; const hit = j / p.m;
+   if (hit > (p.seg ? 14 : 4)) { p.vy = M.min(p.seg ? 5 : 9, hit * (p.k === 'cone' ? .6 : p.seg ? .2 : .35)); p.air = 1; p.w = p.seg ? p.w + rnd(-2, 2) : rnd(-8, 8); p.moved = 1; G.props++; if (c.me && G.props % 12 === 0) announce('smashing') }
    if (c.me && hit > 2.5 && G.mode === 'city') citySmash(p, hit);
    if (p.k === 'tires' && hit > 3) sfx.thud(M.min(1, hit / 12)); if (p.k === 'barrel' && hit > 9 && !p.lit) { p.lit = .25; p.by = c } if (p.k === 'crate' && hit > 5) { p.on = 0; p.moved = 1; debris(null, p.x, p.y + .6, p.z, 8, '#9a6a3a'); sfx.thud(.8); if (c.me) G.cashProp = (G.cashProp || 0) + 20 } if (p.k === 'barrel' && hit > 3) sfx.thud(.5) } }
  propDraw(0) }

@@ -120,21 +120,21 @@ const AIT = [{cars:[0,1,2,3,4,5],up:0,skill:.45,aggr:.55},{cars:[3,5,6,7,8,9,10]
 // ================= ARENAS =================
 // shape: circle (R) or rounded rectangle (hx,hz,r). bank: width of the raised edge; bh: its height
 const ARENAS = [
- {id:'junk',name:'Junk Bowl',blurb:'A dirt bowl ringed with tire walls and the cars that lost last week.',shape:'circle',R:50,bank:9,bh:3.2,grip:1,tex:'dry_ground_01',tint:'#d9b48a',rep:9,
+ {id:'junk',name:'Junk Bowl',blurb:'A dirt bowl ringed with tire walls and the cars that lost last week.',shape:'circle',R:52,bank:13,bh:6.5,grip:1,tex:'dry_ground_01',tint:'#d9b48a',rep:9,
   sky:['#5e8fc4','#cfe0ec','#f2d8b0'],fog:'#d8c9b0',sun:[1,1.6,.7],sunC:'#fff1d6',sunI:2.6,hemi:['#cfe0ff','#6a5236',1.1],night:0,wall:'#c45a1a',wall2:'#e9e2d2',
   ramps:[[-14,0,0,6,9,1.6],[14,0,M.PI,6,9,1.6]],obs:[],hulks:0,props:{barrel:6,tires:10,crate:6,cone:0},lava:[]},
- {id:'lot',name:'Night Lot',blurb:'An empty mall car park after closing. Concrete pillars, no witnesses.',shape:'rect',hx:58,hz:40,r:10,bank:0,bh:0,grip:1.02,tex:'asphalt_02',tint:'#8b8f96',rep:12,lines:1,
+ {id:'lot',name:'Night Lot',blurb:'An empty mall car park after closing. Concrete pillars, no witnesses.',shape:'rect',hx:60,hz:42,r:12,bank:8,bh:3.8,grip:1.02,tex:'asphalt_02',tint:'#8b8f96',rep:12,lines:1,
   sky:['#05070d','#121a2c','#2a2438'],fog:'#121620',sun:[.4,1.8,.9],sunC:'#9fb4ff',sunI:.9,hemi:['#5a6a9a','#202020',.75],night:1,wall:'#f2c230',wall2:'#2b2e32',
-  ramps:[[0,-20,M.PI/2,6,8,1.5],[0,20,-M.PI/2,6,8,1.5]],obs:[[-24,-14,1.3,'pillar'],[24,-14,1.3,'pillar'],[-24,14,1.3,'pillar'],[24,14,1.3,'pillar'],[-8,0,1.3,'pillar'],[8,0,1.3,'pillar']],hulks:0,props:{barrel:6,tires:4,crate:4,cone:16},lava:[]},
- {id:'ice',name:'Frozen Lake',blurb:'Glare ice and snowbanks. Brakes are more of a suggestion here.',shape:'circle',R:54,bank:10,bh:2.6,grip:.62,tex:'concrete_floor_02',tint:'#dfefff',rep:7,ice:1,
+  ramps:[[0,-20,M.PI/2,6,8,1.5],[0,20,-M.PI/2,6,8,1.5]],obs:[],hulks:0,props:{barrel:6,tires:4,crate:4,cone:16},lava:[]},
+ {id:'ice',name:'Frozen Lake',blurb:'Glare ice and snowbanks. Brakes are more of a suggestion here.',shape:'circle',R:56,bank:13,bh:5.5,grip:.62,tex:'concrete_floor_02',tint:'#dfefff',rep:7,ice:1,
   sky:['#3a5a8a','#a9c4e0','#f4d4c0'],fog:'#c4d6e6',sun:[-1,1,.6],sunC:'#ffe0c8',sunI:2.2,hemi:['#d8ecff','#8aa4c0',1.2],night:0,wall:'#2f7ff0',wall2:'#ffffff',
-  ramps:[[0,-16,M.PI/2,6,9,1.4]],obs:[[-12,10,2.2,'ice'],[13,8,2.4,'ice'],[0,18,2,'ice']],hulks:0,props:{barrel:4,tires:6,crate:4,cone:8},lava:[]},
- {id:'lava',name:'Fire Pit',blurb:'Volcanic rock, pools of lava and barrels that really want to explode.',shape:'circle',R:48,bank:8,bh:3,grip:.98,tex:'rock_ground',tint:'#6a4a40',rep:8,
+  ramps:[[0,-16,M.PI/2,6,9,1.4]],obs:[],hulks:0,props:{barrel:4,tires:6,crate:4,cone:8},lava:[]},
+ {id:'lava',name:'Fire Pit',blurb:'Volcanic rock, pools of lava and barrels that really want to explode.',shape:'circle',R:51,bank:12,bh:6,grip:.98,tex:'rock_ground',tint:'#6a4a40',rep:8,
   sky:['#1a0806','#5a1a0e','#d0501a'],fog:'#3a1a10',sun:[.6,1.1,-.8],sunC:'#ffb080',sunI:1.6,hemi:['#ff9a6a','#2a0a06',.9],night:.6,wall:'#ffb020',wall2:'#3b1a13',
-  ramps:[[-16,-10,.6,6,9,1.6],[16,10,M.PI+.6,6,9,1.6]],obs:[[-20,14,2.6,'rock'],[20,-14,2.8,'rock'],[0,-24,2.2,'rock']],hulks:0,props:{barrel:14,tires:4,crate:2,cone:0},lava:[[0,0,7.5],[-26,-4,4],[24,6,4.2]]},
- {id:'neon',name:'Neon Dome',blurb:'A glowing grid under a black dome. Four ramps, one way out.',shape:'rect',hx:50,hz:50,r:16,bank:6,bh:2.4,grip:1.05,tex:'',tint:'#10141f',rep:1,grid:1,
+  ramps:[[-16,-10,.6,6,9,1.6],[16,10,M.PI+.6,6,9,1.6]],obs:[],hulks:0,props:{barrel:14,tires:4,crate:2,cone:0},lava:[[0,0,7.5],[-26,-4,4],[24,6,4.2]]},
+ {id:'neon',name:'Neon Dome',blurb:'A glowing grid under a black dome. Four ramps, one way out.',shape:'rect',hx:52,hz:52,r:18,bank:10,bh:5,grip:1.05,tex:'',tint:'#10141f',rep:1,grid:1,
   sky:['#02030a','#090c20','#1a0a2a'],fog:'#0a0c1a',sun:[.3,2,.4],sunC:'#b8c8ff',sunI:.7,hemi:['#5a6aff','#1a0a2a',.7],night:1,wall:'#2fd0ff',wall2:'#ff2fd0',
-  ramps:[[-14,0,0,6,8,1.7],[14,0,M.PI,6,8,1.7],[0,-14,M.PI/2,6,8,1.7],[0,14,-M.PI/2,6,8,1.7]],obs:[[0,0,3,'pylon']],hulks:0,props:{barrel:6,tires:0,crate:6,cone:0},lava:[]}];
+  ramps:[[-14,0,0,6,8,1.7],[14,0,M.PI,6,8,1.7],[0,-14,M.PI/2,6,8,1.7],[0,14,-M.PI/2,6,8,1.7]],obs:[],hulks:0,props:{barrel:6,tires:0,crate:6,cone:0},lava:[]}];
 const MODES = {brawl:{n:'Brawl',d:'Gatlings, specials, missiles and rams. Last car running wins.',guns:1},derby:{n:'Derby',d:'No weapons. Pure demolition derby. Ram them till they stop.',guns:0},survival:{n:'Survival',d:'Endless waves of cars, all after you. How long can you last?',guns:1}};
 const TIERS = [{n:'Backyard Brawl',tag:'Easy',prize:[1500,700,300]},{n:'Street Wars',tag:'Medium',prize:[4000,2000,900]},{n:'Death Circuit',tag:'Hard',prize:[11000,5500,2500]},{n:'Legend Circuit',tag:'Legend',prize:[24000,12000,5500]}];
 const EVENTS = [

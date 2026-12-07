@@ -32,7 +32,7 @@ function sdf(x, z) {
  const qx = M.abs(x) - (AR.hx - AR.r), qz = M.abs(z) - (AR.hz - AR.r), ox = M.max(qx, 0), oz = M.max(qz, 0);
  return -(M.hypot(ox, oz) + M.min(M.max(qx, qz), 0) - AR.r) }
 function sdfN(x, z, o) { const e = .05, a = sdf(x + e, z) - sdf(x - e, z), b = sdf(x, z + e) - sdf(x, z - e), l = M.hypot(a, b) || 1; o.x = a / l; o.z = b / l; return o }   // points inward
-function hBase(x, z) { if (!AR.bank) return 0; const d = sdf(x, z); if (d >= AR.bank) return 0; const t = 1 - M.max(0, d) / AR.bank; return AR.bh * t * t }
+function hBase(x, z) { if (!AR.bank) return 0; const d = sdf(x, z); if (d >= AR.bank) return 0; const t = 1 - M.max(0, d) / AR.bank; return AR.bh * M.pow(t, 2.3) }   // a quarter-pipe: flat in the bowl, steep at the wall
 function hRamp(x, z) {
  let h = 0;
  for (const r of AR.ramps) { const dx = x - r[0], dz = z - r[1], ca = M.cos(r[2]), sa = M.sin(r[2]), u = dx * ca - dz * sa, v = dx * sa + dz * ca, w = r[3] / 2, l = r[4] / 2;

@@ -196,7 +196,7 @@ function puTexOf(k) { if (puFace[k]) return puFace[k]; const col = PUK[k][0]; re
   g.fillStyle = '#101216'; for (const [x, y] of [[26, 26], [230, 26], [26, 230], [230, 230]]) { g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill() }
   g.translate(128, 128); g.shadowColor = '#000a'; g.shadowBlur = 10; g.shadowOffsetY = 4; puIcon(g, k, bg) }) }
 const crateGeo2 = new THREE.BoxGeometry(1.45, 1.45, 1.45);
-function puModel(k) { const g = new THREE.Group(), t = puTexOf(k), m = new THREE.Mesh(crateGeo2, new THREE.MeshStandardMaterial({map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: .7, roughness: .45, metalness: .25})); m.rotation.x = .22; m.castShadow = true; g.add(m); return g }
+function puModel(k) { const g = new THREE.Group(), t = puTexOf(k), m = new THREE.Mesh(crateGeo2, new THREE.MeshStandardMaterial({map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 1.15, roughness: .3, metalness: .2, transparent: true, opacity: .74})); m.rotation.x = .22; m.castShadow = true; g.add(m); return g }
 function buildPickups(guns) {
  for (const p of PU) SC.remove(p.g); PU.length = 0; for (const s of SALV) SC.remove(s.s); SALV.length = 0; for (const z of ZONES) SC.remove(z.m); ZONES.length = 0; for (const r of RINGS) SC.remove(r.m); RINGS.length = 0; for (const o of ORB) SC.remove(o.m); ORB.length = 0; for (const h of HOLES) SC.remove(h.m); HOLES.length = 0; for (const p of PARTS) SC.remove(p.m); PARTS.length = 0;
  const ks = guns ? ['fix', 'fix', 'wpn', 'wpn', 'wpn', 'wpn', 'shield', 'shield', 'sp', 'boost', 'cash', AR.lava.length ? 'hover' : AR.ice ? 'tread' : pick(['hover', 'tread']), 'hover'] : ['fix', 'fix', 'shield', 'boost', 'boost', 'cash', AR.lava.length || M.random() < .5 ? 'hover' : 'tread'];
@@ -209,21 +209,27 @@ function puMake(k, x, z) {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(1.3, .06, 8, 40).rotateX(M.PI / 2), em(col, 2.4)); rim.position.y = .17; g.add(rim);
   const disc = new THREE.Mesh(new THREE.CircleGeometry(1.1, 32).rotateX(-M.PI / 2), new THREE.MeshBasicMaterial({map: glowTex, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); disc.position.y = .18; g.add(disc);
   const col2 = new THREE.Mesh(new THREE.CylinderGeometry(.9, 1.1, 7, 20, 1, true), new THREE.MeshBasicMaterial({map: beamTex, color: col, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false})); col2.position.y = 3.6; g.add(col2);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55, toneMapped: false})); halo.scale.set(3.4, 3.4, 1); halo.position.y = 1.5; g.add(halo);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({map: glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: .55, toneMapped: false})); halo.scale.set(5.2, 5.2, 1); halo.position.y = 1.9; g.add(halo);
   g.position.set(x, hgt(x, z), z); SC.add(g); PU.push({k, x, z, g, obj, beam: col2, halo, t: 0}) }
 function puAnim(dt) { for (const p of PU) { if (p.t > 0) { if (p.pop > 0) { p.pop -= dt; p.g.visible = true; p.obj.scale.setScalar(M.max(.01, p.pop * 3)); p.halo.material.opacity = p.pop * 2 } else p.g.visible = false; continue }
-  p.g.visible = true; const s = p.grow !== undefined ? (p.grow = M.min(1, p.grow + dt * 2.5)) : 1; p.obj.scale.setScalar(M.max(.01, s)); p.obj.position.y = 1.5 + M.sin(G.t * 2.6 + p.x) * .22; p.obj.rotation.y += dt * (p.k === 'cash' ? 3.8 : 1.8); if (p.obj.userData.w) p.obj.userData.w.rotation.x += dt;
+  p.g.visible = true; const s = p.grow !== undefined ? (p.grow = M.min(1, p.grow + dt * 2.5)) : 1; if (!p.mag) p.obj.scale.setScalar(M.max(.01, s) * 1.5);
+  if (camDist2(p.x, p.z) < 55 * 55 && (p.lt = (p.lt || rnd(.3)) - dt) <= 0) { p.lt = .3; lightAt(p.mag ? p.mx : p.x, 2.2, p.mag ? p.mz : p.z, PUK[p.k][0], 26 + 10 * M.sin(G.t * 6 + p.x), .34, 'pu' + PU.indexOf(p)) } p.obj.position.y = 1.9 + M.sin(G.t * 2.6 + p.x) * .28; p.obj.rotation.y += dt * (p.k === 'cash' ? 3.8 : 1.8); if (p.obj.userData.w) p.obj.userData.w.rotation.x += dt;
   p.beam.material.opacity = .32 + .14 * M.sin(G.t * 4 + p.z); p.halo.material.opacity = .45 + .15 * M.sin(G.t * 5 + p.x) } }
+function puWant(c, k) { return k === 'fix' ? c.hp < c.hpMax * .98 : k === 'sp' ? c.spCD > 0 : true }
+function puHome(p) { p.mag = 0; p.g.position.set(p.x, hgt(p.x, p.z), p.z); p.obj.scale.setScalar(1.5); p.beam.visible = true }
 function puStep(dt) {
  for (const p of PU) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) { p.grow = 0; ringFx(p.x, hgt(p.x, p.z), p.z, PUK[p.k][0], 3, .5) } continue }
-  for (const c of G.cars) { if (!c.alive || (c.x - p.x) ** 2 + (c.z - p.z) ** 2 > 6) continue; if (c.ai && p.k === 'cash') continue; let ok = 1, txt = PUK[p.k][1];
+  // pick-ups home in on the player once you are close, like XP orbs
+  const me = G.me; if (me && me.alive && !p.mag && !G.demo && (me.x - p.x) ** 2 + (me.z - p.z) ** 2 < 13 * 13 && puWant(me, p.k)) { p.mag = 1; p.mx = p.x; p.mz = p.z; p.my = 0; p.mv = 3; p.beam.visible = false }
+  if (p.mag) { if (!me || !me.alive) { puHome(p); continue } p.mv += dt * 55; const dx = me.x - p.mx, dz = me.z - p.mz, dy = me.y - p.my, d = M.hypot(dx, dz, dy) || 1, st = M.min(d, p.mv * dt); p.mx += dx / d * st; p.mz += dz / d * st; p.my += dy / d * st; p.g.position.set(p.mx, p.my, p.mz); p.obj.scale.setScalar(M.max(.35, M.min(1, d / 6)) * 1.5) }
+  for (const c of G.cars) { const px = p.mag ? p.mx : p.x, pz = p.mag ? p.mz : p.z; if (p.mag && c !== me) continue; if (!c.alive || (c.x - px) ** 2 + (c.z - pz) ** 2 > (p.mag ? 4 : 10)) continue; if (c.ai && p.k === 'cash') continue; let ok = 1, txt = PUK[p.k][1];
    if (p.k === 'fix') { if (c.hp >= c.hpMax * .98) ok = 0; else c.hp = M.min(c.hpMax, c.hp + c.hpMax * .3) }
    else if (p.k === 'wpn') { c.rk += c.ph.rkP; txt = 'Missiles +' + c.ph.rkP }
    else if (p.k === 'shield') { c.shield = M.max(c.shield, 8); if (c.me) fx('shield', .8) }
    else if (p.k === 'sp') { if (c.spCD <= 0) ok = 0; else { c.spCD = 0; txt = spOf(c.i)[1] + ' ready' } }
    else if (p.k === 'hover') c.hover = 20; else if (p.k === 'tread') c.tread = 25; else if (p.k === 'boost') c.tank = c.ph.tank; else if (p.k === 'cash') G.cashPick = (G.cashPick || 0) + 250;
-   if (!ok) continue; p.t = p.k === 'hover' || p.k === 'tread' ? 26 : 14; p.pop = .3; const col = PUK[p.k][0], c3 = new THREE.Color(col);
-   ringFx(p.x, hgt(p.x, p.z), p.z, col, 5, .45); for (let n = 0; n < 24; n++) { const a = rnd(TAU); PADD.add(p.x, hgt(p.x, p.z) + 1.5, p.z, M.cos(a) * rnd(3, 7), rnd(1, 6), M.sin(a) * rnd(3, 7), rnd(.3, .6), rnd(.3, .6), 0, c3.r, c3.g, c3.b, 1, 6, 1) }
+   if (!ok) continue; const cx = c.x, cz = c.z; if (p.mag) puHome(p); p.t = p.k === 'hover' || p.k === 'tread' ? 26 : 14; p.pop = .3; const col = PUK[p.k][0], c3 = new THREE.Color(col); lightAt(cx, c.y + 2, cz, col, 90, .35);
+   ringFx(cx, c.y, cz, col, 5, .45); for (let n = 0; n < 24; n++) { const a = rnd(TAU); PADD.add(cx, c.y + 1.2, cz, M.cos(a) * rnd(3, 7), rnd(1, 6), M.sin(a) * rnd(3, 7), rnd(.3, .6), rnd(.3, .6), 0, c3.r, c3.g, c3.b, 1, 6, 1) }
    if (c.me) { sfx.pick(); popTxt(c, txt.toUpperCase() + (p.k === 'cash' ? ' +$250' : p.k === 'fix' ? ' +30%' : ''), col) } break } }
 }
 function aiWeapons(c, ai, t, d, ang) {

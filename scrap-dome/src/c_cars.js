@@ -95,7 +95,7 @@ function carStep(c, dt) {
    const sat = clamp(1 - (M.abs(vs) - 2.5) / 7, .18, 1), k = 8 * mu * sat * (c.alive ? 1 : .3);
    c.w += (wT - c.w) * M.min(1, k * dt) }
   c.vx = f.x * vf + s.x * vs; c.vz = f.z * vf + s.z * vs;
-  const e = .4, gx = (hgt(c.x + e, c.z) - hgt(c.x - e, c.z)) / (2 * e), gz = (hgt(c.x, c.z + e) - hgt(c.x, c.z - e)) / (2 * e), sl = ARC ? .5 : .85;
+  const e = .4, gx = (hgt(c.x + e, c.z) - hgt(c.x - e, c.z)) / (2 * e), gz = (hgt(c.x, c.z + e) - hgt(c.x, c.z - e)) / (2 * e), sl = AR.bank && sdf(c.x, c.z) < AR.bank ? 2.2 : ARC ? .5 : .85;
   c.vx -= GRAV * gx * sl * dt; c.vz -= GRAV * gz * sl * dt;
   c.squat += ((-a / 14) - c.squat) * M.min(1, dt * 6); c.lean += ((-c.w * vf / 60) - c.lean) * M.min(1, dt * 6);
  } else { c.w *= 1 - .6 * dt; if (ARC && c.alive && !c.recover) c.w += (c.steer * 1.6 - c.w) * M.min(1, 2.5 * dt); c.vy -= GRAV * (ARC ? 1.5 : 1.15) * dt; c.airT += dt; c.flipR += c.rollV * dt; if (!c.recover) c.rollV *= 1 - .4 * dt }
@@ -213,7 +213,7 @@ function fixNormals(c, dt) { c.dentT -= dt; if (c.dentT > 0 || !c.dirty.size) re
 function wreck(c, how) {
  c.alive = 0; c.hp = 0; c.deathT = G.t; c.place = G.cars.filter(o => o.alive).length + 1;
  const lh = c.lastHit && G.t - c.lastHit.t < 6 ? c.lastHit : null, killer = lh ? lh.by : null;
- explode(c.x, c.y + .8, c.z, 2.1, killer && killer !== c ? killer : null, 18, c); c.vy = 10 + rnd(4); c.air = 1; c.airT = 0; c.w += rnd(-5, 5); c.rollV += rnd(-1, 1) < 0 ? -rnd(3, 6) : rnd(3, 6); shake(camDist2(c.x, c.z) < 1600 ? .8 : .3);
+ explode(c.x, c.y + .8, c.z, 2.1, killer && killer !== c ? killer : null, 28, c); c.vy = 10 + rnd(4); c.air = 1; c.airT = 0; c.w += rnd(-5, 5); c.rollV += rnd(-1, 1) < 0 ? -rnd(3, 6) : rnd(3, 6); shake(camDist2(c.x, c.z) < 1600 ? .8 : .3);
  G.hitStop = M.max(G.hitStop || 0, c.me || (killer && killer.me) ? .16 : 0); fireball(c);
  for (const m of c.mats) { if (!m.color) continue; if (m.emissive && m.emissiveIntensity > .2) { m.emissiveIntensity = 0 } m.color.lerp(new THREE.Color('#1c1916'), .82); if (m.roughness !== undefined) m.roughness = .95; if (m.metalness !== undefined) m.metalness = .2; if (m.clearcoat) m.clearcoat = 0 }
  c.fireT = 14; const total = how === 'total'; dropSalvage(c, total ? 3 : 1); setTimeout(() => { if (G && c.mesh) explode(c.x, c.y + 1, c.z, 1.3, null, 0, c) }, 420); if (c.flipped > 0) c.flipped = 99;

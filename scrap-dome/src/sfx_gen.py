@@ -26,11 +26,18 @@ def crackle(d, rate, tau=.004):
 def lfo(d, f, depth=1): return 1 - depth * (.5 + .5 * np.sin(2 * np.pi * f * t(d)))
 S = {}
 # --- Gatling rounds: a hard crack with a chesty body, three flavours
-for i, (b, c) in enumerate([(520, 2600), (460, 3100), (600, 2300)]):
-    S['gat%d' % (i + 1)] = sat(mix((0, bp(noise(.11), 900, 6000) * ex(.11, .016) * 1.2), (0, sw(.09, b * 1.6, b * .55) * ex(.09, .022) * 1.0), (0, bp(noise(.14), 300, 1400) * ex(.14, .04) * .7), (.004, bp(noise(.03), c, c * 1.8) * ex(.03, .006) * .6)), 2.4)
+# a real gunshot has no pitch: a supersonic crack, the muzzle blast (a wide band of noise), a short low thump, the bolt clack, and a slap of echo off the buildings
+for i, (lo, th, ec) in enumerate([(700, 95, .05), (620, 85, .062), (800, 105, .045)]):
+    crack = hp(noise(.02), 2500) * ex(.02, .0025, .0002) * 1.6
+    blast = lp(bp(noise(.16), lo, 7000), 5200) * ex(.16, .022, .0004) * 1.25
+    body = bp(noise(.12), 180, 900) * ex(.12, .03, .001) * 1.1
+    thump = np.sin(2 * np.pi * th * t(.09)) * ex(.09, .025, .001) * .9
+    clack = bp(noise(.012), 2500, 6500) * ex(.012, .0025) * .5
+    slap = bp(noise(.35), 500, 3000) * ex(.35, .07, .02) * .28
+    S['gat%d' % (i + 1)] = sat(mix((0, crack), (0, blast), (0, body), (0, thump), (.028, clack), (ec, slap)), 2.6)
 # --- bullets chewing into car bodies: dull thwacks, not pings
-for i, f in enumerate([700, 560, 860]):
-    S['hit%d' % (i + 1)] = sat(mix((0, bp(noise(.07), 500, 3500) * ex(.07, .012) * 1.1), (0, sw(.06, f, f * .5) * ex(.06, .018) * .9), (.006, crackle(.05, 300) * ex(.05, .02) * .5)), 2)
+for i, f in enumerate([1800, 1500, 2200]):
+    S['hit%d' % (i + 1)] = sat(mix((0, bp(noise(.08), 700, 5000) * ex(.08, .01, .0003) * 1.3), (0, bp(noise(.06), 250, 900) * ex(.06, .018) * .8), (.002, bp(crackle(.06, 500, .002), f, f * 2.5) * ex(.06, .015) * .7)), 2.2)
 # --- car crashes, small to huge: thump + tearing crunch + bits falling
 def crunch(d, body, tear, bits, glass=0):
     p = [(0, sw(.25, 240, 70) * ex(.25, .07) * 1.1), (0, sw(.18, body, body * .45) * ex(.18, .05) * .9),

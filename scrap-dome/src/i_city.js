@@ -81,8 +81,8 @@ function cityData() {
  T.half = (i, j, i2, j2) => (i === i2 ? T.wx[i] : T.wz[j]) / 2;
  T.loff = h => h > 6 ? (h + 1.2) / 2 : h * .5;
  return T }
-const KERB = .14;
-function cityH(x, z) { const T = CT; if (!T || !T.pg) return 0; const L = T.pg[M.floor((z - T.bz0) / 24) * T.pgw + M.floor((x - T.bx0) / 24)]; if (L) for (let k = 0; k < L.length; k++) { const q = L[k]; if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return KERB } return 0 }
+const KERB = .05;
+function cityH(x, z) { const T = CT; if (!T || !T.pg) return 0; const L = T.pg[M.floor((z - T.bz0) / 24) * T.pgw + M.floor((x - T.bx0) / 24)]; if (L) for (let k = 0; k < L.length; k++) { const q = L[k]; if (x > q.x0 && x < q.x1 && z > q.z0 && z < q.z1) return 0 } return 0 }
 function citySdf(x, z) {
  const T = CT; let d = M.min(x - T.bx0, T.bx1 - x, z - T.bz0, T.bz1 - z, 10); if (d < 0) return d;
  const L = T.grid[(((z - T.bz0) / 16) | 0) * T.gw + (((x - T.bx0) / 16) | 0)];
@@ -112,10 +112,9 @@ function cityBuild(A) {
   im.material.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvec4 wp0 = modelMatrix * instanceMatrix * vec4(position, 1.0);\nvMapUv = wp0.xz / 7.0;\n#endif') };
   bl.forEach((b, n) => { dm.rotation.set(0, 0, 0); dm.position.set((b.x0 + b.x1) / 2, KERB + .012, (b.z0 + b.z1) / 2); dm.scale.set(b.x1 - b.x0 - T.SW * 2, 1, b.z1 - b.z0 - T.SW * 2); dm.updateMatrix(); im.setMatrixAt(n, dm.matrix); im.setColorAt(n, col.set(KC[b.kind]).multiplyScalar(night ? .7 : 1)) });
   im.receiveShadow = true; ARG.add(im) }
- // parking bays on the lots
- { const lots = T.blocks.filter(b => b.kind === 'lot'), lt = cvTex(128, 128, (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = '#f4f4f4'; g.lineWidth = 3; for (let x = 8; x < w; x += 16) { g.beginPath(); g.moveTo(x, 8); g.lineTo(x, 52); g.moveTo(x, 76); g.lineTo(x, 120); g.stroke() } }, [1, 1]);
-  const im = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-M.PI / 2), new THREE.MeshBasicMaterial({map: lt, transparent: true, opacity: .6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3}), M.max(1, lots.length));
-  im.count = lots.length; lots.forEach((b, n) => { const w = b.x1 - b.x0 - T.SW * 2 - 3, d = b.z1 - b.z0 - T.SW * 2 - 3; dm.rotation.set(0, 0, 0); dm.position.set((b.x0 + b.x1) / 2, KERB + .03, (b.z0 + b.z1) / 2); dm.scale.set(w, 1, d); dm.updateMatrix(); im.setMatrixAt(n, dm.matrix) }); im.material.map.wrapS = im.material.map.wrapT = THREE.RepeatWrapping; im.material.map.repeat.set(3, 2); ARG.add(im) }
+ // parking bay lines, drawn from the same layout the parked cars use, so every car sits in a bay
+ { const {lines} = cityParked(), P = [], I = []; for (const [ax, az, bx, bz] of lines) { const l = M.hypot(bx - ax, bz - az), nx = -(bz - az) / l * .06, nz = (bx - ax) / l * .06, n = P.length / 3; P.push(ax + nx, KERB + .03, az + nz, bx + nx, KERB + .03, bz + nz, ax - nx, KERB + .03, az - nz, bx - nx, KERB + .03, bz - nz); I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3) }
+  if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); ARG.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: night ? '#9a9a94' : '#ecece6', polygonOffset: true, polygonOffsetFactor: -3, depthWrite: false}))) } }
  // road paint: a double yellow centre line, white edge lines, zebra crossings at the corners, a planted median down the two boulevards
  { const yp = [], yi = [], wp = [], wu = [], wi = [], zp = [], zu = [], zi = [];
   const quad = (P, I, U, x0, z0, x1, z1, hw, len, y = .03) => { const hz = M.abs(x1 - x0) > M.abs(z1 - z0), n = P.length / 3; if (hz) P.push(x0, y, z0 - hw, x1, y, z0 - hw, x0, y, z0 + hw, x1, y, z0 + hw); else P.push(x0 + hw, y, z0, x0 + hw, y, z1, x0 - hw, y, z0, x0 - hw, y, z1); I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); if (U) U.push(0, 0, len, 0, 0, 1, len, 1) };
@@ -277,7 +276,7 @@ function cityMini(g) {
   if (c.me) { g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, 4.5); g.lineTo(-5, -4.5); g.fill() } else { g.fillRect(-3.5, -2.2, 7, 4.4); if (c.gang || (c.cop && G.heat)) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(-3.5, -2.2, 7, 4.4) } } g.restore() } }
 async function startCity(tod) {
  const tok = ++loadTok; audio(); showLoad(.1, 'Building Scrap City'); clearMatch(); hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
- await new Promise(r => setTimeout(r, 30)); const A = Object.assign({}, CITY, TOD[tod] || pick([TOD[0], TOD[0], TOD[0], TOD[1], TOD[2]])); buildArena(A);
+ try { await parkedLoad() } catch (e) {} await new Promise(r => setTimeout(r, 30)); const A = Object.assign({}, CITY, TOD[tod] || pick([TOD[0], TOD[0], TOD[0], TOD[1], TOD[2]])); buildArena(A);
  for (const k of ['disc', 'turf']) if (!Array.isArray(S[k])) S[k] = []; if (!Array.isArray(S.gk)) S.gk = [0, 0, 0, 0, 0, 0];
  showLoad(.5, 'Loading your car'); let md;
  try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', idx: 7}) }
@@ -302,23 +301,32 @@ const CPROP = {cone: 14, crate: 9, barrel: 7, hydrant: 7, meter: 16, mailbox: 6,
 const SMASH = {parked: ['FENDER BENDER', 30], hydrant: ['HYDRANT', 40], meter: ['PARKING METER', 25], mailbox: ['YOU GOT MAIL', 30], bin: ['BIN DAY', 15], sign: ['NO PARKING', 20], cone: ['', 5], crate: ['CRATE', 20], barrel: ['', 10]};
 function cityPropSpot(k, minD, maxD) { const s = citySpot(minD, maxD); if (!s) return null; const ln = cityLane(s.P, s.Q), half = CT.half(s.P[0], s.P[1], s.Q[0], s.Q[1]), lo = CT.loff(half), road = k === 'cone' || k === 'crate' || k === 'barrel';
  const off = road ? rnd(-lo + .5, half - lo - 1) : half + rnd(.7, CT.SW - .5) - lo, x = s.x - ln.dz * off, z = s.z + ln.dx * off; return citySdf(x, z) > .5 ? {x, z} : null }
-PK.parked = {r: 1.25, m: 650, hp: 99, h: 1.5, geo: (() => { const parts = [[new THREE.BoxGeometry(3.9, .62, 1.72), 0, .58, 0, 1], [new THREE.BoxGeometry(2, .5, 1.5), -.25, 1.12, 0, .32], [new THREE.BoxGeometry(.06, .16, 1.5), 1.96, .62, 0, .95]];
-  for (const x of [-1.25, 1.25]) for (const z of [-.78, .78]) parts.push([new THREE.CylinderGeometry(.33, .33, .26, 12).rotateX(M.PI / 2), x, .33, z, .12]);
-  return mergeGeometries(parts.map(([g, x, y, z, k]) => { g = g.toNonIndexed(); g.translate(x, y, z); const n = g.attributes.position.count, c = new Float32Array(n * 3).fill(k); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g })) })(),
- mat: new THREE.MeshStandardMaterial({vertexColors: true, metalness: .45, roughness: .4})};
-function cityParked() { const out = []; for (const b of CT.blocks) { if (b.kind !== 'lot' && b.kind !== 'gas') continue; const x0 = b.x0 + CT.SW + 2.5, x1 = b.x1 - CT.SW - 2.5, z0 = b.z0 + CT.SW + 2, z1 = b.z1 - CT.SW - 2, along = x1 - x0 > z1 - z0;
-  let sd = b.seed + 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const rows = M.max(1, M.floor(((along ? z1 - z0 : x1 - x0)) / 6.5)), per = M.floor((along ? x1 - x0 : z1 - z0) / 2.6);
-  for (let q = 0; q < rows; q++) for (let k = 0; k < per; k++) { if (r() < .35) continue; const u = (k + .5) * 2.6, v = 2 + q * 6.5; out.push(along ? {x: x0 + u, z: z0 + v, a: M.PI / 2 + (q % 2) * M.PI + (r() - .5) * .1} : {x: x0 + v, z: z0 + u, a: (q % 2) * M.PI + (r() - .5) * .1}) } }
- return out }
+// parked cars: the four low-poly town cars from Crumple Zone, instanced, tinted per car, real size (about 4.6 m by 2 m)
+let PKD = null;
+async function parkedLoad() { if (PKD) return PKD; const J = await fetch('../crumple-zone/assets/parked.json').then(r => r.json()), b64 = (x, T) => { const b = atob(x), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer) };
+ const mat = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .45, metalness: .35}); mat.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float paint;attribute vec3 itint;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb*=mix(vec3(1.),itint,paint);') }; mat.customProgramCacheKey = () => 'parked';
+ PKD = Object.keys(J).map((n, k) => { const D = J[n], g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(b64(D.p, Float32Array), 3)); const cu = b64(D.c, Uint8Array), cf = new Float32Array(cu.length); for (let i = 0; i < cu.length; i++) cf[i] = cu[i] / 255;
+  g.setAttribute('color', new THREE.BufferAttribute(cf, 3)); g.setAttribute('paint', new THREE.BufferAttribute(Float32Array.from(b64(D.k, Uint8Array)), 1)); g.setIndex(new THREE.BufferAttribute(b64(D.i, Uint16Array), 1)); g.rotateY(M.PI / 2); g.computeVertexNormals();
+  const key = 'pk' + k; PK[key] = {r: D.W * .47, seg: D.L / 2 - D.W * .47, m: 1100, hp: 99, h: 1.5, geo: g, mat, L: D.L, W: D.W}; return key }); return PKD }
+// bays 2.7 m wide and 5.5 m deep, double rows nose to nose with a 6.5 m aisle between pairs
+function cityParked() { const out = [], lines = [], T = CT; for (const b of T.blocks) { if (b.kind !== 'lot' && b.kind !== 'gas') continue; const x0 = b.x0 + T.SW + 1, x1 = b.x1 - T.SW - 1, z0 = b.z0 + T.SW + 1, z1 = b.z1 - T.SW - 1, along = x1 - x0 >= z1 - z0, A = along ? x1 - x0 : z1 - z0, D = along ? z1 - z0 : x1 - x0;
+  let sd = b.seed + 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, BW = 2.7, BD = 5.5, AI = 6.5, nb = M.floor(A / BW), u0 = (A - nb * BW) / 2, rows = []; let v = 0;
+  while (v + BD <= D) { rows.push([v, 1]); v += BD; if (v + BD <= D) { rows.push([v, -1]); v += BD } v += AI }
+  const P = (u, w) => along ? [x0 + u, z0 + w] : [x0 + w, z0 + u];
+  for (const [v0, dir] of rows) { for (let k = 0; k <= nb; k++) { const [ax, az] = P(u0 + k * BW, v0), [bx, bz] = P(u0 + k * BW, v0 + BD); lines.push([ax, az, bx, bz]) }
+   for (let k = 0; k < nb; k++) { if (r() < .3) continue; const [cx, cz] = P(u0 + (k + .5) * BW, v0 + BD / 2), hd = (along ? -M.PI / 2 : 0) + (r() < .5 ? 0 : M.PI) + (r() - .5) * .06; out.push({x: cx + (r() - .5) * .2, z: cz + (r() - .5) * .3, a: hd}) } } }
+ return {out, lines} }
 function cityProps() {
  for (const k in PIM) SC.remove(PIM[k]); PROPS.length = 0; const sc = IS_PHONE ? .7 : 1;
  for (const k in CPROP) { const n = M.round(CPROP[k] * sc), d = PK[k], im = new THREE.InstancedMesh(d.geo, d.mat, n); im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
   for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
- { const P = cityParked(), d = PK.parked, im = new THREE.InstancedMesh(d.geo, d.mat, M.max(1, P.length)); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM.parked = im; SC.add(im);
-  const pc = ['#c41c12', '#2456c8', '#f2f2f2', '#16181b', '#7a8088', '#3f7a4a', '#ffd23f', '#8a6a3a', '#b8bcc4', '#5b2bd8'], cc = new THREE.Color();
-  P.forEach((p, ix) => { im.setColorAt(ix, cc.set(pick(pc))); PROPS.push({k: 'parked', ix, x: p.x, z: p.z, x0: p.x, z0: p.z, a0: p.a, y: KERB, vx: 0, vz: 0, vy: 0, a: p.a, w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: 99, on: 1, air: 0, lit: 0, moved: 1, fix: 1}) }); im.count = P.length }
+ if (PKD) { const {out} = cityParked(), pc = ['#c41c12', '#2456c8', '#e8e8e8', '#16181b', '#7a8088', '#3f7a4a', '#d8c070', '#8a4a2a', '#b8bcc4', '#3a3f6a', '#6a1a1a', '#f2f2f2'], cc = new THREE.Color(), byK = {};
+  for (const p of out) { const k = PKD[(M.random() * PKD.length) | 0]; (byK[k] = byK[k] || []).push(p) }
+  for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(L.length * 3); L.forEach((p, i) => { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b });
+   g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, L.length); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
+   L.forEach((p, ix) => PROPS.push({k, sm: 'parked', ix, x: p.x, z: p.z, x0: p.x, z0: p.z, a0: p.a, y: 0, vx: 0, vz: 0, vy: 0, a: p.a, w: 0, tx: 0, tz: 0, r: d.r, seg: d.seg, m: d.m, hp: 99, on: 1, air: 0, lit: 0, moved: 1, fix: 1})) } }
  propDraw(1) }
-function citySmash(p, hit) { if (p.hitT && G.t - p.hitT < 2) return; p.hitT = G.t; const q = SMASH[p.k]; if (!q) return; cityCombo(q[1], q[0]);
+function citySmash(p, hit) { if (p.hitT && G.t - p.hitT < 2) return; p.hitT = G.t; const q = SMASH[p.sm || p.k]; if (!q) return; cityCombo(q[1], q[0]);
  if (p.k === 'hydrant') { G.gey.push({x: p.x0 ?? p.x, z: p.z0 ?? p.z, t: 7}); fx('thud', .7) } else if (p.k === 'meter') { for (let n = 0; n < 8; n++) PADD.add(p.x, 1.2, p.z, rnd(-3, 3), rnd(3, 7), rnd(-3, 3), .7, .22, 0, 1, .85, .3, 1, 12, 1); G.meters = (G.meters || 0) + 1; cityPay(5); if (G.meters % 6 === 0) cityHeat(1) }
  else if (p.k === 'mailbox') for (let n = 0; n < 10; n++) PADD.add(p.x, 1, p.z, rnd(-4, 4), rnd(3, 8), rnd(-4, 4), 1.1, .3, 0, 1, 1, 1, 1, 7, 1.5) }
 // one chain of mayhem: every stunt adds to it and tops up the boost; let it run out and it pays
@@ -335,7 +343,7 @@ function cityArcade(dt) { // every frame: near misses, drifts, geysers, punted t
  if (me.air && me.airT > .9 && !me.airPaid) { me.airPaid = 1; cityCombo(100, 'BIG AIR') } if (!me.air) me.airPaid = 0;
  for (let i = G.gey.length - 1; i >= 0; i--) { const g = G.gey[i]; g.t -= dt; if (g.t <= 0) { G.gey.splice(i, 1); continue } if (camDist2(g.x, g.z) < 110 * 110) for (let n = 0; n < 3; n++) PADD.add(g.x + rnd(-.1, .1), .4, g.z + rnd(-.1, .1), rnd(-1.2, 1.2), rnd(11, 15) * M.min(1, g.t), rnd(-1.2, 1.2), 1.3, .5, .6, .7, .88, 1, .55, 14, .3) }
 }
-function cityPropsTick() { const me = G.me; let moved = 0; for (const p of PROPS) { const d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (p.fix) { if (d2 > 200 * 200 && (p.x !== p.x0 || p.z !== p.z0)) Object.assign(p, {x: p.x0, z: p.z0, a: p.a0, y: KERB, vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, hitT: 0, moved: 1}); continue } if (d2 < (p.on && !p.hitT ? 165 : 70) ** 2) continue; const s = cityPropSpot(p.k, 60, 150); if (!s) continue; Object.assign(p, {x: s.x, z: s.z, x0: s.x, z0: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, lit: 0, on: 1, hitT: 0, moved: 1, a: rnd(TAU)}); if (++moved > 6) break } }
+function cityPropsTick() { const me = G.me; let moved = 0; for (const p of PROPS) { const d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (p.fix) { if (d2 > 200 * 200 && (p.x !== p.x0 || p.z !== p.z0)) Object.assign(p, {x: p.x0, z: p.z0, a: p.a0, y: 0, vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, hitT: 0, moved: 1}); continue } if (d2 < (p.on && !p.hitT ? 165 : 70) ** 2) continue; const s = cityPropSpot(p.k, 60, 150); if (!s) continue; Object.assign(p, {x: s.x, z: s.z, x0: s.x, z0: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, lit: 0, on: 1, hitT: 0, moved: 1, a: rnd(TAU)}); if (++moved > 6) break } }
 // jump ramps in the right-hand lane of the long streets, the same ones every visit
 function cityRamps() { const T = CT, C = T.C, out = []; let sd = 7771; const sr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
  for (let t = 0; t < 400 && out.length < 16; t++) { const i = sr() * (C.NX + 1) | 0, j = sr() * (C.NY + 1) | 0, nb = T.nbrs(i, j); if (!nb.length) continue; const Q = nb[sr() * nb.length | 0], ln = cityLane([i, j], Q); if (ln.l < 55 || j === C.JC || Q[1] === C.JC + 1 && j === C.JC) continue; const x = ln.ax + ln.dx * ln.l * .5, z = ln.az + ln.dz * ln.l * .5; if (out.some(r => (r[0] - x) ** 2 + (r[1] - z) ** 2 < 90 * 90) || M.hypot(x - T.nx[C.BX], z - T.nz[C.BY]) < 40) continue; out.push([x, z, M.atan2(-ln.dz, ln.dx), 5, 9, 1.5]) }
