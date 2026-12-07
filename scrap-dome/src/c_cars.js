@@ -200,8 +200,8 @@ function dent(c, px, pz, py, nx, nz, k) {
  for (const m of c.md.meshes) { const P = m.geometry.attributes.position, a = P.array, rest = m.userData.rest; let hit = 0;
   for (let i = 0; i < a.length; i += 3) { const x = a[i] - u, y = a[i + 1] - ly, z = a[i + 2] - v, d2 = x * x + y * y * .6 + z * z; if (d2 > r2) continue;
    const t = 1 - M.sqrt(d2) / r, nz2 = .75 + .5 * M.sin(i * 12.9898) * M.sin(i * .37), s = depth * t * t * nz2;
-   a[i] += du * s; a[i + 1] -= s * .25 * (a[i + 1] > .4 ? 1 : 0); a[i + 2] += dv * s;
-   const ex = a[i] - rest[i], ey = a[i + 1] - rest[i + 1], ez = a[i + 2] - rest[i + 2], e = M.hypot(ex, ey, ez); if (e > maxD) { const f = maxD / e; a[i] = rest[i] + ex * f; a[i + 1] = rest[i + 1] + ey * f; a[i + 2] = rest[i + 2] + ez * f } hit = 1 }
+   a[i] += du * s; if (a[i + 1] > .55) a[i + 1] = M.max(.5, a[i + 1] - s * .25); a[i + 2] += dv * s;
+   const ex = a[i] - rest[i], ey = a[i + 1] - rest[i + 1], ez = a[i + 2] - rest[i + 2], e = M.hypot(ex, ey, ez); if (e > maxD) { const f = maxD / e; a[i] = rest[i] + ex * f; a[i + 1] = rest[i + 1] + ey * f; a[i + 2] = rest[i + 2] + ez * f } if (a[i + 1] < rest[i + 1] && a[i + 1] < .12) a[i + 1] = M.min(rest[i + 1], .12); hit = 1 }
   if (hit) { P.needsUpdate = true; c.dirty.add(m) } }
  // a hard hit on a corner bends the wheel there
  for (const w of c.md.wheels) if ((w.x - u) ** 2 + (w.z - v) ** 2 < 1.6) { w.bend = clamp((w.bend || 0) + k * .004 * (M.random() < .5 ? -1 : 1), -.28, .28) }

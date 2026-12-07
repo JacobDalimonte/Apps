@@ -159,7 +159,7 @@ function tearWheel(c, w) {
  const m = w.spin.children[0].clone(true); m.position.copy(p); m.quaternion.copy(q); SC.add(m); w.piv.visible = false;
  const [u, v] = [w.x, w.z], s = M.sign(v) || 1, sd = side(c, _s);
  PARTS.push({m, x: p.x, y: p.y, z: p.z, vx: c.vx * .6 + sd.x * s * rnd(5, 9), vy: rnd(5, 9), vz: c.vz * .6 + sd.z * s * rnd(5, 9), wx: rnd(-14, 14), wy: rnd(-6, 6), t: 12, r: .4, wheel: 1});
- c.lost = (c.lost || 0) + 1; c.lean2 = (c.lean2 || 0) + (v > 0 ? 1 : -1) * .07; c.pitch2 = (c.pitch2 || 0) + (u > 0 ? -1 : 1) * .05; c.pull = (c.pull || 0) + (v > 0 ? -1 : 1) * .18;
+ c.lost = (c.lost || 0) + 1; c.lean2 = clamp((c.lean2 || 0) + (v > 0 ? 1 : -1) * .035, -.05, .05); c.pitch2 = clamp((c.pitch2 || 0) + (u > 0 ? -1 : 1) * .02, -.03, .03); c.pull = (c.pull || 0) + (v > 0 ? -1 : 1) * .18;
  sparks(p.x, p.y, p.z, 20, -sd.x * s, -sd.z * s); fire(p.x, p.y, p.z, .8); fx('wheel', dv(c.x, c.z), rnd(.9, 1.1), .1);
  if (c.me && c.alive) { say('LOST A WHEEL', 1.2, 'bad'); sub('It pulls to one side now') } else if (G.me && camDist2(c.x, c.z) < 900) popTxt(c, 'WHEEL OFF!', '#ffd23f') }
 const panelGeo = new THREE.BoxGeometry(1.5, .07, 1.5);

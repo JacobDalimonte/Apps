@@ -946,8 +946,8 @@ function dent(c, px, pz, py, nx, nz, k) {
  for (const m of c.md.meshes) { const P = m.geometry.attributes.position, a = P.array, rest = m.userData.rest; let hit = 0;
   for (let i = 0; i < a.length; i += 3) { const x = a[i] - u, y = a[i + 1] - ly, z = a[i + 2] - v, d2 = x * x + y * y * .6 + z * z; if (d2 > r2) continue;
    const t = 1 - M.sqrt(d2) / r, nz2 = .75 + .5 * M.sin(i * 12.9898) * M.sin(i * .37), s = depth * t * t * nz2;
-   a[i] += du * s; a[i + 1] -= s * .25 * (a[i + 1] > .4 ? 1 : 0); a[i + 2] += dv * s;
-   const ex = a[i] - rest[i], ey = a[i + 1] - rest[i + 1], ez = a[i + 2] - rest[i + 2], e = M.hypot(ex, ey, ez); if (e > maxD) { const f = maxD / e; a[i] = rest[i] + ex * f; a[i + 1] = rest[i + 1] + ey * f; a[i + 2] = rest[i + 2] + ez * f } hit = 1 }
+   a[i] += du * s; if (a[i + 1] > .55) a[i + 1] = M.max(.5, a[i + 1] - s * .25); a[i + 2] += dv * s;
+   const ex = a[i] - rest[i], ey = a[i + 1] - rest[i + 1], ez = a[i + 2] - rest[i + 2], e = M.hypot(ex, ey, ez); if (e > maxD) { const f = maxD / e; a[i] = rest[i] + ex * f; a[i + 1] = rest[i + 1] + ey * f; a[i + 2] = rest[i + 2] + ez * f } if (a[i + 1] < rest[i + 1] && a[i + 1] < .12) a[i + 1] = M.min(rest[i + 1], .12); hit = 1 }
   if (hit) { P.needsUpdate = true; c.dirty.add(m) } }
  // a hard hit on a corner bends the wheel there
  for (const w of c.md.wheels) if ((w.x - u) ** 2 + (w.z - v) ** 2 < 1.6) { w.bend = clamp((w.bend || 0) + k * .004 * (M.random() < .5 ? -1 : 1), -.28, .28) }
@@ -1358,7 +1358,7 @@ function tearWheel(c, w) {
  const m = w.spin.children[0].clone(true); m.position.copy(p); m.quaternion.copy(q); SC.add(m); w.piv.visible = false;
  const [u, v] = [w.x, w.z], s = M.sign(v) || 1, sd = side(c, _s);
  PARTS.push({m, x: p.x, y: p.y, z: p.z, vx: c.vx * .6 + sd.x * s * rnd(5, 9), vy: rnd(5, 9), vz: c.vz * .6 + sd.z * s * rnd(5, 9), wx: rnd(-14, 14), wy: rnd(-6, 6), t: 12, r: .4, wheel: 1});
- c.lost = (c.lost || 0) + 1; c.lean2 = (c.lean2 || 0) + (v > 0 ? 1 : -1) * .07; c.pitch2 = (c.pitch2 || 0) + (u > 0 ? -1 : 1) * .05; c.pull = (c.pull || 0) + (v > 0 ? -1 : 1) * .18;
+ c.lost = (c.lost || 0) + 1; c.lean2 = clamp((c.lean2 || 0) + (v > 0 ? 1 : -1) * .035, -.05, .05); c.pitch2 = clamp((c.pitch2 || 0) + (u > 0 ? -1 : 1) * .02, -.03, .03); c.pull = (c.pull || 0) + (v > 0 ? -1 : 1) * .18;
  sparks(p.x, p.y, p.z, 20, -sd.x * s, -sd.z * s); fire(p.x, p.y, p.z, .8); fx('wheel', dv(c.x, c.z), rnd(.9, 1.1), .1);
  if (c.me && c.alive) { say('LOST A WHEEL', 1.2, 'bad'); sub('It pulls to one side now') } else if (G.me && camDist2(c.x, c.z) < 900) popTxt(c, 'WHEEL OFF!', '#ffd23f') }
 const panelGeo = new THREE.BoxGeometry(1.5, .07, 1.5);
@@ -1639,7 +1639,7 @@ function tick(dt) {
   const e = c.L * .7, pf = hgt(c.x + f.x * e, c.z + f.z * e) - hgt(c.x - f.x * e, c.z - f.z * e), rl = hgt(c.x + s.x * c.Wd, c.z + s.z * c.Wd) - hgt(c.x - s.x * c.Wd, c.z - s.z * c.Wd);
   const tp = c.air ? clamp(M.atan2(c.vy, M.max(4, v)) * .6, -.5, .5) : M.atan2(pf, 2 * e) + c.squat * .05, tr = c.air ? c.roll * .98 : -M.atan2(rl, 2 * c.Wd) + c.lean * .06;
   c.pitch += (tp - c.pitch) * M.min(1, dt * (c.air ? 2 : 12)); c.roll += (tr - c.roll) * M.min(1, dt * 10);
-  const fr = c.flipR || 0; c.mesh.position.set(c.x, c.y + c.Hh * .5 * (1 - M.cos(fr)) + M.abs(M.sin(fr)) * c.Wd * .8 - (c.lost ? .12 * c.lost : 0), c.z); c.mesh.rotation.set(c.roll + fr + (c.lean2 || 0), c.h, c.pitch + (c.pitch2 || 0), 'YZX');
+  const fr = c.flipR || 0; c.mesh.position.set(c.x, c.y + c.Hh * .5 * (1 - M.cos(fr)) + M.abs(M.sin(fr)) * c.Wd * .8 + (c.lost ? .05 * c.lost : 0), c.z); c.mesh.rotation.set(c.roll + fr + (c.lean2 || 0), c.h, c.pitch + (c.pitch2 || 0), 'YZX');
   if (c.flipped > 0 && M.hypot(c.vx, c.vz) > 3 && M.random() < .5) sparks(c.x, c.y + .3, c.z, 2, c.vx / 10, c.vz / 10);
   for (const w of c.md.wheels) { if (w.gone) continue; w.spin.rotation.z = -c.spin; w.piv.rotation.y = w.front ? c.steer * .45 : 0; w.piv.rotation.x = w.bend || 0 }
   fixNormals(c, dt);
