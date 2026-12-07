@@ -343,7 +343,7 @@ setTimeout(()=>{if(!window.__czOK){document.getElementById('sErr').classList.rem
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
+import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';import {EXRLoader} from './lib/jsm/loaders/EXRLoader.js';
 import {MeshoptDecoder} from './lib/jsm/libs/meshopt_decoder.module.js';
 window.__czOK=1;
 const $=i=>document.getElementById(i),M=Math,TAU=M.PI*2,G=9.81;
@@ -840,10 +840,10 @@ function surf(x,z){const C=CITY;
 // ================= RENDERER & SCENE =================
 const cv=$('cv');
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:S.set.gfx==='high',powerPreference:'high-performance'})}catch(e){$('sErr').classList.remove('hide');throw e}
-renderer.shadowMap.enabled=S.set.gfx==='high';renderer.shadowMap.type=THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+renderer.shadowMap.enabled=S.set.gfx==='high';renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
 const scene=new THREE.Scene();
 // reflection map for car paint, glass and chrome: a soft sky over a grey ground with a bright sun patch
-const ENVT=(()=>{const es=new THREE.Scene(),g=new THREE.SphereGeometry(50,32,16),col=[],p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/50,c=y>0?new THREE.Color().lerpColors(new THREE.Color(0xe8f0f8),new THREE.Color(0x5d8fd0),M.pow(y,.6)):new THREE.Color().lerpColors(new THREE.Color(0x9a958c),new THREE.Color(0x2c2b29),M.min(1,-y*3));col.push(c.r,c.g,c.b)}
+let ENVT=(()=>{const es=new THREE.Scene(),g=new THREE.SphereGeometry(50,32,16),col=[],p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/50,c=y>0?new THREE.Color().lerpColors(new THREE.Color(0xe8f0f8),new THREE.Color(0x5d8fd0),M.pow(y,.6)):new THREE.Color().lerpColors(new THREE.Color(0x9a958c),new THREE.Color(0x2c2b29),M.min(1,-y*3));col.push(c.r,c.g,c.b)}
  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));es.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
  const sun=new THREE.Mesh(new THREE.SphereGeometry(4,16,8),new THREE.MeshBasicMaterial({color:new THREE.Color(6,5.6,5)}));sun.position.set(-20,30,15);es.add(sun);
  for(let k=0;k<18;k++){const a=k/18*TAU+.2,r=34+(k*7%9),h=6+(k*13%11)*1.6,b=new THREE.Mesh(new THREE.BoxGeometry(6+(k%3)*3,h,6),new THREE.MeshBasicMaterial({color:new THREE.Color().setHSL(.6,.08,.28+(k%4)*.07)}));b.position.set(M.cos(a)*r,h/2-3,M.sin(a)*r);b.lookAt(0,h/2-3,0);es.add(b)}
@@ -1967,9 +1967,12 @@ function damageFx(c){const I=c.imp,v=I.v;if(v<2.5){I.v=0;return}
 const PR=[],PT={cone:{r:.27,m:4,n:0},barrel:{r:.43,m:18,n:0},crate:{r:.46,m:25,n:0},tires:{r:.46,m:45,n:0},hydrant:{r:.3,m:60,n:0},bin:{r:.36,m:14,n:0},newsbox:{r:.4,m:30,n:0}},PI={};
 function propSpots(){const L=[],C=CITY;const add=(t,x,y,z)=>L.push([t,x,y,z]);seed=909;
  // street furniture on downtown and midtown sidewalks
- for(const b of C.blocks){if(b.zone!=='core'&&b.zone!=='mid')continue;if(b.kind==='park')continue;
+ for(const b of C.blocks){const sub=b.zone!=='core'&&b.zone!=='mid';if(b.kind==='park'||b.kind==='lab')continue;
   for(const[xa,za,xb,zb]of[[b.x0+1.6,b.z0+1.6,b.x1-1.6,b.z0+1.6],[b.x0+1.6,b.z1-1.6,b.x1-1.6,b.z1-1.6],[b.x0+1.6,b.z0+1.6,b.x0+1.6,b.z1-1.6],[b.x1-1.6,b.z0+1.6,b.x1-1.6,b.z1-1.6]]){
-   const len=M.hypot(xb-xa,zb-za);for(let t=14;t<len-14;t+=srnd(24,40)){if(srnd()<.35)continue;const k=t/len,tt=pick2(['hydrant','bin','bin','newsbox']);add(tt,xa+(xb-xa)*k,PT[tt].r,za+(zb-za)*k)}}}
+   const len=M.hypot(xb-xa,zb-za);for(let t=10;t<len-10;t+=sub?srnd(26,44):srnd(14,24)){if(srnd()<(sub?.45:.15))continue;const k=t/len,tt=pick2(sub?['bin','bin','hydrant','newsbox']:['hydrant','bin','bin','newsbox','newsbox','bin']);add(tt,xa+(xb-xa)*k,PT[tt].r,za+(zb-za)*k)}}}
+ // road works: a few cone and barrel lanes on city streets (Burnout and BeamNG streets are full of things to clip)
+ {let n=0;for(let i=1;i<C.VX.length-1&&n<14;i++){const L=C.VX[i];if(L.hw)continue;for(let j=0;j<C.NZ&&n<14;j++){if(!C.v[i][j]||srnd()>.12)continue;const z0=C.HZ[j].c+12,z1=C.HZ[j+1].c-12;if(z1-z0<24)continue;const x=L.c+L.w/4,za=srnd(z0,z1-16);n++;
+   for(let k=0;k<6;k++)add('cone',x+(k%2?.3:-.3),.27,za+k*3);add('barrel',x,.43,za-2);add('barrel',x,.43,za+18)}}}
  // Crash Lab: cone slalom, barrel pyramid and crate stacks
  const B=C.lab;if(B){const cx=B.x0+60,cz=(B.z0+B.z1)/2;for(let i=0;i<12;i++)add('cone',cx+(i%2?-4:4),.27,cz-50+i*8);
   for(let row=0;row<4;row++)for(let i=0;i<4-row;i++)for(let dd=0;dd<2;dd++)add('barrel',cx+40+(i-(3-row)/2)*.88,.43+row*.84,cz+20+dd*.9);
@@ -2091,7 +2094,14 @@ const inp={l:0,r:0,gas:0,brake:0,hb:0,wheel:0,wheelHeld:0},kb={};
 const SPOTS=(()=>{const C=CITY,seg=(tx,tz)=>{let best=null,bd=1e9;C.VX.forEach((L,i)=>{if(L.hw||i===0||i===C.NX)return;for(let j=0;j<C.NZ;j++){if(!C.v[i][j])continue;const z=(C.HZ[j].c+C.HZ[j+1].c)/2,d=M.hypot(L.c-tx,z-tz);if(d<bd){bd=d;best={x:L.c+L.w/4,z,fx:0,fz:-1}}}});return best};
  return[Object.assign({n:'Downtown'},seg(20,0)),Object.assign({n:'Midtown'},seg(-200,330)),Object.assign({n:'Suburbs'},seg(-520,40)),{n:'Docks',x:C.X1+22,z:-20,fx:0,fz:1},{n:'Highway',deck:1},{n:'Hill Park',hill:1},{n:'Crash Lab',x:C.lab.x0+40,z:C.lab.z1-12,fx:0,fz:-1},{n:'Derby Arena',x:ARENA.rx,z:ARENA.z0-30,fx:0,fz:1},{n:'Crash Lab Yard',x:CTC.rx,z:CTC.z0-12,fx:0,fz:1}]})();
 function say(s,d=1.4){const m=$('msg');m.textContent=s;m.classList.remove('pop','out');void m.offsetWidth;m.classList.add('pop');msgT=d}
-function setEnv(tod,wet){const E={day:{s:[.5,.8,.3],si:2.6,sc:0xfff6e8,hs:0xbcd8ff,hg:0x6a5f48,hi:1.2,fog:0xb9d3ea,fn:220,ff:950,top:0x3d7fd6,bot:0xcfe4f5,l:0,w:0x2f6f9a},
+// real sky lighting (CC0 HDRIs from pmndrs/assets) for paint, chrome and glass reflections, one per time of day
+const HDRC={},HDRF={day:'city',sunset:'sunset',night:'night'};let HDRK='';
+function envHDR(tod){const k=HDRF[tod]||'city';if(HDRK===k)return;HDRK=k;
+ const use=t=>{if(HDRK!==k||ENVT===t)return;const old=ENVT;ENVT=t;const sw=m=>{if(m&&m.envMap===old)m.envMap=t};
+  scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];ms.forEach(sw)});for(const m of LIBMC.values())sw(m)};
+ if(HDRC[k]){use(HDRC[k]);return}
+ new EXRLoader().load('assets/hdri/'+k+'.exr',tx=>{tx.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(renderer),t=pm.fromEquirectangular(tx).texture;pm.dispose();tx.dispose();HDRC[k]=t;use(t)},undefined,()=>{})}
+function setEnv(tod,wet){envHDR(tod);const E={day:{s:[.5,.8,.3],si:2.6,sc:0xfff6e8,hs:0xbcd8ff,hg:0x6a5f48,hi:1.2,fog:0xb9d3ea,fn:220,ff:950,top:0x3d7fd6,bot:0xcfe4f5,l:0,w:0x2f6f9a},
  sunset:{s:[-.75,.22,.4],si:2.1,sc:0xffb070,hs:0xffc9a0,hg:0x4a3a3a,hi:.95,fog:0xe0a27a,fn:190,ff:850,top:0x3b4a8a,bot:0xffb27a,l:.5,w:0x3a4f6a},
  night:{s:[.3,.75,-.4],si:.42,sc:0x9fb6ff,hs:0x3a4a7a,hg:0x14141c,hi:.55,fog:0x0b1020,fn:70,ff:650,top:0x04060f,bot:0x141b33,l:1,w:0x0c1a2a}}[tod];
  const gr=new THREE.Color(0x8a949c),f=new THREE.Color(E.fog),t=new THREE.Color(E.top),b=new THREE.Color(E.bot);if(wet){f.lerp(gr,.6);t.lerp(gr,.6);b.lerp(gr,.5)}
@@ -2319,7 +2329,7 @@ function frameUpd(dt){const o=SES.o,p=SES.player;
  else engAudio(null,0);
  // camera, lights, shadow follow, rain
  updCam(dt);const f=SES.focus;
- if(f){sun.position.set(f.p.x+SUNDIR.x*160,f.p.y+SUNDIR.y*160,f.p.z+SUNDIR.z*160);sun.target.position.copy(f.p);
+ if(f){SHF++;const shN=SES.o.mode==='demo'?3:M.hypot(f.v.x,f.v.z)>10?1:2;if(SHF%shN===0||snapCam){sun.position.set(f.p.x+SUNDIR.x*160,f.p.y+SUNDIR.y*160,f.p.z+SUNDIR.z*160);sun.target.position.copy(f.p);renderer.shadowMap.needsUpdate=true}
   if(p){for(let i=0;i<2;i++){const h=p.hl[i];toW(p,h[0],h[1],h[2]-.1,WP);HL[i].position.set(WP[0],WP[1],WP[2]);toW(p,h[0]*1.4,-1.6,h[2]-24,WP);HL[i].target.position.set(WP[0],WP[1],WP[2]);HL[i].intensity=ENV.l&&!p.hlBr?60*ENV.l:0}}
   else for(const h of HL)h.intensity=0}
  if(RAIN.m.visible){RAIN.m.position.copy(cam.position);const a=RAIN.m.geometry.attributes.position.array;for(let i=0;i<a.length;i+=6){a[i+1]-=24*dt;a[i+4]-=24*dt;if(a[i+1]<-6){a[i+1]+=26;a[i+4]+=26}}RAIN.m.geometry.attributes.position.needsUpdate=true;RAIN.m.position.y-=8}
@@ -2650,7 +2660,7 @@ $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
  if(k==='reset'){if(!wipe){wipe=1;b.textContent='Tap Again To Erase Everything';return}const keep=S.set;S=def0();S.set=keep;linkVars();offers=null;wipe=0;save();$('sModal').classList.add('hide');toTitle();return}
  wipe=0;if(k==='swap'){s.swap=s.swap?0:1}else if(k==='tick'){s.tick=s.tick?0:1}else if(k==='haptic'){s.haptic=s.haptic===0?1:0;if(s.haptic)buzz(2)}else if(k==='ctl'){s.ctl=s.ctl==='slide'?'arrows':s.ctl==='arrows'?'wheel':s.ctl==='wheel'&&tiltOK()?'tilt':'slide';if(s.ctl==='tilt')tiltStart()}else if(k==='hand')s.hand=s.hand==='sim'?'arcade':'sim';else if(k==='assist')s.assist=s.assist==='off'?'full':s.assist==='light'?'off':'light';else if(k==='gear')s.gear=s.gear==='manual'?'auto':'manual';else if(k==='units')s.units=s.units==='mph'?'kmh':'mph';else if(k==='gfx'){s.gfx=s.gfx==='high'?'low':'high';applyGfx()}else s[k]=s[k]?0:1;
  save();applyCtl();if(k==='sound'){if(s.sound)audio();else engAudio(null,0)}if(k==='music'||k==='sound')music(SES&&SES.player&&!SES.shown);settings()});
-function applyGfx(){const hi=S.set.gfx==='high';renderer.shadowMap.enabled=hi;dprCap=hi?1.6:1;scene.traverse(o=>{if(o.material){for(const m of[].concat(o.material))m.needsUpdate=true}});resize()}
+function applyGfx(){const hi=S.set.gfx==='high';renderer.shadowMap.enabled=hi;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;dprCap=hi?1.6:1;scene.traverse(o=>{if(o.material){for(const m of[].concat(o.material))m.needsUpdate=true}});resize()}
 const HOW=`<h2>How To Play</h2><ul><li><b>Gas</b> and <b>Brake</b> are on the right. Hold Brake when stopped to back up.</li><li>Steer with the arrows, or switch to a steering wheel in Settings.</li><li><b>E-Brake</b> locks the back wheels for slides and hairpins.</li><li><b>Camera</b> cycles chase, far chase, hood, dashboard and orbit. Drag on the screen to look around.</li><li><b>Recover</b> repairs the car and puts it back on its wheels.</li><li><b>Horn</b> honks while held. <b>Radio</b> changes station; hold it for the next song. <b>Lights</b> changes the cabin light colour.</li><li>Every car bends where it gets hit. Big hits break glass and lights, knock off bumpers, mirrors and wheels, bend the suspension and can kill the engine.</li><li>Every car is free. Make variations of each one with their own paint, parts, tuning and a gas or electric powertrain. A roll cage makes the body dent less.</li><li>Keyboard: arrows or WASD, Space for the E-Brake, C camera, R recover, H horn, M radio station, N next song, Q and E to shift, P to pause.</li></ul><p class="mut" style="margin-top:10px;font-size:13px">Radio music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Cars by kayquer (Scitizia Rally Fleet), Quaternius, Rgsdev and Kenney, all CC0. Road, ground and wall surface photos: Poly Haven (CC0). City, nature and impact sounds by Kenney (CC0).</p><p class="mut" style="margin-top:8px;font-size:12px">Car models from Sketchfab, licensed CC BY 4.0 (converted, resized and renamed for this game): Asti Stradale '89, Compact '07, Conquer '89 Pickup, Coupe '33 Hotrod #1, Duke '69, Fairheaven LT '80, Fairheaven SW '84, Hazer Turbo '81, Illinois '90, Kiri '10, Kiri '86, LCT 3000 '95, Lightbody Lifted '85, Milano '95, Phoenix 455 '71, Saba V12 '95, Sigil '07, Tiara GT '83 Tuned, Kiri '94, Cheetah '84, Thunderbolt '96, Urban '10 Cop Enforcer, LCT 3000 '07, Shvan '92 by Daniel Zhabotinsky; 2015 Audi TT Convertible, 2015 Hyundai Tucson by razor24; 2015 Dodge Challenger SRT Hellcat by ChoochooLi; 2017 Audi S5 by supercarmodels; 2018 chevrolet silverado centennial edition, dodge ram 1500 rebel, tesla model s by amogusstrikesback2; 2018 Ford F-150 Raptor, 2020 Audi RS 6 Avant, 2023 Chevrolet Corvette C8 Z06 Z07 Perf Pack by Galaxy Car Showroom; 2019 Porsche 911 GT2 RS Clubsport (991.2) by DisneyCars; 2020 Koenigsegg Jesko, 2020 McLaren GT by Ddiaz Design; 2022 | Koenigsegg CC850 by kevin (ケビン); 2022 Lotus Emira GT4 by Kaleemullah; Calgary Police Ford Explorer by valvetin; Dodge Charger Police NYPD, Tesla Model 3 by David_Holiday; Mercedes Benz G-class W263, Nissan Z Proto by Lexyc16; Hyundai Ioniq 5 - Lowpoly by andikapratamaw; Rettungswagen / Krankenwagen /  Ambulance by GRIP420; Tesla Cybertruck by PolyDucky; Honda Civic 2022 (Free Download) by Ricy; Range Rover Evoque by minghauLoh; Toyota Camry 2020 by ItsDiyor; GMC SIERRA HD2500 by 01; Fictional supercar - V12 Goblin by ollitei; Generic Sedan Car by Márcio Meireles. Electric pickup: 2024 Silverado EV RST by Ddiaz Design (CC BY 4.0). Names, logos and badges are the property of their owners; this game is not affiliated with any car maker.</p>`;
 $('tPlay').onclick=()=>{audio();sfx.click();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}garage(S.gtab||'drive')};$('tFree').onclick=()=>{audio();sfx.click();preRace({mode:'free',spot:S.spot||0})};$('tGarage').onclick=()=>{audio();sfx.click();garage('cars')};$('tHow').onclick=()=>{audio();modal(HOW)};$('tSet').onclick=()=>{audio();settings()};$('tClose').onclick=closeGame;
 $('gMenu').onclick=toTitle;$('pauseB').onclick=pause;$('pResume').onclick=()=>{audio();resume()};$('pRestart').onclick=()=>{audio();go(SES.o)};$('pSt').onclick=()=>{audio();stationPicker()};$('bSt').onclick=()=>{audio();stationPicker()};$('pFix').onclick=()=>{audio();repairPlayer();resume()};$('pCar').onclick=()=>{audio();carPicker()};$('pSet').onclick=settings;$('pQuit').onclick=()=>garage('drive');$('pClose').onclick=closeGame;
@@ -2753,6 +2763,7 @@ let rzT=[];const resizeSoon=()=>{resize();rzT.forEach(clearTimeout);rzT=[80,250,
 addEventListener('resize',resizeSoon);addEventListener('orientationchange',resizeSoon);if(window.visualViewport)visualViewport.addEventListener('resize',resizeSoon);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeSoon()});addEventListener('pageshow',resizeSoon);
 let last=performance.now(),acc=0;
+let SHF=0,OPQ2=0;
 function frame(now){requestAnimationFrame(frame);const raw=M.min(.25,(now-last)/1000),dt=M.min(.05,raw);last=now;if(closed||!SES||window.__czHold)return;
  if(!paused&&!LHOLD){acc+=dt*(SES.slow||1)*(performance.now()<HSt?.1:1);let n=0;while(acc>=DT&&n<7){for(const c of SES.cars){(c.pp||(c.pp=new THREE.Vector3())).copy(c.p);(c.pq||(c.pq=new THREE.Quaternion())).copy(c.q)}simStep(DT);acc-=DT;n++}if(n>=7)acc=0}
  const IL=interpOn(paused?1:acc/DT);
@@ -2761,7 +2772,7 @@ function frame(now){requestAnimationFrame(frame);const raw=M.min(.25,(now-last)/
  slowAvg+=(raw-slowAvg)*.02;if(slowAvg>.036&&DPR>1){dprCap=M.max(1,DPR-.25);slowAvg=0;resize()}
 {const p=SES&&SES.player;if(p&&p.mirRT&&camModeCur===3&&((MIRN=(MIRN+1)%3)===0)){toW(p,p.mirPos[0],p.mirPos[1],p.mirPos[2],WP);p.mirCam.position.set(WP[0],WP[1],WP[2]);toW(p,p.mirPos[0],p.mirPos[1]-.6,p.mirPos[2]+30,WP);p.mirCam.lookAt(WP[0],WP[1],WP[2]);
   p.root.visible=false;renderer.setRenderTarget(p.mirRT);renderer.render(scene,p.mirCam);renderer.setRenderTarget(null);p.root.visible=true}}
- lodUpd(0);sky.position.copy(cam.position);renderer.setClearColor(fog.color,1);renderer.render(scene,cam);interpOff(IL)}
+ const opq=!$('sGar').classList.contains('hide')||!$('sPre').classList.contains('hide');if(!(opq&&OPQ2)){lodUpd(0);sky.position.copy(cam.position);renderer.setClearColor(fog.color,1);renderer.render(scene,cam)}OPQ2=opq;interpOff(IL)}
 // draw cars between physics steps so motion stays smooth when the frame rate wobbles; the true pose is put back after drawing
 const _ivA=[];function interpOn(al){_ivA.length=0;for(const c of SES.cars){if(!c.pp||c.p.distanceToSquared(c.pp)>9)continue;const r={c,p:c.p.clone(),q:c.q.clone()};c.p.lerpVectors(c.pp,r.p,al);c.q.slerpQuaternions(c.pq,r.q,al);qMat(c);r.ip=c.p.clone();r.iq=c.q.clone();_ivA.push(r)}return _ivA}
 function interpOff(L){for(const r of L){const c=r.c;if(c.p.equals(r.ip)&&c.q.equals(r.iq)){c.p.copy(r.p);c.q.copy(r.q);qMat(c)}}L.length=0}

@@ -12,3 +12,5 @@ three.js, MIT licence (lib/THREE-LICENSE.txt).
 Asphalt, concrete, grass, ground, rock, sand, brick, concrete wall and corrugated iron photos from Poly Haven (polyhaven.com), CC0.
 
 V8 engine loops (assets/snd/eng_v8.wav): rendered from firing pulses for Scrap Dome (scrap-dome/src/eng_gen.py), shared here.
+
+Sky lighting HDRIs (assets/hdri: city, sunset, night): pmndrs/assets on npm, CC0.
