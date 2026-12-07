@@ -3247,7 +3247,7 @@ function car3dDraw(g,mesh,cx0,cy0,S,yaw,pit,t){const cy=M.cos(yaw),sy=M.sin(yaw)
 function w3obj(c){const k=kitOf(c),sp=c.sp,cs=c.cos||{stripe:sp.stripe?1:0,sc:sp.stripe||'#f4f4f4'},plain=c.civ||c.cop||c.junk;return{name:sp.name,look:{col:c.col,cos:cs},up:c.up||{},vis:c.vis||{},gun:c.gun?c.gun.k:plain?null:'mg',kit:{p:k.p,a:k.a,r:k.r},idx:c.ci!=null?c.ci:M.max(0,CARS.findIndex(x=>x.name===sp.name))}}
 // top-down race sprite cut from the same 3D model; null until it is ready (the old drawing is used meanwhile)
 // in races the cars use the classic 2D art; the 3D picture is only for the menu preview car
-function carSprite(c){return null;const pv=spin&&spin.car===c;if(!pv&&!c._3d)return null;if(!window.W3||!W3.loaded||W3.fail||!c.sp||c.rig||c.l!==c.sp.l||S.set.retro)return null;if(!pv&&c._spr&&c._sprN>0){c._sprN--;return c._spr}W3.gap=34;if(c._spr&&c._sprN-->0)return c._spr;try{const t=W3.top(w3obj(c),spin&&spin.car===c?90:34);if(t){c._spr=t;c._sprN=90}return t}catch(e){console.warn(e);W3.fail=1;return null}}
+function carSprite(c){if(!S.set.retro){const d=drSprite(c);if(d)return d}return null;const pv=spin&&spin.car===c;if(!pv&&!c._3d)return null;if(!window.W3||!W3.loaded||W3.fail||!c.sp||c.rig||c.l!==c.sp.l||S.set.retro)return null;if(!pv&&c._spr&&c._sprN>0){c._sprN--;return c._spr}W3.gap=34;if(c._spr&&c._sprN-->0)return c._spr;try{const t=W3.top(w3obj(c),spin&&spin.car===c?90:34);if(t){c._spr=t;c._sprN=90}return t}catch(e){console.warn(e);W3.fail=1;return null}}
 function spr2(g,x,y,c){spr(g,'muz',x+13,y,c.hot>0?34:28,0,M.PI/2+rnd(-.15,.15));spr(g,'muz2',x+3,y,18,0,rnd(TAU))}
 // shrink the showroom info text until it fits, so the panel never needs a scrollbar
 function fitHero(){const el=document.querySelector('.carp.hero .cari');if(!el)return;el.style.fontSize='';let f=100;while(el.scrollHeight>el.clientHeight+1&&f>62){f-=4;el.style.fontSize=f+'%'}}
@@ -3316,7 +3316,7 @@ function hexRGB(h){if(!h||h[0]!=='#')return[200,200,200];const n=parseInt(h.leng
 // Smooth cartoon cars built from the 2D race drawing: the drawing becomes a height field (rounded body, raised cabin,
 // bolt-ons on top), coloured from the drawing itself, lit with three-step toon shading and wrapped in a thick black outline.
 const TOON=window.TOON={ready:0,cache:{}};
-(()=>{let TH;import('./lib/three.module.min.js').then(m=>{TH=m;TOON.TH=m;try{init()}catch(e){console.warn('toon',e)}}).catch(e=>console.warn('toon load',e));
+(()=>{let TH;Promise.reject('off').then(m=>{TH=m;TOON.TH=m;try{init()}catch(e){console.warn('toon',e)}}).catch(e=>console.warn('toon load',e));
  function init(){const T=TH;const cv=document.createElement('canvas');const r=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;
   const sc=new T.Scene(),cam=new T.PerspectiveCamera(24,1,1,4000);sc.add(new T.HemisphereLight(0xffffff,0x3a3f48,1.15));const sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(-60,140,90);sc.add(sun);const rim=new T.DirectionalLight(0x9fd8ff,.6);rim.position.set(80,40,-120);sc.add(rim);
   const gm=new Uint8Array([70,70,70,255,160,160,160,255,255,255,255,255]),grad=new T.DataTexture(gm,3,1,T.RGBAFormat);grad.minFilter=grad.magFilter=T.NearestFilter;grad.needsUpdate=true;
@@ -3424,7 +3424,33 @@ function v2dField(c){const sp=c.sp,u=c.up||{},cs=c.cos||{},K=4,res=4,L=c.l/2,Wd=
  const rim=cs.rim&&cs.rim!=='neon'?hexRGB(cs.rim):cs.rim==='neon'?[47,224,255]:[176,182,190];
  const tc=document.createElement('canvas');tc.width=cv.width;tc.height=cv.height;{const tg=tc.getContext('2d'),id=tg.createImageData(cv.width,cv.height),D=id.data;for(let q=0;q<full.length;q+=4){const y=(M.floor(q/4/cv.width)+.5)/K-GH/2;let p=[full[q],full[q+1],full[q+2],full[q+3]];if(M.abs(y)<Wd)p=unshade(p,y);D[q]=p[0];D[q+1]=p[1];D[q+2]=p[2];D[q+3]=255;if(full[q+3]<200){const pcc=hexRGB(c.col);D[q]=pcc[0];D[q+1]=pcc[1];D[q+2]=pcc[2]}}tg.putImageData(id,0,0)}
  return{tex:tc,GW,GH,body,raise,CW,CH,res,h,col,part,side,base,top,L:L+6,Wd,wr,ww,rim,ring:t>=4?[255,47,208]:t>=3?[25,199,212]:null,uglow:cs.glow||'',wheels:WP.map(w=>[w[0]+(GW/2-GW/2),w[1]])}}
-function w3draw(g,W,H,c,view){if(c&&c.sp&&!c.rig&&!c.wh){const k='_tc'+v2dKey(c);c=w3draw[k]||(w3draw[k]=mkCar({sp:c.sp,name:c.sp.name,col:c.col,l:c.sp.l,w:c.sp.w,maxHp:100,cos:c.cos||{},up:c.up&&c.up.e!=null?c.up:{e:0,t:0,a:0,x:0,s:0,g:0},vis:c.vis||{},gun:c.gun||null}))}if(c&&c.sp&&!c.rig&&TOON.ready){try{return TOON.draw(g,W,H,c,view)}catch(e){console.warn('toon draw',e);TOON.ready=0}}if(!window.W3||!W3.loaded||W3.fail)return false;try{if(c&&c.sp&&!c.rig)return W3.draw(g,W,H,{v2d:v2dBuild(c)},view);return W3.draw(g,W,H,w3obj(c),view)}catch(e){console.warn(e);W3.fail=1;return false}}
+// ===== Pre-rendered cars (the Death Rally way) =====
+// Every car was rendered ahead of time at three upgrade stages: an angled picture for the menus and a straight-down
+// picture for the races. Paint is a separate mask, so any colour can be tinted on at load. Nothing is drawn in 3D live.
+const DR=window.DR={meta:null,img:{},tint:{}};
+fetch('dr/meta.json').then(r=>r.ok?r.json():null).then(m=>{DR.meta=m}).catch(()=>{});
+const drSlug=sp=>sp.name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+function drImg(src){let i=DR.img[src];if(!i){i=new Image();i.decoding='async';i.src=src;DR.img[src]=i}return i.complete&&i.naturalWidth?i:null}
+function drStage(c){if(c.civ||c.cop||c.junk||c.gang)return 0;const u=c.up||{},v=c.vis||{},s=((u.e||0)+(u.t||0)+(u.a||0)+(u.x||0)+(u.s||0)+(u.g||0)*.8+(v.rk||0)+(v.tb||0)+(v.spk||0))/31;return s<.18?0:s<.55?1:2}
+// the car's picture with its paint colour laid over the paint mask
+function drTinted(slug,st,view,col){const key=slug+st+view+col;let t=DR.tint[key];if(t)return t;const b=drImg(`dr/${slug}_s${st}_${view}.webp`),m=drImg(`dr/${slug}_s${st}_${view}_p.webp`);if(!b||!m)return null;
+ const cv=document.createElement('canvas');cv.width=b.naturalWidth;cv.height=b.naturalHeight;const g=cv.getContext('2d');g.drawImage(b,0,0);
+ const p=document.createElement('canvas');p.width=cv.width;p.height=cv.height;const q=p.getContext('2d');q.drawImage(b,0,0);q.globalCompositeOperation='multiply';q.fillStyle=col;q.fillRect(0,0,p.width,p.height);
+ q.globalCompositeOperation='screen';q.globalAlpha=.22;q.fillStyle=col;q.fillRect(0,0,p.width,p.height);q.globalAlpha=1;q.globalCompositeOperation='destination-in';q.drawImage(m,0,0);g.drawImage(p,0,0);
+ const ks=Object.keys(DR.tint);if(ks.length>120)for(const k of ks.slice(0,40))delete DR.tint[k];return DR.tint[key]=cv}
+// race sprite, sized so the rendered body matches the car's own length in the game
+function drSprite(c){if(!DR.meta||!c.sp||c.rig)return null;const slug=drSlug(c.sp),M0=DR.meta[slug];if(!M0)return null;const st=drStage(c),m=M0[st];if(!m)return null;
+ const col=c.col&&c.col[0]==='#'?c.col:'#888888',cv=drTinted(slug,st,'top',col);if(!cv)return null;const k=c.l/((m.len-1.6)*10);
+ const key=slug+st+col+k.toFixed(3);if(c._drK===key)return c._drS;
+ const s={cv,w:m.len*10*k,h:m.wid*10*k,mx:m.gx*k,wp:m.wheels.map(w=>({x:w[0]*k,y:-w[1]*k})),wr:m.wr*k,ww:m.wr*.7*k,dark:null};c._drK=key;c._drS=s;return s}
+// menu picture with a soft floor shadow; the plain 2D drawing stands in until it has loaded
+function drMenu(g,W,H,c,view){const slug=drSlug(c.sp),M0=DR.meta&&DR.meta[slug];const st=drStage(c),m=M0&&M0[st],col=c.col&&c.col[0]==='#'?c.col:'#888888';const img=m&&drTinted(slug,st,'menu',col);
+ const fit=view&&view.fit,z=(view&&view.zoom)||1;
+ if(!img){if(!c.wh||!c.dent)return false;g.save();const s=M.min(W*.7/(c.l+24),H*.5/(c.w+24))/z;g.translate(W/2,H*.52);g.scale(s,s);g.rotate(-.35);const kx=c.x,ky=c.y,ka=c.a;c.x=0;c.y=0;c.a=0;try{drawCar(g,c)}catch(e){}c.x=kx;c.y=ky;c.a=ka;g.restore();return true}
+ const s=M.min(W*(fit?.96:.84)/img.width,H*(fit?.9:.7)/img.height)/z,w=img.width*s,h=img.height*s,x=(W-w)/2,y=H*(fit?.5:.52)-h/2;
+ g.save();g.fillStyle='rgba(0,0,0,.45)';g.beginPath();g.ellipse(W/2,y+h*.86,w*.42,h*.1,0,0,TAU);g.fill();g.restore();
+ g.drawImage(img,x,y,w,h);return true}
+function w3draw(g,W,H,c,view){if(c&&c.sp&&!c.rig){if(!c.wh){const k='_dc'+v2dKey(c);c=w3draw[k]||(w3draw[k]=mkCar({sp:c.sp,name:c.sp.name,col:c.col,l:c.sp.l,w:c.sp.w,maxHp:100,cos:c.cos||{},up:c.up&&c.up.e!=null?c.up:{e:0,t:0,a:0,x:0,s:0,g:0},vis:c.vis||{},gun:c.gun||null}))}return drMenu(g,W,H,c,view)}if(c&&c.sp&&!c.rig&&!c.wh){const k='_tc'+v2dKey(c);c=w3draw[k]||(w3draw[k]=mkCar({sp:c.sp,name:c.sp.name,col:c.col,l:c.sp.l,w:c.sp.w,maxHp:100,cos:c.cos||{},up:c.up&&c.up.e!=null?c.up:{e:0,t:0,a:0,x:0,s:0,g:0},vis:c.vis||{},gun:c.gun||null}))}if(c&&c.sp&&!c.rig&&TOON.ready){try{return TOON.draw(g,W,H,c,view)}catch(e){console.warn('toon draw',e);TOON.ready=0}}if(!window.W3||!W3.loaded||W3.fail)return false;try{if(c&&c.sp&&!c.rig)return W3.draw(g,W,H,{v2d:v2dBuild(c)},view);return W3.draw(g,W,H,w3obj(c),view)}catch(e){console.warn(e);W3.fail=1;return false}}
 function car3dScene(g,W,H,sp,lk,up,yaw,t,thumb,vis,gun){const mesh=car3dMesh(sp,lk.cos,lk.col,up,vis,gun),S=M.min(W/(mesh.L*2*(tab==='shop'&&!thumb?1.05:1.25)),H/(mesh.L*(thumb?1.85:tab==='shop'?1.3:1.55)));car3dDraw(g,mesh,W/2,H*(thumb?.62:.64),S,yaw,thumb?.5:.42,t)}
 
 function drawSpin(now){if(spin.drv)return drawDrvSpin(now);const g=spin.g;{const cvn=g.canvas,dp=M.min(2,window.devicePixelRatio||1),w2=M.round(cvn.clientWidth*dp),h2=M.round(cvn.clientHeight*dp);if(cvn.clientWidth>60&&cvn.clientHeight>60&&(M.abs(cvn.width-w2)>2||M.abs(cvn.height-h2)>2)){cvn.width=w2;cvn.height=h2}}const CW=g.canvas.width,CH=g.canvas.height,ks=M.min(CW/260,CH/200),ox=(CW-260*ks)/2,oy=(CH-200*ks)/2;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,CW,CH);g.setTransform(ks,0,0,ks,ox,oy);{const pg=g.createRadialGradient(130,118,4,130,118,122);pg.addColorStop(0,'#2b3038');pg.addColorStop(.75,'#121418');pg.addColorStop(1,'#0b0c0e');g.save();g.translate(130,116);g.scale(1,.62);g.translate(-130,-116);g.fillStyle=pg;g.beginPath();g.arc(130,116,120,0,TAU);g.fill();g.shadowColor='#ff3b1a';g.shadowBlur=14;g.strokeStyle='#e3261b';g.lineWidth=3.2;g.stroke();g.shadowBlur=0;g.strokeStyle='#ffffff14';g.lineWidth=1;for(const r of[100,78]){g.beginPath();g.arc(130,116,r,0,TAU);g.stroke()}g.strokeStyle='#ffffff22';g.lineWidth=2;for(let k=0;k<48;k++){const a=k/48*TAU+(spin.tk=(spin.tk||0)+.0004);g.beginPath();g.moveTo(130+M.cos(a)*111,116+M.sin(a)*111);g.lineTo(130+M.cos(a)*(k%4?115:118),116+M.sin(a)*(k%4?115:118));g.stroke()}g.restore()}
