@@ -500,7 +500,7 @@ function visUp(u, sv, ff) { if (ff) return {engine: 0, tires: 4, armor: 0, exhau
 function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: '', decal: '', flame: '', kit: ''}} }
 function phys(i, u, sv) {
  const c = CARS[i]; u = u || up0(); sv = sv || sv0(); const k = sv.map(v => v / 100), p = physB(c, u);
- p.vmax *= (1 + .1 * k[0]) * .76; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
+ p.vmax *= (1 + .1 * k[0]) * .88; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
 function physB(c, u) {
  return {mass:900 + c.hp * 7,vmax:(16.5 + (c.spd - 330) * .062) * (1 + .045 * u.engine),acc:(6.2 + (c.acc - 260) * .028) * (1 + .07 * u.engine) * (1 + .06 * u.exhaust),
   grip:(.95 + (c.grip - 7) * .085) * (1 + .06 * u.tires + .025 * u.susp),hp:c.hp * (1 + .22 * u.armor) * 1.1,ram:1 + .25 * u.spikes,ramT:1 - .1 * u.spikes,gun:1 + .3 * u.guns,
@@ -2106,7 +2106,7 @@ async function cityRespawn() {
  if (G !== g0) return; old.me = false; old.name = 'Your Old Car'; const T = CT, n = T.nodeAt(old.x, old.z), nb = T.nbrs(n[0], n[1]), Q = nb.length ? pick(nb) : n, ln = cityLane(n, Q);
  const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', lo: loOf(S.car), col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
  G.me = me; G.cars.unshift(me); cityTune(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
-function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.06, acc: me.ph.acc * 1.15}) }
+function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.18, acc: me.ph.acc * 1.22}) }
 function citySignals(dt) { const T = CT, sg = T && T.sig, me = G.me; if (sg) { const t = G.t % 16, ph = t < 6.5 ? 0 : t < 8 ? 1 : t < 14.5 ? 2 : 3; if (ph !== sg.ph) { sg.ph = ph; const c = new THREE.Color(), on = ['#ff2a1a', '#ffb020', '#3aff6a'], off = ['#3a0c08', '#3a2a08', '#0c3a14'];
    // phase 0: north-south green, east-west red; 1: north-south amber; 2: east-west green; 3: east-west amber
    const lit = ax => ax === 0 ? (ph === 0 ? 2 : ph === 1 ? 1 : 0) : (ph === 2 ? 2 : ph === 3 ? 1 : 0);

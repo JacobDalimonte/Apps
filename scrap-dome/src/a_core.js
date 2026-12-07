@@ -112,7 +112,7 @@ function visUp(u, sv, ff) { if (ff) return {engine: 0, tires: 4, armor: 0, exhau
 function ffLook(i) { const col = spOf(i)[4]; return {col: '#0d1017', cos: {stripe: 4, sc: col, glow: col, rim: 'neon', fin: 'pearl', roof: 'jet', front: '', decal: '', flame: '', kit: ''}} }
 function phys(i, u, sv) {
  const c = CARS[i]; u = u || up0(); sv = sv || sv0(); const k = sv.map(v => v / 100), p = physB(c, u);
- p.vmax *= (1 + .1 * k[0]) * .76; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
+ p.vmax *= (1 + .1 * k[0]) * .88; p.hp *= 1 + .25 * k[1]; p.acc *= 1 + .15 * k[2]; p.grip *= 1 + .08 * k[3]; p.dodge = 1 - .15 * k[3]; return p }
 function physB(c, u) {
  return {mass:900 + c.hp * 7,vmax:(16.5 + (c.spd - 330) * .062) * (1 + .045 * u.engine),acc:(6.2 + (c.acc - 260) * .028) * (1 + .07 * u.engine) * (1 + .06 * u.exhaust),
   grip:(.95 + (c.grip - 7) * .085) * (1 + .06 * u.tires + .025 * u.susp),hp:c.hp * (1 + .22 * u.armor) * 1.1,ram:1 + .25 * u.spikes,ramT:1 - .1 * u.spikes,gun:1 + .3 * u.guns,

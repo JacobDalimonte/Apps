@@ -291,7 +291,7 @@ async function cityRespawn() {
  if (G !== g0) return; old.me = false; old.name = 'Your Old Car'; const T = CT, n = T.nodeAt(old.x, old.z), nb = T.nbrs(n[0], n[1]), Q = nb.length ? pick(nb) : n, ln = cityLane(n, Q);
  const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', lo: loOf(S.car), col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
  G.me = me; G.cars.unshift(me); cityTune(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
-function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.06, acc: me.ph.acc * 1.15}) }
+function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.18, acc: me.ph.acc * 1.22}) }
 function citySignals(dt) { const T = CT, sg = T && T.sig, me = G.me; if (sg) { const t = G.t % 16, ph = t < 6.5 ? 0 : t < 8 ? 1 : t < 14.5 ? 2 : 3; if (ph !== sg.ph) { sg.ph = ph; const c = new THREE.Color(), on = ['#ff2a1a', '#ffb020', '#3aff6a'], off = ['#3a0c08', '#3a2a08', '#0c3a14'];
    // phase 0: north-south green, east-west red; 1: north-south amber; 2: east-west green; 3: east-west amber
    const lit = ax => ax === 0 ? (ph === 0 ? 2 : ph === 1 ? 1 : 0) : (ph === 2 ? 2 : ph === 3 ? 1 : 0);
