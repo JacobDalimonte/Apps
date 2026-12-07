@@ -425,7 +425,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 #hud .box{border-radius:0;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%);padding-right:22px}#pos{font-style:italic}
 #pauseB{border-radius:0;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
 #bTurbo>span{position:absolute;left:0;bottom:0;height:8px;background:#ff9a2e;width:100%}
-#bFire.auto{box-shadow:0 0 0 4px #ffd23f,0 0 22px #ffd23faa}#bFire.auto::after{content:'AUTO';position:absolute;left:0;right:0;bottom:14%;font:400 12px 'Russo One',sans-serif;letter-spacing:.08em;color:#ffd23f;text-shadow:0 1px 0 #000;pointer-events:none}
+#bFire.auto{box-shadow:0 0 0 4px #ffd23f,0 0 22px #ffd23faa}#bFire.auto::after{content:'AUTO';position:absolute;left:0;right:0;top:auto;bottom:9%;font:400 12px 'Russo One',sans-serif;letter-spacing:.08em;color:#ffd23f;text-shadow:0 1px 0 #000;pointer-events:none}
 #cmb{position:relative;margin-top:4px;padding:3px 12px 8px;background:#14100ccc;color:#fff;font-size:15px;letter-spacing:.06em;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);text-align:center;transform-origin:50% 0}
 #cmb b{font-size:22px;color:#ffd23f;text-shadow:0 2px 0 #000;font-weight:400}#cmb.t3 b{color:#ff8a2a}#cmb.t4 b{color:#ff3b2f}#cmb.t5 b{color:#ff4ad8;animation:cmbS .25s infinite alternate}
 #cmb i{position:absolute;left:8px;right:8px;bottom:3px;height:3px;background:#ffd23f;transform-origin:0 50%}#cmb.bump{animation:cmbP .3s ease-out}
@@ -1897,9 +1897,9 @@ function hurt(c,amt,src,z){if(!c.alive||amt<=0||(c.player&&R.over)||c.shield>0)r
 function wreck(c){scrapDrop(c);c.alive=false;c.hp=0;c.burn=4;c.tb=0;c.pop=1;c.av+=rnd(-7,7);c.ign=null;R.dead.push(c);if(!c.player)wzHit(c.x,c.y,c.junk?30:40);const k=c.lastHit,o=R.o;boom(c.x,c.y,.95,k);chainTick(c,k);
  if(o.demo)return;
  if(k&&k.player&&!c.player){R.wk=(R.wk||0)+1;dailyAdd('wreck')}if(c.gang&&k&&k.player)gangWrecked(c);if(c.player){buzz(80);if(!o.city){c.after=1.8;R.slow=1.8;setTimeout(()=>{if(R&&R.me&&!R.me.alive&&!R.done)say('Steer Your Wreck',1,'',3)},350)}announce('Wrecked')}
- if(c.civ){if(k&&k.player&&!c.keep){const cm=cmbHit(c),bb=bounty(c),bv=M.round(bb[0]*(1+.1*bl('yard'))*(o.city&&!c.tgt?dimin('wreck'):1)*cm);R.stop=M.max(R.stop||0,.04);bb[0]=bv;R.kc+=bv;R.kx+=bb[1];pop(c.x,c.y-34,'+'+fmt(bb[0])+(cm>1?'  x'+cm:'')+'  +'+bb[1]+' XP',cm>1?'#ffd23f':'#8fdc6a',1);if(o.city&&!c.junk&&!R.wz){R.cvk=(R.cvk||0)+1;if(R.cvk%3===0){R.heat=M.min(5,R.heat+1)}R.heatT=0}}return}
+ if(c.civ){if(k&&k.player&&!c.keep){const cm=cmbHit(c),bb=bounty(c),bv=M.round(bb[0]*(1+.1*bl('yard'))*(o.city&&!c.tgt?dimin('wreck'):1)*cm);R.stop=M.max(R.stop||0,.04);bb[0]=bv;R.kc+=bv;R.kx+=bb[1];pop(c.x,c.y-34,'+'+fmt(bb[0])+(cm>1?'  x'+cm:'')+'  +'+bb[1]+' XP',cm>1?'#ffd23f':'#8fdc6a',1);if(o.city&&!c.junk&&!R.wz){R.cvk=(R.cvk||0)+1;if(R.cvk%3===0){R.heat=M.min(5,R.heat+1)}R.heatT=0;if(R.heat>0&&M.random()<.5)setTimeout(()=>guySay(),700)}}return}
  if(c.rig)for(const q of[-.35,0,.35])R.fx.push(mkFx(c.x+M.cos(c.a)*c.l*q,c.y+M.sin(c.a)*c.l*q,1.4));
- if(c.cop&&k&&k.player){R.heat=M.min(5,R.heat+1);R.heatT=0}
+ if(c.cop&&k&&k.player){R.heat=M.min(5,R.heat+1);R.heatT=0;setTimeout(()=>guySay(),900)}
  if(k&&k.player&&!c.player){R.kills++;R.gr.push(c.drv);k.turbo=k.tmax;R.td={c,t:.42};R.slow=1.1;if(o.run&&RUN.perks.vamp)k.hp=M.min(k.maxHp,k.hp+k.maxHp*.25*RUN.perks.vamp);const cm=cmbHit(c),bb=bounty(c),b=M.round(bb[0]*tdMult(c,k)*(pk('cB')?1.5:1)*(1+.1*bl('yard'))*cm);R.kc+=b;R.stop=M.max(R.stop||0,.07);R.kx+=bb[1];pop(c.x,c.y+52,'WRECKED '+c.name.toUpperCase()+(b?'  +'+fmt(b)+(cm>1?' x'+cm:''):'')+'  +'+bb[1]+' XP','#ffd84a');if(!o.derby&&!o.boss&&c.drv===o.bounty){R.bountyHit=1;pop(c.x,c.y+78,'BOUNTY  +'+fmt(o.bountyCash),'#8fdc6a');setTimeout(()=>announce('Bounty'),700)}sfx.cash()}
  else if(!c.player)pop(c.x,c.y-34,c.name.toUpperCase()+' WRECKED','#fff')}
 
@@ -1915,11 +1915,11 @@ function cmbHud(){const el=$('cmb'),q=R.cmb;if(!el)return;const on=!!(R.o.city&&
 
 // WANTED 4: a helicopter spotlight hunts you; WANTED 5: they send THE TANK. Lose them and it all calms down.
 function copEscalate(dt){const m=R.me;if(!m)return;
- if(R.heat>=4){if(!R.heli){R.heli={x:m.x-600,y:m.y-400,a:0,lx:m.x,ly:m.y};say('Here Comes The Chopper',1.4,'bad',3);announce('Chopper')}const h=R.heli,tx=m.x+m.vx*.6,ty=m.y+m.vy*.6;
+ if(R.heat>=4){if(!R.heli){R.heli={x:m.x-600,y:m.y-400,a:0,lx:m.x,ly:m.y};say('Here Comes The Chopper',1.4,'bad',3);announce('Chopper');setTimeout(()=>guySay(1),1600)}const h=R.heli,tx=m.x+m.vx*.6,ty=m.y+m.vy*.6;
   h.lx+=(tx-h.lx)*M.min(1,dt*1.6);h.ly+=(ty-h.ly)*M.min(1,dt*1.6);h.x+=(h.lx+140-h.x)*M.min(1,dt*.9);h.y+=(h.ly-90-h.y)*M.min(1,dt*.9);h.a+=dt*38;
   const lit=(m.x-h.lx)**2+(m.y-h.ly)**2<95*95;h.lit=lit;if(lit)R.heatT=0}
  else if(R.heli){R.heli.go=(R.heli.go||0)+dt;R.heli.x+=500*dt;R.heli.y-=300*dt;if(R.heli.go>2.5)R.heli=null}
- if(R.heat>=5&&!R.cars.some(c=>c.tank&&c.alive)&&R.t>(R.tankT||0)){R.tankT=R.t+30;const c=mkCop(R.o.tier,1);Object.assign(c,{tank:1,name:'The Tank',l:c.l*1.4,w:c.w*1.45,col:'#3a4a2c',spd:c.spd*.8,maxHp:c.maxHp*3.2});c.hp=c.maxHp;c.m*=2.6;c.r*=1.4;c.spk=2;c.zs=['THIS IS A TANK. FOR CARS.','WE HAD IT IN STORAGE','PLEASE STOP MOVING'];cityPut(c,700,1500);say('They Sent The Tank',1.6,'bad',4);announce('Tank');pop(m.x,m.y-62,'THE TANK','#ff3b2f');tone(70,.6,'sawtooth',.09,-20)}}
+ if(R.heat>=5&&!R.cars.some(c=>c.tank&&c.alive)&&R.t>(R.tankT||0)){R.tankT=R.t+30;const c=mkCop(R.o.tier,1);Object.assign(c,{tank:1,name:'The Tank',l:c.l*1.4,w:c.w*1.45,col:'#3a4a2c',spd:c.spd*.8,maxHp:c.maxHp*3.2});c.hp=c.maxHp;c.m*=2.6;c.r*=1.4;c.spk=2;c.zs=['THIS IS A TANK. FOR CARS.','WE HAD IT IN STORAGE','PLEASE STOP MOVING'];cityPut(c,700,1500);say('They Sent The Tank',1.6,'bad',4);announce('Tank');setTimeout(()=>guySay(1),1800);pop(m.x,m.y-62,'THE TANK','#ff3b2f');tone(70,.6,'sawtooth',.09,-20)}}
 function drawHeli(){const h=R&&R.heli;if(!h)return;
  // searchlight on the ground, then the chopper's shadow and spinning blades above it
  cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(h.lx,h.ly,0,h.lx,h.ly,110);g.addColorStop(0,'rgba(255,255,230,.42)');g.addColorStop(.7,'rgba(255,255,220,.16)');g.addColorStop(1,'rgba(255,255,220,0)');cx.fillStyle=g;cx.beginPath();cx.arc(h.lx,h.ly,110,0,TAU);cx.fill();
@@ -1927,6 +1927,12 @@ function drawHeli(){const h=R&&R.heli;if(!h)return;
  cx.save();cx.translate(h.x,h.y);cx.rotate(M.atan2(h.ly-h.y,h.lx-h.x));cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.ellipse(0,0,34,14,0,0,TAU);cx.fill();cx.fillRect(-70,-3,40,6);cx.fillRect(-74,-10,6,20);
  cx.fillStyle='#1c1f24';cx.beginPath();cx.ellipse(6,-30,30,13,0,0,TAU);cx.fill();cx.fillStyle='#e3261b';cx.fillRect(-2,-34,6,6);cx.fillStyle='#2f6fe0';cx.fillRect(8,-34,6,6);cx.fillStyle='#7fd0ff';cx.beginPath();cx.ellipse(24,-30,10,8,0,0,TAU);cx.fill();cx.fillStyle='#1c1f24';cx.fillRect(-60,-33,36,6);
  cx.translate(4,-30);cx.rotate(h.a);cx.fillStyle='rgba(30,30,34,.55)';for(let i=0;i<4;i++){cx.rotate(M.PI/2);cx.fillRect(0,-3,72,6)}cx.restore()}
+
+// THE GUY WHO DID THIS: after a wreck with cops around, your driver loudly helps look for the culprit
+const GUY=["WE'RE GOING TO FIND THE GUY WHO DID THIS!","WHO WOULD DO THIS? A MONSTER. NOT ME.","I WAS HERE THE WHOLE TIME. DOING NOTHING.","THAT CAR WAS LIKE THAT WHEN I GOT HERE.","I'M HELPING! THIS IS WHAT HELPING LOOKS LIKE!","LET'S ALL SPLIT UP AND LOOK FOR HIM.","WHOEVER DID THIS IS IN SO MUCH TROUBLE.","I'M JUST A GUY. LOOKING FOR THE GUY.","NOBODY SAW ANYTHING. ESPECIALLY ME.","I DON'T EVEN KNOW HOW CARS WORK.","EVERYBODY STAY CALM. ESPECIALLY YOU, OFFICER.","HE WENT THAT WAY! NO. THE OTHER WAY.","MY CAR IS ON FIRE FOR UNRELATED REASONS.","I'VE NEVER SEEN A GUN BEFORE. WHAT IS THAT?","THIS IS WHY I DON'T COME DOWNTOWN.","SOMEBODY CALL THE COPS. OH. HI."];
+const GUYC=["WE KNOW IT WAS YOU","SIR. YOUR CAR IS SMOKING.","THERE IS ONLY ONE CAR HERE","YOU ARE HOLDING THE STEERING WHEEL","WE HAVE IT ON CAMERA. IT IS YOU.","NICE TRY"];
+function guySay(force){if(!R||!R.o.city||R.o.demo||!R.me||!R.me.alive)return;if(!force&&R.t<(R.guyT||0))return;R.guyT=R.t+11;const m=R.me;R.guyI=((R.guyI==null?-1:R.guyI)+1+(M.random()*2|0))%GUY.length;
+ pop(m.x,m.y-74,GUY[R.guyI],'#ffd23f');if(R.heat>0&&M.random()<.55){const q=R.cars.find(c=>c.cop&&c.alive&&(c.x-m.x)**2+(c.y-m.y)**2<700*700);if(q)setTimeout(()=>{if(R&&q.alive)pop(q.x,q.y-50,pick(GUYC),'#7fd0ff',1)},1300)}}
 function mkFx(x,y,pw){const b=[];for(let i=0;i<10;i++)b.push({a:rnd(TAU),r:rnd(8,50)*pw,s:rnd(13,26)*pw,dl:rnd(0,.28)});b.push({a:0,r:0,s:32*pw,dl:0});return{x,y,t:0,d:.8,b,pw,sub:[{dl:0,s:1.3,ox:0,oy:0},{dl:.12,s:.7,ox:rnd(-34,34),oy:rnd(-34,34)},{dl:.24,s:.55,ox:rnd(-40,40),oy:rnd(-40,40)}]}}
 const FXC=[[.1,'#ffffff'],[.26,'#fff2a8'],[.45,'#ffb020'],[.62,'#f0541a'],[.8,'#8a1f10'],[2,'#2b2523']];
 function drawFx(e){if(ATLok&&e.sub){const k=e.t/e.d;for(const q of e.sub){const kk=(k-q.dl)/(1-q.dl);if(kk<=0||kk>=1)continue;const r=ATLM['x'+M.min(8,kk*9|0)],sc=q.s*e.pw;cx.drawImage(ATL,r[0],r[1],r[2],r[3],e.x+q.ox*e.pw-r[2]*sc/2,e.y+q.oy*e.pw-r[3]*sc/2,r[2]*sc,r[3]*sc)}return}const f=M.floor(e.t/e.d*12)/12,L=[];for(const b of e.b){const k=(f-b.dl)/(1-b.dl);if(k<=0||k>=1)continue;const rr=b.s*(k<.35?.5+k*1.6:1.06*(1-(k-.35)/.65*.75)),d=b.r*M.sqrt(k);L.push([e.x+M.cos(b.a)*d,e.y+M.sin(b.a)*d-k*k*14,rr,FXC.find(c=>k<c[0])[1],k])}
@@ -2302,7 +2308,7 @@ function hud(){const me=R.me,o=R.o;
  const rt=M.max(0,R.t-3.4)|0,tm=(rt/60|0)+':'+('0'+rt%60).slice(-2);set('lap',(o.city?(R.dz?'Drift Zone '+M.ceil(R.dz.t)+'s · '+M.round(R.dz.pts).toLocaleString()+' Pts':R.mis?R.mis.n+(R.mis.sub?' · '+R.mis.sub:'')+' '+M.ceil(R.mis.t)+'s':R.ring?'Answer A Phone':'Free Roam')+(R.streak>1?' · Streak '+R.streak:''):o.rigB?'War Rig':o.bfight?BOSS[o.bfight].n:o.hwy?'Highway':o.koth?'King Of The Hill':o.surv?'Survival':o.derby?'Derby':(o.run?'Stage '+RUN.stage+' · ':'')+'Lap '+M.min(R.laps,me.lap+1)+'/'+R.laps)+' · '+tm);
  const ring=(id,v)=>{v=M.round(clamp(v,0,1)*20)/20;if(hc['r'+id]!==v){hc['r'+id]=v;$(id).style.setProperty('--p',v)}};ring('bMine',me.mt/.6);ring('bRk',me.mt2/.8);ring('bSp',me.spMax?(me.flT>0?1:M.max(0,me.spCD||0)/me.spMax):me.mt3/(me.spT==='emp'?1.5:me.spT==='oil'?.7:.55));$('bFire').classList.toggle('auto',S.set.auto!==0);ring('bAoe',(me.aoeCD||0)/AOE_CD);cmbHud();set('cash',fmt(R.o.city?R.cash+R.kc+(R.bank||0)-(R.sm||0):R.cash+R.kc));
  const h=M.max(0,M.round(me.hp/me.maxHp*100));if(hc.hp!==h){hc.hp=h;const b=$('hpb');b.style.width=h+'%';b.style.background=h>50?'#8fdc6a':h>25?'#ffc23a':'#e3261b'}
- $('bFire').classList.toggle('emp',me.ammo<=0);set('nAmmo',me.ammo===Infinity?(me.hot>0?'HOT':'∞'):me.ammo);set('nSp',me.spT==='flame'?M.max(0,me.spN).toFixed(1):me.spN);set('nMine',me.mines);set('nRk',me.rk);const t=M.round(clamp(me.turbo/me.tmax,0,1)*100);if(hc.tb!==t){hc.tb=t;$('tbar').style.width=t+'%'}}
+ $('bFire').classList.toggle('emp',me.ammo<=0);set('nAmmo',me.ammo===Infinity?(me.hot>0?'HOT':'∞'):me.ammo);set('nSp',me.spMax?(me.flT>0?'ON':me.spCD>0?M.ceil(me.spCD):'GO'):me.spT==='flame'?M.max(0,me.spN).toFixed(1):me.spN);set('nMine',me.mines);set('nRk',me.rk);const t=M.round(clamp(me.turbo/me.tmax,0,1)*100);if(hc.tb!==t){hc.tb=t;$('tbar').style.width=t+'%'}}
 
 // ================= RENDER =================
 
@@ -2574,7 +2580,7 @@ function hudCv(){const me=R.me,o=R.o,k=clamp(H/420,.85,1.3),sp=M.hypot(me.vx,me.
  if(o.city)wzHud(k);const ringQ=R.ring&&R.ring.reduce((a,b)=>(a.x-me.x)**2+(a.y-me.y)**2<(b.x-me.x)**2+(b.y-me.y)**2?a:b);if(R.wpt||R.mis&&!R.mis.noRing||ringQ||o.rigB&&R.rig.alive){const q=R.wpt||(R.mis&&!R.mis.noRing?R.mis:ringQ||R.rig),a=M.atan2(q.y-me.y,q.x-me.x),d=M.hypot(q.y-me.y,q.x-me.x);gpsMark(q,a,d,R.wpt?'#ffd84a':R.mis&&!R.mis.noRing?(R.mis.k==='hit'?'#ff3b2f':'#ffd84a'):ringQ&&q===ringQ?'#4fb3ff':'#ff5a3a',k)}}
 function resHub(me,x,y,r,k){const o=R.o,noG=o.derby&&!o.guns,it=[];
  if(!noG)it.push(['ammo',me.ammo===Infinity?(me.hot>0?'HOT':'∞'):me.ammo,me.ammo>0||me.ammo===Infinity?'#ffd23f':'#e3261b']);
- if(me.rk>0)it.push(['rk',me.rk,'#ff6a5a']);if(me.mines>0)it.push(['mine',me.mines,'#ffd23f']);if(me.spT&&me.spN>0)it.push(['sp',me.spT==='flame'?M.max(0,me.spN).toFixed(1):me.spN,'#c084ff']);
+ if(me.rk>0)it.push(['rk',me.rk,'#ff6a5a']);if(me.mines>0)it.push(['mine',me.mines,'#ffd23f']);if(me.spT&&me.spN>0)it.push(['sp',me.spMax?(me.flT>0?'ON':me.spCD>0?M.ceil(me.spCD)+'s':'GO'):me.spT==='flame'?M.max(0,me.spN).toFixed(1):me.spN,'#c084ff']);
  it.push(['nitro',clamp(me.turbo/me.tmax,0,1),'#ff8a2a']);
  const cw=44*k,ch=30*k,g=4*k;let px=x-(it.length*(cw+g)-g)/2;const py=y-r-ch-10*k;
  cx.save();cx.textAlign='left';cx.textBaseline='middle';
@@ -3239,7 +3245,7 @@ function car3dDraw(g,mesh,cx0,cy0,S,yaw,pit,t){const cy=M.cos(yaw),sy=M.sin(yaw)
 function w3obj(c){const k=kitOf(c),sp=c.sp,cs=c.cos||{stripe:sp.stripe?1:0,sc:sp.stripe||'#f4f4f4'},plain=c.civ||c.cop||c.junk;return{name:sp.name,look:{col:c.col,cos:cs},up:c.up||{},vis:c.vis||{},gun:c.gun?c.gun.k:plain?null:'mg',kit:{p:k.p,a:k.a,r:k.r},idx:c.ci!=null?c.ci:M.max(0,CARS.findIndex(x=>x.name===sp.name))}}
 // top-down race sprite cut from the same 3D model; null until it is ready (the old drawing is used meanwhile)
 // in races the cars use the classic 2D art; the 3D picture is only for the menu preview car
-function carSprite(c){return null;const pv=spin&&spin.car===c;if(!pv&&!c._3d)return null;if(!window.W3||!W3.loaded||W3.fail||!c.sp||c.rig||c.l!==c.sp.l||S.set.retro)return null;if(!pv&&R&&R.count<=0&&!paused)return c._spr||null;W3.gap=34;if(c._spr&&c._sprN-->0)return c._spr;try{const t=W3.top(w3obj(c),spin&&spin.car===c?90:34);if(t){c._spr=t;c._sprN=90}return t}catch(e){console.warn(e);W3.fail=1;return null}}
+function carSprite(c){return null;const pv=spin&&spin.car===c;if(!pv&&!c._3d)return null;if(!window.W3||!W3.loaded||W3.fail||!c.sp||c.rig||c.l!==c.sp.l||S.set.retro)return null;if(!pv&&c._spr&&c._sprN>0){c._sprN--;return c._spr}W3.gap=34;if(c._spr&&c._sprN-->0)return c._spr;try{const t=W3.top(w3obj(c),spin&&spin.car===c?90:34);if(t){c._spr=t;c._sprN=90}return t}catch(e){console.warn(e);W3.fail=1;return null}}
 function spr2(g,x,y,c){spr(g,'muz',x+13,y,c.hot>0?34:28,0,M.PI/2+rnd(-.15,.15));spr(g,'muz2',x+3,y,18,0,rnd(TAU))}
 // shrink the showroom info text until it fits, so the panel never needs a scrollbar
 function fitHero(){const el=document.querySelector('.carp.hero .cari');if(!el)return;el.style.fontSize='';let f=100;while(el.scrollHeight>el.clientHeight+1&&f>62){f-=4;el.style.fontSize=f+'%'}}
