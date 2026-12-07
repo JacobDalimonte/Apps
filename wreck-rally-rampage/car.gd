@@ -1,23 +1,28 @@
 extends RigidBody3D
-# The player's armoured truck: heavy, planted, pushes through anything.
-# Arcade handling: engine force along the nose, strong side grip, steering that scales with speed.
+# The player's car: one of the 25 Wreck Rally 3D models, driven with heavy arcade physics.
+# Engine force along the nose, strong side grip, steering that scales with speed, and a plough:
+# at speed the car smashes through whatever is in front of it.
 
 var main
-var wheels: Array = []
-var turret: Node3D
+var model_name := "rattler"
+var model: Node3D
+var body_shape: CollisionShape3D
+var wheels: Array = []          # [node, basis0, is_front]
 var guns: Array = []
 var fire_t := 0.0
 var gun_side := 1
 var aim_dir := Vector3(0, 0, -1)
-var engine_force := 52000.0
-var top_speed := 30.0          # m/s, about 108 km/h
+var engine_force := 42000.0
+var top_speed := 32.0
 var grip := 9.0
-var steer_rate := 2.4
+var steer_rate := 2.5
 var spin := 0.0
 var pad_aim := false
+var half := Vector3(1.0, 0.7, 2.3)
+var wheel_r := 0.35
+var paint_col := Color(0.8, 0.1, 0.08)
 
 func _ready() -> void:
-	mass = 3200.0
 	gravity_scale = 1.6
 	linear_damp = 0.15
 	angular_damp = 4.0
@@ -32,114 +37,118 @@ func _ready() -> void:
 	pm.friction = 0.0
 	pm.bounce = 0.05
 	physics_material_override = pm
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(2.5, 1.5, 5.6)
-	cs.shape = bs
-	cs.position.y = 0.45
-	add_child(cs)
-	var blade := CollisionShape3D.new()
-	var bb := BoxShape3D.new()
-	bb.size = Vector3(3.6, 1.2, 0.5)
-	blade.shape = bb
-	blade.position = Vector3(0, 0.45, -3.2)
-	add_child(blade)
-	_build_look()
 	_setup_input()
+	set_model(model_name)
 
-func _m(k: String, c: Color, r := 0.6, me := 0.3, e := 0.0) -> StandardMaterial3D:
-	return main.mat(k, c, r, me, e)
-
-func _box(size: Vector3, pos: Vector3, m: Material, parent: Node3D = self, rot := Vector3.ZERO) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.mesh = main.bmesh(size)
-	mi.material_override = m
-	mi.position = pos
-	mi.rotation = rot
-	parent.add_child(mi)
-	return mi
-
-func _build_look() -> void:
-	var paint := _m("car_paint", Color(0.78, 0.1, 0.08), 0.35, 0.45)
-	var steel := _m("car_steel", Color(0.22, 0.23, 0.25), 0.45, 0.8)
-	var dark := _m("car_dark", Color(0.08, 0.08, 0.09), 0.7, 0.3)
-	var glass := _m("car_glass", Color(0.1, 0.16, 0.22), 0.1, 0.6)
-	var haz := _m("hazard", Color(1.0, 0.55, 0.1), 0.5)
-	var head := _m("car_head", Color(1.0, 0.95, 0.8), 0.2, 0.0, 4.0)
-	var tail := _m("car_tail", Color(1.0, 0.1, 0.05), 0.3, 0.0, 3.0)
-	# chassis and armoured body
-	_box(Vector3(2.3, 0.45, 5.4), Vector3(0, -0.05, 0), steel)
-	_box(Vector3(2.5, 0.9, 3.0), Vector3(0, 0.6, 1.1), paint)       # rear armour box
-	_box(Vector3(2.4, 0.7, 1.7), Vector3(0, 0.45, -1.7), paint)      # hood
-	_box(Vector3(2.3, 1.0, 1.5), Vector3(0, 1.1, -0.35), paint)      # cab
-	_box(Vector3(2.0, 0.42, 0.06), Vector3(0, 1.22, -1.11), glass, self, Vector3(-0.25, 0, 0))
+func set_model(n: String) -> void:
+	model_name = n
+	if model:
+		model.queue_free()
+	if body_shape:
+		body_shape.queue_free()
+	for g in guns:
+		g.queue_free()
+	wheels.clear()
+	guns.clear()
+	var ps: PackedScene = load("res://cars/car_%s.glb" % n)
+	model = ps.instantiate()
+	model.rotation.y = PI / 2          # Wreck Rally models face +X; this game drives along -Z
+	add_child(model)
+	var aabb := AABB()
+	var first := true
+	var hood: Node3D = null
+	for c in _all(model):
+		if c.name == "A_hood":
+			hood = c
+		elif c.name.begins_with("opt_"):
+			c.visible = false
+		elif c is MeshInstance3D:
+			_paint(c)
+			if c.name.begins_with("wheel_"):
+				wheels.append([c, (c as Node3D).basis, (c as Node3D).position.x > 0])
+			if c.name == "car_body" or c.name.begins_with("wheel_"):
+				var b: AABB = (model.transform * _xf_to(c, model)) * (c as MeshInstance3D).get_aabb()
+				aabb = b if first else aabb.merge(b)
+				first = false
+	half = aabb.size / 2.0
+	if wheels.size() > 0:
+		var wn: MeshInstance3D = wheels[0][0]
+		wheel_r = (wn.get_aabb().size.y * wn.scale.y) / 2.0
+	body_shape = CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(aabb.size.x, aabb.size.y * 0.8, aabb.size.z)
+	body_shape.shape = bs
+	body_shape.position = Vector3(aabb.get_center().x, aabb.position.y + bs.size.y / 2.0, aabb.get_center().z)
+	add_child(body_shape)
+	mass = clamp(aabb.size.x * aabb.size.z * aabb.size.y * 260.0, 1400.0, 9000.0)
+	engine_force = mass * 13.0
+	var hp := Vector3(0, 1.1, -half.z * 0.5)
+	if hood:
+		hp = model.transform * _xf_to(hood, model).origin
 	for s in [-1, 1]:
-		_box(Vector3(0.06, 0.32, 0.9), Vector3(s * 1.16, 1.2, -0.35), glass)
-		_box(Vector3(0.08, 0.7, 2.8), Vector3(s * 1.28, 0.6, 1.1), steel)     # side armour plates
-		for k in range(4):
-			_box(Vector3(0.1, 0.1, 0.1), Vector3(s * 1.33, 0.85, 0.0 + k * 0.75), _m("rivet", Color(0.6, 0.6, 0.62), 0.3, 0.9))
-		_box(Vector3(0.3, 0.14, 0.08), Vector3(s * 0.85, 0.5, -2.57), head)
-		_box(Vector3(0.35, 0.16, 0.06), Vector3(s * 0.9, 0.55, 2.63), tail)
-	# dozer blade with hazard stripes
-	_box(Vector3(3.6, 1.1, 0.22), Vector3(0, 0.1, -3.2), steel, self, Vector3(0.18, 0, 0))
-	for k in range(7):
-		_box(Vector3(0.28, 1.12, 0.05), Vector3(-1.5 + k * 0.5, 0.1, -3.33), haz if k % 2 == 0 else dark, self, Vector3(0.18, 0, 0))
-	for s in [-1, 1]:
-		_box(Vector3(0.18, 0.18, 0.9), Vector3(s * 0.8, 0.0, -2.75), steel)
-	# roof lightbar
-	_box(Vector3(1.8, 0.12, 0.3), Vector3(0, 1.67, -0.6), dark)
-	for k in range(4):
-		_box(Vector3(0.3, 0.12, 0.26), Vector3(-0.6 + k * 0.4, 1.77, -0.6), _m("lb", Color(1.0, 0.7, 0.2), 0.3, 0.0, 3.0))
-	# big wheels
-	for x in [-1.3, 1.3]:
-		for z in [-1.7, 1.7]:
-			var w := Node3D.new()
-			w.position = Vector3(x, -0.15, z)
-			add_child(w)
-			var t = MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.72
-			cm.bottom_radius = 0.72
-			cm.height = 0.6
-			t.mesh = cm
-			t.rotation_degrees.z = 90
-			t.material_override = _m("tire", Color(0.06, 0.06, 0.06), 0.95, 0.0)
-			w.add_child(t)
-			var r := MeshInstance3D.new()
-			var rm := CylinderMesh.new()
-			rm.top_radius = 0.42
-			rm.bottom_radius = 0.42
-			rm.height = 0.62
-			r.mesh = rm
-			r.rotation_degrees.z = 90
-			r.material_override = _m("rim", Color(0.8, 0.8, 0.82), 0.25, 0.9)
-			w.add_child(r)
-			for k in range(5):
-				_box(Vector3(0.64, 0.08, 0.14), Vector3(0, 0, 0), _m("lug", Color(0.15, 0.15, 0.16), 0.4, 0.8), w, Vector3(k * PI / 5, 0, 0))
-			wheels.append(w)
-	# turret with twin guns on the rear armour box
-	turret = Node3D.new()
-	turret.position = Vector3(0, 1.15, 1.0)
-	add_child(turret)
-	_box(Vector3(1.0, 0.35, 1.0), Vector3(0, 0.12, 0), steel, turret)
-	_box(Vector3(0.7, 0.3, 0.8), Vector3(0, 0.42, 0.05), paint, turret)
-	for s in [-1, 1]:
-		var g := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.07
-		cm.bottom_radius = 0.09
-		cm.height = 1.3
-		g.mesh = cm
-		g.rotation_degrees.x = 90
-		g.position = Vector3(s * 0.22, 0.42, -0.85)
-		g.material_override = steel
-		turret.add_child(g)
+		var g := Node3D.new()
+		g.position = hp + Vector3(s * min(half.x * 0.55, 0.6), 0.12, 0)
+		add_child(g)
+		_gun_mesh(g)
 		guns.append(g)
+
+func _all(n: Node) -> Array:
+	var out := []
+	for c in n.get_children():
+		out.append(c)
+		out.append_array(_all(c))
+	return out
+
+func _xf_to(n: Node3D, root: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var p: Node = n
+	while p and p != root:
+		t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
+
+func _paint(mi: MeshInstance3D) -> void:
+	var m := mi.mesh
+	for i in range(m.get_surface_count()):
+		var sm: Material = m.surface_get_material(i)
+		if sm == null or not (sm is StandardMaterial3D):
+			continue
+		var nm := String(sm.resource_name).get_slice(".", 0)
+		if nm in ["paint", "paintT", "kitP"]:
+			var d: StandardMaterial3D = sm.duplicate()
+			d.albedo_color = paint_col if nm != "paintT" else paint_col.lightened(0.15)
+			d.metallic = 0.45
+			d.roughness = 0.3
+			mi.set_surface_override_material(i, d)
+		elif nm == "glassX":
+			var d2: StandardMaterial3D = sm.duplicate()
+			d2.albedo_color = Color(0.06, 0.09, 0.12)
+			d2.metallic = 0.6
+			d2.roughness = 0.08
+			d2.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			mi.set_surface_override_material(i, d2)
+
+func _gun_mesh(g: Node3D) -> void:
+	var steel: StandardMaterial3D = main.mat("gun_steel", Color(0.16, 0.17, 0.19), 0.4, 0.85)
+	var base := MeshInstance3D.new()
+	base.mesh = main.bmesh(Vector3(0.34, 0.16, 0.5))
+	base.material_override = steel
+	g.add_child(base)
+	var b := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.045
+	cm.bottom_radius = 0.06
+	cm.height = 0.9
+	b.mesh = cm
+	b.rotation_degrees.x = 90
+	b.position = Vector3(0, 0.08, -0.55)
+	b.material_override = steel
+	g.add_child(b)
 
 func _setup_input() -> void:
 	var binds := {
 		"gas": [KEY_W, KEY_UP], "brake": [KEY_S, KEY_DOWN], "left": [KEY_A, KEY_LEFT], "right": [KEY_D, KEY_RIGHT],
-		"handbrake": [KEY_SPACE], "reset": [KEY_R], "fire_key": [KEY_F],
+		"handbrake": [KEY_SPACE], "reset": [KEY_R], "fire_key": [KEY_F], "next_car": [KEY_C], "prev_car": [KEY_X],
 	}
 	for a in binds:
 		if not InputMap.has_action(a):
@@ -148,7 +157,7 @@ func _setup_input() -> void:
 				var ev := InputEventKey.new()
 				ev.physical_keycode = k
 				InputMap.action_add_event(a, ev)
-	var pads := {"handbrake": JOY_BUTTON_A, "reset": JOY_BUTTON_Y}
+	var pads := {"handbrake": JOY_BUTTON_A, "reset": JOY_BUTTON_Y, "next_car": JOY_BUTTON_DPAD_RIGHT, "prev_car": JOY_BUTTON_DPAD_LEFT}
 	for a in pads:
 		var ev := InputEventJoypadButton.new()
 		ev.button_index = pads[a]
@@ -164,29 +173,25 @@ func _physics_process(delta: float) -> void:
 	var v := linear_velocity
 	var fs := v.dot(fwd)
 	var ls := v.dot(right)
-	# inputs: keyboard plus controller (left stick steers, triggers drive)
 	var throttle := Input.get_action_strength("gas") - Input.get_action_strength("brake")
 	throttle += _pad_axis(JOY_AXIS_TRIGGER_RIGHT) - _pad_axis(JOY_AXIS_TRIGGER_LEFT)
 	var steer := Input.get_action_strength("right") - Input.get_action_strength("left") + _pad_axis(JOY_AXIS_LEFT_X)
 	throttle = clamp(throttle, -1.0, 1.0)
 	steer = clamp(steer, -1.0, 1.0)
 	var hb := Input.is_action_pressed("handbrake")
-	var grounded := global_position.y < 1.6
-	if grounded:
+	if global_position.y < 2.0:
 		var pull := engine_force * throttle
 		if throttle < 0 and fs > 2.0:
-			pull = engine_force * 1.6 * throttle          # brakes bite harder than the engine
+			pull = engine_force * 1.6 * throttle
 		if abs(fs) > top_speed and sign(fs) == sign(throttle):
 			pull = 0.0
 		if throttle > 0 and fs < -0.5:
 			pull = engine_force * 1.4 * throttle
 		apply_central_force(fwd * pull)
-		# side grip: kills sliding, less with the handbrake for big skids
-		var g := grip * (0.25 if hb else 1.0)
+		var g := grip * (0.22 if hb else 1.0)
 		apply_central_force(-right * ls * mass * g * 0.5)
 		if hb:
-			apply_central_force(-fwd * fs * mass * 0.6)
-		# steering scales with speed and flips in reverse
+			apply_central_force(-fwd * fs * mass * 0.5)
 		var sf: float = clamp(abs(fs) / 6.0, 0.0, 1.0) * sign(fs if abs(fs) > 0.5 else 1.0)
 		var want := -steer * steer_rate * sf * (1.35 if hb else 1.0)
 		angular_velocity.y = lerp(angular_velocity.y, want, min(1.0, delta * 6.0))
@@ -195,37 +200,31 @@ func _physics_process(delta: float) -> void:
 		rotation = Vector3(0, rotation.y, 0)
 		linear_velocity = Vector3.ZERO
 		angular_velocity = Vector3.ZERO
-	# wheels roll with the ground speed, fronts steer
-	spin += fs * delta / 0.72
-	for i in range(wheels.size()):
-		var w: Node3D = wheels[i]
-		w.rotation = Vector3(-spin, (steer * 0.45 if w.position.z < 0 else 0.0), 0)
-	# the blade ploughs ahead: at speed, walls in front give way before the truck stops dead
+	spin += fs * delta / max(wheel_r, 0.2)
+	for w in wheels:
+		var n: Node3D = w[0]
+		var st := steer * 0.45 if w[2] else 0.0
+		n.basis = Basis(Vector3.UP, -st) * w[1] * Basis(Vector3(0, 0, 1), -spin)
 	if fs > 4.0:
-		var n: int = main.break_at(global_position + fwd * (3.6 + fs * 0.05) + Vector3(0, 0.8, 0), 1.4 + fs * 0.04, v * 0.14 + Vector3(0, 1.5, 0), fs * 0.3)
-		if n > 0:
-			linear_velocity *= maxf(0.8, 1.0 - n * 0.025)      # every wall we go through costs speed
-	# smashing: anything we hit hard enough breaks around the contact point
-	var st := PhysicsServer3D.body_get_direct_state(get_rid())
-	if st:
+		var ahead := global_position + fwd * (half.z + 0.6 + fs * 0.05) + Vector3(0, 0.8, 0)
+		var n2: int = main.break_at(ahead, max(half.x, 1.0) + 0.3 + fs * 0.04, v * 0.14 + Vector3(0, 1.5, 0), fs * 0.3 * mass / 3000.0)
+		if n2 > 0:
+			linear_velocity *= maxf(0.8, 1.0 - n2 * 0.025 * 3000.0 / mass)
+	var st2 := PhysicsServer3D.body_get_direct_state(get_rid())
+	if st2:
 		var speed := v.length()
-		for i in range(st.get_contact_count()):
-			var c := st.get_contact_collider_object(i)
+		for i in range(st2.get_contact_count()):
+			var c := st2.get_contact_collider_object(i)
 			if c == null:
 				continue
-			var p := st.get_contact_collider_position(i)
+			var p := st2.get_contact_collider_position(i)
 			if c is RigidBody3D and c.is_in_group("piece"):
-				# hitting fast smashes through; pushing on the gas grinds through slower
-				var push := absf(throttle) * 0.22
-				main.break_at(p, 0.9 + speed * 0.05, (v + fwd * 4.0 * throttle) * 0.12 + Vector3(0, 1.0, 0), speed * 0.35 + push)
+				main.break_at(p, 0.9 + speed * 0.05, (v + fwd * 4.0 * throttle) * 0.12 + Vector3(0, 1.0, 0), speed * 0.35 + absf(throttle) * 0.22)
 			elif c is RigidBody3D and c.is_in_group("explosive") and speed > 6.0:
 				main.hit_explosive(c, speed * 0.25)
-				if c.freeze == false:
-					c.apply_central_impulse(v.normalized() * speed * 120.0)
 	_aim_and_fire(delta)
 
 func _aim_and_fire(delta: float) -> void:
-	# aim with the mouse on the ground, or the right stick
 	var rx := _pad_axis(JOY_AXIS_RIGHT_X)
 	var ry := _pad_axis(JOY_AXIS_RIGHT_Y)
 	if abs(rx) + abs(ry) > 0.3:
@@ -245,17 +244,18 @@ func _aim_and_fire(delta: float) -> void:
 			if a.length() > 0.5:
 				aim_dir = a.normalized()
 	var local = global_transform.basis.inverse() * aim_dir
-	turret.rotation.y = lerp_angle(turret.rotation.y, atan2(-local.x, -local.z), min(1.0, delta * 14.0))
+	var yaw: float = clamp(atan2(-local.x, -local.z), -1.2, 1.2)
+	for g in guns:
+		g.rotation.y = lerp_angle(g.rotation.y, yaw, min(1.0, delta * 14.0))
 	fire_t -= delta
 	var firing := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or Input.is_action_pressed("fire_key") or Input.is_joy_button_pressed(0, JOY_BUTTON_RIGHT_SHOULDER)
-	if firing and fire_t <= 0.0:
+	if firing and fire_t <= 0.0 and guns.size() == 2:
 		fire_t = 0.075
 		gun_side = -gun_side
-		var g: MeshInstance3D = guns[0 if gun_side < 0 else 1]
-		var from := g.global_position + (-g.global_transform.basis.y) * 0.0
-		var dir := (-turret.global_transform.basis.z).normalized()
+		var g: Node3D = guns[0 if gun_side < 0 else 1]
+		var dir: Vector3 = (-g.global_transform.basis.z).normalized()
 		dir = (dir + Vector3(randf_range(-0.03, 0.03), 0, randf_range(-0.03, 0.03))).normalized()
-		from = turret.global_position + Vector3(0, 0.42, 0) + turret.global_transform.basis.x * 0.22 * gun_side + dir * 1.4
+		var from: Vector3 = g.global_position + dir * 1.1 + Vector3(0, 0.08, 0)
 		var q := PhysicsRayQueryParameters3D.create(from, from + dir * 70.0)
 		q.exclude = [get_rid()]
 		var res := get_world_3d().direct_space_state.intersect_ray(q)

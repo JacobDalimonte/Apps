@@ -1,26 +1,31 @@
 extends Node3D
-# Wreck Rally Rampage: a top-down 3D test block.
-# One suburban street, breakable houses, a gas station, explosive props and a heavy armoured truck.
+# Wreck Rally Rampage: a top-down 3D destruction game.
+# A suburban town where almost everything breaks: houses wall by wall, fences, trees, lamps, signs, cars.
 
 const CarScript = preload("res://car.gd")
+const TownScript = preload("res://town.gd")
 
 const PIECE_LAYER := 2
-const ACTIVE_CAP := 420          # most loose debris pieces simulated at once
-const SETTLE_TIME := 7.0         # seconds before loose debris settles into rubble
+const ACTIVE_CAP := 450          # most loose debris pieces simulated at once
+const SETTLE_TIME := 6.0         # seconds before loose debris settles into rubble
+const CARS := ["rustbucket", "gnat", "scoop", "stinger", "soccer-mom", "cabbie", "brick", "mule", "hook", "bulldog", "dune-bug", "switchblade", "rattler", "hearse", "fang", "stretch", "juggernaut", "garbage-king", "thunder-bus", "hellfire", "voidrunner", "comet", "warhorse", "rocket-sled", "phantom"]
 
 var car: RigidBody3D
+var car_i := 12
 var cam: Camera3D
 var sun: DirectionalLight3D
 var env: Environment
 var hud_label: Label
 var hud_goal: Label
 var hud_tip: Label
+var hud_car: Label
 var mats := {}
 var box_meshes := {}
-var houses: Array = []           # each: {node, pieces, walls, roof, total, alive_walls, target, done, burning, beacon}
+var houses: Array = []           # breakable groups: {node, pieces, walls, alive_walls, roof, target, done, burning, beacon, collapsed}
+var props: Dictionary            # loose street furniture shares one group
 var active: Array = []           # loose pieces: [body, time]
-var explosives: Array = []       # each: {node, hp, pos, r, power, kind, dead}
-var fires: Array = []            # each: {node, t, pos}
+var explosives: Array = []
+var fires: Array = []
 var lamps: Array = []
 var shake := 0.0
 var cam_pos := Vector3.ZERO
@@ -31,24 +36,25 @@ var night := 0.0
 var shot_mode := false
 var shot_t := 0.0
 var shots_taken := 0
+var testing := false
 
 func _ready() -> void:
 	randomize()
 	shot_mode = OS.get_environment("KD_SHOT") != ""
+	testing = OS.get_environment("KD_TEST") != ""
 	_setup_env()
-	_build_ground()
-	_build_town()
-	_spawn_car(Vector3(-22, 1.2, 2) if (shot_mode or OS.get_environment("KD_TEST") != "") else Vector3(0, 1.2, 14))
+	props = new_group(self, false)
+	TownScript.new(self).build()
+	_spawn_car(Vector3(-24, 1.2, 2) if (shot_mode or testing) else Vector3(0, 1.2, 14))
 	_build_hud()
 	cam = Camera3D.new()
-	cam.fov = 42
-	cam.far = 400
+	cam.fov = 38
+	cam.far = 500
 	add_child(cam)
 	cam.current = true
 	cam_pos = car.global_position
 	_update_goal()
 
-# ---------------------------------------------------------------- look
 func _setup_env() -> void:
 	var we := WorldEnvironment.new()
 	env = Environment.new()
@@ -134,87 +140,16 @@ func solid(parent: Node3D, size: Vector3, pos: Vector3, m: Material) -> StaticBo
 	parent.add_child(sb)
 	return sb
 
-# ---------------------------------------------------------------- ground and streets
-func _build_ground() -> void:
-	var g := Node3D.new()
-	add_child(g)
-	var grass := mat("grass", Color(0.24, 0.42, 0.16), 0.95)
-	var road := mat("road", Color(0.11, 0.11, 0.12), 0.9)
-	var walk := mat("walk", Color(0.5, 0.49, 0.46), 0.9)
-	var line := mat("line", Color(0.95, 0.82, 0.25), 0.6)
-	var white := mat("white", Color(0.92, 0.92, 0.9), 0.6)
-	solid(g, Vector3(240, 1, 240), Vector3(0, -0.5, 0), grass)
-	# low grassy berms keep you in town
-	for s in [-1, 1]:
-		solid(g, Vector3(240, 3, 4), Vector3(0, 1.0, s * 82), mat("berm", Color(0.28, 0.45, 0.2), 0.95))
-		solid(g, Vector3(4, 3, 240), Vector3(s * 82, 1.0, 0), mat("berm", Color(0.28, 0.45, 0.2), 0.95))
-	# main street along X, cross street along Z
-	deco(g, Vector3(240, 0.04, 12), Vector3(0, 0.02, 0), road)
-	deco(g, Vector3(12, 0.041, 240), Vector3(0, 0.02, 0), road)
-	for s in [-1, 1]:
-		deco(g, Vector3(240, 0.12, 2.4), Vector3(0, 0.06, s * 7.2), walk)
-		deco(g, Vector3(2.4, 0.121, 240), Vector3(s * 7.2, 0.06, 0), walk)
-	for i in range(-28, 29):
-		if abs(i) < 2:
-			continue
-		deco(g, Vector3(2.2, 0.05, 0.18), Vector3(i * 4.2, 0.045, 0), line)
-		deco(g, Vector3(0.18, 0.051, 2.2), Vector3(0, 0.045, i * 4.2), line)
-	# crosswalk stripes
-	for k in range(-4, 5):
-		deco(g, Vector3(0.6, 0.052, 3.0), Vector3(k * 1.2, 0.047, 9.8), white)
-		deco(g, Vector3(0.6, 0.052, 3.0), Vector3(k * 1.2, 0.047, -9.8), white)
 
-# ---------------------------------------------------------------- town layout
-func _build_town() -> void:
-	var palettes := [
-		[Color(0.86, 0.80, 0.66), Color(0.45, 0.2, 0.16)],
-		[Color(0.62, 0.74, 0.84), Color(0.25, 0.27, 0.3)],
-		[Color(0.92, 0.9, 0.86), Color(0.36, 0.22, 0.14)],
-		[Color(0.78, 0.55, 0.42), Color(0.3, 0.3, 0.32)],
-		[Color(0.7, 0.78, 0.62), Color(0.42, 0.18, 0.15)],
-		[Color(0.88, 0.76, 0.48), Color(0.26, 0.28, 0.3)],
-	]
-	# houses along the main street, both sides, both directions from the crossing
-	var spots := [
-		[Vector3(-22, 0, -18), PI], [Vector3(-38, 0, -18), PI], [Vector3(-54, 0, -18), PI],
-		[Vector3(22, 0, -18), PI], [Vector3(38, 0, -18), PI],
-		[Vector3(-22, 0, 18), 0.0], [Vector3(-38, 0, 18), 0.0], [Vector3(22, 0, 18), 0.0],
-		[Vector3(54, 0, -18), PI], [Vector3(-54, 0, 18), 0.0],
-	]
-	var i := 0
-	for s in spots:
-		var p: Array = palettes[i % palettes.size()]
-		var w := 9 if i % 3 else 11
-		var d = 7 + (i % 2)
-		_build_house(s[0], s[1], w, d, 2 if i % 4 == 1 else 1, p[0], p[1], i % 2 == 0)
-		_build_yard(s[0], s[1], w, d, i)
-		i += 1
-	_build_shop(Vector3(40, 0, 20), 0.0)
-	_build_gas_station(Vector3(-24, 0, 36))
-	# parked cars along the curb
-	for x in [-46, -30, 30, 46, -62]:
-		_parked_car(Vector3(x, 0, -4.4), 0.0)
-	for x in [-14, 16, 60]:
-		_parked_car(Vector3(x, 0, 4.4), PI)
-	# trees and street lamps
-	for x in range(-66, 70, 12):
-		if abs(x) < 12:
-			continue
-		_tree(Vector3(x + 3, 0, -9.6))
-		_tree(Vector3(x - 3, 0, 9.6))
-		_lamp(Vector3(x, 0, -8.6 if (x / 12) % 2 == 0 else 8.6))
-	for z in range(-60, 64, 14):
-		if abs(z) < 14:
-			continue
-		_tree(Vector3(-9.6, 0, z))
-		_tree(Vector3(9.6, 0, z + 5))
-
-func _new_house(root: Node3D, target: bool) -> Dictionary:
+# ---------------------------------------------------------------- breakable groups and pieces
+func new_group(root: Node3D, target: bool) -> Dictionary:
 	var h := {"node": root, "pieces": [], "walls": 0, "alive_walls": 0, "roof": [], "total": 0, "target": target, "done": false, "burning": -1.0, "beacon": null, "collapsed": false}
 	houses.append(h)
+	if target:
+		targets_total += 1
 	return h
 
-func _piece(h: Dictionary, parent: Node3D, size: Vector3, pos: Vector3, m: Material, kind: String, rot := Vector3.ZERO, hp := 3.0) -> RigidBody3D:
+func piece(h: Dictionary, parent: Node, size: Vector3, pos: Vector3, mt: Material, kind: String, rot := Vector3.ZERO, hp := 3.0) -> RigidBody3D:
 	var rb := RigidBody3D.new()
 	rb.freeze = true
 	rb.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
@@ -230,12 +165,12 @@ func _piece(h: Dictionary, parent: Node3D, size: Vector3, pos: Vector3, m: Mater
 	rb.add_child(cs)
 	var mi := MeshInstance3D.new()
 	mi.mesh = bmesh(size)
-	mi.material_override = m
+	mi.material_override = mt
 	rb.add_child(mi)
 	rb.set_meta("house", h)
 	rb.set_meta("kind", kind)
 	rb.set_meta("hp", hp)
-	rb.set_meta("col", (m as StandardMaterial3D).albedo_color)
+	rb.set_meta("col", (mt as StandardMaterial3D).albedo_color if mt is StandardMaterial3D else Color(0.6, 0.6, 0.6))
 	rb.add_to_group("piece")
 	parent.add_child(rb)
 	h.pieces.append(rb)
@@ -247,244 +182,100 @@ func _piece(h: Dictionary, parent: Node3D, size: Vector3, pos: Vector3, m: Mater
 		h.roof.append(rb)
 	return rb
 
-func _build_house(origin: Vector3, yaw: float, w: int, d: int, floors: int, siding: Color, roof_col: Color, target: bool) -> void:
-	var root := Node3D.new()
-	root.position = origin
-	root.rotation.y = yaw
-	add_child(root)
-	var h := _new_house(root, target)
-	var sid := mat("sid_%s" % siding.to_html(), siding, 0.8)
-	var trim := mat("trim", Color(0.95, 0.95, 0.93), 0.6)
-	var glass := mat("glass", Color(0.32, 0.45, 0.58), 0.15, 0.3)
-	var door := mat("door_%s" % roof_col.to_html(), roof_col.darkened(0.1), 0.6)
-	var rf := mat("roof_%s" % roof_col.to_html(), roof_col, 0.75)
-	var found := mat("found", Color(0.5, 0.49, 0.47), 0.9)
-	deco(root, Vector3(w + 0.4, 0.3, d + 0.4), Vector3(0, 0.15, 0), found)
-	var ph := 1.25            # panel height
-	var t = 0.28             # wall thickness
-	var hgt := floors * 2
-	# front (facing the street, -Z in local space) and back walls
-	for side in [-1, 1]:
-		for x in range(w):
-			for y in range(hgt):
-				var px := -w / 2.0 + x + 0.5
-				var py := 0.3 + y * ph + ph / 2.0
-				var win = (y % 2 == 1) and (x % 3 == 1) and x != w / 2
-				var is_door = side == -1 and y == 0 and x == w / 2
-				var m: Material = sid
-				if win:
-					m = glass
-				elif is_door:
-					m = door
-				_piece(h, root, Vector3(1.0, ph, t), Vector3(px, py, side * d / 2.0), m, "wall", Vector3.ZERO, 2.0 if win else 3.0)
-		# trim band along the top of each wall
-		deco(root, Vector3(w + 0.1, 0.12, t + 0.06), Vector3(0, 0.3 + hgt * ph, side * d / 2.0), trim)
-	# side walls
-	for side in [-1, 1]:
-		for z in range(1, d - 0 - 1 + 1):
-			if z >= d:
-				continue
-			for y in range(hgt):
-				var pz := -d / 2.0 + z
-				var py := 0.3 + y * ph + ph / 2.0
-				var win = (y % 2 == 1) and (z % 3 == 2)
-				_piece(h, root, Vector3(t, ph, 1.0), Vector3(side * (w / 2.0 - t / 2.0), py, pz), glass if win else sid, "wall", Vector3.ZERO, 2.0 if win else 3.0)
-	# pitched roof from slabs
-	var top := 0.3 + hgt * ph
-	var rise := 2.0
-	var half := d / 2.0 + 0.5
-	var slope := atan2(rise, half)
-	var slab_len := sqrt(rise * rise + half * half) / 2.0
-	for side in [-1, 1]:
-		for x in range(w + 1):
-			for k in range(2):
-				var along := (k + 0.5) * slab_len
-				var cz = side * (half - cos(slope) * along)
-				var cy := top + sin(slope) * along + 0.1
-				_piece(h, root, Vector3(1.0, 0.18, slab_len + 0.02), Vector3(-w / 2.0 + x, cy, cz), rf, "roof", Vector3(side * slope, 0, 0), 2.0)
-	# chimney
-	_piece(h, root, Vector3(0.7, 1.6, 0.7), Vector3(w / 2.0 - 1.5, top + 1.6, 1.0), mat("brick", Color(0.55, 0.25, 0.2), 0.9), "roof", Vector3.ZERO, 4.0)
-	if target:
-		targets_total += 1
-		var b := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.0
-		cyl.bottom_radius = 0.7
-		cyl.height = 1.2
-		b.mesh = cyl
-		b.material_override = mat("beacon", Color(1.0, 0.35, 0.15), 0.4, 0.0, 3.0)
-		b.position = origin + Vector3(0, top + rise + 3.2, 0)
-		b.rotation_degrees.x = 180
-		add_child(b)
-		h.beacon = b
-
-func _build_yard(origin: Vector3, yaw: float, w: int, d: int, i: int) -> void:
-	var root := Node3D.new()
-	root.position = origin
-	root.rotation.y = yaw
-	add_child(root)
-	var h := _new_house(root, false)
-	var fence := mat("fence", Color(0.9, 0.88, 0.82), 0.7)
-	# picket fence around the back and sides of the lot
-	var fw := w + 5
-	for x in range(-fw / 2, fw / 2 + 1):
-		_piece(h, root, Vector3(0.9, 0.9, 0.1), Vector3(x, 0.45, d / 2.0 + 3.0), fence, "fence", Vector3.ZERO, 1.0)
-	for z in range(-int(d / 2.0) + 1, int(d / 2.0) + 3):
-		for side in [-1, 1]:
-			_piece(h, root, Vector3(0.1, 0.9, 0.9), Vector3(side * (fw / 2.0 + 0.5), 0.45, z), fence, "fence", Vector3.ZERO, 1.0)
-	# mailbox at the curb
-	_piece(h, root, Vector3(0.35, 0.3, 0.5), Vector3(-w / 2.0 + 1, 1.0, -d / 2.0 - 5.2), mat("mail", Color(0.2, 0.25, 0.6), 0.5), "fence", Vector3.ZERO, 1.0)
-	_piece(h, root, Vector3(0.08, 0.9, 0.08), Vector3(-w / 2.0 + 1, 0.45, -d / 2.0 - 5.2), fence, "fence", Vector3.ZERO, 1.0)
-	# propane tank behind every other house
-	if i % 2 == 0:
-		_propane(origin + Vector3(w / 2.0 + 1.5, 0, 0).rotated(Vector3.UP, yaw))
-	# a shed in some back yards
-	if i % 3 == 0:
-		var sh := Node3D.new()
-		sh.position = origin + Vector3(-w / 2.0 + 1.5, 0, d / 2.0 + 1.5).rotated(Vector3.UP, yaw)
-		sh.rotation.y = yaw
-		add_child(sh)
-		var hs := _new_house(sh, false)
-		var wood := mat("shed", Color(0.55, 0.38, 0.24), 0.9)
-		for x in range(3):
-			for side in [-1, 1]:
-				_piece(hs, sh, Vector3(1.0, 1.1, 0.15), Vector3(x - 1, 0.55, side * 1.0), wood, "wall")
-		for z in [-0.5, 0.5]:
-			for side in [-1, 1]:
-				_piece(hs, sh, Vector3(0.15, 1.1, 1.0), Vector3(side * 1.5, 0.55, z), wood, "wall")
-		for x in range(3):
-			_piece(hs, sh, Vector3(1.0, 0.12, 2.4), Vector3(x - 1, 1.2, 0), mat("shedroof", Color(0.3, 0.3, 0.32), 0.8), "roof")
-
-func _build_shop(origin: Vector3, yaw: float) -> void:
-	var root := Node3D.new()
-	root.position = origin
-	root.rotation.y = yaw
-	add_child(root)
-	var h := _new_house(root, true)
-	targets_total += 1
-	var brick := mat("shopbrick", Color(0.62, 0.3, 0.22), 0.9)
-	var glass := mat("glass", Color(0.32, 0.45, 0.58), 0.15, 0.3)
-	var w := 14
-	var d = 10
-	for side in [-1, 1]:
-		for x in range(w):
-			for y in range(3):
-				var win = side == -1 and y < 2 and x > 1 and x < w - 2
-				_piece(h, root, Vector3(1.0, 1.3, 0.35), Vector3(-w / 2.0 + x + 0.5, 0.65 + y * 1.3, side * d / 2.0), glass if win else brick, "wall", Vector3.ZERO, 2.0 if win else 5.0)
-	for side in [-1, 1]:
-		for z in range(1, d):
-			for y in range(3):
-				_piece(h, root, Vector3(0.35, 1.3, 1.0), Vector3(side * (w / 2.0 - 0.17), 0.65 + y * 1.3, -d / 2.0 + z), brick, "wall", Vector3.ZERO, 5.0)
-	for x in range(w / 2):
-		for z in range(d / 2):
-			_piece(h, root, Vector3(2.0, 0.25, 2.0), Vector3(-w / 2.0 + x * 2 + 1, 4.05, -d / 2.0 + z * 2 + 1), mat("flatroof", Color(0.35, 0.35, 0.37), 0.9), "roof", Vector3.ZERO, 3.0)
-	# awning and sign
-	deco(root, Vector3(w - 2, 0.15, 1.6), Vector3(0, 2.9, -d / 2.0 - 0.8), mat("awning", Color(0.85, 0.2, 0.18), 0.6))
-	deco(root, Vector3(6, 1.0, 0.2), Vector3(0, 4.6, -d / 2.0), mat("sign", Color(1.0, 0.85, 0.3), 0.4, 0.0, 1.5))
+func beacon(p: Vector3) -> void:
+	var h: Dictionary = houses[houses.size() - 1]
+	for i in range(houses.size() - 1, -1, -1):
+		if houses[i].target and houses[i].beacon == null:
+			h = houses[i]
+			break
 	var b := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.0
-	cyl.bottom_radius = 0.7
-	cyl.height = 1.2
+	cyl.bottom_radius = 0.8
+	cyl.height = 1.4
 	b.mesh = cyl
 	b.material_override = mat("beacon", Color(1.0, 0.35, 0.15), 0.4, 0.0, 3.0)
-	b.position = origin + Vector3(0, 7.5, 0)
+	b.position = p
 	b.rotation_degrees.x = 180
 	add_child(b)
 	h.beacon = b
 
-func _build_gas_station(origin: Vector3) -> void:
-	var root := Node3D.new()
-	root.position = origin
-	add_child(root)
-	deco(root, Vector3(22, 0.06, 16), Vector3(0, 0.03, 0), mat("conc", Color(0.55, 0.55, 0.54), 0.9))
-	# canopy on four posts, breakable
-	var h := _new_house(root, true)
-	targets_total += 1
-	var post := mat("post", Color(0.9, 0.9, 0.92), 0.5, 0.2)
-	for x in [-6, 6]:
-		for z in [-3, 3]:
-			_piece(h, root, Vector3(0.5, 4.2, 0.5), Vector3(x, 2.1, z), post, "wall", Vector3.ZERO, 6.0)
-	for x in range(-7, 8, 2):
-		for z in [-3, 0, 3]:
-			_piece(h, root, Vector3(2.0, 0.5, 3.0), Vector3(x, 4.45, z), mat("canopy", Color(0.12, 0.5, 0.78), 0.5), "roof", Vector3.ZERO, 3.0)
-	deco(root, Vector3(15.0, 0.06, 8.6), Vector3(0, 4.17, 0), mat("canlight", Color(1.0, 0.98, 0.9), 0.4, 0.0, 1.6))
-	# pumps: each one explodes
-	for x in [-3.5, 3.5]:
-		for z in [-1.5, 1.5]:
-			_explosive(origin + Vector3(x, 0, z), "pump")
-	# big fuel tank behind the station
-	_explosive(origin + Vector3(0, 0, 9.5), "tank")
-	var b := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.0
-	cyl.bottom_radius = 0.7
-	cyl.height = 1.2
-	b.mesh = cyl
-	b.material_override = mat("beacon", Color(1.0, 0.35, 0.15), 0.4, 0.0, 3.0)
-	b.position = origin + Vector3(0, 8.0, 0)
-	b.rotation_degrees.x = 180
-	add_child(b)
-	h.beacon = b
+func all_nodes(n: Node) -> Array:
+	var out := []
+	for c in n.get_children():
+		out.append(c)
+		out.append_array(all_nodes(c))
+	return out
 
-# ---------------------------------------------------------------- props
-func _tree(p: Vector3) -> void:
-	var t = StaticBody3D.new()
-	t.position = p
-	add_child(t)
-	var cs := CollisionShape3D.new()
-	var sh := CylinderShape3D.new()
-	sh.radius = 0.3
-	sh.height = 3.0
-	cs.shape = sh
-	cs.position.y = 1.5
-	t.add_child(cs)
-	var trunk := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.18
-	cm.bottom_radius = 0.26
-	cm.height = 2.4
-	trunk.mesh = cm
-	trunk.position.y = 1.2
-	trunk.material_override = mat("bark", Color(0.36, 0.25, 0.16), 0.95)
-	t.add_child(trunk)
-	for k in range(3):
-		var leaf := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		var r := randf_range(1.2, 1.7)
-		sm.radius = r
-		sm.height = r * 1.8
-		leaf.mesh = sm
-		leaf.position = Vector3(randf_range(-0.5, 0.5), 2.8 + k * 0.6, randf_range(-0.5, 0.5))
-		leaf.material_override = mat("leaf%d" % (k % 2), Color(0.22, 0.45, 0.18) if k % 2 == 0 else Color(0.28, 0.52, 0.2), 0.9)
-		t.add_child(leaf)
+func xf_to(n: Node3D, root: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var p: Node = n
+	while p and p != root:
+		t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
 
-func _lamp(p: Vector3) -> void:
-	var n := Node3D.new()
-	n.position = p
-	add_child(n)
-	var pole := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.08
-	cm.bottom_radius = 0.1
-	cm.height = 5.5
-	pole.mesh = cm
-	pole.position.y = 2.75
-	pole.material_override = mat("pole", Color(0.25, 0.27, 0.3), 0.5, 0.6)
-	n.add_child(pole)
-	var head := deco(n, Vector3(0.7, 0.18, 0.35), Vector3(0, 5.5, 0), mat("lamphead", Color(1.0, 0.86, 0.55), 0.4, 0.0, 0.0))
-	var l := OmniLight3D.new()
-	l.position.y = 5.1
-	l.omni_range = 14
-	l.light_color = Color(1.0, 0.8, 0.5)
-	l.light_energy = 0.0
-	n.add_child(l)
-	lamps.append([l, head])
+func paint_mesh(mi: MeshInstance3D, col: Color) -> void:
+	var mm := mi.mesh
+	for i in range(mm.get_surface_count()):
+		var sm: Material = mm.surface_get_material(i)
+		if sm == null or not (sm is StandardMaterial3D):
+			continue
+		var nm := String(sm.resource_name).get_slice(".", 0)
+		if nm in ["paint", "paintT", "kitP"]:
+			var d: StandardMaterial3D = sm.duplicate()
+			d.albedo_color = col
+			d.metallic = 0.4
+			d.roughness = 0.35
+			mi.set_surface_override_material(i, d)
+		elif nm == "glassX":
+			var d2: StandardMaterial3D = sm.duplicate()
+			d2.albedo_color = Color(0.06, 0.09, 0.12)
+			d2.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+			d2.roughness = 0.08
+			mi.set_surface_override_material(i, d2)
 
-func _propane(p: Vector3) -> void:
-	_explosive(p, "propane")
+func _char(n: Node) -> void:
+	if n is MeshInstance3D:
+		n.material_override = mat("burnt", Color(0.09, 0.08, 0.08), 0.95)
+	for c in n.get_children():
+		_char(c)
 
-func _explosive(p: Vector3, kind: String) -> void:
+func _spawn_car(p: Vector3) -> void:
+	car = RigidBody3D.new()
+	car.set_script(CarScript)
+	car.position = p
+	car.main = self
+	car.model_name = CARS[car_i]
+	add_child(car)
+
+func _geyser(p: Vector3) -> void:
+	var w := _particles(p + Vector3(0, 0.3, 0), 40, 1.6, _quad_mat("water", Color(1, 1, 1), false), 0.6, 11.0, -12.0, 8, _grad([Color(0.85, 0.92, 1.0, 0.9), Color(0.7, 0.85, 1.0, 0.0)]), false, 2.0)
+	fires.append({"nodes": [w], "t": 9.0, "l": null})
+
+var _scorch_tex: Texture2D
+func _scorch(p: Vector3, r: float) -> void:
+	if _scorch_tex == null:
+		var img := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+		for y in range(128):
+			for x in range(128):
+				var d := Vector2(x - 63.5, y - 63.5).length() / 64.0
+				var a: float = clamp(1.0 - d, 0.0, 1.0)
+				a = pow(a, 0.6) * (0.75 + randf() * 0.25)
+				img.set_pixel(x, y, Color(0.04, 0.035, 0.03, a))
+		_scorch_tex = ImageTexture.create_from_image(img)
+	var dc := Decal.new()
+	dc.texture_albedo = _scorch_tex
+	dc.size = Vector3(r * 2.0, 3.0, r * 2.0)
+	dc.position = Vector3(p.x, 0.5, p.z)
+	dc.rotation.y = randf() * TAU
+	add_child(dc)
+
+func _cycle_car(dir: int) -> void:
+	car_i = (car_i + dir + CARS.size()) % CARS.size()
+	car.set_model(CARS[car_i])
+
+func explosive(p: Vector3, kind: String) -> void:
 	var rb := RigidBody3D.new()
 	rb.freeze = true
 	rb.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
@@ -541,50 +332,6 @@ func _explosive(p: Vector3, kind: String) -> void:
 	rb.set_meta("exp", e)
 	explosives.append(e)
 
-func _parked_car(p: Vector3, yaw: float) -> void:
-	var rb := RigidBody3D.new()
-	rb.position = p + Vector3(0, 0.7, 0)
-	rb.rotation.y = yaw
-	rb.mass = 900
-	rb.collision_layer = 1 | PIECE_LAYER
-	rb.collision_mask = 1 | PIECE_LAYER
-	add_child(rb)
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(1.9, 1.2, 4.2)
-	cs.shape = bs
-	rb.add_child(cs)
-	var cols := [Color(0.75, 0.12, 0.12), Color(0.15, 0.3, 0.6), Color(0.85, 0.85, 0.82), Color(0.2, 0.2, 0.22), Color(0.9, 0.7, 0.2)]
-	var col: Color = cols[randi() % cols.size()]
-	var body := mat("pcar_%s" % col.to_html(), col, 0.35, 0.4)
-	deco(rb, Vector3(1.9, 0.7, 4.2), Vector3(0, -0.15, 0), body)
-	deco(rb, Vector3(1.7, 0.55, 2.2), Vector3(0, 0.45, 0.2), mat("glass", Color(0.32, 0.45, 0.58), 0.15, 0.3))
-	deco(rb, Vector3(1.72, 0.08, 2.0), Vector3(0, 0.74, 0.2), body)
-	for x in [-0.85, 0.85]:
-		for z in [-1.35, 1.35]:
-			var wmi := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.38
-			cm.bottom_radius = 0.38
-			cm.height = 0.3
-			wmi.mesh = cm
-			wmi.rotation_degrees.z = 90
-			wmi.position = Vector3(x, -0.38, z)
-			wmi.material_override = mat("tire", Color(0.08, 0.08, 0.08), 0.9)
-			rb.add_child(wmi)
-	rb.add_to_group("explosive")
-	var e := {"node": rb, "hp": 8.0, "pos": rb.position, "r": 4.0, "power": 0.8, "kind": "car", "dead": false}
-	rb.set_meta("exp", e)
-	explosives.append(e)
-
-# ---------------------------------------------------------------- player
-func _spawn_car(p: Vector3) -> void:
-	car = RigidBody3D.new()
-	car.set_script(CarScript)
-	car.position = p
-	car.main = self
-	add_child(car)
-
 # ---------------------------------------------------------------- destruction
 func damage_piece(rb: RigidBody3D, amount: float, impulse: Vector3, at: Vector3) -> void:
 	if not is_instance_valid(rb):
@@ -608,12 +355,26 @@ func release(rb: RigidBody3D, impulse: Vector3, at: Vector3) -> void:
 	smashed += 1
 	if randf() < 0.35:
 		_dust(rb.global_position, rb.get_meta("col"))
+	var kind: String = rb.get_meta("kind")
+	if kind == "bush":
+		_particles(rb.global_position, 18, 1.2, _quad_mat("leafbits", Color(1, 1, 1), false), 0.35, 6.0, -6.0, 120, _grad([Color(0.3, 0.55, 0.2, 1), Color(0.25, 0.45, 0.15, 0.0)]), true, 0.8)
+		rb.queue_free()
+		return
+	if kind == "hydrant":
+		_geyser(rb.global_position - Vector3(0, 0.4, 0))
+	if kind in ["tree", "pole"]:
+		rb.apply_impulse(impulse.normalized() * rb.mass * 3.0 + Vector3(0, rb.mass * 0.5, 0), Vector3(0, 1.5, 0))
+		for c in rb.get_children():
+			if c is OmniLight3D:
+				c.visible = false
 	var h: Dictionary = rb.get_meta("house")
-	if rb.get_meta("kind") == "wall":
+	if kind == "wall":
 		h.alive_walls -= 1
-		_check_house(h)
+		check_group(h)
 	if active.size() > ACTIVE_CAP:
-		_settle(active.pop_front()[0])
+		var old = active.pop_front()[0]
+		if is_instance_valid(old):
+			_settle(old)
 
 func break_at(p: Vector3, radius: float, push: Vector3, dmg: float) -> int:
 	var before := smashed
@@ -634,7 +395,7 @@ func break_at(p: Vector3, radius: float, push: Vector3, dmg: float) -> int:
 			hit_explosive(c, dmg)
 	return smashed - before
 
-func _check_house(h: Dictionary) -> void:
+func check_group(h: Dictionary) -> void:
 	if h.walls == 0:
 		return
 	var left := float(h.alive_walls) / float(h.walls)
@@ -675,6 +436,7 @@ func hit_explosive(rb: RigidBody3D, dmg: float) -> void:
 		get_tree().create_timer(delay).timeout.connect(_explode.bind(e))
 
 func _explode(e: Dictionary) -> void:
+	_scorch((e.node as Node3D).global_position, 3.0 + 2.0 * e.power)
 	var rb: RigidBody3D = e.node
 	if not is_instance_valid(rb):
 		return
@@ -689,9 +451,9 @@ func _explode(e: Dictionary) -> void:
 		if other.node.global_position.distance_to(p) < r * 1.4:
 			hit_explosive(other.node, 100.0)
 	for a in active:
-		var b: RigidBody3D = a[0]
+		var b = a[0]
 		if is_instance_valid(b):
-			var off := b.global_position - p
+			var off: Vector3 = b.global_position - p
 			if off.length() < r * 1.6:
 				b.apply_central_impulse((off.normalized() + Vector3.UP * 0.6) * b.mass * 4.5 * e.power * (1.0 - off.length() / (r * 1.6)))
 	if is_instance_valid(car):
@@ -701,15 +463,14 @@ func _explode(e: Dictionary) -> void:
 	# fire keeps burning where it went up, and sets the nearest house alight
 	_fire(p, 10.0 + 6.0 * e.power, e.power)
 	for h in houses:
-		if h.burning < 0.0 and h.node.global_position.distance_to(p) < r + 8.0 and h.walls > 30:
+		if h.burning < 0.0 and is_instance_valid(h.node) and h.node.global_position.distance_to(p) < r + 8.0 and h.walls > 30:
 			h.burning = 0.0
 	if e.kind == "car":
 		rb.freeze = false
 		rb.apply_central_impulse(Vector3(randf_range(-2, 2), 9, randf_range(-2, 2)) * rb.mass)
 		rb.angular_velocity = Vector3(randf_range(-4, 4), randf_range(-2, 2), randf_range(-4, 4))
 		for c in rb.get_children():
-			if c is MeshInstance3D:
-				c.material_override = mat("burnt", Color(0.09, 0.08, 0.08), 0.95)
+			_char(c)
 	else:
 		rb.queue_free()
 	shake = max(shake, 1.2 * e.power)
@@ -868,6 +629,10 @@ func _build_hud() -> void:
 	hud_label = Label.new()
 	hud_label.add_theme_font_size_override("font_size", 18)
 	vb.add_child(hud_label)
+	hud_car = Label.new()
+	hud_car.add_theme_font_size_override("font_size", 16)
+	hud_car.add_theme_color_override("font_color", Color(0.6, 0.85, 1.0))
+	vb.add_child(hud_car)
 	hud_tip = Label.new()
 	hud_tip.add_theme_font_size_override("font_size", 15)
 	hud_tip.add_theme_color_override("font_color", Color(0.75, 0.8, 0.85))
@@ -888,7 +653,7 @@ func _physics_process(delta: float) -> void:
 		a[1] += delta
 	var keep: Array = []
 	for a in active:
-		var b: RigidBody3D = a[0]
+		var b = a[0]
 		if not is_instance_valid(b):
 			continue
 		if a[1] > SETTLE_TIME and (b.sleeping or b.linear_velocity.length() < 0.6):
@@ -938,17 +703,25 @@ func _process(delta: float) -> void:
 	env.background_energy_multiplier = lerp(1.0, 0.25, night)
 	for lp in lamps:
 		lp[0].light_energy = clamp((night - 0.3) * 3.0, 0.0, 1.0) * 2.2
-	# camera: high and angled, leading a little ahead of the truck
+	# camera: high, nearly straight down like Wreck Rally, easing a little ahead of the car
 	if is_instance_valid(car):
-		var lead: Vector3 = car.linear_velocity * 0.35
+		var ct: Transform3D = car.get_global_transform_interpolated()
+		var lead: Vector3 = car.linear_velocity * 0.3
 		lead.y = 0
-		var tgt: Vector3 = car.global_position + lead
-		cam_pos = cam_pos.lerp(tgt, min(1.0, delta * 3.0))
-		var sh := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * shake * 0.35
-		cam.global_position = cam_pos + Vector3(0, 30, 17) + sh
-		cam.look_at(cam_pos + sh * 0.5, Vector3.UP)
+		var spd: float = car.linear_velocity.length()
+		var tgt: Vector3 = ct.origin + lead
+		cam_pos = cam_pos.lerp(tgt, min(1.0, delta * 3.2))
+		var sh := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * shake * 0.35
+		var height: float = 34.0 + clamp(spd - 10.0, 0.0, 22.0) * 0.45
+		cam.global_position = cam_pos + Vector3(0, height, height * 0.16) + sh
+		cam.look_at(cam_pos + sh * 0.5, Vector3(0, 0, -1))
 		shake = max(0.0, shake - delta * 2.2)
-		hud_label.text = "Speed %d km/h    Smashed %d    Debris %d" % [int(car.linear_velocity.length() * 3.6), smashed, active.size()]
+		hud_label.text = "Speed %d km/h    Smashed %d" % [int(spd * 3.6), smashed]
+		hud_car.text = "%s   (C / X or D-pad to switch car)" % String(CARS[car_i]).replace("-", " ").capitalize()
+	if Input.is_action_just_pressed("next_car"):
+		_cycle_car(1)
+	if Input.is_action_just_pressed("prev_car"):
+		_cycle_car(-1)
 	if shot_mode:
 		_shot_step(delta)
 	if OS.get_environment("KD_TEST") != "":
@@ -959,7 +732,6 @@ func _process(delta: float) -> void:
 		if shot_t > 9.0:
 			get_tree().quit()
 
-# ---------------------------------------------------------------- automatic screenshots for checking
 var shot_station := false
 func _shot_step(delta: float) -> void:
 	Engine.max_physics_steps_per_frame = 40
@@ -972,7 +744,7 @@ func _shot_step(delta: float) -> void:
 	var plan := [[1.7, "a_approach"], [2.15, "b_impact"], [2.6, "c_through"], [4.2, "d_after"], [5.6, "e_boom"], [7.5, "f_fire"]]
 	if shot_t > 4.4 and not shot_station:
 		shot_station = true
-		car.global_position = Vector3(-24, 1.2, 18)
+		car.global_position = Vector3(-40, 1.2, 10)
 		car.linear_velocity = Vector3.ZERO
 		car.rotation = Vector3.ZERO
 		cam_pos = car.global_position
