@@ -82,7 +82,7 @@ const UPG = [
  {k:'spikes',n:'Ram Spikes',d:'Your rams hurt them more and you less. Steel teeth on the front bumper, more and bigger each level.',max:3,base:1200},
  {k:'exhaust',n:'Exhaust',d:'Quicker off the line. Tail pipes, side pipes, afterburner tips.',max:3,base:600},
  {k:'susp',n:'Suspension',d:'Lands jumps cleanly and grips on the banks. Visible coilovers.',max:3,base:550},
- {k:'guns',n:'Gatling Damage',d:'30% more damage per level for the twin Gatlings, on this car.',max:5,base:900,w:1},
+ {k:'guns',n:'Weapon Damage',d:'30% more damage per level for every weapon on this car.',max:5,base:900,w:1},
  {k:'rockets',n:'Missile Racks',d:'Every missile crate you grab gives one more homing missile per level. Roof pods you can see.',max:3,base:2500,w:1},
  {k:'special',n:'Special Recharge',d:'Your car\'s special comes back 12% faster per level.',max:4,base:1100,w:1},
  {k:'turbo',n:'Turbo',d:'A bigger boost tank that refills faster. Nitro bottles.',max:4,base:700,w:1}];
@@ -149,7 +149,7 @@ const EVENTS = [
 const KEY = 'scrapdome1';
 // retired cars: refund their price once and move the driver to a car that is still in the game
 function retire() { for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i] && i) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 } }
-const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],tier:0,ev:{},best:{},
+const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],wOwn:[],lo:{},tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
  set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
 let S = def0();

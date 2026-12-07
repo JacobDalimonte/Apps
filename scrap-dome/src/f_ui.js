@@ -73,10 +73,10 @@ $('qBody').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) retu
 $('qGo').onclick = () => { audio(); sfx.click(); if (qArc) { const q = S.aq; startMatch({mode: q.mode, arena: q.arena, n: q.n, tier: clamp(q.diff, 0, 2), diff: q.diff, arcade: aSel}); return } const q = S.q; startMatch({mode: q.mode, arena: q.arena, n: q.n, tier: clamp(q.diff + (S.tier >= 2 ? 1 : 0), 0, 3), diff: q.diff}) };
 
 // ---------- garage ----------
-let garOn = 0, gSel = 0, gTab = 'cars', gYaw = -2.3, gBack = 'title';
-const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i], u = Object.assign({}, u0, visUp(u0, S.owned[i] ? S.sv[i] : sv0(), ff)); return {name: CARS[i].name, look: ff ? ffLook(i) : look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {rk: u.rockets, tb: u.turbo, spk: u.spikes}, gun: 'mini', kit: null, idx: 7} };
+let loSlot = 'hood', garOn = 0, gSel = 0, gTab = 'cars', gYaw = -2.3, gBack = 'title';
+const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i], u = Object.assign({}, u0, visUp(u0, S.owned[i] ? S.sv[i] : sv0(), ff)); return {name: CARS[i].name, look: ff ? ffLook(i) : look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {tb: u.turbo}, gun: 'mini', lo: loOf(i), kit: null, idx: 7} };
 const AU = {engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2};
-const aObj = i => { const u = visUp(AU, S.sv[i], S.ff[i]); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {rk: 0, tb: 2, spk: 1}, gun: 'mini', kit: null, idx: 7} };
+const aObj = i => { const u = visUp(AU, S.sv[i], S.ff[i]); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {tb: 2}, gun: 'mini', lo: loOf(i), kit: null, idx: 7} };
 const svHtml = i => `<span class="svg">${SVK.map((k, n) => `<span title="${k[2]}"><b style="color:${k[1]}">${k[0]}</b><i><u style="width:${S.sv[i][n]}%;background:${k[1]}"></u><em></em></i></span>`).join('')}</span>` + (S.ff[i] ? `<b class="ffb" style="color:${spOf(i)[4]}">★ Final Form</b>` : '');
 function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(IDS.map(i => CARS[i].name)); gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
@@ -91,11 +91,19 @@ function gTabDraw() {
   B.innerHTML = `<div class="cars" id="gCars"></div>
   <div class="gfoot"><div class="pager"><button id="gPrev" aria-label="Previous cars">◀</button><span id="gPg"></span><button id="gNext" aria-label="More cars">▶</button></div><p>${own ? (i === S.car ? 'This is the car you drive into the arena.' : 'You own this one. Take it out instead?') : `Costs ${fmt(CARS[i].price)}. You have ${fmt(S.money)}.`}</p>${own ? `<button class="btn ${i === S.car ? 'alt' : ''}" id="gUse" ${i === S.car ? 'disabled' : ''}>${i === S.car ? 'Driving' : 'Drive This'}</button>` : `<button class="btn gold" id="gBuy" ${S.money < CARS[i].price ? 'disabled' : ''}>Buy ${fmt(CARS[i].price)}</button>`}</div>`;
   carPage() }
- else if (gTab === 'up' || gTab === 'wpn') {
+ else if (gTab === 'wpn') {
+  if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to arm it.</p></div>`; return }
+  const sl = slotsOf(i), lo = loOf(i); if (!sl.includes(loSlot)) loSlot = 'hood';
+  const tile = s => { const ok = sl.includes(s), w = ok && lo[s] ? WK[lo[s]] : null; return `<button class="lt ${ok ? '' : 'lock'} ${w ? 'full' : ''} ${s === loSlot ? 'sel' : ''}" data-ls="${s}" data-s="${s}" style="${w ? '--wc:' + w.col : ''}" ${ok ? '' : 'disabled'}>${SLOTN[s]}<small>${ok ? (w ? w.n : 'Empty') : 'Bigger cars'}</small></button>` };
+  const own2 = k => WK[k].p === 0 || (S.wOwn || []).includes(k), list = WPN.filter(w => w.s === loSlot);
+  const rows = (loSlot === 'hood' ? '' : `<button class="lw ${!lo[loSlot] ? 'on' : ''}" data-lw="" style="--wc:#555"><b>Nothing</b><span>Leave this mount empty.</span><em>${!lo[loSlot] ? 'Fitted' : 'Free'}</em></button>`) +
+   list.map(w => { const on = lo[loSlot] === w.k, has = own2(w.k); return `<button class="lw ${on ? 'on' : ''} ${!has && S.money < w.p ? 'no' : ''}" data-lw="${w.k}" style="--wc:${w.col}"><b>${w.n}</b><span>${w.d}</span><em>${on ? 'Fitted' : has ? 'Owned · fit it' : fmt(w.p)}</em></button>` }).join('');
+  B.innerHTML = `<div class="lo"><div class="lomap"><div class="lcar">${['bump', 'hood', 'roof', 'rear'].map(tile).join('')}</div></div><div class="lolist"><div class="lohd"><h4>${SLOTN[loSlot]}</h4><p>${SLOTD[loSlot]} Buy a weapon once and fit it to any car.</p></div><div class="lows">${rows}</div></div></div>` }
+ else if (gTab === 'up') {
   if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to upgrade it.</p></div>`; return }
-  const list = UPG.filter(u => gTab === 'up' ? !u.w : u.w), u = S.up[i];
+  const list = UPG.filter(u => u.k !== 'rockets'), u = S.up[i];
   const tiles = list.map(q => { const lv = u[q.k], mx = lv >= q.max, pr = price(q, lv, i); return `<div class="up"><div><h4>${q.n}</h4><p>${q.d}</p><div class="pips">${Array.from({length: q.max}, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div></div><button class="btn ${mx ? 'alt' : ''}" data-u="${q.k}" ${mx || S.money < pr ? 'disabled' : ''}>${mx ? 'Maxed' : fmt(pr)}</button></div>` }).join('');
-  const sp = spOf(i), guns = gTab === 'wpn' ? `<div class="guns" style="grid-template-columns:1fr 1fr"><div class="gn on" style="cursor:default"><b>Twin Gatlings <i>✓</i></b><span>Every car runs two spinning Gatlings. Never overheats.</span></div><div class="gn" style="cursor:default;border-color:${sp[4]}"><b style="color:${sp[4]}">${sp[1]}</b><span>${sp[2]} Recharges in ${M.round(sp[3] * phys(i, u).sp)}s.</span></div></div>` : '';
+  const sp = spOf(i), guns = 0 ? `<div class="guns" style="grid-template-columns:1fr 1fr"><div class="gn on" style="cursor:default"><b>Twin Gatlings <i>✓</i></b><span>Every car runs two spinning Gatlings. Never overheats.</span></div><div class="gn" style="cursor:default;border-color:${sp[4]}"><b style="color:${sp[4]}">${sp[1]}</b><span>${sp[2]} Recharges in ${M.round(sp[3] * phys(i, u).sp)}s.</span></div></div>` : '';
   B.innerHTML = guns + `<div class="ups" style="grid-template-rows:repeat(${M.ceil(list.length / 2)},minmax(0,1fr))">${tiles}</div>` }
  else if (gTab === 'paint') {
   const cs = S.cos[i], sw = (k, arr) => `<div class="sw">${arr.map(c => `<button data-p="${k}" data-v="${c}" class="${cs[k] === c ? 'on' : ''}" style="background:${c === 'rainbow' ? 'linear-gradient(90deg,#f33,#fb0,#3f6,#39f,#c4f)' : c || '#2a2d33'}">${c ? '' : '✕'}</button>`).join('')}</div>`;
@@ -112,6 +120,10 @@ $('gBody').onclick = e => {
  if (t.closest('#gUse')) { S.car = i; save(); sfx.click(); gTabDraw(); return }
  const u = t.closest('[data-u]'); if (u) { const q = UPG.find(x => x.k === u.dataset.u), lv = S.up[i][q.k], pr = price(q, lv, i); if (lv < q.max && S.money >= pr) { S.money -= pr; S.up[i][q.k]++; save(); sfx.cash(); cashChips(); gTabDraw() } return }
  const g = 0 && t.closest('[data-g]'); if (g) { const k = g.dataset.g, gg = gunOf(k); if (!S.gunOwn.includes(k)) { if (S.money < gg.p) { sfx.click(); return } S.money -= gg.p; S.gunOwn.push(k); sfx.cash() } else sfx.click(); S.gun = k; save(); cashChips(); gTabDraw(); return }
+ const ls = t.closest('[data-ls]'); if (ls && !ls.disabled) { sfx.click(); loSlot = ls.dataset.ls; gTabDraw(); return }
+ const lw = t.closest('[data-lw]'); if (lw) { const k = lw.dataset.lw, w = WK[k]; if (!S.lo) S.lo = {}; const cur = S.lo[i] || (S.lo[i] = lo0(i));
+  if (k && w.p > 0 && !(S.wOwn || []).includes(k)) { if (S.money < w.p) { sfx.click(); return } S.money -= w.p; (S.wOwn = S.wOwn || []).push(k); sfx.cash(); cashChips() } else sfx.click();
+  if (k) cur[loSlot] = k; else delete cur[loSlot]; save(); gTabDraw(); return }
  const p = t.closest('[data-p]'); if (p) { const k = p.dataset.p; let v = p.dataset.v; if (k === 'stripe') v = +v; S.cos[i][k] = v; save(); sfx.click(); gTabDraw(); return }
  if (t.closest('#gRst')) { S.cos[i] = cos0(i); save(); sfx.click(); gTabDraw() }
 };

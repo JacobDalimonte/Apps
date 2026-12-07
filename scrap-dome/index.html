@@ -96,6 +96,7 @@ p{margin:3px 0}
 #bTurbo.on{box-shadow:0 0 22px var(--cyan)}
 #bRk{background:radial-gradient(circle at 50% 30%,#d9851a,#6a3a06);border-color:#ffd08aaa}
 #bRk span{color:#ffd08a}
+#bRk{overflow:visible}#bRk::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000b var(--cd,0deg),transparent 0);pointer-events:none}#bRk.rdy{box-shadow:0 0 16px #ffb04a,0 5px 14px #0008}#bRk u{z-index:2}
 #bSp{--sc:#c04bff;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--sc) 70%,#000),color-mix(in srgb,var(--sc) 25%,#000));border-color:var(--sc);overflow:visible}
 #bSp::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#000b var(--cd,0deg),transparent 0);pointer-events:none}
 #bSp.rdy{box-shadow:0 0 18px var(--sc),0 5px 14px #0008;animation:rdy 1.2s ease-in-out infinite}@keyframes rdy{50%{box-shadow:0 0 30px var(--sc),0 5px 14px #0008}}
@@ -198,6 +199,22 @@ p{margin:3px 0}
 .up>div{flex:1;min-width:0}.up h4{font-size:14px;text-transform:uppercase;white-space:nowrap}.up p{font-size:12px;color:var(--mut);line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pips{display:flex;gap:3px;margin-top:3px}.pips i{width:16px;height:6px;background:#ffffff1c;transform:skew(-20deg)}.pips i.on{background:var(--gold);box-shadow:0 0 6px #ffd23f88}
 .up .btn{min-height:40px;font-size:13px;padding:4px 12px;white-space:nowrap;flex:none}
+.lo{flex:1;min-height:0;display:grid;grid-template-columns:minmax(120px,34%) 1fr;gap:8px}
+.lomap{position:relative;min-height:0;background:#16181c;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lcar{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:6px 0;width:58%;height:92%;max-width:150px;border-radius:38% 38% 22% 22%/18% 18% 10% 10%;background:linear-gradient(#2c3138,#1d2025);border:2px solid #3a4048;box-shadow:inset 0 0 0 6px #0003}
+.lcar::before{content:'';position:absolute;left:14%;right:14%;top:30%;height:12%;border-radius:40% 40% 8% 8%;background:#0e1a24;border:1px solid #2a3a48}
+.lcar::after{content:'';position:absolute;left:16%;right:16%;bottom:16%;height:9%;border-radius:8% 8% 30% 30%;background:#0e1a24;border:1px solid #2a3a48}
+.lt{position:relative;width:84%;min-height:34px;padding:3px 4px;border:1.5px dashed #ffffff40;background:#0009;color:#fff;font:400 10.5px "Russo One";text-transform:uppercase;line-height:1.1;cursor:pointer;z-index:2}
+.lt small{display:block;font:600 10.5px Barlow;text-transform:none;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lt.full{border-style:solid;border-color:var(--wc,#ffd23f);background:color-mix(in srgb,var(--wc,#ffd23f) 22%,#000c)}.lt.sel{outline:2px solid #fff;outline-offset:2px}.lt.lock{opacity:.38;cursor:default}
+.lcar::before,.lcar::after{z-index:0}.short .lt{min-height:0;padding:2px 3px;font-size:9.5px}.short .lt small{font-size:9.5px}
+.lolist{min-height:0;display:flex;flex-direction:column;gap:5px}
+.lohd{flex:none}.lohd h4{margin:0;font:400 14px "Russo One";text-transform:uppercase}.lohd p{margin:1px 0 0;font-size:12px;color:var(--mut);line-height:1.2}
+.lows{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:5px;padding-right:2px}
+.lw{background:#16181c;border:1px solid var(--line);border-left:4px solid var(--wc);color:#fff;padding:5px 7px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:1px;min-height:56px}
+.lw b{font:400 12.5px "Russo One";text-transform:uppercase}.lw span{font-size:11px;color:var(--mut);line-height:1.15}.lw em{font:700 12px Barlow;font-style:normal;color:var(--cash);margin-top:auto}
+.lw.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.lw.on em{color:var(--gold)}.lw.no em{color:#ff8a7a}
+.short .lw span{display:none}.short .lw{min-height:38px}
 .guns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;flex:none;margin-bottom:6px}
 .gn{background:#16181c;border:1px solid var(--line);color:#fff;padding:6px 8px;text-align:left;cursor:pointer;min-height:0}
 .gn b{display:block;font:400 13px "Russo One";text-transform:uppercase}.gn span{display:block;font-size:11.5px;color:var(--mut);line-height:1.15}.gn em{font:600 12px Barlow;color:var(--cash);font-style:normal}
@@ -277,7 +294,7 @@ p{margin:3px 0}
   <div id="act">
     <button class="cb" id="bFire" aria-label="Fire guns"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="#fff" stroke-width="2.2"/></svg><span>FIRE</span></button>
     <button class="cb" id="bTurbo" aria-label="Turbo boost"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-2 8 9-12h-7z" fill="#fff"/></svg><span>BOOST</span></button>
-    <button class="cb" id="bRk" aria-label="Fire a homing rocket"><svg viewBox="0 0 24 24"><path d="M5 19l3-6 8-8c2-1 4-1 4-1s0 2-1 4l-8 8-6 3zM8 13l3 3" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span>MISSILE</span><u id="nRk">0</u></button>
+    <button class="cb" id="bRk" aria-label="Rear weapon"><svg viewBox="0 0 24 24"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="rkN">REAR</span><u id="nRk">GO</u></button>
     <button class="cb" id="bSp" aria-label="Special weapon"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z" fill="#fff"/></svg><span id="spN">SPECIAL</span><u id="nSp">GO</u></button>
     <button class="cb" id="bAoe" aria-label="Shockwave: blast every car near you away"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="#fff"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="10.4" fill="none" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 2.4"/></svg><span>BLAST</span><u id="nAoe">GO</u></button>
     <button class="cb" id="bHb" aria-label="Handbrake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.2"/><text x="12" y="16.5" text-anchor="middle" font-size="11" fill="#fff" font-family="Arial Black">P</text></svg><span>E-BRAKE</span></button>
@@ -324,7 +341,7 @@ p{margin:3px 0}
   <div class="gh"><h2>The <b>Garage</b></h2><span class="chip cash" id="gCash">$0</span><button class="btn alt sm" id="gBack">Back</button></div>
   <div class="gw">
     <div class="hero" id="gHero"><canvas id="gCv"></canvas><div class="hcap"><h3 id="gName"></h3><p id="gBlurb"></p><div id="gSv"></div></div><div class="stats" id="gStats"></div></div>
-    <div class="gside"><div class="tabs" id="gTabs"><button data-t="cars" class="on">Cars</button><button data-t="up">Upgrade</button><button data-t="wpn">Weapons</button><button data-t="paint">Paint</button></div><div class="gbody" id="gBody"></div></div>
+    <div class="gside"><div class="tabs" id="gTabs"><button data-t="cars" class="on">Cars</button><button data-t="up">Upgrade</button><button data-t="wpn">Loadout</button><button data-t="paint">Paint</button></div><div class="gbody" id="gBody"></div></div>
   </div>
 </div>
 
@@ -432,7 +449,7 @@ const UPG = [
  {k:'spikes',n:'Ram Spikes',d:'Your rams hurt them more and you less. Steel teeth on the front bumper, more and bigger each level.',max:3,base:1200},
  {k:'exhaust',n:'Exhaust',d:'Quicker off the line. Tail pipes, side pipes, afterburner tips.',max:3,base:600},
  {k:'susp',n:'Suspension',d:'Lands jumps cleanly and grips on the banks. Visible coilovers.',max:3,base:550},
- {k:'guns',n:'Gatling Damage',d:'30% more damage per level for the twin Gatlings, on this car.',max:5,base:900,w:1},
+ {k:'guns',n:'Weapon Damage',d:'30% more damage per level for every weapon on this car.',max:5,base:900,w:1},
  {k:'rockets',n:'Missile Racks',d:'Every missile crate you grab gives one more homing missile per level. Roof pods you can see.',max:3,base:2500,w:1},
  {k:'special',n:'Special Recharge',d:'Your car\'s special comes back 12% faster per level.',max:4,base:1100,w:1},
  {k:'turbo',n:'Turbo',d:'A bigger boost tank that refills faster. Nitro bottles.',max:4,base:700,w:1}];
@@ -499,7 +516,7 @@ const EVENTS = [
 const KEY = 'scrapdome1';
 // retired cars: refund their price once and move the driver to a car that is still in the game
 function retire() { for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i] && i) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 } }
-const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],tier:0,ev:{},best:{},
+const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],wOwn:[],lo:{},tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
  set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
 let S = def0();
@@ -796,7 +813,8 @@ function tint(geo, col) { const n = geo.attributes.position.count, a = new Float
 function bake(g) {
  g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
  const inv = g.matrixWorld.clone().invert(), groups = new Map(), wheels = [];
- const under = n => { let p = n; while (p && p !== g) { if (p.name && p.name.startsWith('wheel_')) return p; p = p.parent } return null };
+ const sep = nm => nm && (nm.startsWith('wheel_') || nm === 'sd_turret' || nm === 'sd_spin');
+ const under = n => { let p = n; while (p && p !== g) { if (sep(p.name)) return p; p = p.parent } return null };
  const vis = n => { let p = n; while (p && p !== g) { if (!p.visible) return false; p = p.parent } return true };
  g.traverse(n => { if (n.name && n.name.startsWith('wheel_') && vis(n)) wheels.push(n) });
  g.traverse(n => { if (!n.isMesh || !vis(n) || under(n)) return; const mat = Array.isArray(n.material) ? n.material[0] : n.material; if (!mat) return;
@@ -813,11 +831,18 @@ function bake(g) {
   const wm = new THREE.Group(); wm.quaternion.copy(q); wm.scale.copy(s); let big = null;
   for (const {mt, gs} of wg.values()) { const mg = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (!mg) continue; const m = new THREE.Mesh(mg, mt); m.castShadow = false; wm.add(m); if (!big || mg.attributes.position.count > big.geometry.attributes.position.count) big = m }
   if (big) big.castShadow = true; spin.remove(wc); spin.add(wm); body.add(piv); W.push({piv, spin, front: p.x > 0, x: p.x, z: p.z, y0: p.y}) }
- root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz} }
+ // parts that move on their own (the roof turret, bumper saws) stay separate pieces, each merged by material
+ let turret = null; const spins = [];
+ g.traverse(n => { if ((n.name !== 'sd_turret' && n.name !== 'sd_spin') || !vis(n)) return; n.updateMatrixWorld(true); const rel = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); rel.decompose(p, q, s);
+  const piv = new THREE.Group(); piv.position.copy(p); piv.quaternion.copy(q); piv.scale.copy(s); const ni = n.matrixWorld.clone().invert(), mg2 = new Map();
+  n.traverse(m => { if (!m.isMesh || !vis(m)) return; const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (!mt) return; const vc = vcKey(mt), k = vc || matKey(mt); if (!mg2.has(k)) mg2.set(k, {mt: vc ? vcMat(mt, vc) : mt.clone(), gs: []}); const fg = toFloat(m.geometry, new THREE.Matrix4().multiplyMatrices(ni, m.matrixWorld)); if (vc) tint(fg, vc[0] === 'g' ? glowCol(mt) : mt.color); mg2.get(k).gs.push(fg) });
+  for (const {mt, gs} of mg2.values()) { const mm = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (!mm) continue; const mesh = new THREE.Mesh(mm, mt); mesh.castShadow = false; piv.add(mesh) }
+  body.add(piv); if (n.name === 'sd_turret') turret = {piv, x: p.x, y: p.y, z: p.z, yaw: 0}; else spins.push(piv) });
+ root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz, turret, spins} }
 async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
  const u = o.up || up0(), cs = o.cos || cos0(i), vu = visUp(u, o.sv || sv0(), o.ff);
- const g = W3.dress(src, {name: CARS[i].name, look: o.ff ? ffLook(i) : look(cs), up: {engine: vu.engine, tires: vu.tires, armor: vu.armor, exhaust: vu.exhaust, guns: o.gun ? u.guns : 0, susp: vu.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', kit: null, idx: o.idx || 0});
+ const g = W3.dress(src, {name: CARS[i].name, look: o.ff ? ffLook(i) : look(cs), up: {engine: vu.engine, tires: vu.tires, armor: vu.armor, exhaust: vu.exhaust, guns: o.gun ? u.guns : 0, susp: vu.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', lo: o.gun ? o.lo : null, kit: null, idx: o.idx || 0});
  const md = bake(g); if (o.ff) finalForm(md, i); return md }
 // the Final Form: lower, wider, neon sills and an underglow in the car's own colour
 function finalForm(md, i) { const col = spOf(i)[4], m = md.root.userData.meta, L = m.L || 2.5, W = m.W || .95; md.body.scale.set(1.03, .92, 1.08); md.ff = 1;
@@ -833,7 +858,7 @@ function mkCar(i, o) {
   x: o.x, z: o.z, y: hgt(o.x, o.z), vx: 0, vz: 0, vy: 0, h: o.h, w: 0, air: 0, airT: 0, pitch: 0, roll: 0, squat: 0, lean: 0, steer: 0, thr: 0, hb: 0, boost: 0, tank: ph.tank, rk: 0, mn: 0,
   gun: o.guns ? gunOf(o.gunK || 'mg') : null, gunT: 0, burst: 0, spin: 0, lastHit: null, dealt: 0, wrecks: 0, place: 0, deathT: 0, fx: 0, dentT: 0, dirty: new Set(), col: o.col || '#fff', team: o.team || 0, wsp: 0, lavaT: 0, sparkT: 0, idleT: 0,
   up0: o.up, inp: {thr: 0, steer: 0, hb: 0, fire: 0, boost: 0}, shield: 0, emp: 0, tagEl: null, spCD: o.guns ? 2.5 : 1e9, spMax: spOf(i)[3] * ph.sp * (o.easy ? .75 : 1), salv: 0, rollV: 0, flipR: 0, flipped: 0, lost: 0, pull: 0, lean2: 0, pitch2: 0, easy: o.easy, hover: 0, tread: 0, slick: 0, burn: 0, ramT: 0};
- c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.order = 'YZX'; c.mesh.rotation.y = c.h; SC.add(c.mesh);
+ arm(c, o.lo); c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.order = 'YZX'; c.mesh.rotation.y = c.h; SC.add(c.mesh);
  // the cabin glow and lights stay lit: collect paint materials to char when wrecked
  const mats = new Set(); c.md.meshes.forEach(m => mats.add(m.material)); c.mats = [...mats];
  return c }
@@ -962,7 +987,7 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
  if (b) { const zb = zone(b, px, pz), dB = k * 2.05 * ZM[zb] * (2 * ma / (ma + mb)) * a.ph.ram * (a.ramT > 0 ? 3 : 1) * (zb === 'F' ? b.ph.ramT : 1) * (b.ramT > 0 ? .3 : 1);
   // the one moving into the other gets the credit for the hit
   hurt(b, dB, a, a.ramT > 0 ? 'total' : 'ram'); hurt(a, dA, b, b.ramT > 0 ? 'total' : 'ram');
-  dent(a, px, pz, py, nx, nz, k); dent(b, px, pz, py, -nx, -nz, k);
+  dent(a, px, pz, py, nx, nz, k); dent(b, px, pz, py, -nx, -nz, k); bumpHit(a, b, px, pz, nx, nz, k); bumpHit(b, a, px, pz, -nx, -nz, k);
   if (S.set.phys !== 1 && k > 20 && sdf(px, pz) > (AR.bank || 0) + 4) { const lt = a.m < b.m ? a : b, zl = zone(lt, px, pz), up = M.min(2.4, (k - 16) * .09), dir = lt === a ? -1 : 1;
    if (!lt.air) { lt.vy = up * (zl === 'S' ? 1.2 : .7); lt.air = 1; lt.airT = 0 } if (zl === 'S' && k > 30) { const sd = side(lt, _s); lt.rollV += -M.sign((nx * sd.x + nz * sd.z) * dir || 1) * M.min(7, (k - 30) * .3); lt.vy = M.max(lt.vy, 4) } lt.w += rnd(-1, 1) * k * .09 }
   if ((a.me || b.me) && k > 22) G.hitStop = M.min(.06, .025 + k * .001);
@@ -1155,18 +1180,19 @@ function muzzles(c) { const mz = c.md.muz; if (mz && mz.length >= 2) return mz.m
 function fireGuns(c, dt) {
  const g = c.gun; if (!g || !c.alive) return;
  const tgt = lockOn(c, c.me ? (S.set.aim ? AIM_ARC : .18) : .2, GUN_RANGE); if (c.me) G.lock = tgt;
- const f = fwd(c, _f); let ax = f.x, az = f.z, ay = 0;
+ const f = fwd(c, _f); let ax = f.x, az = f.z, ay = 0; const sp0 = g.sp || 150;
  if (tgt) { const d = M.hypot(tgt.x - c.x, tgt.z - c.z), tl = d / g.sp; const tx = tgt.x + tgt.vx * tl - c.x, tz = tgt.z + tgt.vz * tl - c.z, l = M.hypot(tx, tz); ax = tx / l; az = tz / l; ay = clamp((tgt.y + .7 - (c.y + 1)) / d, -.3, .3) }
- c.spin2 = M.min(1, (c.spin2 || 0) + dt * 3); c.gunT -= dt; if (c.gunT > 0) return;
- c.gunT += g.rate / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; c.bar = ((c.bar || 0) + 1) % 2;
+ if (g.t && g.t !== 'bul') { hoodSpecial(c, g, dt, ax, ay, az, tgt); return }
+ c.spin2 = M.min(1, (c.spin2 || 0) + dt * (g.spin ? 3 : 30)); c.gunT -= dt; if (c.gunT > 0) return;
+ c.gunT += g.rate * (c.od > 0 ? .55 : 1) / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; wst(c, g); c.bar = ((c.bar || 0) + 1) % 2;
  // you fire both Gatlings every tick; rivals alternate barrels with heavier rounds, same damage, half the bullets to draw
- for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k], sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
-  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: GUN_RANGE / g.sp, dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: c.me ? 0 : c.bar});
-  if (near) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .055, s: rnd(.8, 1.25) * (c.me ? 1.15 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .05, c.me ? 2.4 : 1.8, 6, 1, .8, .4, .9) } }
- if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, 0xffa030, 55, .09, c);
+ for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k]; for (let pq = 0; pq < (g.pellets || 1); pq++) { const sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
+  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: (g.range || GUN_RANGE) / g.sp * (g.pellets ? rnd(.75, 1) : 1), dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: c.me || g.w > 2.5 ? 0 : c.bar, col: g.colC || (g.colC = new THREE.Color(g.col || '#ffd040')), w: g.w || 2});
+  if (near && pq === 0) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .055, s: rnd(.8, 1.25) * (c.me ? 1.15 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .05, c.me ? 2.4 : 1.8, 6, 1, .8, .4, .9) } } }
+ if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, g.col || 0xffa030, 55, .09, c);
   c.shellT = (c.shellT || 0) + 1; if (c.shellT % 2 === 0) { const [ex, ez] = toWorld(c, c.md.muz && c.md.muz[0] ? c.md.muz[0][0] - .5 : c.L * .35, (c.shellT % 4 ? 1 : -1) * c.Wd * .6); debris(c, ex, c.y + my, ez, 1, '#d9a83a', .032) } if (c.shellT % 3 === 0) shake(.07) }
  else if (near && M.random() < .5) lightAt(mz[c.bar][0] + ax, c.y + mz[c.bar][2] + .5, mz[c.bar][1] + az, 0xffa030, 30, .08, c);
- if (near) sfx.gun(c.me ? 1 : .5 * dv(c.x, c.z));
+ if (near) { if (g.snd === 0) fx('zap', c.me ? .35 : .18 * dv(c.x, c.z), 2.4, .05); else { sfx.gun((c.me ? 1 : .5 * dv(c.x, c.z)) * (g.snd || 1)); if (g.snd && g.snd < 1 && c.me) shake(.12) } }
 }
 // muzzle flashes: a crossed flame at each barrel for a frame or two
 
@@ -1203,17 +1229,18 @@ function bulStep(dt) {
    if (c.alive) { hurt(c, b.dmg, b.o, 'gun'); if (b.g.push) { c.vx += b.vx / b.g.sp * b.g.push / c.m * 3; c.vz += b.vz / b.g.sp * b.g.push / c.m * 3 } }
    const nearH = camDist2(hx, hz) < 3000; if (nearH) impact(hx, hy, hz, b.vx / b.g.sp, b.vz / b.g.sp, b.o.me ? 1.25 : 1, c.alive ? c.col : '#2a2420'); if (nearH) sfx.hit((b.o.me ? 1 : .6) * dv(hx, hz)); if (M.random() < .05) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 4);
    if (c.alive && b.o.me) { c.vx += b.vx / b.g.sp * 380 / c.m; c.vz += b.vz / b.g.sp * 380 / c.m }
+   if (b.g.boom) { QUIET = 1; explode(hx, hy, hz, b.g.boom, b.o, 6, c, 'gun'); QUIET = 0; if (c.alive && b.g.push) throwCar(c, b.vx / b.g.sp, b.vz / b.g.sp, 4, 0) }
    if (b.g.pierce && !b.hit) { b.hit = c; continue } done = 1; break }
-  if (!done) { if (sdf(x1, z1) < 0) { if (camDist2(x1, z1) < 3000) impact(x1, y1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .8, '#a8a49c', 1); done = 1 } else if (y1 < hgt(x1, z1)) { if (camDist2(x1, z1) < 3000) { dust(x1, y1, z1, 2, .7); impact(x1, y1 + .1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .6, '#6a5a48', 1) } done = 1 }
+  if (!done) { if (sdf(x1, z1) < 0) { if (camDist2(x1, z1) < 3000) { impact(x1, y1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .8, '#a8a49c', 1); if (b.g.boom) { QUIET = 1; explode(x1, y1, z1, b.g.boom, b.o, 4, null, 'gun'); QUIET = 0 } } done = 1 } else if (y1 < hgt(x1, z1)) { if (camDist2(x1, z1) < 3000) { dust(x1, y1, z1, 2, .7); impact(x1, y1 + .1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .6, '#6a5a48', 1) } done = 1 }
    else { for (const o of STAT) if ((x1 - o.x) ** 2 + (z1 - o.z) ** 2 < o.r * o.r) { sparks(x1, y1, z1, 3, 0, 0); done = 1; break }
     for (const p of PROPS) if (p.on && propNear(p, x1, z1, p.r * 1.2) && M.abs(y1 - p.y - .5) < 1) { p.hp -= b.dmg; p.by = b.o; p.vx += b.vx * .02; p.vz += b.vz * .02; sparks(x1, y1, z1, 3, 0, 0); if (p.k === 'barrel' && p.hp <= 0 && !p.lit) { p.lit = .05; p.by = b.o } done = 1; break } } }
   b.x = x1; b.y = y1; b.z = z1; if (done) BUL.splice(i, 1) }
 }
-const hdP = new Float32Array(TRN * 3), hdG = new THREE.BufferGeometry(); hdG.setAttribute('position', new THREE.BufferAttribute(hdP, 3)); hdG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); hdG.setDrawRange(0, 0);
-const heads = new THREE.Points(hdG, new THREE.PointsMaterial({map: glowTex, color: '#ffd27a', size: .8, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); heads.frustumCulled = false; heads.renderOrder = 5; SC.add(heads);
+const hdP = new Float32Array(TRN * 3), hdC = new Float32Array(TRN * 3), hdG = new THREE.BufferGeometry(); hdG.setAttribute('position', new THREE.BufferAttribute(hdP, 3)); hdG.setAttribute('color', new THREE.BufferAttribute(hdC, 3)); hdG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); hdG.setDrawRange(0, 0);
+const heads = new THREE.Points(hdG, new THREE.PointsMaterial({map: glowTex, color: '#ffffff', vertexColors: true, size: .8, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); heads.frustumCulled = false; heads.renderOrder = 5; SC.add(heads);
 function trDraw(dt) { let n = 0; for (const b of BUL) { if (n >= TRN) break; if (b.tr) continue; const sp = M.hypot(b.vx, b.vy, b.vz), age = .7 - b.t, len = M.min(4.2, .8 + age * sp * .6); _d.set(b.vx / sp, b.vy / sp, b.vz / sp); _q.setFromUnitVectors(_u, _d);
-  _o3.position.set(b.x, b.y, b.z); _o3.quaternion.copy(_q); const w = b.o.me ? 2.4 : 2; _o3.scale.set(len, w, w); _o3.updateMatrix(); trM.setMatrixAt(n, _o3.matrix); hdP[n * 3] = b.x; hdP[n * 3 + 1] = b.y; hdP[n * 3 + 2] = b.z; n++ }
- trM.count = n; trM.instanceMatrix.needsUpdate = true; hdG.setDrawRange(0, n); hdG.attributes.position.needsUpdate = true; mfDraw(dt);
+  _o3.position.set(b.x, b.y, b.z); _o3.quaternion.copy(_q); const w = (b.w || 2) * (b.o.me ? 1.1 : .9); _o3.scale.set(len * M.min(1.6, w / 2.2), w, w); _o3.updateMatrix(); trM.setMatrixAt(n, _o3.matrix); if (b.col) trM.setColorAt(n, b.col); else trM.setColorAt(n, _c3.setRGB(1, .78, .4)); hdC[n * 3] = b.col ? b.col.r : 1; hdC[n * 3 + 1] = b.col ? b.col.g : .82; hdC[n * 3 + 2] = b.col ? b.col.b : .48; hdP[n * 3] = b.x; hdP[n * 3 + 1] = b.y; hdP[n * 3 + 2] = b.z; n++ }
+ trM.count = n; trM.instanceMatrix.needsUpdate = true; if (trM.instanceColor) trM.instanceColor.needsUpdate = true; hdG.attributes.color.needsUpdate = true; hdG.setDrawRange(0, n); hdG.attributes.position.needsUpdate = true; mfDraw(dt);
  for (const c of BEAMS) { c.beamOn -= 1 / 60; if (c.beamOn <= 0 && c.beamMesh) c.beamMesh.visible = false } }
 
 // rockets: homing, a smoke trail, a big bang
@@ -1231,7 +1258,8 @@ function rkStep(dt) {
   else if (!r.grav) { const n = M.hypot(r.vx, r.vy, r.vz); r.vx *= sp / n; r.vy = r.vy * sp / n - (r.homing === 0 ? .4 : 2) * dt; r.vz *= sp / n }
   r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt; smoke(r.x, r.y, r.z, r.grav ? 1 : 0, .8); PADD.add(r.x, r.y, r.z, rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), .22, 1.5, -3, 1, .55, .15, 1);
   _d.set(r.vx, r.vy, r.vz).normalize(); _q.setFromUnitVectors(_u, _d); r.m.quaternion.copy(_q); r.m.position.set(r.x, r.y, r.z);
-  let boom = r.t <= 0 || sdf(r.x, r.z) < .3 || r.y < hgt(r.x, r.z) + .1; if (!boom) for (const c of G.cars) { if (c === r.o && r.t > 3.6) continue; if (c === r.o) continue; const [u, v] = toLocal(c, r.x, r.z); if (M.abs(u) < c.L + .4 && M.abs(v) < c.Wd + .4 && r.y > c.y - .3 && r.y < c.y + c.Hh + .4) { boom = 1; break } }
+  if (r.fuse !== undefined) r.fuse -= dt;
+  let boom = r.t <= 0 || (r.fuse !== undefined && r.fuse <= 0) || sdf(r.x, r.z) < .3 || r.y < hgt(r.x, r.z) + .1; if (!boom) for (const c of G.cars) { if (c === r.o && r.t > 3.6) continue; if (c === r.o) continue; const [u, v] = toLocal(c, r.x, r.z); if (M.abs(u) < c.L + .4 && M.abs(v) < c.Wd + .4 && r.y > c.y - .3 && r.y < c.y + c.Hh + .4) { boom = 1; break } }
   if (!boom) for (const o of STAT) if ((r.x - o.x) ** 2 + (r.z - o.z) ** 2 < o.r * o.r) { boom = 1; break }
   if (boom) { if (r.cluster) clusterBurst(r);
    else if (r.acid) { zoneAdd('acid', r.x, r.z, 2.7, 6, r.o); for (let n = 0; n < 20; n++) PADD.add(r.x, r.y, r.z, rnd(-5, 5), rnd(2, 6), rnd(-5, 5), .5, .6, 0, .5, 1, .2, 1, 9, 1) }
@@ -1329,7 +1357,7 @@ const zoneGeo = new THREE.CircleGeometry(1, 24).rotateX(-M.PI / 2), oilMat = new
 const ringM = new THREE.Mesh(new THREE.RingGeometry(.85, 1, 48).rotateX(-M.PI / 2), new THREE.MeshBasicMaterial({color: '#fff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false}));
 const RINGS = [];
 function ringFx(x, y, z, col, R, T = .6, face) { const m = ringM.clone(); m.material = ringM.material.clone(); m.material.color.set(col); m.position.set(x, y + .3, z); if (face !== undefined) m.rotation.set(0, face, M.PI / 2); SC.add(m); RINGS.push({m, t: 0, T, R}) }
-function zoneAdd(k, x, z, r, t, by) { const col = k === 'acid' ? '#6aff2a' : '#ff6a1a'; const m = new THREE.Mesh(zoneGeo, k === 'oil' ? oilMat : new THREE.MeshBasicMaterial({map: glowTex, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); m.scale.setScalar(r); m.position.set(x, hgt(x, z) + .05, z); SC.add(m); ZONES.push({k, x, z, r, t, T: t, by, m}) }
+function zoneAdd(k, x, z, r, t, by) { const col = k === 'acid' ? '#6aff2a' : k === 'strip' ? '#cfd6de' : '#ff6a1a'; const m = new THREE.Mesh(zoneGeo, k === 'oil' ? oilMat : new THREE.MeshBasicMaterial({map: glowTex, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); m.scale.setScalar(r); m.position.set(x, hgt(x, z) + .05, z); SC.add(m); ZONES.push({k, x, z, r, t, T: t, by, m}) }
 function beamFx(x0, y0, z0, x1, y1, z1, col, w, T) { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, len = M.hypot(dx, dy, dz) || .01, b = beamM.clone(); b.material = beamM.material.clone(); b.material.color.set(col); b.material.toneMapped = false;
  b.position.set(x0, y0, z0); _d.set(dx / len, dy / len, dz / len); _q.setFromUnitVectors(_u, _d); b.quaternion.copy(_q); b.scale.set(len, w, w); SC.add(b); RINGS.push({m: b, t: 0, T, beam: w}); return b }
 function bolt(x0, y0, z0, x1, y1, z1, col) { const mx = (x0 + x1) / 2 + rnd(-1.5, 1.5), my = (y0 + y1) / 2 + rnd(.5, 2), mz = (z0 + z1) / 2 + rnd(-1.5, 1.5);
@@ -1405,10 +1433,11 @@ const AIK = {oil: [0, 18, 'r'], blink: [6, 18, 'f'], freeze: [0, 14, 'f'], horne
 function v8Step(dt) {
  for (let i = RINGS.length - 1; i >= 0; i--) { const r = RINGS[i]; r.t += dt; const k = r.t / r.T; if (r.beam) { r.m.material.opacity = 1 - k; r.m.scale.y = r.m.scale.z = r.beam * (1 - k * .8) } else { r.m.scale.setScalar(.5 + r.R * k); r.m.material.opacity = 1 - k } if (k >= 1) { SC.remove(r.m); RINGS.splice(i, 1) } }
  for (let i = ZONES.length - 1; i >= 0; i--) { const z = ZONES[i]; z.t -= dt; if (z.k === 'fire' && M.random() < .35) fire(z.x + rnd(-z.r, z.r) * .6, hgt(z.x, z.z) + .2, z.z + rnd(-z.r, z.r) * .6, .9);
+  if (z.k === 'strip' && M.random() < .25) PADD.add(z.x + rnd(-z.r, z.r) * .7, hgt(z.x, z.z) + .15, z.z + rnd(-z.r, z.r) * .7, 0, .3, 0, .25, .35, 0, .9, .95, 1, .8);
   if (z.k === 'acid' && M.random() < .3) PADD.add(z.x + rnd(-z.r, z.r) * .6, hgt(z.x, z.z) + .2, z.z + rnd(-z.r, z.r) * .6, 0, rnd(1, 2), 0, .6, .6, .5, .5, 1, .2, .7);
   z.m.material.opacity = (z.k === 'oil' ? .85 : .6) * M.min(1, z.t / (z.k === 'oil' ? 3 : 1));
   for (const c of G.cars) { if (!c.alive || c.air || c.hover > 0 || c.ghost > 0) continue; if ((c.x - z.x) ** 2 + (c.z - z.z) ** 2 > (z.r + .6) ** 2) continue;
-   if (z.k === 'oil') { if (c !== z.by) { c.slick = .9; c.lastHit = {by: z.by, t: G.t, how: 'total'} } } else if (c !== z.by) { hurt(c, (z.k === 'acid' ? 14 : 16) * dt, z.by, 'total'); if (z.k === 'fire') { c.burn = M.max(c.burn || 0, 1.5); c.burnBy = z.by } } }
+   if (z.k === 'strip') { if (c !== z.by) { const k = M.max(0, 1 - 2.6 * dt); c.vx *= k; c.vz *= k; c.w += rnd(-2, 2) * dt; if (M.random() < .3) sparks(c.x, c.y + .3, c.z, 3, 0, 0); hurt(c, 6 * dt, z.by, 'total') } } else if (z.k === 'oil') { if (c !== z.by) { c.slick = .9; c.lastHit = {by: z.by, t: G.t, how: 'total'} } } else if (c !== z.by) { hurt(c, (z.k === 'acid' ? 14 : 16) * dt, z.by, 'total'); if (z.k === 'fire') { c.burn = M.max(c.burn || 0, 1.5); c.burnBy = z.by } } }
   if (z.t <= 0) { SC.remove(z.m); ZONES.splice(i, 1) } }
  for (let i = ORB.length - 1; i >= 0; i--) { const o = ORB[i]; o.t -= dt; if (o.tg && o.tg.alive && o.t > .25) { o.x = o.tg.x; o.z = o.tg.z } o.m.position.set(o.x, hgt(o.x, o.z) + .2, o.z); o.m.scale.setScalar(9 - 3 * (1 - o.t / 1.15) + M.sin(G.t * 20) * .3); o.m.rotation.y += dt * 4; o.m.material.opacity = .95; if (o.lk === undefined || o.t < o.lk) { o.lk = o.t - .28; lightAt(o.x, hgt(o.x, o.z) + 2, o.z, 0xff3a2a, 40, .2) }
   if (o.t <= 0) { SC.remove(o.m); ORB.splice(i, 1); const y = hgt(o.x, o.z); beamFx(o.x, y + 70, o.z, o.x, y, o.z, '#2fd0ff', 6, .7); beamFx(o.x, y + 70, o.z, o.x, y, o.z, '#ffffff', 2.4, .5); QUIET = 1; explode(o.x, y + .5, o.z, 1.9, o.by, 62, null, 'total'); QUIET = 0; fx('strike', dv(o.x, o.z, 110), 1, .1); ringFx(o.x, y, o.z, '#2fd0ff', 16, .7); burst(o.x, y + 2, o.z, 16, .5, .85, 1, .35); lightAt(o.x, y + 4, o.z, 0x7fe0ff, 260, .6) } }
@@ -1550,7 +1579,7 @@ function puStep(dt) {
   if (p.mag) { if (!me || !me.alive) { puHome(p); continue } p.mv += dt * 55; const dx = me.x - p.mx, dz = me.z - p.mz, dy = me.y - p.my, d = M.hypot(dx, dz, dy) || 1, st = M.min(d, p.mv * dt); p.mx += dx / d * st; p.mz += dz / d * st; p.my += dy / d * st; p.g.position.set(p.mx, p.my, p.mz); p.obj.scale.setScalar(M.max(.35, M.min(1, d / 6)) * 1.5) }
   for (const c of G.cars) { const px = p.mag ? p.mx : p.x, pz = p.mag ? p.mz : p.z; if (p.mag && c !== me) continue; if (!c.alive || (c.x - px) ** 2 + (c.z - pz) ** 2 > (p.mag ? 4 : 10)) continue; if (c.ai && p.k === 'cash') continue; let ok = 1, txt = PUK[p.k][1];
    if (p.k === 'fix') { if (c.hp >= c.hpMax * .98) ok = 0; else c.hp = M.min(c.hpMax, c.hp + c.hpMax * .3) }
-   else if (p.k === 'wpn') { c.rk += c.ph.rkP; txt = 'Missiles +' + c.ph.rkP }
+   else if (p.k === 'wpn') { c.od = 8; c.rearCD = 0; txt = 'Overdrive: weapons fire faster' }
    else if (p.k === 'shield') { c.shield = M.max(c.shield, 8); if (c.me) fx('shield', .8) }
    else if (p.k === 'sp') { if (c.spCD <= 0) ok = 0; else { c.spCD = 0; txt = spOf(c.i)[1] + ' ready' } }
    else if (p.k === 'hover') c.hover = 20; else if (p.k === 'tread') c.tread = 25; else if (p.k === 'boost') c.tank = c.ph.tank; else if (p.k === 'cash') G.cashPick = (G.cashPick || 0) + 250;
@@ -1560,12 +1589,136 @@ function puStep(dt) {
 }
 function aiWeapons(c, ai, t, d, ang) {
  if (!G.guns || !t) return;
- if (c.rk > 0 && G.t > (ai.wpT || 0) && M.abs(ang) < .5 && d < 60 && d > 7) { fireMissile(c, c.rk >= 4 && M.random() < .3 * ai.skill); ai.wpT = G.t + rnd(3, 7) / ai.aggr }
+ if (c.rearW && (c.rearCD || 0) <= 0 && G.t > (ai.wpT || 0)) { const behind = G.cars.some(o => { if (o === c || !o.alive) return false; const [u, v] = toLocal(c, o.x, o.z); return u < -2 && u > -22 && M.abs(v) < 6 }); if (behind || M.random() < .2) { rearFire(c); ai.wpT = G.t + rnd(2, 5) / ai.aggr } }
  if (c.spCD <= 0 && G.t > ai.spT) { const q = AIK[spOf(c.i)[0]], back = M.abs(ang) > 2.4, ahead = M.abs(ang) < .3;
   const behind = () => G.cars.some(o => { if (o === c || !o.alive) return false; const [u, v] = toLocal(c, o.x, o.z); return u < -2 && u > -q[1] && M.abs(v) < 4 });
   if (d >= q[0] && d <= q[1] && (q[2] === 'a' || (q[2] === 'f' && ahead) || (q[2] === 'r' && (back || behind())))) { special(c); ai.spT = G.t + rnd(1, 4) / ai.aggr } }
  if (c.hp < c.hpMax * .35 && !ai.fixGo) { let best = null, bd = 45; for (const p of PU) if (p.k === 'fix' && p.t <= 0) { const dd = M.hypot(p.x - c.x, p.z - c.z); if (dd < bd) { bd = dd; best = p } } if (best) { ai.fixGo = best; ai.fixT = 6 } }
 }
+
+// ================= LOADOUT: weapons you buy with cash and bolt onto each mount =================
+// mounts: hood (fires ahead with auto-aim, FIRE), roof (a turret that turns all the way round, fires with FIRE),
+// rear (the REAR button, on a cooldown) and bumper (works on contact). Small cars get hood + rear, mid cars add the roof,
+// big cars add the bumper.
+const SLOTK = ['hood', 'roof', 'rear', 'bump'], SLOTN = {hood: 'Hood', roof: 'Roof Turret', rear: 'Rear', bump: 'Bumper'};
+const SLOTD = {hood: 'Fires ahead while you hold FIRE. Auto-aim swings it 30° either side.', roof: 'A turret: turns all the way round and fires at the nearest car you can see while you hold FIRE.', rear: 'Press REAR. Recharges after every use.', bump: 'Works on its own whenever you hit a car with your front end.'};
+const CSIZE = {Rustbucket: 3, Gnat: 2, Scoop: 3, Stinger: 3, 'Soccer Mom': 3, Cabbie: 3, Brick: 4, Mule: 4, Bulldog: 4, 'Dune Bug': 2, Switchblade: 2, Rattler: 3, Hearse: 3, Fang: 3, 'Garbage King': 4, Hellfire: 2, Voidrunner: 2, Comet: 2, Warhorse: 4, 'Rocket Sled': 2, Phantom: 2};
+const slotsOf = i => { const n = CSIZE[CARS[i].name] || 3; return n >= 4 ? SLOTK.slice() : n === 3 ? ['hood', 'roof', 'rear'] : ['hood', 'rear'] };
+// t: how it works · m: what sits on the car · col: its colour · p: price
+const WPN = [
+ // ---- hood: forward guns ----
+ {k:'gat', s:'hood', n:'Twin Gatling', d:'Two spinning Gatlings. Bright tracers, never overheats.', p:0, t:'bul', m:'gun_mg2', rate:.065, sp:150, spread:.022, col:'#ffd040', w:2.4, spin:1},
+ {k:'mini', s:'hood', n:'Minigun', d:'Spins up, then pours out a wall of orange lead.', p:6000, t:'bul', m:'gun_mini', rate:.034, sp:160, spread:.05, col:'#ffa020', w:1.8, spin:1, snd:1.15},
+ {k:'hmg', s:'hood', n:'Heavy Cannon', d:'Slow, white-hot shells that pop on impact and shove cars aside.', p:9000, t:'bul', m:'gun_hmg', rate:.34, sp:120, spread:.006, col:'#fff4d0', w:4.5, boom:.55, push:900, snd:.7},
+ {k:'shred', s:'hood', n:'Shredder', d:'A scattergun: eight hot pellets per blast. Brutal up close.', p:7000, t:'bul', m:'gun_shred', rate:.42, sp:130, spread:.15, pellets:8, range:30, col:'#ff7a3a', w:1.6, snd:.85},
+ {k:'laser', s:'hood', n:'Pulse Laser', d:'Fast red light bolts that fly dead straight.', p:8000, t:'bul', m:'gun_laser', rate:.1, sp:230, spread:.004, col:'#ff2a4a', w:3, snd:0},
+ {k:'beam', s:'hood', n:'Plasma Beam', d:'A purple beam that burns whatever it touches.', p:12000, t:'beam', m:'gun_beam', range:34, dps:40, beam:1, col:'#c04bff'},
+ {k:'flame', s:'hood', n:'Flamethrower', d:'A roaring cone of fire. Sets cars alight.', p:10000, t:'flame', m:'flame', range:14, col:'#ff7a1a'},
+ {k:'tesla', s:'hood', n:'Tesla Gun', d:'Lightning that jumps from car to car.', p:14000, t:'tesla', m:'tesla', rate:.45, range:26, chain:3, col:'#7fd8ff'},
+ {k:'rail', s:'hood', n:'Rail Gun', d:'Charges for a beat, then a blue line straight through everything.', p:16000, t:'rail', m:'gun_laser', rate:1.3, range:70, col:'#2fd0ff', long:1},
+ {k:'acid', s:'hood', n:'Acid Hose', d:'Lobs green globs that leave sizzling puddles.', p:9000, t:'acid', m:'acid', rate:.3, range:24, col:'#7dff3a'},
+ // ---- roof: 360° turrets ----
+ {k:'rkpod', s:'roof', n:'Rocket Pod', d:'A homing rocket every second and a half.', p:8000, t:'rocket', m:'rockets', rate:1.5, range:60, col:'#ffc070'},
+ {k:'tgun', s:'roof', n:'Turret Gun', d:'A machine gun on a ring mount. Green tracers, all the way round.', p:6000, t:'bul', m:'gun_mg', rate:.11, sp:150, spread:.03, col:'#5fff7a', w:2},
+ {k:'mortar', s:'roof', n:'Mortar', d:'Lobs a fat shell high over walls. Big bang where it lands.', p:9000, t:'mortar', m:'mortar', rate:1.9, range:55, col:'#ffb020'},
+ {k:'fworks', s:'roof', n:'Firework Battery', d:'Three homing fireworks in every colour.', p:7000, t:'fworks', m:'fworks', rate:2.1, range:50, col:'#ff5ad0'},
+ {k:'tcoil', s:'roof', n:'Tesla Coil', d:'Zaps the nearest car, then the one next to it.', p:12000, t:'tesla', m:'tcoil', rate:.9, range:20, chain:2, col:'#9fe8ff'},
+ {k:'lturret', s:'roof', n:'Laser Turret', d:'Cyan light bolts on a spinning mount.', p:10000, t:'bul', m:'gun_laser', rate:.18, sp:230, spread:.004, col:'#2fe0ff', w:2.6, snd:0},
+ {k:'swarm', s:'roof', n:'Swarm Pod', d:'Six little rockets in a fan, every three seconds.', p:11000, t:'swarm', m:'rockets2', rate:3, range:50, col:'#ff7a1a'},
+ {k:'flak', s:'roof', n:'Flak Cannon', d:'Shells that burst in the air right over their target.', p:9000, t:'flak', m:'flak', rate:1.1, range:50, col:'#ffd23f'},
+ // ---- rear: the REAR button ----
+ {k:'mines', s:'rear', lb:'MINES', n:'Mine Dropper', d:'Drops a mine. It arms in a second and waits.', p:3000, t:'mine', m:'mines', cd:1.6, col:'#ff2a1a'},
+ {k:'oil', s:'rear', lb:'OIL', n:'Oil Slick', d:'A wide black slick. Anyone on it spins out.', p:3500, t:'oil', m:'oil', cd:5, col:'#c9a27a'},
+ {k:'rgun', s:'rear', lb:'GUN', n:'Rear Gun', d:'A one-second burst straight back at whoever is tailing you.', p:5000, t:'rgun', m:'gun_mg', cd:3, col:'#ffd040'},
+ {k:'smoke', s:'rear', lb:'SMOKE', n:'Smoke Screen', d:'A thick cloud. You vanish from their sights for a few seconds.', p:4000, t:'smoke', m:'smoke', cd:8, col:'#c8c8c8'},
+ {k:'napalm', s:'rear', lb:'NAPALM', n:'Napalm Trail', d:'Pours a line of fire behind you.', p:6000, t:'napalm', m:'napalm', cd:6, col:'#ff6a1a'},
+ {k:'strip', s:'rear', lb:'SPIKES', n:'Tyre Shredder', d:'Throws a spike strip. Cars that cross it slow right down.', p:5000, t:'strip', m:'strip', cd:6, col:'#d8d8d8'},
+ {k:'junk', s:'rear', lb:'JUNK', n:'Junk Dump', d:'Lobs five sacks of junk out the back.', p:4500, t:'junk', m:'junk', cd:5, col:'#8a9a5a'},
+ {k:'rmsl', s:'rear', lb:'MISSILE', n:'Rear Missiles', d:'Two homing rockets fired backwards at whoever is chasing you.', p:8000, t:'rmsl', m:'rockets', cd:4, col:'#ffc070'},
+ // ---- bumper: on contact ----
+ {k:'plow', s:'bump', n:'Ram Plow', d:'A steel wedge. Cars you hit get thrown much further.', p:5000, t:'plow', m:'plow', col:'#9aa3ad'},
+ {k:'saws', s:'bump', n:'Buzz Saws', d:'Two spinning blades. They grind and spark on contact.', p:8000, t:'saws', m:'saws', col:'#e8e8e8'},
+ {k:'prongs', s:'bump', n:'Shock Prongs', d:'Electric prongs: a zap on every hit stalls their engine.', p:9000, t:'prongs', m:'prongs', col:'#7fd8ff'},
+ {k:'flamer', s:'bump', n:'Flame Bumper', d:'Twin nozzles blast fire on every hit.', p:7000, t:'flamer', m:'flamer', col:'#ff7a1a'},
+ {k:'magnet', s:'bump', n:'Magnet Ram', d:'Pulls the car in front of you towards your bumper.', p:10000, t:'magnet', m:'magnet', col:'#ff3b4a'}];
+const WK = {}; for (const w of WPN) WK[w.k] = w;
+const wOf = k => WK[k] || null;
+const lo0 = i => { const o = {hood: 'gat'}; return o };
+// your mounts for a car; anything on a mount the car does not have is left off
+function loOf(i) { if (!S.lo) S.lo = {}; const l = S.lo[i] || (S.lo[i] = lo0(i)), ok = slotsOf(i), out = {}; for (const s of ok) if (l[s] && WK[l[s]] && (WK[l[s]].p === 0 || (S.wOwn || []).includes(l[s]))) out[s] = l[s]; if (!out.hood) out.hood = 'gat'; return out }
+// rivals: a random loadout that gets fuller with the tier
+function loRand(i, tier) { const out = {hood: tier < 1 ? 'gat' : pick(WPN.filter(w => w.s === 'hood').map(w => w.k))}; for (const s of slotsOf(i)) { if (s === 'hood') continue; if (M.random() < .35 + tier * .18) out[s] = pick(WPN.filter(w => w.s === s).map(w => w.k)) } return out }
+
+// ---------------- firing ----------------
+const _tp = new THREE.Vector3(), WSTAT = {}; const wst = (c, g) => { if (c.me && g) WSTAT[g.k] = (WSTAT[g.k] || 0) + 1 };
+function turretAt(c) { const t = c.md.turret; if (!t) return [c.x, c.y + c.Hh, c.z]; const [x, z] = toWorld(c, t.x, t.z); return [x, c.y + t.y + .25, z] }
+// nearest car you can see from the roof, any direction
+function turretTarget(c, range) { let best = null, bd = range; const [tx, , tz] = turretAt(c); for (const o of G.cars) { if (o === c || !o.alive || o.ghost > 0 || o.cloak > 0 || (c.civ && !o.me) || (G.mode === 'survival' && !c.me && !o.me)) continue; if (c.me && o.civ && !o.cop) continue; const d = M.hypot(o.x - tx, o.z - tz); if (d < bd && clearLine(tx, tz, o.x, o.z, d)) { bd = d; best = o } } return best }
+// one generic bullet, coloured per weapon (the tracer and its glowing head take the weapon colour)
+function shoot(c, g, x, y, z, dx, dy, dz) { BUL.push({x: x + dx * .2, y, z: z + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: (g.range || GUN_RANGE) / g.sp, dmg: (g.dmg || .62) * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: 0, col: g.colC || (g.colC = new THREE.Color(g.col)), w: g.w || 2}) }
+function zapChain(c, x, y, z, range, n, col, from0) { const hit = []; let fx0 = x, fy0 = y, fz0 = z; for (let k = 0; k < n; k++) { let best = null, bd = k ? range * .8 : range; for (const o of enemies(c)) { if (hit.includes(o)) continue; const d = M.hypot(o.x - fx0, o.z - fz0); if (d < bd && (k || clearLine(fx0, fz0, o.x, o.z, d))) { bd = d; best = o } } if (!best) break; bolt(fx0, fy0, fz0, best.x, best.y + 1, best.z, col); hurt(best, 14 - k * 3, c, 'total'); best.emp = M.max(best.emp || 0, .5); hit.push(best); fx0 = best.x; fy0 = best.y + 1; fz0 = best.z } return hit.length }
+// hood weapons that are not plain bullets (bullets go through fireGuns)
+function hoodSpecial(c, g, dt, ax, ay, az, tgt) {
+ const [[x0, z0, y0], [x1, z1]] = muzzles(c), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, my = c.y + y0, near = camDist2(c.x, c.z) < 3000;
+ wst(c, g); if (g.t === 'beam') { beam(c, ax, ay, az, dt, tgt); if (c.beamMesh) c.beamMesh.material.color.set(g.col); if (near && M.random() < .3) lightAt(mx + ax * 2, my + .4, mz + az * 2, g.col, 40, .08, c); return }
+ if (g.t === 'flame') { flame(c, dt, g.range, 26); return }
+ c.gunT -= dt; if (c.gunT > 0) return; c.gunT = g.rate * (c.od > 0 ? .55 : 1);
+ if (g.t === 'tesla') { if (!zapChain(c, mx, my + .2, mz, g.range, g.chain, g.col)) bolt(mx, my, mz, mx + ax * 12, my + rnd(-.5, 1.5), mz + az * 12, g.col); fx('zap', c.me ? .7 : .4 * dv(c.x, c.z), rnd(.9, 1.2), .1) }
+ else if (g.t === 'rail') { let len = g.range; for (let s = 1; s < g.range; s += 1) if (sdf(mx + ax * s, mz + az * s) < 0) { len = s; break }
+  for (const o of enemies(c)) { if (segObb(o, mx, mz, mx + ax * len, mz + az * len) !== null) { hurt(o, 30, c, 'total'); throwCar(o, ax, az, 8, 1.5); sparks(o.x, o.y + 1, o.z, 18, ax, az) } }
+  beamFx(mx, my, mz, mx + ax * len, my, mz + az * len, g.col, 2.4, .45); beamFx(mx, my, mz, mx + ax * len, my, mz + az * len, '#ffffff', .8, .3); for (let s = 0; s < len; s += 1.4) PADD.add(mx + ax * s, my, mz + az * s, rnd(-.4, .4), rnd(.4, 1.2), rnd(-.4, .4), rnd(.3, .5), .6, 0, .5, .9, 1, .9);
+  fx('rail', c.me ? .8 : .5 * dv(c.x, c.z), 1, .2); if (c.me) shake(.25) }
+ else if (g.t === 'acid') { const d = tgt ? M.hypot(tgt.x - c.x, tgt.z - c.z) : g.range, tx = c.x + ax * M.min(d, g.range), tz = c.z + az * M.min(d, g.range); shell(c, mx, my + .2, mz, tx + rnd(-1.5, 1.5), tz + rnd(-1.5, 1.5), .45, {grav: 1, acid: 1, geo: glob, mat: acidMat, scale: .6, fl: new THREE.SpriteMaterial({map: glowTex, color: '#7dff3a', blending: THREE.AdditiveBlending, depthWrite: false})}); fx('spit', c.me ? .55 : .3 * dv(c.x, c.z), rnd(.9, 1.2), .1) }
+ if (c.me) lightAt(mx + ax, my + .4, mz + az, g.col, 50, .1, c)
+}
+// the roof turret: turns towards the nearest car it can see and fires its own way
+function roofStep(c, dt, firing) {
+ const g = c.roofW; if (!g || !c.alive || !G.guns) return; const t = c.md.turret, tgt = turretTarget(c, g.range || 50);
+ if (t) { const want = tgt ? angN(M.atan2(-(tgt.z - c.z), tgt.x - c.x) - c.h) : 0; t.yaw = (t.yaw || 0) + clamp(angN(want - (t.yaw || 0)), -dt * 7, dt * 7); t.piv.rotation.y = t.yaw }
+ c.roofT = (c.roofT || 0) - dt; if (!firing || !tgt || c.roofT > 0) return; if (t && M.abs(angN(angN(M.atan2(-(tgt.z - c.z), tgt.x - c.x) - c.h) - t.yaw)) > .25) return;
+ c.roofT = g.rate * (c.od > 0 ? .55 : 1); wst(c, g); const [x, y, z] = turretAt(c), d = M.hypot(tgt.x - x, tgt.z - z) || 1, ax = (tgt.x - x) / d, az = (tgt.z - z) / d, near = camDist2(c.x, c.z) < 3000;
+ if (g.t === 'bul') { const tl = d / g.sp, lx = tgt.x + tgt.vx * tl - x, lz = tgt.z + tgt.vz * tl - z, l = M.hypot(lx, lz) || 1, sp = rnd(-1, 1) * g.spread; shoot(c, g, x + lx / l * .9, y, z + lz / l * .9, lx / l * M.cos(sp) - lz / l * M.sin(sp), clamp((tgt.y + .7 - y) / d, -.3, .3), lx / l * M.sin(sp) + lz / l * M.cos(sp));
+  if (near) { MFL.push({x: x + ax * .9, y, z: z + az * .9, dx: ax, dy: 0, dz: az, t: .05, s: .8, r: rnd(TAU)}); if (g.snd !== 0) sfx.gun((c.me ? .6 : .35) * (g.snd || 1)); else fx('zap', c.me ? .25 : .12, 2.2, .06) } }
+ else if (g.t === 'rocket') { const r = RK.length; fireRocket(c, 0, 1); const k = RK[r]; if (k) { k.x = x; k.y = y + .3; k.z = z; k.vx = ax * 26 + c.vx; k.vz = az * 26 + c.vz; k.vy = 4; k.tg = tgt; k.dmg = 22 } }
+ else if (g.t === 'mortar') { shell(c, x, y + .5, z, tgt.x + tgt.vx * 1.2, tgt.z + tgt.vz * 1.2, 1.25, {grav: 1, dmg: 30, sz: 1.3, how: 'total', scale: 1.4}); fx('toomp', c.me ? .8 : .5 * dv(c.x, c.z), 1, .1); smoke(x, y + .8, z, 0, 1.4) }
+ else if (g.t === 'fworks') { for (let n = 0; n < 3; n++) setTimeout(() => { if (!G || !c.alive) return; const hue = pick(['#ff3a6a', '#3aff8a', '#3a9aff', '#ffd23f', '#ff6aff', '#ffffff']), a = rnd(-.6, .6); shell(c, x, y + .4, z, 0, 0, 1, {vx: (ax * M.cos(a) - az * M.sin(a)) * 24 + c.vx, vy: 9, vz: (ax * M.sin(a) + az * M.cos(a)) * 24 + c.vz, tg: tgt, dmg: 10, sz: .6, how: 'total', fw: hue, vmax: 44, fl: new THREE.SpriteMaterial({map: glowTex, color: hue, blending: THREE.AdditiveBlending, depthWrite: false})}) }, n * 110); fx('salvo', c.me ? .6 : .35 * dv(c.x, c.z), 1.2, .2) }
+ else if (g.t === 'tesla') { zapChain(c, x, y + .4, z, g.range, g.chain, g.col); fx('zap', c.me ? .55 : .3 * dv(c.x, c.z), rnd(1, 1.3), .1) }
+ else if (g.t === 'swarm') { for (const s of [-.45, -.27, -.09, .09, .27, .45]) { const ca = M.cos(s), sa = M.sin(s), dx = ax * ca - az * sa, dz = ax * sa + az * ca; shell(c, x, y + .3, z, 0, 0, 1, {vx: dx * 60 + c.vx, vy: 1, vz: dz * 60 + c.vz, homing: 0, vmax: 70, dmg: 12, sz: .6, how: 'total', scale: .7}) } fx('salvo', c.me ? .7 : .4 * dv(c.x, c.z), 1, .2) }
+ else if (g.t === 'flak') { const fl = M.min(1.2, d / 40); shell(c, x, y + .4, z, 0, 0, 1, {vx: ax * 40 + c.vx, vy: (tgt.y + 3 - y) / fl, vz: az * 40 + c.vz, homing: 0, vmax: 60, dmg: 16, sz: .9, how: 'total', scale: .8, fuse: fl}); fx('thunk', c.me ? .6 : .35 * dv(c.x, c.z), 1.3, .1) }
+ if (near) lightAt(x, y + .4, z, g.col, 40, .1, c)
+}
+// the REAR button
+function rearFire(c) {
+ const g = c.rearW; if (!g || !c.alive || !G.guns || (c.rearCD || 0) > 0) return 0; c.rearCD = g.cd * (c.od > 0 ? .5 : 1); c.rearMax = c.rearCD; wst(c, g);
+ const [bx, bz] = toWorld(c, -c.L - .8, 0), by = c.y + .6, b = fwd(c, _f), ax = -b.x, az = -b.z; if (c.me) { say(g.n.toUpperCase(), .9, 'good'); buzz(25) }
+ if (g.t === 'mine') { c.mn = (c.mn || 0) + 1; c.mnT = 0; dropMine(c) }
+ else if (g.t === 'oil') { for (let n = 0; n < 3; n++) { const [x, z] = toWorld(c, -c.L - 1.5 - n * 2.4, rnd(-1.2, 1.2)); zoneAdd('oil', x, z, rnd(2.2, 2.9), 18, c) } fx('splat', c.me ? .8 : .5 * dv(c.x, c.z), 1, .1) }
+ else if (g.t === 'rgun') { c.rgunT = 1.1 }
+ else if (g.t === 'smoke') { c.cloak = 3; for (let i = 0; i < 46; i++) PSMK.add(bx + rnd(-3, 3), by + rnd(2), bz + rnd(-3, 3), ax * rnd(2, 6) + rnd(-3, 3), rnd(1, 3), az * rnd(2, 6) + rnd(-3, 3), rnd(2.5, 4), rnd(3, 5), 2, .82, .82, .84, .7, -.3, .5); fx('wind', c.me ? .8 : .5 * dv(c.x, c.z), 1, .1) }
+ else if (g.t === 'napalm') { for (let n = 0; n < 5; n++) setTimeout(() => { if (!G || !c.alive) return; const [x, z] = toWorld(c, -c.L - 1.5, 0); zoneAdd('fire', x, z, 1.9, 6, c); for (let k = 0; k < 6; k++) fire(x, hgt(x, z) + .2, z, 1.2) }, n * 160); fx('flame', c.me ? .8 : .5 * dv(c.x, c.z), 1, .1) }
+ else if (g.t === 'strip') { const [x, z] = toWorld(c, -c.L - 3, 0); zoneAdd('strip', x, z, 3, 14, c); fx('thud', c.me ? .7 : .4 * dv(c.x, c.z), .8, .1) }
+ else if (g.t === 'junk') { for (let n = 0; n < 5; n++) { const [tx, tz] = toWorld(c, -c.L - rnd(6, 15), rnd(-6, 6)); shell(c, c.x, c.y + 1.4, c.z, tx, tz, rnd(.6, .9), {grav: 1, dmg: 20, sz: .9, how: 'total', geo: bagGeo, mat: bagMat}) } fx('toomp', c.me ? .8 : .5 * dv(c.x, c.z), 1, .1) }
+ else if (g.t === 'rmsl') { for (const s of [-.25, .25]) { const ca = M.cos(s), sa = M.sin(s), dx = ax * ca - az * sa, dz = ax * sa + az * ca; let best = null, bd = 60; for (const o of enemies(c)) { const [u] = toLocal(c, o.x, o.z), d = M.hypot(o.x - c.x, o.z - c.z); if (u < 0 && d < bd) { bd = d; best = o } } shell(c, bx, by + .4, bz, 0, 0, 1, {vx: dx * 30 + c.vx, vy: 3, vz: dz * 30 + c.vz, tg: best, dmg: 24, sz: 1, how: 'total'}) } sfx.rocket() }
+ return 1 }
+// rear gun burst and the bumper's always-on parts, every frame
+function loStep(c, dt) {
+ if (c.rearCD > 0) c.rearCD -= dt; if (c.od > 0) c.od -= dt;
+ if (c.rgunT > 0 && c.alive) { c.rgunT -= dt; c.rgT = (c.rgT || 0) - dt; if (c.rgT <= 0) { c.rgT = .07; const b = fwd(c, _f), [x, z] = toWorld(c, -c.L - .4, 0), y = c.y + .9, g = WK.rgun; g.sp = 150; g.w = 2.2; const sp = rnd(-1, 1) * .04; shoot(c, g, x, y, z, -b.x * M.cos(sp) + b.z * M.sin(sp), 0, -b.z * M.cos(sp) - b.x * M.sin(sp)); if (camDist2(c.x, c.z) < 3000) { MFL.push({x, y, z, dx: -b.x, dy: 0, dz: -b.z, t: .05, s: .9, r: rnd(TAU)}); sfx.gun(c.me ? .6 : .3) } } }
+ const bw = c.bumpW; if (!bw || !c.alive) return;
+ if (bw.t === 'saws' && c.md.spins) for (const s of c.md.spins) s.rotation.z -= dt * 30;
+ if (bw.t === 'magnet') { const f = fwd(c, _f); for (const o of enemies(c)) { const dx = c.x - o.x, dz = c.z - o.z, d = M.hypot(dx, dz); if (d > 14 || d < 3) continue; if ((-dx * f.x - dz * f.z) / d < .75) continue; o.vx += dx / d * 9 * dt; o.vz += dz / d * 9 * dt; if (M.random() < dt * 6) ringFx(o.x, o.y + .5, o.z, bw.col, 2.5, .3) } }
+}
+// bumper contact: called from the crash handler with the car that hit (a) and the one it hit (b)
+function bumpHit(a, b, px, pz, nx, nz, k) {
+ const g = a.bumpW; if (!g || k < 3 || zone(a, px, pz) !== 'F') return; wst(a, g); const [u, v] = [nx, nz], py = a.y + .7;
+ if (g.t === 'plow') { throwCar(b, u, v, M.min(22, 6 + k * .5), M.min(5, 1 + k * .12)); sparks(px, py, pz, 14, u, v) }
+ else if (g.t === 'saws') { hurt(b, 4 + k * .2, a, 'total'); for (let i = 0; i < 3; i++) sparks(px, py, pz, 10, u, v); fx('wheel', .5 * dv(px, pz), 1.4, .08) }
+ else if (g.t === 'prongs') { b.emp = M.max(b.emp || 0, 1.4); bolt(px, py + .3, pz, b.x, b.y + 1.2, b.z, g.col); bolt(px, py, pz, b.x + rnd(-1, 1), b.y + .5, b.z + rnd(-1, 1), '#ffffff'); fx('zap', .7 * dv(px, pz), 1, .1) }
+ else if (g.t === 'flamer') { b.burn = M.max(b.burn || 0, 3); b.burnBy = a; for (let i = 0; i < 26; i++) PFLM.add(px, py, pz, u * rnd(6, 14) + rnd(-3, 3), rnd(1, 4), v * rnd(6, 14) + rnd(-3, 3), rnd(.4, .7), rnd(1.2, 2.2), 7, 1, rnd(.5, .8), .2, .9, -1, 1.2); fx('flame', .6 * dv(px, pz), 1.2, .15) }
+ else if (g.t === 'magnet') { ringFx(px, py, pz, g.col, 4, .35) }
+}
+// arm a car with its loadout when it is made
+function arm(c, lo) { c.lo = lo || {hood: 'gat'}; const h = wOf(c.lo.hood) || WK.gat; c.gun = c.gun ? Object.assign({}, GUNS[0], h, {dmg: GUNS[0].dmg * (h.t === 'bul' ? (h.rate / .065) * (h.pellets ? 1 / h.pellets * .6 : 1) : 1)}) : null; const on = !!c.gun; c.roofW = on ? wOf(c.lo.roof) : null; c.rearW = on ? wOf(c.lo.rear) : null; c.bumpW = on ? wOf(c.lo.bump) : null; c.rearCD = 1; c.rearMax = 1 }
 
 // ================= SCRAP CITY: the Wreck Rally street plan, rebuilt in 3D =================
 // Same seed, same streets, river, bridges and six districts. Traffic to wreck, Parking Enforcement when you get everyone mad, and a gang in every district.
@@ -1808,9 +1961,9 @@ function cityWreck(c, k) {
    else if (left <= 3) sub(left + ' more to take ' + DIST[z]) } }
  G.dirty = 1 }
 async function cityRespawn() {
- const g0 = G, old = G.me; let md; try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', idx: 7}) } catch (e) { return }
+ const g0 = G, old = G.me; let md; try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', lo: loOf(S.car), idx: 7}) } catch (e) { return }
  if (G !== g0) return; old.me = false; old.name = 'Your Old Car'; const T = CT, n = T.nodeAt(old.x, old.z), nb = T.nbrs(n[0], n[1]), Q = nb.length ? pick(nb) : n, ln = cityLane(n, Q);
- const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
+ const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', lo: loOf(S.car), col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
  G.me = me; G.cars.unshift(me); cityTune(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
 function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.18, acc: me.ph.acc * 1.22}) }
 function cityRules(dt) {
@@ -1848,13 +2001,13 @@ async function startCity(tod) {
  try { await parkedLoad() } catch (e) {} await new Promise(r => setTimeout(r, 30)); const A = Object.assign({}, CITY, TOD[tod] || pick([TOD[0], TOD[0], TOD[0], TOD[1], TOD[2]])); buildArena(A);
  for (const k of ['disc', 'turf']) if (!Array.isArray(S[k])) S[k] = []; if (!Array.isArray(S.gk)) S.gk = [0, 0, 0, 0, 0, 0];
  showLoad(.55, 'Loading your car'); let md;
- try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', idx: 7}) }
+ try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', lo: loOf(S.car), idx: 7}) }
  catch (e) { console.error(e); if (tok === loadTok) { hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return; const T = CT, C = T.C;
  G = {mode: 'city', o: {mode: 'city', city: 1}, arena: A, guns: 1, cars: [], t: 0, state: 'run', introT: 0, cd: 0, demo: false, diff: S.q.diff, tier: S.tier, wrecks: 0, dealt: 0, props: 0, wave: 0, waveT: 0, hulks: [], limit: 1e9, sd: 0, lock: null, spawnQ: [], won: 0, ended: 0, me: null,
   pend: 0, heat: 0, heatT: 0, gh: {}, ghSaid: {}, flow: null, mgrT: 0, gT: 0, saveT: 15, zone: -1, cityCash: 0, respawn: 0, onWreck: cityWreck, cmb: {n: 0, t: 0, x: 1, pts: 0}, gey: [], drift: 0};
  const ln = cityLane([C.BX, C.BY], [C.BX + 1, C.BY]);
- G.me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 14, z: ln.az + ln.dz * 14, h: M.atan2(-ln.dz, ln.dx)}); G.cars.push(G.me); cityTune(G.me);
+ G.me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', lo: loOf(S.car), col: S.cos[S.car].paint, x: ln.ax + ln.dx * 14, z: ln.az + ln.dz * 14, h: M.atan2(-ln.dz, ln.dx)}); G.cars.push(G.me); cityTune(G.me);
  buildPickups(1); cityProps(); G.camYaw = G.me.h; cam.x = G.me.x - 10; cam.y = 6; cam.z = G.me.z;
  loadDone(); $('app').classList.remove('derby'); $('hud').classList.remove('hide'); $('ctl').classList.remove('hide'); stickLayout(); say('SCRAP CITY', 2.2, ''); sub('Wreck traffic for salvage. Parking Enforcement will get mad'); music('race'); S.st.matches++; save(); tagsBuild();
 }
@@ -1961,7 +2114,7 @@ async function aiCar(tier, k, name, col, arc) {
  const T = AIT[clamp(tier, 0, 3)], i = arc ? pick(IDS) : pick(T.cars.filter(k => !CARS[k].off)), u = up0(); for (const key in u) u[key] = clamp(T.up + (M.random() < .4 ? 1 : 0) - (M.random() < .3 ? 1 : 0), 0, UPG.find(q => q.k === key).max);
  const cs = cos0(i); cs.paint = col || pick(PAINT); cs.stripe = M.random() < .5 ? (1 + (M.random() * 3 | 0)) : 0; cs.decal = pick(['', 'num', 'flames', 'check', '']); cs.glow = tier >= 2 && M.random() < .5 ? pick(GLOW.slice(1)) : ''; cs.roof = pick(['', '', 'wing', 'bar', 'rack']); cs.front = pick(['', 'bull', 'plow', '']); cs.rim = pick(['', '', '#16181b', '#f2f2f2']);
  const svv = tier >= 3 && M.random() < .35 ? 100 : M.min(100, tier * 25 + (M.random() < .4 ? 25 : 0)), sv = [svv, svv, svv, svv];
- return {i, u, cs, sv, ff: svv >= 100 ? 1 : 0, gunK: 'mini', tier, name, col: cs.paint, style: pick(STYLES), skill: T.skill, aggr: T.aggr}
+ return {i, u, cs, sv, ff: svv >= 100 ? 1 : 0, gunK: 'mini', lo: loRand(i, tier), tier, name, col: cs.paint, style: pick(STYLES), skill: T.skill, aggr: T.aggr}
 }
 async function startMatch(o) {
  const tok = ++loadTok; audio(); if (!o.demo) { await loadScreen({art: ARENAS[o.arena].id, name: ARENAS[o.arena].name, mode: MODES[o.mode].n + (o.ev ? ' · ' + o.ev[2] : o.arcade !== undefined ? ' · Arcade' : ''), t: 'Building the arena'}); if (tok !== loadTok) return }
@@ -1970,18 +2123,18 @@ async function startMatch(o) {
  const drivers = shuffle(DRV.slice()), tier = o.tier ?? 0, n = o.mode === 'survival' ? 3 : o.n;
  const specs = []; for (let k = 0; k < n; k++) { const sp = await aiCar(o.mode === 'survival' ? 0 : tier, k, drivers[k][0], drivers[k][1], o.arcade !== undefined); if (o.arcade !== undefined) { for (const key in sp.u) sp.u[key] = M.min(sp.u[key], 2); sp.skill *= .82; sp.aggr *= .78 } specs.push(sp) }
  const ARCU = () => ({engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2});
- const me = o.demo ? null : o.arcade !== undefined ? {i: o.arcade, u: ARCU(), cs: S.cos[o.arcade], gunK: 'mini'} : {i: S.car, u: S.up[S.car], cs: S.cos[S.car], gunK: 'mini'}; if (me) { me.sv = S.sv[me.i].slice(); me.ff = S.ff[me.i] }
+ const me = o.demo ? null : o.arcade !== undefined ? {i: o.arcade, u: ARCU(), cs: S.cos[o.arcade], gunK: 'mini', lo: loOf(o.arcade)} : {i: S.car, u: S.up[S.car], cs: S.cos[S.car], gunK: 'mini', lo: loOf(S.car)}; if (me) { me.sv = S.sv[me.i].slice(); me.ff = S.ff[me.i] }
  let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { if (tok !== loadTok) return; done++; showLoad(.1 + done / tot * .8, 'Loading cars ' + done + ' of ' + tot) };
  let models;
- try { models = await Promise.all([me ? carModel(me.i, {up: me.u, cos: me.cs, sv: me.sv, ff: me.ff, gun: guns ? me.gunK : '', idx: 7}).then(m => (prog(), m)) : null, ...specs.map((s, k) => carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: guns ? s.gunK : '', idx: k + 11}).then(m => (prog(), m)))]) }
+ try { models = await Promise.all([me ? carModel(me.i, {up: me.u, cos: me.cs, sv: me.sv, ff: me.ff, gun: guns ? me.gunK : '', lo: me.lo, idx: 7}).then(m => (prog(), m)) : null, ...specs.map((s, k) => carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: guns ? s.gunK : '', lo: s.lo, idx: k + 11}).then(m => (prog(), m)))]) }
  catch (e) { console.error(e); if (o.demo) return; if (tok === loadTok) { showLoad(0, ''); hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return;
  G = {mode: o.mode, o, arena: A, guns, cars: [], t: 0, state: 'intro', introT: o.demo ? 0 : 2.6, cd: 3, demo: !!o.demo, diff: o.diff ?? S.q.diff, tier, wrecks: 0, dealt: 0, props: 0, wave: 0, waveT: 0, hulks: [], limit: o.mode === 'derby' ? 180 : 150, sd: 0, lock: null, spawnQ: [], won: 0, ended: 0, me: null};
  const R0 = ext() * .58, N = specs.length + (me ? 1 : 0);
  const place = (k) => { const a = M.PI / 2 + k / N * TAU, x = M.cos(a) * R0, z = M.sin(a) * R0 * (AR.shape === 'rect' ? AR.hz / AR.hx : 1); return {x, z, h: M.atan2(z, -x)} };
  let slot = 0;
- if (me) { const p = place(slot++); G.me = mkCar(me.i, {me: 1, name: 'You', model: models[0], up: me.u, sv: me.sv, guns, gunK: me.gunK, col: me.cs.paint, easy: o.arcade !== undefined, ...p}); G.cars.push(G.me) }
- specs.forEach((s, k) => { if (o.mode === 'survival') return; const p = place(slot++); const ca = mkCar(s.i, {name: s.name, model: models[k + 1], up: s.u, sv: s.sv, guns, gunK: s.gunK, col: s.col, ai: mkAI(s), ...p}); if (o.arcade !== undefined) { ca.ai.wpT += 3; ca.ai.spT += 4 } G.cars.push(ca) });
+ if (me) { const p = place(slot++); G.me = mkCar(me.i, {me: 1, name: 'You', model: models[0], up: me.u, sv: me.sv, guns, gunK: me.gunK, lo: me.lo, col: me.cs.paint, easy: o.arcade !== undefined, ...p}); G.cars.push(G.me) }
+ specs.forEach((s, k) => { if (o.mode === 'survival') return; const p = place(slot++); const ca = mkCar(s.i, {name: s.name, model: models[k + 1], up: s.u, sv: s.sv, guns, gunK: s.gunK, lo: s.lo, col: s.col, ai: mkAI(s), ...p}); if (o.arcade !== undefined) { ca.ai.wpT += 3; ca.ai.spT += 4 } G.cars.push(ca) });
  if (o.mode === 'survival') { G.wave = 0; G.waveT = null; G.pend = 0 }
  // burnt-out hulks from last week, built from the cars already loaded
  const hn = IS_PHONE ? 0 : M.min(A.hulks, specs.length); for (let k = 0; k < hn; k++) { const md = await carModel(specs[k].i, {cos: Object.assign(cos0(specs[k].i), {paint: '#3a2a22'}), up: up0(), gun: ''}); if (tok !== loadTok) return;
@@ -2006,9 +2159,9 @@ function spawnWave() {
 }
 async function spawnOne(q) {
  const g0 = G; g0.pend++; const d = pick(DRV), s = await aiCar(q.tier, q.k, d[0], d[1], G.o.arcade !== undefined); if (G.o.arcade !== undefined) { s.skill *= .82; s.aggr *= .78 } let model;
- try { model = await carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: s.gunK, idx: G.wave * 10 + q.k}) } catch (e) { g0.pend--; return }
+ try { model = await carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: s.gunK, lo: s.lo, idx: G.wave * 10 + q.k}) } catch (e) { g0.pend--; return }
  g0.pend--; if (!G || G !== g0 || G.state === 'over') return; const a = rnd(TAU), r = ext() - (AR.bank || 0) - 6, x = M.cos(a) * r, z = M.sin(a) * r * (AR.shape === 'rect' ? AR.hz / AR.hx : 1);
- const c = mkCar(s.i, {name: s.name, model, up: s.u, sv: s.sv, guns: 1, gunK: s.gunK, col: s.col, ai: mkAI(s), x, z, h: M.atan2(z, -x)}); c.ai.aggr = M.min(1, .55 + G.wave * .06); c.ai.skill = M.min(c.ai.skill, .4 + G.wave * .06); c.ph = Object.assign({}, c.ph, {gun: c.ph.gun * M.min(1, .55 + G.wave * .07)}); c.hp = c.hpMax = c.hpMax * M.min(1, .6 + G.wave * .06); c.shield = 1.5; c.ai.wpT = G.t + rnd(3, 6); c.ai.spT = G.t + rnd(8, 14); G.cars.push(c); tagOne(c); dust(x, c.y, z, 14, 1.4) }
+ const c = mkCar(s.i, {name: s.name, model, up: s.u, sv: s.sv, guns: 1, gunK: s.gunK, lo: s.lo, col: s.col, ai: mkAI(s), x, z, h: M.atan2(z, -x)}); c.ai.aggr = M.min(1, .55 + G.wave * .06); c.ai.skill = M.min(c.ai.skill, .4 + G.wave * .06); c.ph = Object.assign({}, c.ph, {gun: c.ph.gun * M.min(1, .55 + G.wave * .07)}); c.hp = c.hpMax = c.hpMax * M.min(1, .6 + G.wave * .06); c.shield = 1.5; c.ai.wpT = G.t + rnd(3, 6); c.ai.spT = G.t + rnd(8, 14); G.cars.push(c); tagOne(c); dust(x, c.y, z, 14, 1.4) }
 
 // ================= AI DRIVERS =================
 function pickTarget(c) {
@@ -2060,7 +2213,7 @@ function playerInput(c) {
  if (kL || kR || kU || kD) { st = (kR ? 1 : 0) - (kL ? 1 : 0); th = (kU ? 1 : 0) - (kD ? 1 : 0) }
  ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb[' '] || kb.f) && G.guns ? 1 : 0;
  if (S.set.auto && G.guns && !ip.fire && lockOn(c, AIM_ARC, GUN_RANGE * .85)) ip.fire = 1;
- if ((inp.rk || kb.q) && G.guns) { fireMissile(c, inp.rkC); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
+ if ((inp.rk || kb.q) && G.guns) { if (!rearFire(c) && inp.rk) sfx.click(); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
  if (inp.aoe || kb.g) { if (!shockwave(c) && inp.aoe) sfx.click(); inp.aoe = 0; kb.g = 0 }
  if ((inp.sp || kb.e || kb.r) && G.guns) { if (!special(c) && c.spCD > 0 && inp.sp) { sfx.click() } inp.sp = 0; kb.e = 0; kb.r = 0 }
  if (c.boost && !c.wasB) sfx.turbo(); c.wasB = c.boost;
@@ -2109,7 +2262,7 @@ function hud(dt) {
  if (!G || G.demo) return; const me = G.me, hpF = clamp(me.hp / me.hpMax, 0, 1);
  hudT -= dt; if (hudT <= 0) { hudT = .1;
   $('hpN').textContent = CARS[me.i].name; $('hpP').textContent = M.ceil(hpF * 100) + '%'; $('hpI').style.transform = `scaleX(${hpF})`; $('hpS').style.transform = `scaleX(${hpF})`; $('hpBar').className = 'hpb' + (hpF < .25 ? ' low' : hpF < .5 ? ' mid' : '');
-  $('boostI').style.transform = `scaleX(${me.tank / me.ph.tank})`; const sp = spOf(me.i); $('nRk').textContent = me.rk; $('bRk').classList.toggle('emp', !me.rk); $('spN').textContent = sp[5].toUpperCase(); $('bSp').style.setProperty('--sc', sp[4]);
+  $('boostI').style.transform = `scaleX(${me.tank / me.ph.tank})`; const sp = spOf(me.i); { const rw = me.rearW, cd = M.max(0, me.rearCD || 0); $('bRk').classList.toggle('emp', !rw); $('rkN').textContent = rw ? rw.lb : 'REAR'; $('nRk').textContent = !rw ? '–' : cd > 0 ? M.ceil(cd) : 'GO'; $('bRk').style.setProperty('--cd', (rw && cd > 0 ? cd / (me.rearMax || 1) * 360 : 0) + 'deg'); $('bRk').classList.toggle('rdy', !!rw && cd <= 0) } $('spN').textContent = sp[5].toUpperCase(); $('bSp').style.setProperty('--sc', sp[4]);
   { const ac = me.aoeCD > 0 ? clamp(me.aoeCD / AOE_CD, 0, 1) : 0; $('bAoe').style.setProperty('--cd', (ac * 360) + 'deg'); $('bAoe').classList.toggle('rdy', !ac); $('nAoe').textContent = ac ? M.ceil(me.aoeCD) : 'GO'; $('bFire').classList.toggle('auto', !!S.set.auto) }
   const cd = me.spCD > 0 ? clamp(me.spCD / me.spMax, 0, 1) : 0; $('bSp').style.setProperty('--cd', (cd * 360) + 'deg'); $('bSp').classList.toggle('rdy', cd === 0); $('nSp').textContent = cd ? M.ceil(me.spCD) : 'GO';
   gpHud(me);
@@ -2148,7 +2301,8 @@ function tick(dt) {
    for (const c of G.cars) carStep(c, DT);
    for (let it = 0; it < 4; it++) { carHits(G.cars); for (const c of G.cars) wallHits(c) } }
   if (n >= 8) simAcc = 0;
-  for (const c of G.cars) { if (c.inp.fire && c.alive) fireGuns(c, dt); else if (c.gun && c.gun.spin) c.spin2 = M.max(0, (c.spin2 || 0) - dt) }
+  for (const c of G.cars) { if (c.inp.fire && c.alive) fireGuns(c, dt); else if (c.gun && c.gun.spin) c.spin2 = M.max(0, (c.spin2 || 0) - dt);
+   loStep(c, dt); if (c.roofW) roofStep(c, dt, c.inp.fire || (c.ai && !c.civ && ((G.t * .25 + c.i * .37) % 1) < .6)) }
   bulStep(dt); rkStep(dt); mnStep(dt); propStep(dt); puStep(dt); v8Step(dt);
   rules(dt)
  }
@@ -2276,10 +2430,10 @@ $('qBody').onclick = e => { const b = e.target.closest('[data-q]'); if (!b) retu
 $('qGo').onclick = () => { audio(); sfx.click(); if (qArc) { const q = S.aq; startMatch({mode: q.mode, arena: q.arena, n: q.n, tier: clamp(q.diff, 0, 2), diff: q.diff, arcade: aSel}); return } const q = S.q; startMatch({mode: q.mode, arena: q.arena, n: q.n, tier: clamp(q.diff + (S.tier >= 2 ? 1 : 0), 0, 3), diff: q.diff}) };
 
 // ---------- garage ----------
-let garOn = 0, gSel = 0, gTab = 'cars', gYaw = -2.3, gBack = 'title';
-const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i], u = Object.assign({}, u0, visUp(u0, S.owned[i] ? S.sv[i] : sv0(), ff)); return {name: CARS[i].name, look: ff ? ffLook(i) : look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {rk: u.rockets, tb: u.turbo, spk: u.spikes}, gun: 'mini', kit: null, idx: 7} };
+let loSlot = 'hood', garOn = 0, gSel = 0, gTab = 'cars', gYaw = -2.3, gBack = 'title';
+const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i], u = Object.assign({}, u0, visUp(u0, S.owned[i] ? S.sv[i] : sv0(), ff)); return {name: CARS[i].name, look: ff ? ffLook(i) : look(cs), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: u.guns, susp: u.susp}, vis: {tb: u.turbo}, gun: 'mini', lo: loOf(i), kit: null, idx: 7} };
 const AU = {engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2};
-const aObj = i => { const u = visUp(AU, S.sv[i], S.ff[i]); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {rk: 0, tb: 2, spk: 1}, gun: 'mini', kit: null, idx: 7} };
+const aObj = i => { const u = visUp(AU, S.sv[i], S.ff[i]); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {tb: 2}, gun: 'mini', lo: loOf(i), kit: null, idx: 7} };
 const svHtml = i => `<span class="svg">${SVK.map((k, n) => `<span title="${k[2]}"><b style="color:${k[1]}">${k[0]}</b><i><u style="width:${S.sv[i][n]}%;background:${k[1]}"></u><em></em></i></span>`).join('')}</span>` + (S.ff[i] ? `<b class="ffb" style="color:${spOf(i)[4]}">★ Final Form</b>` : '');
 function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(IDS.map(i => CARS[i].name)); gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
@@ -2294,11 +2448,19 @@ function gTabDraw() {
   B.innerHTML = `<div class="cars" id="gCars"></div>
   <div class="gfoot"><div class="pager"><button id="gPrev" aria-label="Previous cars">◀</button><span id="gPg"></span><button id="gNext" aria-label="More cars">▶</button></div><p>${own ? (i === S.car ? 'This is the car you drive into the arena.' : 'You own this one. Take it out instead?') : `Costs ${fmt(CARS[i].price)}. You have ${fmt(S.money)}.`}</p>${own ? `<button class="btn ${i === S.car ? 'alt' : ''}" id="gUse" ${i === S.car ? 'disabled' : ''}>${i === S.car ? 'Driving' : 'Drive This'}</button>` : `<button class="btn gold" id="gBuy" ${S.money < CARS[i].price ? 'disabled' : ''}>Buy ${fmt(CARS[i].price)}</button>`}</div>`;
   carPage() }
- else if (gTab === 'up' || gTab === 'wpn') {
+ else if (gTab === 'wpn') {
+  if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to arm it.</p></div>`; return }
+  const sl = slotsOf(i), lo = loOf(i); if (!sl.includes(loSlot)) loSlot = 'hood';
+  const tile = s => { const ok = sl.includes(s), w = ok && lo[s] ? WK[lo[s]] : null; return `<button class="lt ${ok ? '' : 'lock'} ${w ? 'full' : ''} ${s === loSlot ? 'sel' : ''}" data-ls="${s}" data-s="${s}" style="${w ? '--wc:' + w.col : ''}" ${ok ? '' : 'disabled'}>${SLOTN[s]}<small>${ok ? (w ? w.n : 'Empty') : 'Bigger cars'}</small></button>` };
+  const own2 = k => WK[k].p === 0 || (S.wOwn || []).includes(k), list = WPN.filter(w => w.s === loSlot);
+  const rows = (loSlot === 'hood' ? '' : `<button class="lw ${!lo[loSlot] ? 'on' : ''}" data-lw="" style="--wc:#555"><b>Nothing</b><span>Leave this mount empty.</span><em>${!lo[loSlot] ? 'Fitted' : 'Free'}</em></button>`) +
+   list.map(w => { const on = lo[loSlot] === w.k, has = own2(w.k); return `<button class="lw ${on ? 'on' : ''} ${!has && S.money < w.p ? 'no' : ''}" data-lw="${w.k}" style="--wc:${w.col}"><b>${w.n}</b><span>${w.d}</span><em>${on ? 'Fitted' : has ? 'Owned · fit it' : fmt(w.p)}</em></button>` }).join('');
+  B.innerHTML = `<div class="lo"><div class="lomap"><div class="lcar">${['bump', 'hood', 'roof', 'rear'].map(tile).join('')}</div></div><div class="lolist"><div class="lohd"><h4>${SLOTN[loSlot]}</h4><p>${SLOTD[loSlot]} Buy a weapon once and fit it to any car.</p></div><div class="lows">${rows}</div></div></div>` }
+ else if (gTab === 'up') {
   if (!own) { B.innerHTML = `<div class="mid"><p class="mut">Buy the ${CARS[i].name} first to upgrade it.</p></div>`; return }
-  const list = UPG.filter(u => gTab === 'up' ? !u.w : u.w), u = S.up[i];
+  const list = UPG.filter(u => u.k !== 'rockets'), u = S.up[i];
   const tiles = list.map(q => { const lv = u[q.k], mx = lv >= q.max, pr = price(q, lv, i); return `<div class="up"><div><h4>${q.n}</h4><p>${q.d}</p><div class="pips">${Array.from({length: q.max}, (_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div></div><button class="btn ${mx ? 'alt' : ''}" data-u="${q.k}" ${mx || S.money < pr ? 'disabled' : ''}>${mx ? 'Maxed' : fmt(pr)}</button></div>` }).join('');
-  const sp = spOf(i), guns = gTab === 'wpn' ? `<div class="guns" style="grid-template-columns:1fr 1fr"><div class="gn on" style="cursor:default"><b>Twin Gatlings <i>✓</i></b><span>Every car runs two spinning Gatlings. Never overheats.</span></div><div class="gn" style="cursor:default;border-color:${sp[4]}"><b style="color:${sp[4]}">${sp[1]}</b><span>${sp[2]} Recharges in ${M.round(sp[3] * phys(i, u).sp)}s.</span></div></div>` : '';
+  const sp = spOf(i), guns = 0 ? `<div class="guns" style="grid-template-columns:1fr 1fr"><div class="gn on" style="cursor:default"><b>Twin Gatlings <i>✓</i></b><span>Every car runs two spinning Gatlings. Never overheats.</span></div><div class="gn" style="cursor:default;border-color:${sp[4]}"><b style="color:${sp[4]}">${sp[1]}</b><span>${sp[2]} Recharges in ${M.round(sp[3] * phys(i, u).sp)}s.</span></div></div>` : '';
   B.innerHTML = guns + `<div class="ups" style="grid-template-rows:repeat(${M.ceil(list.length / 2)},minmax(0,1fr))">${tiles}</div>` }
  else if (gTab === 'paint') {
   const cs = S.cos[i], sw = (k, arr) => `<div class="sw">${arr.map(c => `<button data-p="${k}" data-v="${c}" class="${cs[k] === c ? 'on' : ''}" style="background:${c === 'rainbow' ? 'linear-gradient(90deg,#f33,#fb0,#3f6,#39f,#c4f)' : c || '#2a2d33'}">${c ? '' : '✕'}</button>`).join('')}</div>`;
@@ -2315,6 +2477,10 @@ $('gBody').onclick = e => {
  if (t.closest('#gUse')) { S.car = i; save(); sfx.click(); gTabDraw(); return }
  const u = t.closest('[data-u]'); if (u) { const q = UPG.find(x => x.k === u.dataset.u), lv = S.up[i][q.k], pr = price(q, lv, i); if (lv < q.max && S.money >= pr) { S.money -= pr; S.up[i][q.k]++; save(); sfx.cash(); cashChips(); gTabDraw() } return }
  const g = 0 && t.closest('[data-g]'); if (g) { const k = g.dataset.g, gg = gunOf(k); if (!S.gunOwn.includes(k)) { if (S.money < gg.p) { sfx.click(); return } S.money -= gg.p; S.gunOwn.push(k); sfx.cash() } else sfx.click(); S.gun = k; save(); cashChips(); gTabDraw(); return }
+ const ls = t.closest('[data-ls]'); if (ls && !ls.disabled) { sfx.click(); loSlot = ls.dataset.ls; gTabDraw(); return }
+ const lw = t.closest('[data-lw]'); if (lw) { const k = lw.dataset.lw, w = WK[k]; if (!S.lo) S.lo = {}; const cur = S.lo[i] || (S.lo[i] = lo0(i));
+  if (k && w.p > 0 && !(S.wOwn || []).includes(k)) { if (S.money < w.p) { sfx.click(); return } S.money -= w.p; (S.wOwn = S.wOwn || []).push(k); sfx.cash(); cashChips() } else sfx.click();
+  if (k) cur[loSlot] = k; else delete cur[loSlot]; save(); gTabDraw(); return }
  const p = t.closest('[data-p]'); if (p) { const k = p.dataset.p; let v = p.dataset.v; if (k === 'stripe') v = +v; S.cos[i][k] = v; save(); sfx.click(); gTabDraw(); return }
  if (t.closest('#gRst')) { S.cos[i] = cos0(i); save(); sfx.click(); gTabDraw() }
 };
@@ -2557,7 +2723,7 @@ function frame(now) {
 }
 resize(); buildArena(ARENAS[M.random() * ARENAS.length | 0]); requestAnimationFrame(frame);
 setTimeout(() => { hideLoad(); toTitle() }, 350);
-window.__sd = {prof(on) { if (on) { PROF = {n:0,tick:0,draw:0,frame:0,calls:0,tris:0,slow:0}; return } const p = PROF, n = M.max(1, p.n); PROF = null; return {frames:p.n, fps:+(1000 / (p.frame / n)).toFixed(1), tickMs:+(p.tick / n).toFixed(2), drawMs:+(p.draw / n).toFixed(2), calls:p.calls / n | 0, ktris:p.tris / n / 1000 | 0, slowFrames:p.slow, QL, DPR, comp:!!(HI() && QL < 2), lights:SC ? (() => { let k = 0; SC.traverse(o => { if (o.isLight && o.visible) k++ }); return k })() : 0} }, get HOLD() { return HOLD },get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
+window.__sd = {WSTAT, WPN, arm, rearFire, bumpHit, counts: () => ({bul: BUL.length, rk: RK.length, mn: MN.length, zn: ZONES.length, rng: RINGS.length, fx: KF ? KF.filter(k => k.t > 0).length : 0}), prof(on) { if (on) { PROF = {n:0,tick:0,draw:0,frame:0,calls:0,tris:0,slow:0}; return } const p = PROF, n = M.max(1, p.n); PROF = null; return {frames:p.n, fps:+(1000 / (p.frame / n)).toFixed(1), tickMs:+(p.tick / n).toFixed(2), drawMs:+(p.draw / n).toFixed(2), calls:p.calls / n | 0, ktris:p.tris / n / 1000 | 0, slowFrames:p.slow, QL, DPR, comp:!!(HI() && QL < 2), lights:SC ? (() => { let k = 0; SC.traverse(o => { if (o.isLight && o.visible) k++ }); return k })() : 0} }, get HOLD() { return HOLD },get G() { return G }, startCity, hurt, PROPS, explode, SPR, get CT() { return CT }, citySdf, tick, S, CARS, ARENAS, startMatch, inp, kb, garage, career, quick, toTitle, results, carStep, hgt, sdf, get paused() { return paused }, pause, resume, setDiff: d => S.q.diff = d, THREE, RD: () => RD, sim: n => { for (let i = 0; i < n; i++) tick(1 / 60) }};
 
 </script>
 </body>

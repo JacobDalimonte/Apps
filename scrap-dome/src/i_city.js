@@ -239,9 +239,9 @@ function cityWreck(c, k) {
    else if (left <= 3) sub(left + ' more to take ' + DIST[z]) } }
  G.dirty = 1 }
 async function cityRespawn() {
- const g0 = G, old = G.me; let md; try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', idx: 7}) } catch (e) { return }
+ const g0 = G, old = G.me; let md; try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', lo: loOf(S.car), idx: 7}) } catch (e) { return }
  if (G !== g0) return; old.me = false; old.name = 'Your Old Car'; const T = CT, n = T.nodeAt(old.x, old.z), nb = T.nbrs(n[0], n[1]), Q = nb.length ? pick(nb) : n, ln = cityLane(n, Q);
- const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
+ const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', lo: loOf(S.car), col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
  G.me = me; G.cars.unshift(me); cityTune(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
 function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.18, acc: me.ph.acc * 1.22}) }
 function cityRules(dt) {
@@ -279,13 +279,13 @@ async function startCity(tod) {
  try { await parkedLoad() } catch (e) {} await new Promise(r => setTimeout(r, 30)); const A = Object.assign({}, CITY, TOD[tod] || pick([TOD[0], TOD[0], TOD[0], TOD[1], TOD[2]])); buildArena(A);
  for (const k of ['disc', 'turf']) if (!Array.isArray(S[k])) S[k] = []; if (!Array.isArray(S.gk)) S.gk = [0, 0, 0, 0, 0, 0];
  showLoad(.55, 'Loading your car'); let md;
- try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', idx: 7}) }
+ try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', lo: loOf(S.car), idx: 7}) }
  catch (e) { console.error(e); if (tok === loadTok) { hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return; const T = CT, C = T.C;
  G = {mode: 'city', o: {mode: 'city', city: 1}, arena: A, guns: 1, cars: [], t: 0, state: 'run', introT: 0, cd: 0, demo: false, diff: S.q.diff, tier: S.tier, wrecks: 0, dealt: 0, props: 0, wave: 0, waveT: 0, hulks: [], limit: 1e9, sd: 0, lock: null, spawnQ: [], won: 0, ended: 0, me: null,
   pend: 0, heat: 0, heatT: 0, gh: {}, ghSaid: {}, flow: null, mgrT: 0, gT: 0, saveT: 15, zone: -1, cityCash: 0, respawn: 0, onWreck: cityWreck, cmb: {n: 0, t: 0, x: 1, pts: 0}, gey: [], drift: 0};
  const ln = cityLane([C.BX, C.BY], [C.BX + 1, C.BY]);
- G.me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 14, z: ln.az + ln.dz * 14, h: M.atan2(-ln.dz, ln.dx)}); G.cars.push(G.me); cityTune(G.me);
+ G.me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', lo: loOf(S.car), col: S.cos[S.car].paint, x: ln.ax + ln.dx * 14, z: ln.az + ln.dz * 14, h: M.atan2(-ln.dz, ln.dx)}); G.cars.push(G.me); cityTune(G.me);
  buildPickups(1); cityProps(); G.camYaw = G.me.h; cam.x = G.me.x - 10; cam.y = 6; cam.z = G.me.z;
  loadDone(); $('app').classList.remove('derby'); $('hud').classList.remove('hide'); $('ctl').classList.remove('hide'); stickLayout(); say('SCRAP CITY', 2.2, ''); sub('Wreck traffic for salvage. Parking Enforcement will get mad'); music('race'); S.st.matches++; save(); tagsBuild();
 }

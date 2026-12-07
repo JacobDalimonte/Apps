@@ -135,18 +135,19 @@ function muzzles(c) { const mz = c.md.muz; if (mz && mz.length >= 2) return mz.m
 function fireGuns(c, dt) {
  const g = c.gun; if (!g || !c.alive) return;
  const tgt = lockOn(c, c.me ? (S.set.aim ? AIM_ARC : .18) : .2, GUN_RANGE); if (c.me) G.lock = tgt;
- const f = fwd(c, _f); let ax = f.x, az = f.z, ay = 0;
+ const f = fwd(c, _f); let ax = f.x, az = f.z, ay = 0; const sp0 = g.sp || 150;
  if (tgt) { const d = M.hypot(tgt.x - c.x, tgt.z - c.z), tl = d / g.sp; const tx = tgt.x + tgt.vx * tl - c.x, tz = tgt.z + tgt.vz * tl - c.z, l = M.hypot(tx, tz); ax = tx / l; az = tz / l; ay = clamp((tgt.y + .7 - (c.y + 1)) / d, -.3, .3) }
- c.spin2 = M.min(1, (c.spin2 || 0) + dt * 3); c.gunT -= dt; if (c.gunT > 0) return;
- c.gunT += g.rate / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; c.bar = ((c.bar || 0) + 1) % 2;
+ if (g.t && g.t !== 'bul') { hoodSpecial(c, g, dt, ax, ay, az, tgt); return }
+ c.spin2 = M.min(1, (c.spin2 || 0) + dt * (g.spin ? 3 : 30)); c.gunT -= dt; if (c.gunT > 0) return;
+ c.gunT += g.rate * (c.od > 0 ? .55 : 1) / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; wst(c, g); c.bar = ((c.bar || 0) + 1) % 2;
  // you fire both Gatlings every tick; rivals alternate barrels with heavier rounds, same damage, half the bullets to draw
- for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k], sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
-  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: GUN_RANGE / g.sp, dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: c.me ? 0 : c.bar});
-  if (near) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .055, s: rnd(.8, 1.25) * (c.me ? 1.15 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .05, c.me ? 2.4 : 1.8, 6, 1, .8, .4, .9) } }
- if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, 0xffa030, 55, .09, c);
+ for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k]; for (let pq = 0; pq < (g.pellets || 1); pq++) { const sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
+  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: (g.range || GUN_RANGE) / g.sp * (g.pellets ? rnd(.75, 1) : 1), dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 1.35), o: c, g, hit: null, tr: c.me || g.w > 2.5 ? 0 : c.bar, col: g.colC || (g.colC = new THREE.Color(g.col || '#ffd040')), w: g.w || 2});
+  if (near && pq === 0) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .055, s: rnd(.8, 1.25) * (c.me ? 1.15 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .05, c.me ? 2.4 : 1.8, 6, 1, .8, .4, .9) } } }
+ if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, g.col || 0xffa030, 55, .09, c);
   c.shellT = (c.shellT || 0) + 1; if (c.shellT % 2 === 0) { const [ex, ez] = toWorld(c, c.md.muz && c.md.muz[0] ? c.md.muz[0][0] - .5 : c.L * .35, (c.shellT % 4 ? 1 : -1) * c.Wd * .6); debris(c, ex, c.y + my, ez, 1, '#d9a83a', .032) } if (c.shellT % 3 === 0) shake(.07) }
  else if (near && M.random() < .5) lightAt(mz[c.bar][0] + ax, c.y + mz[c.bar][2] + .5, mz[c.bar][1] + az, 0xffa030, 30, .08, c);
- if (near) sfx.gun(c.me ? 1 : .5 * dv(c.x, c.z));
+ if (near) { if (g.snd === 0) fx('zap', c.me ? .35 : .18 * dv(c.x, c.z), 2.4, .05); else { sfx.gun((c.me ? 1 : .5 * dv(c.x, c.z)) * (g.snd || 1)); if (g.snd && g.snd < 1 && c.me) shake(.12) } }
 }
 // muzzle flashes: a crossed flame at each barrel for a frame or two
 
@@ -183,17 +184,18 @@ function bulStep(dt) {
    if (c.alive) { hurt(c, b.dmg, b.o, 'gun'); if (b.g.push) { c.vx += b.vx / b.g.sp * b.g.push / c.m * 3; c.vz += b.vz / b.g.sp * b.g.push / c.m * 3 } }
    const nearH = camDist2(hx, hz) < 3000; if (nearH) impact(hx, hy, hz, b.vx / b.g.sp, b.vz / b.g.sp, b.o.me ? 1.25 : 1, c.alive ? c.col : '#2a2420'); if (nearH) sfx.hit((b.o.me ? 1 : .6) * dv(hx, hz)); if (M.random() < .05) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 4);
    if (c.alive && b.o.me) { c.vx += b.vx / b.g.sp * 380 / c.m; c.vz += b.vz / b.g.sp * 380 / c.m }
+   if (b.g.boom) { QUIET = 1; explode(hx, hy, hz, b.g.boom, b.o, 6, c, 'gun'); QUIET = 0; if (c.alive && b.g.push) throwCar(c, b.vx / b.g.sp, b.vz / b.g.sp, 4, 0) }
    if (b.g.pierce && !b.hit) { b.hit = c; continue } done = 1; break }
-  if (!done) { if (sdf(x1, z1) < 0) { if (camDist2(x1, z1) < 3000) impact(x1, y1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .8, '#a8a49c', 1); done = 1 } else if (y1 < hgt(x1, z1)) { if (camDist2(x1, z1) < 3000) { dust(x1, y1, z1, 2, .7); impact(x1, y1 + .1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .6, '#6a5a48', 1) } done = 1 }
+  if (!done) { if (sdf(x1, z1) < 0) { if (camDist2(x1, z1) < 3000) { impact(x1, y1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .8, '#a8a49c', 1); if (b.g.boom) { QUIET = 1; explode(x1, y1, z1, b.g.boom, b.o, 4, null, 'gun'); QUIET = 0 } } done = 1 } else if (y1 < hgt(x1, z1)) { if (camDist2(x1, z1) < 3000) { dust(x1, y1, z1, 2, .7); impact(x1, y1 + .1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .6, '#6a5a48', 1) } done = 1 }
    else { for (const o of STAT) if ((x1 - o.x) ** 2 + (z1 - o.z) ** 2 < o.r * o.r) { sparks(x1, y1, z1, 3, 0, 0); done = 1; break }
     for (const p of PROPS) if (p.on && propNear(p, x1, z1, p.r * 1.2) && M.abs(y1 - p.y - .5) < 1) { p.hp -= b.dmg; p.by = b.o; p.vx += b.vx * .02; p.vz += b.vz * .02; sparks(x1, y1, z1, 3, 0, 0); if (p.k === 'barrel' && p.hp <= 0 && !p.lit) { p.lit = .05; p.by = b.o } done = 1; break } } }
   b.x = x1; b.y = y1; b.z = z1; if (done) BUL.splice(i, 1) }
 }
-const hdP = new Float32Array(TRN * 3), hdG = new THREE.BufferGeometry(); hdG.setAttribute('position', new THREE.BufferAttribute(hdP, 3)); hdG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); hdG.setDrawRange(0, 0);
-const heads = new THREE.Points(hdG, new THREE.PointsMaterial({map: glowTex, color: '#ffd27a', size: .8, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); heads.frustumCulled = false; heads.renderOrder = 5; SC.add(heads);
+const hdP = new Float32Array(TRN * 3), hdC = new Float32Array(TRN * 3), hdG = new THREE.BufferGeometry(); hdG.setAttribute('position', new THREE.BufferAttribute(hdP, 3)); hdG.setAttribute('color', new THREE.BufferAttribute(hdC, 3)); hdG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); hdG.setDrawRange(0, 0);
+const heads = new THREE.Points(hdG, new THREE.PointsMaterial({map: glowTex, color: '#ffffff', vertexColors: true, size: .8, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); heads.frustumCulled = false; heads.renderOrder = 5; SC.add(heads);
 function trDraw(dt) { let n = 0; for (const b of BUL) { if (n >= TRN) break; if (b.tr) continue; const sp = M.hypot(b.vx, b.vy, b.vz), age = .7 - b.t, len = M.min(4.2, .8 + age * sp * .6); _d.set(b.vx / sp, b.vy / sp, b.vz / sp); _q.setFromUnitVectors(_u, _d);
-  _o3.position.set(b.x, b.y, b.z); _o3.quaternion.copy(_q); const w = b.o.me ? 2.4 : 2; _o3.scale.set(len, w, w); _o3.updateMatrix(); trM.setMatrixAt(n, _o3.matrix); hdP[n * 3] = b.x; hdP[n * 3 + 1] = b.y; hdP[n * 3 + 2] = b.z; n++ }
- trM.count = n; trM.instanceMatrix.needsUpdate = true; hdG.setDrawRange(0, n); hdG.attributes.position.needsUpdate = true; mfDraw(dt);
+  _o3.position.set(b.x, b.y, b.z); _o3.quaternion.copy(_q); const w = (b.w || 2) * (b.o.me ? 1.1 : .9); _o3.scale.set(len * M.min(1.6, w / 2.2), w, w); _o3.updateMatrix(); trM.setMatrixAt(n, _o3.matrix); if (b.col) trM.setColorAt(n, b.col); else trM.setColorAt(n, _c3.setRGB(1, .78, .4)); hdC[n * 3] = b.col ? b.col.r : 1; hdC[n * 3 + 1] = b.col ? b.col.g : .82; hdC[n * 3 + 2] = b.col ? b.col.b : .48; hdP[n * 3] = b.x; hdP[n * 3 + 1] = b.y; hdP[n * 3 + 2] = b.z; n++ }
+ trM.count = n; trM.instanceMatrix.needsUpdate = true; if (trM.instanceColor) trM.instanceColor.needsUpdate = true; hdG.attributes.color.needsUpdate = true; hdG.setDrawRange(0, n); hdG.attributes.position.needsUpdate = true; mfDraw(dt);
  for (const c of BEAMS) { c.beamOn -= 1 / 60; if (c.beamOn <= 0 && c.beamMesh) c.beamMesh.visible = false } }
 
 // rockets: homing, a smoke trail, a big bang
@@ -211,7 +213,8 @@ function rkStep(dt) {
   else if (!r.grav) { const n = M.hypot(r.vx, r.vy, r.vz); r.vx *= sp / n; r.vy = r.vy * sp / n - (r.homing === 0 ? .4 : 2) * dt; r.vz *= sp / n }
   r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt; smoke(r.x, r.y, r.z, r.grav ? 1 : 0, .8); PADD.add(r.x, r.y, r.z, rnd(-1, 1), rnd(-1, 1), rnd(-1, 1), .22, 1.5, -3, 1, .55, .15, 1);
   _d.set(r.vx, r.vy, r.vz).normalize(); _q.setFromUnitVectors(_u, _d); r.m.quaternion.copy(_q); r.m.position.set(r.x, r.y, r.z);
-  let boom = r.t <= 0 || sdf(r.x, r.z) < .3 || r.y < hgt(r.x, r.z) + .1; if (!boom) for (const c of G.cars) { if (c === r.o && r.t > 3.6) continue; if (c === r.o) continue; const [u, v] = toLocal(c, r.x, r.z); if (M.abs(u) < c.L + .4 && M.abs(v) < c.Wd + .4 && r.y > c.y - .3 && r.y < c.y + c.Hh + .4) { boom = 1; break } }
+  if (r.fuse !== undefined) r.fuse -= dt;
+  let boom = r.t <= 0 || (r.fuse !== undefined && r.fuse <= 0) || sdf(r.x, r.z) < .3 || r.y < hgt(r.x, r.z) + .1; if (!boom) for (const c of G.cars) { if (c === r.o && r.t > 3.6) continue; if (c === r.o) continue; const [u, v] = toLocal(c, r.x, r.z); if (M.abs(u) < c.L + .4 && M.abs(v) < c.Wd + .4 && r.y > c.y - .3 && r.y < c.y + c.Hh + .4) { boom = 1; break } }
   if (!boom) for (const o of STAT) if ((r.x - o.x) ** 2 + (r.z - o.z) ** 2 < o.r * o.r) { boom = 1; break }
   if (boom) { if (r.cluster) clusterBurst(r);
    else if (r.acid) { zoneAdd('acid', r.x, r.z, 2.7, 6, r.o); for (let n = 0; n < 20; n++) PADD.add(r.x, r.y, r.z, rnd(-5, 5), rnd(2, 6), rnd(-5, 5), .5, .6, 0, .5, 1, .2, 1, 9, 1) }

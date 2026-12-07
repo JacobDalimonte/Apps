@@ -22,7 +22,8 @@ function tint(geo, col) { const n = geo.attributes.position.count, a = new Float
 function bake(g) {
  g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
  const inv = g.matrixWorld.clone().invert(), groups = new Map(), wheels = [];
- const under = n => { let p = n; while (p && p !== g) { if (p.name && p.name.startsWith('wheel_')) return p; p = p.parent } return null };
+ const sep = nm => nm && (nm.startsWith('wheel_') || nm === 'sd_turret' || nm === 'sd_spin');
+ const under = n => { let p = n; while (p && p !== g) { if (sep(p.name)) return p; p = p.parent } return null };
  const vis = n => { let p = n; while (p && p !== g) { if (!p.visible) return false; p = p.parent } return true };
  g.traverse(n => { if (n.name && n.name.startsWith('wheel_') && vis(n)) wheels.push(n) });
  g.traverse(n => { if (!n.isMesh || !vis(n) || under(n)) return; const mat = Array.isArray(n.material) ? n.material[0] : n.material; if (!mat) return;
@@ -39,11 +40,18 @@ function bake(g) {
   const wm = new THREE.Group(); wm.quaternion.copy(q); wm.scale.copy(s); let big = null;
   for (const {mt, gs} of wg.values()) { const mg = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (!mg) continue; const m = new THREE.Mesh(mg, mt); m.castShadow = false; wm.add(m); if (!big || mg.attributes.position.count > big.geometry.attributes.position.count) big = m }
   if (big) big.castShadow = true; spin.remove(wc); spin.add(wm); body.add(piv); W.push({piv, spin, front: p.x > 0, x: p.x, z: p.z, y0: p.y}) }
- root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz} }
+ // parts that move on their own (the roof turret, bumper saws) stay separate pieces, each merged by material
+ let turret = null; const spins = [];
+ g.traverse(n => { if ((n.name !== 'sd_turret' && n.name !== 'sd_spin') || !vis(n)) return; n.updateMatrixWorld(true); const rel = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); rel.decompose(p, q, s);
+  const piv = new THREE.Group(); piv.position.copy(p); piv.quaternion.copy(q); piv.scale.copy(s); const ni = n.matrixWorld.clone().invert(), mg2 = new Map();
+  n.traverse(m => { if (!m.isMesh || !vis(m)) return; const mt = Array.isArray(m.material) ? m.material[0] : m.material; if (!mt) return; const vc = vcKey(mt), k = vc || matKey(mt); if (!mg2.has(k)) mg2.set(k, {mt: vc ? vcMat(mt, vc) : mt.clone(), gs: []}); const fg = toFloat(m.geometry, new THREE.Matrix4().multiplyMatrices(ni, m.matrixWorld)); if (vc) tint(fg, vc[0] === 'g' ? glowCol(mt) : mt.color); mg2.get(k).gs.push(fg) });
+  for (const {mt, gs} of mg2.values()) { const mm = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (!mm) continue; const mesh = new THREE.Mesh(mm, mt); mesh.castShadow = false; piv.add(mesh) }
+  body.add(piv); if (n.name === 'sd_turret') turret = {piv, x: p.x, y: p.y, z: p.z, yaw: 0}; else spins.push(piv) });
+ root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz, turret, spins} }
 async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
  const u = o.up || up0(), cs = o.cos || cos0(i), vu = visUp(u, o.sv || sv0(), o.ff);
- const g = W3.dress(src, {name: CARS[i].name, look: o.ff ? ffLook(i) : look(cs), up: {engine: vu.engine, tires: vu.tires, armor: vu.armor, exhaust: vu.exhaust, guns: o.gun ? u.guns : 0, susp: vu.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', kit: null, idx: o.idx || 0});
+ const g = W3.dress(src, {name: CARS[i].name, look: o.ff ? ffLook(i) : look(cs), up: {engine: vu.engine, tires: vu.tires, armor: vu.armor, exhaust: vu.exhaust, guns: o.gun ? u.guns : 0, susp: vu.susp}, vis: o.gun ? {rk: u.rockets, mn: u.mines, tb: u.turbo, spk: u.spikes} : {tb: u.turbo, spk: u.spikes}, gun: o.gun || '', lo: o.gun ? o.lo : null, kit: null, idx: o.idx || 0});
  const md = bake(g); if (o.ff) finalForm(md, i); return md }
 // the Final Form: lower, wider, neon sills and an underglow in the car's own colour
 function finalForm(md, i) { const col = spOf(i)[4], m = md.root.userData.meta, L = m.L || 2.5, W = m.W || .95; md.body.scale.set(1.03, .92, 1.08); md.ff = 1;
@@ -59,7 +67,7 @@ function mkCar(i, o) {
   x: o.x, z: o.z, y: hgt(o.x, o.z), vx: 0, vz: 0, vy: 0, h: o.h, w: 0, air: 0, airT: 0, pitch: 0, roll: 0, squat: 0, lean: 0, steer: 0, thr: 0, hb: 0, boost: 0, tank: ph.tank, rk: 0, mn: 0,
   gun: o.guns ? gunOf(o.gunK || 'mg') : null, gunT: 0, burst: 0, spin: 0, lastHit: null, dealt: 0, wrecks: 0, place: 0, deathT: 0, fx: 0, dentT: 0, dirty: new Set(), col: o.col || '#fff', team: o.team || 0, wsp: 0, lavaT: 0, sparkT: 0, idleT: 0,
   up0: o.up, inp: {thr: 0, steer: 0, hb: 0, fire: 0, boost: 0}, shield: 0, emp: 0, tagEl: null, spCD: o.guns ? 2.5 : 1e9, spMax: spOf(i)[3] * ph.sp * (o.easy ? .75 : 1), salv: 0, rollV: 0, flipR: 0, flipped: 0, lost: 0, pull: 0, lean2: 0, pitch2: 0, easy: o.easy, hover: 0, tread: 0, slick: 0, burn: 0, ramT: 0};
- c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.order = 'YZX'; c.mesh.rotation.y = c.h; SC.add(c.mesh);
+ arm(c, o.lo); c.mesh.position.set(c.x, c.y, c.z); c.mesh.rotation.order = 'YZX'; c.mesh.rotation.y = c.h; SC.add(c.mesh);
  // the cabin glow and lights stay lit: collect paint materials to char when wrecked
  const mats = new Set(); c.md.meshes.forEach(m => mats.add(m.material)); c.mats = [...mats];
  return c }
@@ -188,7 +196,7 @@ function crashFx(a, b, px, pz, nx, nz, j, wall) {
  if (b) { const zb = zone(b, px, pz), dB = k * 2.05 * ZM[zb] * (2 * ma / (ma + mb)) * a.ph.ram * (a.ramT > 0 ? 3 : 1) * (zb === 'F' ? b.ph.ramT : 1) * (b.ramT > 0 ? .3 : 1);
   // the one moving into the other gets the credit for the hit
   hurt(b, dB, a, a.ramT > 0 ? 'total' : 'ram'); hurt(a, dA, b, b.ramT > 0 ? 'total' : 'ram');
-  dent(a, px, pz, py, nx, nz, k); dent(b, px, pz, py, -nx, -nz, k);
+  dent(a, px, pz, py, nx, nz, k); dent(b, px, pz, py, -nx, -nz, k); bumpHit(a, b, px, pz, nx, nz, k); bumpHit(b, a, px, pz, -nx, -nz, k);
   if (S.set.phys !== 1 && k > 20 && sdf(px, pz) > (AR.bank || 0) + 4) { const lt = a.m < b.m ? a : b, zl = zone(lt, px, pz), up = M.min(2.4, (k - 16) * .09), dir = lt === a ? -1 : 1;
    if (!lt.air) { lt.vy = up * (zl === 'S' ? 1.2 : .7); lt.air = 1; lt.airT = 0 } if (zl === 'S' && k > 30) { const sd = side(lt, _s); lt.rollV += -M.sign((nx * sd.x + nz * sd.z) * dir || 1) * M.min(7, (k - 30) * .3); lt.vy = M.max(lt.vy, 4) } lt.w += rnd(-1, 1) * k * .09 }
   if ((a.me || b.me) && k > 22) G.hitStop = M.min(.06, .025 + k * .001);
