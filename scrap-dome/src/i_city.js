@@ -172,6 +172,7 @@ function cityBuild(A) {
   const gold = new THREE.MeshStandardMaterial({color: '#f2c230', metalness: 1, roughness: .22}); const hub = new THREE.Mesh(new THREE.TorusGeometry(2.6, .5, 12, 32), gold); hub.position.y = 4.4; g.add(hub); const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, .3, 24).rotateX(M.PI / 2), gold); disc.position.y = 4.4; g.add(disc); const post = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 1.2, 10), gold); post.position.y = 1.5; g.add(post);
   g.traverse(n => { if (n.isMesh) n.castShadow = true }); g.position.set(x, 0, z); g.rotation.y = .6; ARG.add(g); STAT.push({x, z, r: 4.5, h: 6}) }
  A.ramps = cityRamps(); cityRampMeshes(A); cityDress(A);
+ cityCheap(ARG);
  // the map for the corner of the screen: one pixel is two metres
  { const c = document.createElement('canvas'); c.width = M.ceil(Wm / 2); c.height = M.ceil(Hm / 2); const g = c.getContext('2d'); g.fillStyle = '#4a5058'; g.fillRect(0, 0, c.width, c.height);
   const MC = {bld: '#16191d', yard: '#1c2024', park: '#234a28', court: '#3a4a2c', plaza: '#34373c', lot: '#2c3036', gas: '#34373c', junk: '#3a3026', vacant: '#3a3026', site: '#3a3026'};
@@ -367,6 +368,12 @@ function cityRampMeshes(A) { const rampM = new THREE.MeshStandardMaterial({side:
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, rampM); m.position.set(r[0], 0, r[1]); m.rotation.y = r[2]; m.castShadow = m.receiveShadow = true; ARG.add(m) } }
 // shopfronts along the street and billboards on the roofs
 const SHOPS = ['DENT CITY', 'GRAVY-TEK', 'NAP KING', 'HONK SYSTEMS', 'SOGGY TOAST', 'MEAT TORNADO', 'BUMPER BOYS', 'CHAIR WAX', 'PIZZA?', 'TIRES TIRES TIRES', 'USED SOUP', 'BIG SAUCE', 'KEYS CUT BADLY', 'DONUTS', 'CRUNCHO', 'TURBO DINGUS'];
+// the city's static scenery uses a cheaper lighting model: buildings fill most of the screen downtown, and the realistic
+// metal-and-roughness shader worked out every moving light (flashes, explosions, pickups) for every pixel of every wall
+function cityCheap(root) { const done = new Map();
+ root.traverse(o => { if (!o.isMesh || o.userData.keepMat) return; const one = m => { if (!m || m.type !== 'MeshStandardMaterial' || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return m; if (done.has(m)) return done.get(m);
+  const n = new THREE.MeshLambertMaterial({color: m.color, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, flatShading: m.flatShading, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, fog: m.fog});
+  done.set(m, n); return n }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material) }) }
 function cityDress(A) { const T = CT, night = A.night;
  const sp = [], su = [], si = [], bp = [], bu = [], bi = [];
  for (const b of T.blds) { if (b.ty === 'ware') continue; const e = .06, x0 = b.x0 - e, x1 = b.x1 + e, z0 = b.z0 - e, z1 = b.z1 + e;
