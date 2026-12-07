@@ -11,8 +11,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v3.png">
 <link rel="icon" type="image/png" href="icon-192-v3.png">
 <title>Crumple Zone</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Russo+One&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: a garage-built driving simulator, gritty but friendly; same family as Wreck Rally
    IDEA: a 3D island sandbox where every car bends, dents and loses parts when it hits things
@@ -38,6 +37,8 @@ p{margin:4px 0}
 #bSt{pointer-events:auto;margin-top:6px;padding:7px 16px;border-radius:20px;border:2px solid #fff6;background:#000a;color:#fff;font:600 14px var(--f,inherit);letter-spacing:.04em;text-transform:uppercase}
 #sModal .panel>#mBody,#sModal .panel>#mClose,#mBody>.stg{grid-column:1/-1}#sModal .panel:has(.stg){width:min(100%,720px)}.stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;justify-self:stretch}.stc{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0d;color:#fff;min-height:84px}.stc b{font-size:15px}.stc span{font-size:12px;color:var(--mut);line-height:1.25}.stc i{font-style:normal;font-size:12px;color:#ffd257;margin-top:auto}.stc:active{background:#ffffff22}
 @media (max-height:520px){.stc span{display:none}.stc{min-height:58px}}
+.pn{display:flex;align-items:center;gap:10px;grid-column:1/-1}.pn h3{margin:0;white-space:nowrap}.pn input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid #ffffff33;background:#0006;color:#fff;font:600 16px var(--f,inherit)}
+.short #mBody:has(#pnIn){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important}.short #sModal .panel:has(#pnIn){width:min(100%,780px)}.short #mBody:has(#pnIn) .btn{min-height:34px;font-size:13px;padding:2px 6px}.short #mBody:has(#pnIn) h2{margin:0;font-size:22px}.short #mBody:has(#pnIn) .pn input{padding:6px 10px}.short #mBody:has(#pnIn) .sl.mini{padding:2px 8px;min-height:0}.short #mBody:has(#pnIn) .sl.mini h3{font-size:11px;margin:0}.short #sModal:has(#pnIn){padding-top:max(8px,var(--st));padding-bottom:max(8px,var(--sb))}.short #sModal .panel:has(#pnIn){padding-top:10px;padding-bottom:10px;gap:6px}.short #mBody:has(#pnIn) .pn{grid-column:1/3}
 </style>
 </head>
 <body>
@@ -291,11 +292,34 @@ p{margin:4px 0}
 // If the 3D engine never loads (offline), say so instead of hanging.
 setTimeout(()=>{if(!window.__czOK){document.getElementById('sErr').classList.remove('hide')}},20000);
 </script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script>
+/* App Store build helpers. In a browser this does nothing; inside the iPhone/iPad app it adds
+   gentle haptics and a grown-up check (hold 3 seconds) before any link leaves the app. */
+(function(){
+  var C=window.Capacitor,N=!!(C&&C.isNativePlatform&&C.isNativePlatform()),last=0;
+  window.APP_NATIVE=N;
+  window.buzz=function(s){try{var t=Date.now();if(!N||t-last<120)return;last=t;var H=C.Plugins&&C.Plugins.Haptics;if(H)H.impact({style:s||'LIGHT'})}catch(e){}};
+  function gate(url){
+    var o=document.createElement('div');o.setAttribute('role','dialog');o.setAttribute('aria-label','Grown-up check');
+    o.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(6,10,20,.7);font:600 17px/1.4 system-ui,sans-serif';
+    o.innerHTML='<div style="background:#fff;color:#17324d;border-radius:20px;padding:22px 24px;max-width:340px;width:88%;text-align:center"><h2 style="margin:0 0 6px;font-size:22px">Ask a Grown-Up</h2><p style="margin:0 0 14px">This link opens outside the app. Hold the button for 3 seconds to continue.</p><button type="button" class="gHold" style="position:relative;overflow:hidden;width:100%;min-height:54px;border:0;border-radius:14px;background:#1b6fb8;color:#fff;font:inherit;touch-action:none;-webkit-user-select:none;user-select:none"><span class="gBar" style="position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,255,255,.35)"></span><span style="position:relative">Hold To Open</span></button><button type="button" class="gNo" style="margin-top:10px;width:100%;min-height:46px;border:2px solid #c9d3de;border-radius:14px;background:#fff;color:#17324d;font:inherit">Cancel</button></div>';
+    document.body.appendChild(o);
+    var hold=o.querySelector('.gHold'),bar=o.querySelector('.gBar'),t0=0,raf=0;
+    function stop(){cancelAnimationFrame(raf);t0=0;bar.style.width='0'}
+    function tick(){var p=Math.min(1,(Date.now()-t0)/3000);bar.style.width=(p*100)+'%';if(p>=1){o.remove();window.open(url,'_blank');return}raf=requestAnimationFrame(tick)}
+    hold.addEventListener('pointerdown',function(e){e.preventDefault();try{hold.setPointerCapture(e.pointerId)}catch(_){}t0=Date.now();tick()});
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){hold.addEventListener(ev,stop)});
+    o.querySelector('.gNo').onclick=function(){stop();o.remove()};
+  }
+  window.openOutside=function(url){if(N)gate(url);else window.open(url,'_blank','noopener')};
+  document.addEventListener('click',function(e){if(!N)return;var a=e.target.closest&&e.target.closest('a[href^="http"]');if(!a)return;e.preventDefault();e.stopPropagation();gate(a.href)},true);
+})();
+</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
-import {MeshoptDecoder} from 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js';
+import {GLTFLoader} from './lib/jsm/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from './lib/jsm/libs/meshopt_decoder.module.js';
 window.__czOK=1;
 const $=i=>document.getElementById(i),M=Math,TAU=M.PI*2,G=9.81;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a=1,b)=>b===undefined?M.random()*a:a+M.random()*(b-a),pick=a=>a[M.random()*a.length|0];
@@ -1471,7 +1495,7 @@ function wheelMats(spec,c){const f=FINS.find(x=>x[0]===spec.fin)||FINS[0],mk=o=>
 function buildCar(di,opt){if(opt.wh&&(opt.wh.rim!=='stock'||opt.wh.size))opt=Object.assign({},opt,{wh:Object.assign({},opt.wh,{rim:'stock',size:0})});if(opt.st&&opt.st.trk)opt=Object.assign({},opt,{st:Object.assign({},opt.st,{trk:0})});const base=CARS[di],T=tpl(opt.model||base.model),B=T.body,wh=T.wheels,R=M.max(.26,(wh[0].R+wh[2].R)/2)*(1+((opt.wh&&opt.wh.rim&&opt.wh.rim!=='stock'&&opt.wh.size)||0)*.045);
  const d=Object.assign({},base,{L:B.max.z-B.min.z,W:B.max.x-B.min.x,H:B.max.y,yb:M.max(.1,B.min.y),wb:M.abs(wh[0].c.z-wh[2].c.z),tr:M.abs(wh[0].c.x-wh[1].c.x),R});
  if(opt.pt==='ev')evMods(d,R);d.com=clamp(d.H*.37,R+.08,.85);const com=d.com,zc=(B.max.z+B.min.z)/2,grp=new THREE.Group();
- const c={di,d,T,root:grp,player:!!opt.player,geos:[],samp:[],att:[],bump:[],wh:[],mats:[],name:opt.name||'Jacob',drvI:opt.drvI,opt,zc};
+ const c={di,d,T,root:grp,player:!!opt.player,geos:[],samp:[],att:[],bump:[],wh:[],mats:[],name:opt.name||pName(),drvI:opt.drvI,opt,zc};
  const mcache=new Map(),matFor=m=>{if(mcache.has(m))return mcache.get(m);const m0=m;let n=m;const nm=m.name;if(base.fresh&&m.isMeshPhysicalMaterial&&(m.transmission>0||m.sheen>0)&&nm!=='Vidro'){n=m.clone();n.transmission=0;n.sheen=0;if(m.transmission>0){n.transparent=true;n.opacity=M.min(n.opacity,.55);n.depthWrite=false}m=n}
   if((opt.player||opt.red)&&nm==='Carroceria'){n=m.clone();if(m.map){const hx=opt.paint||'#d9221a';T.pt=T.pt||{};T.pt[hx]=T.pt[hx]||redTex(m.map,base.paint==='dark',hx);n.map=T.pt[hx]}}
   else if(!T.flat&&(opt.player||opt.red)&&(nm==='Pintura'||nm==='Secundaria')&&m.color){const[hh,s]=rgb2hsv(m.color.r,m.color.g,m.color.b);if(s>.4){n=m.clone();n.color.set(opt.paint||'#d9221a').multiplyScalar(.8)}}
@@ -1735,7 +1759,7 @@ function contact(c,px,py,pz,nx,ny,nz,pen,o,e,mu,def,om){
  if(tl>1e-3){const jt=M.min(tl/k,mu*j*(hard?3.1:1));applyImp(c,rx,ry,rz,-tx/tl*jt,-ty/tl*jt,-tz/tl*jt);if(o)applyImp(o,orx,ory,orz,tx/tl*jt,ty/tl*jt,tz/tl*jt);CR.jt=jt}else CR.jt=0;
  if(!hard){const pc=M.min(pen,.25)*.45;if(o){c.p.x+=nx*pc*.5;c.p.y+=ny*pc*.5;c.p.z+=nz*pc*.5;o.p.x-=nx*pc*.5;o.p.y-=ny*pc*.5;o.p.z-=nz*pc*.5}else{c.p.x+=nx*pc;c.p.y+=ny*pc;c.p.z+=nz*pc}}
  CR.tl=tl;CR.hard=hard;CR.j=j;return CR}
-let SHK=0;function noteImp(c,v,lx,ly,lz,kind){if(SES&&c===SES.player&&v>3){SHK=M.max(SHK,M.min(1,(v-3)/14));buzz(v>12?3:v>6?2:1)}if(v>c.imp.v){c.imp.v=v;c.imp.x=lx;c.imp.y=ly;c.imp.z=lz;c.imp.k=kind}}
+let SHK=0,HSt=0;const RMO=matchMedia('(prefers-reduced-motion: reduce)');function noteImp(c,v,lx,ly,lz,kind){if(SES&&c===SES.player&&v>3){if(!RMO.matches){SHK=M.max(SHK,M.min(1,(v-3)/14));if(v>9)HSt=M.max(HSt,performance.now()+M.min(100,40+(v-9)*5))}buzz(v>12?3:v>6?2:1)}if(v>c.imp.v){c.imp.v=v;c.imp.x=lx;c.imp.y=ly;c.imp.z=lz;c.imp.k=kind}}
 
 // ================= CAR STEP =================
 function engineForce(c,dt){const d=c.d,e=c.e;if(d.ev)return evForce(c,dt);const g=e.g,ratio=g<0?(d.rev||3.3):d.gears[g-1],tot=ratio*c.fd;
@@ -1884,7 +1908,7 @@ function damageFx(c){const I=c.imp,v=I.v;if(v<2.5){I.v=0;return}
  if(v>3.5){if(front&&!c.hlBr){c.hlBr=1;c.dmg+=150}if(rear&&!c.tlBr){c.tlBr=1;c.dmg+=100}}
  if(v>8){for(const A of c.att){if(A.off)continue;const p=A.m.position,dd=M.hypot(p.x-I.x,p.y-I.y,p.z-I.z),need=A.kind[0]==='P'?10:12;if(dd<1.3&&v>need&&M.random()<.35+(v-need)*.05)detachAtt(c,A)}}
  if(v>7&&c.player&&SES)SES.crashes=(SES.crashes||0)+1;
- if(v>3){toW(c,I.x,I.y,I.z,WP);for(let i=0;i<M.min(14,v);i++)PS.dust.add(WP[0],WP[1],WP[2],rnd(-1.5,1.5),rnd(.3,2),rnd(-1.5,1.5),rnd(.6,1.2),rnd(1,2),[.45,.45,.45])}
+ if(v>3){toW(c,I.x,I.y,I.z,WP);const sf=surf(WP[0],WP[2]),dc=sf===2?[.55,.42,.28]:sf===3?[.72,.63,.45]:sf===1?[.42,.4,.3]:[.45,.45,.45],nd=sf===2||sf===3?M.min(24,v*1.6):M.min(14,v);for(let i=0;i<nd;i++)PS.dust.add(WP[0],WP[1],WP[2],rnd(-1.5,1.5),rnd(.3,2),rnd(-1.5,1.5),rnd(.6,1.2),rnd(1,sf===2||sf===3?2.6:2),dc)}
  I.v=0}
 
 // ================= PROPS =================
@@ -2497,8 +2521,8 @@ function preRace(o){pre=Object.assign({tod:S.tod||'day',wet:S.wet||0},o);drawPre
 function drawPre(){const o=pre,m=o.mode,bon=(TOD[o.tod].b+(o.wet?.15:0));
  const name=m==='free'?'Free Roam':m==='race'?TIERS[o.tier].name:EVD[m].name;
  let h=`<header class="gh"><h2>${name}</h2><span class="chip">${CARS[S.car].name}</span></header><div class="grid2"><div>`;
- if(m==='race'){h+='<h3 class="sec">Starting Grid</h3>'+o.rivals.map((d,i)=>`<div class="drv">${faceImg(d)}<div><b>${i+1}. ${DRV[d][0]}</b><p class="mut">${CARS[TIERS[o.tier].cars[i%TIERS[o.tier].cars.length]].name}</p></div></div>`).join('')+`<div class="drv me">${faceImg('me')}<div><b>${o.rivals.length+1}. Jacob</b><p class="mut">${CARS[S.car].name} · Starting Last</p></div></div>`}
- else if(m==='drag'){h+=`<h3 class="sec">Opponent</h3><div class="drv">${faceImg(o.rival)}<div><b>${DRV[o.rival][0]}</b><p class="mut">Same car as you, no upgrades</p></div></div><div class="drv me">${faceImg('me')}<div><b>Jacob</b><p class="mut">${CARS[S.car].name}</p></div></div>`}
+ if(m==='race'){h+='<h3 class="sec">Starting Grid</h3>'+o.rivals.map((d,i)=>`<div class="drv">${faceImg(d)}<div><b>${i+1}. ${DRV[d][0]}</b><p class="mut">${CARS[TIERS[o.tier].cars[i%TIERS[o.tier].cars.length]].name}</p></div></div>`).join('')+`<div class="drv me">${faceImg('me')}<div><b>${o.rivals.length+1}. ${esc(pName())}</b><p class="mut">${CARS[S.car].name} · Starting Last</p></div></div>`}
+ else if(m==='drag'){h+=`<h3 class="sec">Opponent</h3><div class="drv">${faceImg(o.rival)}<div><b>${DRV[o.rival][0]}</b><p class="mut">Same car as you, no upgrades</p></div></div><div class="drv me">${faceImg('me')}<div><b>${esc(pName())}</b><p class="mut">${CARS[S.car].name}</p></div></div>`}
  else if(m==='free'){h+='<h3 class="sec">Start At</h3><div class="seg">'+SPOTS.map((s,i)=>`<button class="btn ${(o.spot||0)===i?'sel':'alt'}" data-p="spot" data-i="${i}">${s.n}</button>`).join('')+'</div>'}
  else h+=`<h3 class="sec">The Job</h3><p>${EVD[m].desc}</p><p class="mut">${recLine(m==='trial'?'hill':m)}</p>`;
  h+='</div><div><h3 class="sec">Time Of Day</h3><div class="seg">'+Object.keys(TOD).map(k=>`<button class="btn ${o.tod===k?'sel':'alt'}" data-p="tod" data-k="${k}">${TOD[k].n}</button>`).join('')+'</div>';
@@ -2510,13 +2534,13 @@ $('preBody').addEventListener('click',e=>{const b=e.target.closest('[data-p]');i
  else{save();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}startSession(pre);show(null);applyCtl()}});
 function results(){const o=SES.o,p=SES.player,m=o.mode,bon=TOD[o.tod||'day'].b+(o.wet?.15:0),dmg=M.round(p.dmg);let prize=0,head='',list='',note='',win=0;const R=S.rec;
  if(m==='race'){const st=standings(),pl=st.indexOf(p)+1;prize=TIERS[o.tier].prize[pl-1]||0;head=ordinal(pl)+' Place';win=pl===1;
-  list=`<ol class="lad">${st.map((c,i)=>`<li${c.player?' class="me"':''}><b>${i+1}</b><span>${c.player?'Jacob':c.name}</span><span>${c.fin?tfmt(c.fin):c.dnf?'Out':'Running'}</span></li>`).join('')}</ol>`;
+  list=`<ol class="lad">${st.map((c,i)=>`<li${c.player?' class="me"':''}><b>${i+1}</b><span>${c.player?esc(pName()):c.name}</span><span>${c.fin?tfmt(c.fin):c.dnf?'Out':'Running'}</span></li>`).join('')}</ol>`;
   if(SES.best&&(!R.lap||SES.best<R.lap)){R.lap=SES.best;note='New best lap '+tfmt(SES.best)}}
  else if(m==='trial'){const t=SES.fin,md=t<=SES.med[0]?0:t<=SES.med[1]?1:t<=SES.med[2]?2:3;prize=[3000,1500,700,0][md];head=['Gold','Silver','Bronze','No Medal'][md];win=md===0;list=`<p>Time ${tfmt(t)} · Gold ${tfmt(SES.med[0])}</p>`;if(!R.hill||t<R.hill){R.hill=t;note='New record'}}
- else if(m==='drag'){const ai=SES.cars.find(c=>c!==p);win=!ai.fin||p.fin<ai.fin;prize=win?2000:0;head=win?'You Win':'You Lose';list=`<p>Jacob ${tfmt(p.fin)} · ${ai.name} ${ai.fin?tfmt(ai.fin):'-'}</p>`;if(!R.drag||p.fin<R.drag){R.drag=p.fin;note='New record'}}
+ else if(m==='drag'){const ai=SES.cars.find(c=>c!==p);win=!ai.fin||p.fin<ai.fin;prize=win?2000:0;head=win?'You Win':'You Lose';list=`<p>${esc(pName())} ${tfmt(p.fin)} · ${ai.name} ${ai.fin?tfmt(ai.fin):'-'}</p>`;if(!R.drag||p.fin<R.drag){R.drag=p.fin;note='New record'}}
  else if(m==='crash'){const v=SES.hitV||0,k=v*3.6;prize=k>40?M.round(k*20):0;head=prize?'Crash Tested':'Too Slow';list=`<p>Impact speed ${M.round(v*kmh())} ${unitN()}</p>`;if(!R.crash||v>R.crash){R.crash=v;note='New record'}}
  else if(m==='derby'){const D=SES.derby,pl=D.place||SES.cars.filter(q=>!q.out).length;prize=[6000,3000,1500,700,300,0][pl-1]||0;head=pl===1?'Winner':ordinal(pl)+' Place';win=pl===1;
-  list=`<ol class="lad">${D.order.slice().reverse().map(([c,w])=>`<li${c.player?' class="me"':''}><b></b><span>${c.player?'Jacob':c.name}</span><span>${w}</span></li>`).join('')}</ol>`;if(win){R.derby=(R.derby||0)+1;note='Derby wins: '+R.derby}}
+  list=`<ol class="lad">${D.order.slice().reverse().map(([c,w])=>`<li${c.player?' class="me"':''}><b></b><span>${c.player?esc(pName()):c.name}</span><span>${w}</span></li>`).join('')}</ol>`;if(win){R.derby=(R.derby||0)+1;note='Derby wins: '+R.derby}}
  else if(m==='jump'){const j=SES.jd||0;prize=M.round(j*40);head=j.toFixed(1)+' m';list='<p>Measured from the lip of the ramp to where you landed.</p>';if(!R.jump||j>R.jump){R.jump=j;note='New record'}}
  const bonus=m==='crash'?0:M.round(prize*bon),clean=prize&&dmg<250&&m!=='crash'&&m!=='jump'&&m!=='derby'&&m!=='ctest'?M.round(prize*.2):0,repair=m==='crash'||m==='derby'||m==='ctest'?0:dmg,total=prize+bonus+clean-repair;
  if(!R.top||p.top>R.top)R.top=p.top;
@@ -2534,9 +2558,11 @@ async function swapCar(i){if(!SES||!SES.player)return;const p=SES.player,pose=[p
  if(!MODELS[CARS[i].model]){say('Loading '+CARS[i].name,8);try{await ensureModel(CARS[i].model)}catch(e){say('Could not load',2);return}}
  S.car=i;save();startSession(o);if(SES&&SES.player){placeCar(SES.player,pose[0],pose[1],pose[2],pose[3]);snapCam=1}applyCtl();say(CARS[i].name,1.6)}
 $('mClose').onclick=()=>{$('sModal').classList.add('hide');if(SES&&SES.stM){SES.stM=0;paused=false;show(null);for(const k in hc)delete hc[k]}applyCtl()};
-function settings(){const s=S.set;modal(`<h2>Settings</h2><label class="sl mini"><h3>Steering Speed</h3><output>${M.round((s.steerK||1)*100)}%</output><input type="range" data-r="steerK" min="0.6" max="1.6" step="0.1" value="${s.steerK||1}"></label><label class="sl mini"><h3>Control Size</h3><output>${M.round((s.csz||1)*100)}%</output><input type="range" data-r="csz" min="0.8" max="1.3" step="0.05" value="${s.csz||1}"></label><button class="btn alt" data-s="swap">Controls: ${s.swap?'Pedals Left':'Pedals Right'}</button><button class="btn alt" data-s="tick">Button Clicks: ${s.tick?'On':'Off'}</button><button class="btn alt" data-s="haptic">Haptics: ${s.haptic===0?'Off':'On'}</button><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='slide'?'Slide':s.ctl==='wheel'?'Big Wheel':s.ctl==='tilt'?'Tilt':'Touch Wheel'}</button>${s.ctl==='tilt'?`<button class="btn alt" data-s="tiltRev">Tilt Direction: ${s.tiltRev?'Reversed':'Normal'}</button>`:''}<button class="btn alt" data-s="autoGas">Auto Gas: ${s.autoGas?'On':'Off'}</button><button class="btn alt" data-s="assist">Driving Assists: ${s.assist==='off'?'Off':s.assist==='light'?'Light':'Full'}</button><button class="btn alt" data-s="gear">Gearbox: ${s.gear==='manual'?'Manual':'Automatic'}</button><button class="btn alt" data-s="units">Speed: ${s.units==='mph'?'mph':'km/h'}</button><button class="btn alt" data-s="gfx">Graphics: ${s.gfx==='high'?'High':'Fast'}</button><button class="btn alt" data-s="traffic">Free Roam Traffic: ${s.traffic?'On':'Off'}</button><p class="mut">Touch Wheel: drag the wheel, or press anywhere left or right of it. Big Wheel: one large wheel to drag. Tilt: turn the iPad like a steering wheel; it centres itself each time you start or resume (Home Screen version only). Auto Gas keeps the throttle down so you only steer and brake. Assists help with grip, braking and slides: Full is easiest, Off is pure. Manual gearbox adds shift buttons. Fast graphics turns off shadows for older devices.</p><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
+function pName(){return((S&&S.name)||'').trim()||'You'}
+function settings(){const s=S.set;modal(`<h2>Settings</h2><label class="pn"><h3>Driver Name</h3><input id="pnIn" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="You" autocapitalize="words" spellcheck="false" value="${esc((S.name||'').trim())}"></label><label class="sl mini"><h3>Steering Speed</h3><output>${M.round((s.steerK||1)*100)}%</output><input type="range" data-r="steerK" min="0.6" max="1.6" step="0.1" value="${s.steerK||1}"></label><label class="sl mini"><h3>Control Size</h3><output>${M.round((s.csz||1)*100)}%</output><input type="range" data-r="csz" min="0.8" max="1.3" step="0.05" value="${s.csz||1}"></label><button class="btn alt" data-s="swap">Controls: ${s.swap?'Pedals Left':'Pedals Right'}</button><button class="btn alt" data-s="tick">Button Clicks: ${s.tick?'On':'Off'}</button><button class="btn alt" data-s="haptic">Haptics: ${s.haptic===0?'Off':'On'}</button><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='slide'?'Slide':s.ctl==='wheel'?'Big Wheel':s.ctl==='tilt'?'Tilt':'Touch Wheel'}</button>${s.ctl==='tilt'?`<button class="btn alt" data-s="tiltRev">Tilt Direction: ${s.tiltRev?'Reversed':'Normal'}</button>`:''}<button class="btn alt" data-s="autoGas">Auto Gas: ${s.autoGas?'On':'Off'}</button><button class="btn alt" data-s="assist">Driving Assists: ${s.assist==='off'?'Off':s.assist==='light'?'Light':'Full'}</button><button class="btn alt" data-s="gear">Gearbox: ${s.gear==='manual'?'Manual':'Automatic'}</button><button class="btn alt" data-s="units">Speed: ${s.units==='mph'?'mph':'km/h'}</button><button class="btn alt" data-s="gfx">Graphics: ${s.gfx==='high'?'High':'Fast'}</button><button class="btn alt" data-s="traffic">Free Roam Traffic: ${s.traffic?'On':'Off'}</button><p class="mut">Touch Wheel: drag the wheel, or press anywhere left or right of it. Big Wheel: one large wheel to drag. Tilt: turn the iPad like a steering wheel; it centres itself each time you start or resume (Home Screen version only). Auto Gas keeps the throttle down so you only steer and brake. Assists help with grip, braking and slides: Full is easiest, Off is pure. Manual gearbox adds shift buttons. Fast graphics turns off shadows for older devices.</p><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
+['keydown','keyup'].forEach(ev=>$('mBody').addEventListener(ev,e=>{if(e.target.id==='pnIn')e.stopPropagation()}));
 let wipe=0;
-$('mBody').addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.r)return;S.set[el.dataset.r]=+el.value;el.previousElementSibling.textContent=M.round(el.value*100)+'%';save();applyCtl()});
+$('mBody').addEventListener('input',e=>{const el=e.target;if(el.id==='pnIn'){S.name=el.value.replace(/[<>]/g,'').slice(0,14);save();return}if(!el.dataset||!el.dataset.r)return;S.set[el.dataset.r]=+el.value;el.previousElementSibling.textContent=M.round(el.value*100)+'%';save();applyCtl()});
 $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s,s=S.set;
  if(k==='reset'){if(!wipe){wipe=1;b.textContent='Tap Again To Erase Everything';return}const keep=S.set;S=def0();S.set=keep;linkVars();offers=null;wipe=0;save();$('sModal').classList.add('hide');toTitle();return}
  wipe=0;if(k==='swap'){s.swap=s.swap?0:1}else if(k==='tick'){s.tick=s.tick?0:1}else if(k==='haptic'){s.haptic=s.haptic===0?1:0;if(s.haptic)buzz(2)}else if(k==='ctl'){s.ctl=s.ctl==='slide'?'arrows':s.ctl==='arrows'?'wheel':s.ctl==='wheel'&&tiltOK()?'tilt':'slide';if(s.ctl==='tilt')tiltStart()}else if(k==='assist')s.assist=s.assist==='off'?'full':s.assist==='light'?'off':'light';else if(k==='gear')s.gear=s.gear==='manual'?'auto':'manual';else if(k==='units')s.units=s.units==='mph'?'kmh':'mph';else if(k==='gfx'){s.gfx=s.gfx==='high'?'low':'high';applyGfx()}else s[k]=s[k]?0:1;
@@ -2555,7 +2581,7 @@ function hold(id,k){const b=$(id),up=()=>{inp[k]=0;b.classList.remove('on')};b.a
 // pedals as one touch area: each finger drives the pedal nearest to it, and can slide from Gas to Brake without lifting
 // haptics: Android vibrates; on iPhone a hidden switch control gives a tap when toggled (iOS 18+). iPads have no motor.
 const HAP=(()=>{try{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');l.appendChild(i);l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-200px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';document.body.appendChild(l);return l}catch(_){return null}})();let hapT=0;
-function buzz(n){if(S.set.haptic===0)return;const t=performance.now();if(t-hapT<(n>1?90:45))return;hapT=t;try{if(navigator.vibrate){navigator.vibrate(n>2?[30,40,30]:n>1?24:10);return}if(HAP){HAP.click();if(n>1)setTimeout(()=>HAP.click(),70);if(n>2)setTimeout(()=>HAP.click(),150)}}catch(_){}}
+function buzz(n){if(S.set.haptic===0)return;const t=performance.now();if(t-hapT<(n>1?90:45))return;hapT=t;try{if(window.APP_NATIVE){const H=window.Capacitor.Plugins&&window.Capacitor.Plugins.Haptics;if(H){H.impact({style:n>2?'HEAVY':n>1?'MEDIUM':'LIGHT'});return}}if(navigator.vibrate){navigator.vibrate(n>2?[30,40,30]:n>1?24:10);return}if(HAP){HAP.click();if(n>1)setTimeout(()=>HAP.click(),70);if(n>2)setTimeout(()=>HAP.click(),150)}}catch(_){}}
 {const P=$('peds'),PK=[['bHand','hb'],['bBrake','brake'],['bGas','gas']],act=new Map();
  const near=e=>{let best=null,bd=1e9;for(const[id,k]of PK){const b=$(id);if(b.offsetParent===null)continue;const r=b.getBoundingClientRect(),dx=e.clientX-clamp(e.clientX,r.left,r.right),dy=e.clientY-clamp(e.clientY,r.top,r.bottom),d=dx*dx+dy*dy;if(d<bd){bd=d;best=k}}return best};
  // analog gas and brake: the higher your finger sits on the pedal, the harder it presses (top half is full); a fill shows how much
@@ -2645,7 +2671,7 @@ addEventListener('resize',resizeSoon);addEventListener('orientationchange',resiz
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)resizeSoon()});addEventListener('pageshow',resizeSoon);
 let last=performance.now(),acc=0;
 function frame(now){requestAnimationFrame(frame);const raw=M.min(.25,(now-last)/1000),dt=M.min(.05,raw);last=now;if(closed||!SES||window.__czHold)return;
- if(!paused){acc+=dt*(SES.slow||1);let n=0;while(acc>=DT&&n<7){for(const c of SES.cars){(c.pp||(c.pp=new THREE.Vector3())).copy(c.p);(c.pq||(c.pq=new THREE.Quaternion())).copy(c.q)}simStep(DT);acc-=DT;n++}if(n>=7)acc=0}
+ if(!paused){acc+=dt*(SES.slow||1)*(performance.now()<HSt?.1:1);let n=0;while(acc>=DT&&n<7){for(const c of SES.cars){(c.pp||(c.pp=new THREE.Vector3())).copy(c.p);(c.pq||(c.pq=new THREE.Quaternion())).copy(c.q)}simStep(DT);acc-=DT;n++}if(n>=7)acc=0}
  const IL=interpOn(paused?1:acc/DT);
  if(!inp.wheelHeld&&inp.wheel){inp.wheel*=M.exp(-dt*14);if(M.abs(inp.wheel)<.01)inp.wheel=0;wheelG()}
  frameUpd(paused?0:dt);
