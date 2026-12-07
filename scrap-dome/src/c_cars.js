@@ -9,6 +9,16 @@ function toFloat(geo, mtx) {
  o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); o.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
  let idx; if (geo.index) { idx = new Uint32Array(geo.index.count); for (let i = 0; i < idx.length; i++) idx[i] = geo.index.getX(i) } else { idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = i }
  o.setIndex(new THREE.BufferAttribute(idx, 1)); o.applyMatrix4(mtx); if (!N) o.computeVertexNormals(); return o }
+// two materials that would draw the same get one key, so their parts merge into one mesh (one draw call)
+const matKey = m => [m.type, m.color && m.color.getHex(), m.emissive && m.emissive.getHex(), (m.emissiveIntensity ?? 1).toFixed(2), (m.metalness ?? 0).toFixed(2), (m.roughness ?? 1).toFixed(2), m.map && m.map.uuid, m.normalMap && m.normalMap.uuid, m.roughnessMap && m.roughnessMap.uuid, m.metalnessMap && m.metalnessMap.uuid, m.emissiveMap && m.emissiveMap.uuid, m.transparent, (m.opacity ?? 1).toFixed(2), m.side, m.vertexColors, m.clearcoat ?? 0, m.envMapIntensity ?? 1, m.flatShading, m.depthWrite].join('|');
+// plain coloured parts (no texture, not see-through) are merged further: their colour moves into the vertices and they share
+// one material per shine level, so a car's guns, armour, trim and lights draw in a handful of calls
+const plain = m => m.type === 'MeshStandardMaterial' && !m.map && !m.normalMap && !m.roughnessMap && !m.metalnessMap && !m.emissiveMap && !m.alphaMap && !m.transparent && !m.vertexColors;
+const lit = m => m.emissive && m.emissive.getHex() && (m.emissiveIntensity ?? 1) > .05;
+function vcKey(m) { if (!plain(m)) return null; if (lit(m)) return 'g' + (m.side === THREE.DoubleSide ? 'd' : ''); return 's' + (M.round((m.metalness ?? 0) * 4) / 4) + '_' + (M.round((m.roughness ?? 1) * 4) / 4) + (m.flatShading ? 'f' : '') + (m.side === THREE.DoubleSide ? 'd' : '') }
+const glowCol = m => m.emissive.clone().multiplyScalar(M.min(2.2, m.emissiveIntensity ?? 1)).add(m.color.clone().multiplyScalar(.15));
+function vcMat(m, k) { if (k[0] === 'g') return new THREE.MeshBasicMaterial({vertexColors: true, toneMapped: false, side: k.endsWith('d') ? THREE.DoubleSide : THREE.FrontSide}); const [mt, ro] = k.slice(1).replace(/[fd]+$/, '').split('_'); return new THREE.MeshStandardMaterial({vertexColors: true, metalness: +mt, roughness: parseFloat(ro), flatShading: k.includes('f'), side: k.endsWith('d') ? THREE.DoubleSide : THREE.FrontSide, envMapIntensity: m.envMapIntensity ?? 1}) }
+function tint(geo, col) { const n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b } geo.setAttribute('color', new THREE.BufferAttribute(a, 3)) }
 function bake(g) {
  g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); g.updateMatrixWorld(true);
  const inv = g.matrixWorld.clone().invert(), groups = new Map(), wheels = [];
@@ -16,7 +26,7 @@ function bake(g) {
  const vis = n => { let p = n; while (p && p !== g) { if (!p.visible) return false; p = p.parent } return true };
  g.traverse(n => { if (n.name && n.name.startsWith('wheel_') && vis(n)) wheels.push(n) });
  g.traverse(n => { if (!n.isMesh || !vis(n) || under(n)) return; const mat = Array.isArray(n.material) ? n.material[0] : n.material; if (!mat) return;
-  const rel = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld); const k = mat.uuid; if (!groups.has(k)) groups.set(k, {mat: mat.clone(), geos: []}); groups.get(k).geos.push(toFloat(n.geometry, rel)) });
+  const rel = new THREE.Matrix4().multiplyMatrices(inv, n.matrixWorld); const vc = vcKey(mat), k = vc || matKey(mat); if (!groups.has(k)) groups.set(k, {mat: vc ? vcMat(mat, vc) : mat.clone(), geos: []}); const fg = toFloat(n.geometry, rel); if (vc) tint(fg, vc[0] === 'g' ? glowCol(mat) : mat.color); groups.get(k).geos.push(fg) });
  const muz = []; g.traverse(n => { if (n.name === 'sd_gun' && n.userData.muz && vis(n)) muz.push(n.userData.muz) });
  const root = new THREE.Group(), body = new THREE.Group(); root.add(body); const meshes = [];
  for (const {mat, geos} of groups.values()) { let mg = geos.length > 1 ? mergeGeometries(geos, false) : geos[0]; if (!mg) continue; const m = new THREE.Mesh(mg, mat); m.castShadow = true; m.receiveShadow = !mat.transparent;
@@ -24,7 +34,11 @@ function bake(g) {
  const W = [];
  for (const w of wheels) { w.updateMatrixWorld(true); const rel = new THREE.Matrix4().multiplyMatrices(inv, w.matrixWorld), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); rel.decompose(p, q, s);
   const piv = new THREE.Group(); piv.position.copy(p); piv.rotation.order = 'YZX'; const spin = new THREE.Group(); piv.add(spin); const wc = w.clone(true); wc.position.set(0, 0, 0); wc.quaternion.copy(q); wc.scale.copy(s); spin.add(wc);
-  wc.traverse(n => { if (n.isMesh) n.castShadow = true }); body.add(piv); W.push({piv, spin, front: p.x > 0, x: p.x, z: p.z, y0: p.y}) }
+  // merge everything on the wheel (tyre, rim, bands, lugs) into one mesh per material, so a wheel costs a few draw calls instead of dozens
+  wc.updateMatrixWorld(true); const wi = wc.matrixWorld.clone().invert(), wg = new Map(); wc.traverse(n => { if (!n.isMesh || !n.visible) return; const mt = Array.isArray(n.material) ? n.material[0] : n.material; if (!mt) return; const vc = vcKey(mt), k = vc || matKey(mt); if (!wg.has(k)) wg.set(k, {mt: vc ? vcMat(mt, vc) : mt, gs: []}); const fg = toFloat(n.geometry, new THREE.Matrix4().multiplyMatrices(wi, n.matrixWorld)); if (vc) tint(fg, vc[0] === 'g' ? glowCol(mt) : mt.color); wg.get(k).gs.push(fg) });
+  const wm = new THREE.Group(); wm.quaternion.copy(q); wm.scale.copy(s); let big = null;
+  for (const {mt, gs} of wg.values()) { const mg = gs.length > 1 ? mergeGeometries(gs, false) : gs[0]; if (!mg) continue; const m = new THREE.Mesh(mg, mt); m.castShadow = false; wm.add(m); if (!big || mg.attributes.position.count > big.geometry.attributes.position.count) big = m }
+  if (big) big.castShadow = true; spin.remove(wc); spin.add(wm); body.add(piv); W.push({piv, spin, front: p.x > 0, x: p.x, z: p.z, y0: p.y}) }
  root.userData.meta = g.userData.meta || {}; return {root, body, meshes, wheels: W, muz} }
 async function carModel(i, o) {
  await partsReady(); const src = await W3.car(CARS[i].name);
