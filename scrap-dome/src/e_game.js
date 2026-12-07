@@ -13,14 +13,14 @@ async function aiCar(tier, k, name, col, arc) {
  return {i, u, cs, sv, ff: svv >= 100 ? 1 : 0, gunK: 'mini', tier, name, col: cs.paint, style: pick(STYLES), skill: T.skill, aggr: T.aggr}
 }
 async function startMatch(o) {
- const tok = ++loadTok; audio(); showLoad(1, 'Building ' + ARENAS[o.arena].name);
+ const tok = ++loadTok; audio(); if (!o.demo) { await loadScreen({art: ARENAS[o.arena].id, name: ARENAS[o.arena].name, mode: MODES[o.mode].n + (o.ev ? ' · ' + o.ev[2] : o.arcade !== undefined ? ' · Arcade' : ''), t: 'Building the arena'}); if (tok !== loadTok) return }
  clearMatch(); if (!o.demo) hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
  const A = ARENAS[o.arena], guns = MODES[o.mode].guns; buildArena(A);
  const drivers = shuffle(DRV.slice()), tier = o.tier ?? 0, n = o.mode === 'survival' ? 3 : o.n;
  const specs = []; for (let k = 0; k < n; k++) { const sp = await aiCar(o.mode === 'survival' ? 0 : tier, k, drivers[k][0], drivers[k][1], o.arcade !== undefined); if (o.arcade !== undefined) { for (const key in sp.u) sp.u[key] = M.min(sp.u[key], 2); sp.skill *= .82; sp.aggr *= .78 } specs.push(sp) }
  const ARCU = () => ({engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2});
  const me = o.demo ? null : o.arcade !== undefined ? {i: o.arcade, u: ARCU(), cs: S.cos[o.arcade], gunK: 'mini'} : {i: S.car, u: S.up[S.car], cs: S.cos[S.car], gunK: 'mini'}; if (me) { me.sv = S.sv[me.i].slice(); me.ff = S.ff[me.i] }
- let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { if (tok !== loadTok) return; done++; showLoad(done / tot, 'Loading cars ' + done + '/' + tot) };
+ let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { if (tok !== loadTok) return; done++; showLoad(.1 + done / tot * .8, 'Loading cars ' + done + ' of ' + tot) };
  let models;
  try { models = await Promise.all([me ? carModel(me.i, {up: me.u, cos: me.cs, sv: me.sv, ff: me.ff, gun: guns ? me.gunK : '', idx: 7}).then(m => (prog(), m)) : null, ...specs.map((s, k) => carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: guns ? s.gunK : '', idx: k + 11}).then(m => (prog(), m)))]) }
  catch (e) { console.error(e); if (tok === loadTok) { showLoad(0, ''); hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
@@ -40,7 +40,7 @@ async function startMatch(o) {
    const L = (md.root.userData.meta.L || 2.5) * .9; for (const s of [-1, 1]) STAT.push({x: x + M.cos(h) * L * .5 * s, z: z - M.sin(h) * L * .5 * s, r: 1.15, h: 2}); SC.add(md.root); G.hulks.push(md.root); break } }
  drawMiniBase(); buildProps(A); buildPickups(guns);
  G.camYaw = G.me ? G.me.h : 0; cam.x = 0; cam.y = 30; cam.z = 60;
- hideLoad(); $('app').classList.toggle('derby', !guns);
+ if (G.demo) hideLoad(); else loadDone(); $('app').classList.toggle('derby', !guns);
  if (!G.demo) { $('hud').classList.remove('hide'); $('ctl').classList.toggle('hide', false); stickLayout(); say(A.name, 2.2, ''); sub(MODES[o.mode].n + (o.ev ? ' · ' + o.ev[2] : '')); music('race'); S.st.matches++; save() }
  else { G.state = 'run'; for (const c of G.cars) c.ai && (c.ai.calm = 1) }
  tagsBuild();

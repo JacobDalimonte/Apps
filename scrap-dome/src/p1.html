@@ -218,7 +218,14 @@ p{margin:3px 0}
 #sModal{z-index:20;background:#000c}
 .setg{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
 .sl{background:#16181c;border:1px solid var(--line);padding:8px 12px}.sl h4{font-size:14px;text-transform:uppercase;margin-bottom:5px}.sl .seg button{min-height:38px;font-size:13px}
-#load{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#111214;transition:opacity .5s}
+#load{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#111214;transition:opacity .45s ease}
+#load.fade{opacity:0}
+#ldArt{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transform:scale(1.08);transition:opacity .5s,transform 6s linear}#load.art #ldArt{opacity:.55;transform:scale(1)}
+#load.art{background:#0b0c0e}#load.art .lb{position:relative;align-self:end;margin-bottom:9vh;width:min(86%,640px);text-align:left}#load.art #ldLogo{display:none}
+#load::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#0b0c0ef0 0%,#0b0c0e80 45%,#0b0c0e10 100%);pointer-events:none}#load .lb{z-index:1}
+#ldDest small{display:block;font:600 13px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}#ldDest h2{font:400 clamp(34px,9vh,64px) 'Russo One',sans-serif;font-style:italic;text-transform:uppercase;color:#fff;line-height:1;text-shadow:0 4px 0 var(--red2)}
+#ldTip{margin-top:14px!important;color:#cfd4da!important;font-size:15px!important;border-left:3px solid var(--gold);padding-left:10px;min-height:2.4em}
+#veil{position:absolute;inset:0;z-index:40;background:#0b0c0e;opacity:0;pointer-events:none;transition:opacity .22s ease}#veil.on{opacity:1;pointer-events:auto}
 #load.out{opacity:0;pointer-events:none}
 #load .lb{width:min(70%,420px);text-align:center}
 #load .bar{height:8px;background:#ffffff14;margin-top:14px;overflow:hidden}#load .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .3s}
@@ -329,7 +336,7 @@ p{margin:3px 0}
 
 <div class="scr hide" id="sModal"><div class="mid"><div class="panel" style="width:min(100%,720px)"><div id="mBody" style="display:grid;gap:10px"></div><button class="btn" id="mClose">Done</button></div></div></div>
 
-<div id="load"><div class="lb"><h1 class="logo" style="font-size:clamp(40px,12vh,90px)">Scrap<b>Dome</b></h1><div class="bar"><i id="ldI"></i></div><p id="ldT">Loading the arena</p></div></div>
+<div id="load"><div id="ldArt"></div><div class="lb"><h1 class="logo" id="ldLogo" style="font-size:clamp(40px,12vh,90px)">Scrap<b>Dome</b></h1><div id="ldDest" class="hide"><small id="ldMode"></small><h2 id="ldName"></h2></div><div class="bar"><i id="ldI"></i></div><p id="ldT">Loading the arena</p><p id="ldTip" class="hide"></p></div></div><div id="veil"></div>
 </div>
 <script src="snd.js"></script>
 <script>setTimeout(()=>{if(!window.__sdOK){const t=document.getElementById('ldT');if(t)t.textContent='Still loading. This game needs 3D graphics (WebGL) and a connection the first time it opens.'}},15000)</script>

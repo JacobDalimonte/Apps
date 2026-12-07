@@ -221,7 +221,14 @@ p{margin:3px 0}
 #sModal{z-index:20;background:#000c}
 .setg{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left}
 .sl{background:#16181c;border:1px solid var(--line);padding:8px 12px}.sl h4{font-size:14px;text-transform:uppercase;margin-bottom:5px}.sl .seg button{min-height:38px;font-size:13px}
-#load{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#111214;transition:opacity .5s}
+#load{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#111214;transition:opacity .45s ease}
+#load.fade{opacity:0}
+#ldArt{position:absolute;inset:0;background:center/cover no-repeat;opacity:0;transform:scale(1.08);transition:opacity .5s,transform 6s linear}#load.art #ldArt{opacity:.55;transform:scale(1)}
+#load.art{background:#0b0c0e}#load.art .lb{position:relative;align-self:end;margin-bottom:9vh;width:min(86%,640px);text-align:left}#load.art #ldLogo{display:none}
+#load::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#0b0c0ef0 0%,#0b0c0e80 45%,#0b0c0e10 100%);pointer-events:none}#load .lb{z-index:1}
+#ldDest small{display:block;font:600 13px Barlow,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}#ldDest h2{font:400 clamp(34px,9vh,64px) 'Russo One',sans-serif;font-style:italic;text-transform:uppercase;color:#fff;line-height:1;text-shadow:0 4px 0 var(--red2)}
+#ldTip{margin-top:14px!important;color:#cfd4da!important;font-size:15px!important;border-left:3px solid var(--gold);padding-left:10px;min-height:2.4em}
+#veil{position:absolute;inset:0;z-index:40;background:#0b0c0e;opacity:0;pointer-events:none;transition:opacity .22s ease}#veil.on{opacity:1;pointer-events:auto}
 #load.out{opacity:0;pointer-events:none}
 #load .lb{width:min(70%,420px);text-align:center}
 #load .bar{height:8px;background:#ffffff14;margin-top:14px;overflow:hidden}#load .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red),var(--gold));transition:width .3s}
@@ -332,7 +339,7 @@ p{margin:3px 0}
 
 <div class="scr hide" id="sModal"><div class="mid"><div class="panel" style="width:min(100%,720px)"><div id="mBody" style="display:grid;gap:10px"></div><button class="btn" id="mClose">Done</button></div></div></div>
 
-<div id="load"><div class="lb"><h1 class="logo" style="font-size:clamp(40px,12vh,90px)">Scrap<b>Dome</b></h1><div class="bar"><i id="ldI"></i></div><p id="ldT">Loading the arena</p></div></div>
+<div id="load"><div id="ldArt"></div><div class="lb"><h1 class="logo" id="ldLogo" style="font-size:clamp(40px,12vh,90px)">Scrap<b>Dome</b></h1><div id="ldDest" class="hide"><small id="ldMode"></small><h2 id="ldName"></h2></div><div class="bar"><i id="ldI"></i></div><p id="ldT">Loading the arena</p><p id="ldTip" class="hide"></p></div></div><div id="veil"></div>
 </div>
 <script src="snd.js"></script>
 <script>setTimeout(()=>{if(!window.__sdOK){const t=document.getElementById('ldT');if(t)t.textContent='Still loading. This game needs 3D graphics (WebGL) and a connection the first time it opens.'}},15000)</script>
@@ -1771,10 +1778,10 @@ function cityMini(g) {
   g.fillStyle = c.me ? '#ffffff' : !c.alive ? '#555' : c.cop ? (G.heat ? '#ffd23f' : '#c9ccd0') : c.gang ? GANGS[c.gz][1] : '#8a9098';
   if (c.me) { g.beginPath(); g.moveTo(7, 0); g.lineTo(-5, 4.5); g.lineTo(-5, -4.5); g.fill() } else { g.fillRect(-3.5, -2.2, 7, 4.4); if (c.gang || (c.cop && G.heat)) { g.strokeStyle = '#fff'; g.lineWidth = 1; g.strokeRect(-3.5, -2.2, 7, 4.4) } } g.restore() } }
 async function startCity(tod) {
- const tok = ++loadTok; audio(); showLoad(.1, 'Building Scrap City'); clearMatch(); hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
+ const tok = ++loadTok; audio(); await loadScreen({art: 'city', name: 'Scrap City', mode: 'Free Roam', t: 'Building the streets'}); if (tok !== loadTok) return; clearMatch(); hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
  try { await parkedLoad() } catch (e) {} await new Promise(r => setTimeout(r, 30)); const A = Object.assign({}, CITY, TOD[tod] || pick([TOD[0], TOD[0], TOD[0], TOD[1], TOD[2]])); buildArena(A);
  for (const k of ['disc', 'turf']) if (!Array.isArray(S[k])) S[k] = []; if (!Array.isArray(S.gk)) S.gk = [0, 0, 0, 0, 0, 0];
- showLoad(.5, 'Loading your car'); let md;
+ showLoad(.55, 'Loading your car'); let md;
  try { md = await carModel(S.car, {up: S.up[S.car], cos: S.cos[S.car], sv: S.sv[S.car].slice(), ff: S.ff[S.car], gun: 'mini', idx: 7}) }
  catch (e) { console.error(e); if (tok === loadTok) { hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
  if (tok !== loadTok) return; const T = CT, C = T.C;
@@ -1783,7 +1790,7 @@ async function startCity(tod) {
  const ln = cityLane([C.BX, C.BY], [C.BX + 1, C.BY]);
  G.me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', col: S.cos[S.car].paint, x: ln.ax + ln.dx * 14, z: ln.az + ln.dz * 14, h: M.atan2(-ln.dz, ln.dx)}); G.cars.push(G.me); cityTune(G.me);
  buildPickups(1); cityProps(); G.camYaw = G.me.h; cam.x = G.me.x - 10; cam.y = 6; cam.z = G.me.z;
- hideLoad(); $('app').classList.remove('derby'); $('hud').classList.remove('hide'); $('ctl').classList.remove('hide'); stickLayout(); say('SCRAP CITY', 2.2, ''); sub('Wreck traffic for salvage. Parking Enforcement will get mad'); music('race'); S.st.matches++; save(); tagsBuild();
+ loadDone(); $('app').classList.remove('derby'); $('hud').classList.remove('hide'); $('ctl').classList.remove('hide'); stickLayout(); say('SCRAP CITY', 2.2, ''); sub('Wreck traffic for salvage. Parking Enforcement will get mad'); music('race'); S.st.matches++; save(); tagsBuild();
 }
 
 // ---------- arcade layer: smashable streets, mayhem chains, ramps ----------
@@ -1880,14 +1887,14 @@ async function aiCar(tier, k, name, col, arc) {
  return {i, u, cs, sv, ff: svv >= 100 ? 1 : 0, gunK: 'mini', tier, name, col: cs.paint, style: pick(STYLES), skill: T.skill, aggr: T.aggr}
 }
 async function startMatch(o) {
- const tok = ++loadTok; audio(); showLoad(1, 'Building ' + ARENAS[o.arena].name);
+ const tok = ++loadTok; audio(); if (!o.demo) { await loadScreen({art: ARENAS[o.arena].id, name: ARENAS[o.arena].name, mode: MODES[o.mode].n + (o.ev ? ' · ' + o.ev[2] : o.arcade !== undefined ? ' · Arcade' : ''), t: 'Building the arena'}); if (tok !== loadTok) return }
  clearMatch(); if (!o.demo) hideAll(); paused = false; $('hud').classList.add('hide'); $('ctl').classList.add('hide');
  const A = ARENAS[o.arena], guns = MODES[o.mode].guns; buildArena(A);
  const drivers = shuffle(DRV.slice()), tier = o.tier ?? 0, n = o.mode === 'survival' ? 3 : o.n;
  const specs = []; for (let k = 0; k < n; k++) { const sp = await aiCar(o.mode === 'survival' ? 0 : tier, k, drivers[k][0], drivers[k][1], o.arcade !== undefined); if (o.arcade !== undefined) { for (const key in sp.u) sp.u[key] = M.min(sp.u[key], 2); sp.skill *= .82; sp.aggr *= .78 } specs.push(sp) }
  const ARCU = () => ({engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2});
  const me = o.demo ? null : o.arcade !== undefined ? {i: o.arcade, u: ARCU(), cs: S.cos[o.arcade], gunK: 'mini'} : {i: S.car, u: S.up[S.car], cs: S.cos[S.car], gunK: 'mini'}; if (me) { me.sv = S.sv[me.i].slice(); me.ff = S.ff[me.i] }
- let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { if (tok !== loadTok) return; done++; showLoad(done / tot, 'Loading cars ' + done + '/' + tot) };
+ let done = 0; const tot = specs.length + (me ? 1 : 0) + 1, prog = () => { if (tok !== loadTok) return; done++; showLoad(.1 + done / tot * .8, 'Loading cars ' + done + ' of ' + tot) };
  let models;
  try { models = await Promise.all([me ? carModel(me.i, {up: me.u, cos: me.cs, sv: me.sv, ff: me.ff, gun: guns ? me.gunK : '', idx: 7}).then(m => (prog(), m)) : null, ...specs.map((s, k) => carModel(s.i, {up: s.u, cos: s.cs, sv: s.sv, ff: s.ff, gun: guns ? s.gunK : '', idx: k + 11}).then(m => (prog(), m)))]) }
  catch (e) { console.error(e); if (tok === loadTok) { showLoad(0, ''); hideLoad(); modal('<h2>Could Not Load</h2><p>The cars did not download. Check the connection and try again.</p>'); toTitle() } return }
@@ -1907,7 +1914,7 @@ async function startMatch(o) {
    const L = (md.root.userData.meta.L || 2.5) * .9; for (const s of [-1, 1]) STAT.push({x: x + M.cos(h) * L * .5 * s, z: z - M.sin(h) * L * .5 * s, r: 1.15, h: 2}); SC.add(md.root); G.hulks.push(md.root); break } }
  drawMiniBase(); buildProps(A); buildPickups(guns);
  G.camYaw = G.me ? G.me.h : 0; cam.x = 0; cam.y = 30; cam.z = 60;
- hideLoad(); $('app').classList.toggle('derby', !guns);
+ if (G.demo) hideLoad(); else loadDone(); $('app').classList.toggle('derby', !guns);
  if (!G.demo) { $('hud').classList.remove('hide'); $('ctl').classList.toggle('hide', false); stickLayout(); say(A.name, 2.2, ''); sub(MODES[o.mode].n + (o.ev ? ' · ' + o.ev[2] : '')); music('race'); S.st.matches++; save() }
  else { G.state = 'run'; for (const c of G.cars) c.ai && (c.ai.calm = 1) }
  tagsBuild();
@@ -2121,8 +2128,20 @@ const SCRS = ['sTitle', 'sCareer', 'sQuick', 'sGar', 'sArc', 'sPause', 'sRes', '
 function hideAll() { for (const s of SCRS) $(s).classList.add('hide'); garOn = 0; arcOn = 0 }
 function show(id) { hideAll(); $(id).classList.remove('hide'); cashChips() }
 function cashChips() { for (const k of ['tCash', 'cCash', 'qCash', 'gCash']) $(k).textContent = fmt(S.money) }
-function showLoad(f, t) { const l = $('load'); if (G && G.demo) return; l.classList.remove('out', 'hide'); $('ldI').style.width = (f * 100) + '%'; if (t) $('ldT').textContent = t }
-function hideLoad() { $('load').classList.add('out') }
+function showLoad(f, t, force) { const l = $('load'); if (G && G.demo && !force && l.classList.contains('out')) return; l.classList.remove('out', 'hide'); $('ldI').style.width = (f * 100) + '%'; if (t) $('ldT').textContent = t }
+function hideLoad() { $('load').classList.add('out'); clearInterval(tipT) }
+// loading screens: the place you are heading, a tip, a bar; faded in before the heavy work starts and out once the first frames are drawn
+const TIPS = ['Ride the bowl rim straight up and let gravity bring you back down.', 'Near misses, drifts and big air fill your boost in the city.', 'Pick-ups fly to you once you are close. No need to stop.', 'Every wreck drops salvage. Grab it: the parts stay on your car for good.',
+ 'Total a car with a huge hit for triple salvage.', 'Hit Parking Enforcement and the heat goes up. Lie low and it drops a level every 25 seconds.', 'Barrels blow up. Shove one into a crowd.', 'Your special recharges on its own. Watch the ring on the button.',
+ 'Wreck a gang eight times and their district is yours.', 'Hydrants make a geyser. Meters spill coins. Both add to your mayhem chain.', 'Missiles home in. Save them for the fast cars.', 'Back into them. The rear of a car takes a hit better than the front.'];
+let tipT = 0;
+function loadScreen(o) { const l = $('load'); l.classList.remove('out', 'hide'); l.classList.add('fade'); $('ldArt').style.backgroundImage = o.art ? `url(shots/${o.art}.jpg)` : ''; l.classList.toggle('art', !!o.art);
+ $('ldDest').classList.toggle('hide', !o.name); $('ldName').textContent = o.name || ''; $('ldMode').textContent = o.mode || ''; $('ldI').style.width = '4%'; $('ldT').textContent = o.t || 'Loading';
+ const tip = $('ldTip'); tip.classList.toggle('hide', !o.art); let k = M.random() * TIPS.length | 0; tip.textContent = TIPS[k]; clearInterval(tipT); tipT = setInterval(() => { k = (k + 1) % TIPS.length; tip.textContent = TIPS[k] }, 4500);
+ void l.offsetWidth; l.classList.remove('fade'); return new Promise(r => setTimeout(r, 280)) }
+async function loadDone() { $('ldI').style.width = '100%'; $('ldT').textContent = 'Ready'; try { RD && RD.compile(SC, CAM) } catch (e) {} await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); await new Promise(r => setTimeout(r, 120)); hideLoad() }
+// a quick dip to black between menus and matches
+function veil(fn) { const v = $('veil'); v.classList.add('on'); setTimeout(() => { try { fn() } finally { requestAnimationFrame(() => requestAnimationFrame(() => v.classList.remove('on'))) } }, 230) }
 function modal(h) { $('mBody').innerHTML = h; $('sModal').classList.remove('hide') }
 $('mClose').onclick = () => { sfx.click(); $('sModal').classList.add('hide'); if (paused && G && !G.demo) $('sPause').classList.remove('hide') };
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (!b) return; audio(); sfx.click(); const g = b.dataset.go; if (g === 'title') toTitle(); else if (g === 'career') career(); else if (g === 'quick') quick(); else if (g === 'arcade') arcade(); else if (g === 'city') startCity(); else if (g === 'garage') garage(); else if (g === 'settings') settings() });
@@ -2263,7 +2282,7 @@ function resume() { paused = false; $('sPause').classList.add('hide'); $('sModal
 $('pauseB').onclick = () => { audio(); pause() }; $('pRes').onclick = () => { sfx.click(); resume() };
 $('pRe').onclick = () => { sfx.click(); const o = G.o; paused = false; startMatch(o) };
 $('pSet').onclick = () => { sfx.click(); settings() };
-$('pQuit').onclick = () => { sfx.click(); paused = false; clearMatch(); toTitle() };
+$('pQuit').onclick = () => { sfx.click(); veil(() => { paused = false; $('sPause').classList.add('hide'); clearMatch(); toTitle() }) };
 
 // ---------- settings ----------
 function settings() {
@@ -2314,7 +2333,7 @@ function results() {
  ffReveal(me.i);
  if (unlock) setTimeout(() => modal(`<h2>New Circuit</h2><p><b>${unlock}</b> is open. Tougher cars, bigger guns, bigger prizes.</p>`), 700);
 }
-$('rNext').onclick = () => { sfx.click(); const ev = G && G.o.ev, arc = G && G.o.arcade !== undefined; clearMatch(); if (arc) { toTitle(); arcade(); return } if (ev) { toTitle(); cTier = M.min(S.tier, ev[0] + (S.tier > ev[0] ? 1 : 0)); career() } else toTitle() };
+$('rNext').onclick = () => { sfx.click(); const ev = G && G.o.ev, arc = G && G.o.arcade !== undefined; veil(() => { clearMatch(); if (arc) { toTitle(); arcade(); return } if (ev) { toTitle(); cTier = M.min(S.tier, ev[0] + (S.tier > ev[0] ? 1 : 0)); career() } else toTitle() }) };
 $('rAgain').onclick = () => { sfx.click(); startMatch(G.o) };
 $('rGar').onclick = () => { sfx.click(); garage('res') };
 new MutationObserver(() => $('rGar').classList.toggle('hide', !!(G && G.o.arcade !== undefined))).observe($('sRes'), {attributes: true});
