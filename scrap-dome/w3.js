@@ -360,7 +360,7 @@ function dress(src, o) {
     if (sl > .3) for (const sd of [-1, 1]) { boxM(sl, .07 + a * .012, .06, kp, (x0 + x1) / 2, yb + .05, sd * (W + .02)) }
   }
   // armour 4: armoured roof plate with glowing seams
-  if (a >= 4) { const rz = (meta.gz || 1.4) + .02, rw = (meta.roofw || .6); boxM(.9, .04, rw * 1.5, GM, meta.gx || 0, rz, 0); for (const sz of [-1, 1]) boxM(.9, .02, .025, glowM('#19c7d4'), meta.gx || 0, rz + .025, sz * rw * .7) }
+  if (a >= 4 && !(o.lo && o.lo.roof)) { const rz = (meta.gz || 1.4) + .02, rw = (meta.roofw || .6); boxM(.9, .04, rw * 1.5, GM, meta.gx || 0, rz, 0); for (const sz of [-1, 1]) boxM(.9, .02, .025, glowM('#19c7d4'), meta.gx || 0, rz + .025, sz * rw * .7) }
   // suspension: coilovers inside each wheel, red then yellow then glowing cyan
   if (sl >= 1) g.traverse(n => { if (!n.name.startsWith('wheel_') || n.userData.coil) return; n.userData.coil = 1;
     const side = n.position.z < 0 ? -1 : 1, mat = sl >= 3 ? accM('#19c7d4') : sl >= 2 ? YL : RD;
