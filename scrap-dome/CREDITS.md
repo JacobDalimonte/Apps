@@ -1,0 +1,12 @@
+# Scrap Dome Credits
+
+3D car combat and demolition derby, built from the Wreck Rally and Crumple Zone garages. Gameplay ideas inspired by 90s car-combat games; all names, characters and art are original or freely licensed.
+
+## Car Models
+Shared with Wreck Rally (loaded from `../wreck-rally/models`): low-poly cars by Daniel Zhabotinsky (Sketchfab, CC BY 4.0), "Fictional supercar - V12 Goblin" by ollitei (Sketchfab, CC BY 4.0), Quaternius LowPoly Cars (CC0), Free Low Poly Vehicles Pack by Rgsdev (CC0), Scitizia Rally Fleet 64 by kayquer (CC0). Re-centred, scaled, repainted and fitted with the Wreck Rally weapon and upgrade kit.
+
+## Music
+Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Tracks: Hitman, Volatile Reaction, Cut And Run, Iron Horse, Movement Proposition, Shiny Tech, Cipher, Enter The Party. Loaded from `../crumple-zone/assets/music`.
+
+## Sound, Textures, Fonts, Code
+Impact sounds by Kenney (kenney.nl), CC0. Ground textures from Poly Haven, CC0. Russo One and Barlow, SIL Open Font License 1.1. three.js, MIT licence (lib/THREE-LICENSE.txt).

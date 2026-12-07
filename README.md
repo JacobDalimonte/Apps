@@ -4,6 +4,7 @@
 - [Red Car](https://jacobdalimonte.github.io/Apps/red-car/) — a calm driving game for kids
 - [Wreck Rally](https://jacobdalimonte.github.io/Apps/wreck-rally/) — a top-down combat racing game
 - [Crumple Zone](https://jacobdalimonte.github.io/Apps/crumple-zone/) — a 3D driving and crash simulator
+- [Scrap Dome](https://jacobdalimonte.github.io/Apps/scrap-dome/) — 3D car combat and demolition derby in arenas
 - [Flag Forge](https://jacobdalimonte.github.io/Apps/flag-forge/) — a random flag maker with 3D waving flags
 - [Vaughan Homes](https://jacobdalimonte.github.io/Apps/vaughan-homes/) — 3+ bed Vaughan listings with payment estimates
 
