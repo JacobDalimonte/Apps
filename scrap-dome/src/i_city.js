@@ -54,7 +54,7 @@ function cityData() {
  for (const b of C.blocks) { const iL = b.i, iR = ri(b.x + b.w, C.RX), jT = b.j, jB = ri(b.y + b.h, C.RY);
   const q = {x0: T.nx[iL] + T.wx[iL] / 2, x1: T.nx[iR] - T.wx[iR] / 2, z0: T.nz[jT] + T.wz[jT] / 2, z1: T.nz[jB] - T.wz[jB] / 2, kind: b.kind, z: b.z, open: b.open, big: b.big, seed: b.seed};
   // fewer empty lots: most turn into buildings, the rest fill up with parked cars
-  { let sd = b.seed + 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; if ((q.kind === 'lot' && r() < .55) || ((q.kind === 'vacant' || q.kind === 'site' || q.kind === 'junk') && r() < .5)) { q.kind = 'bld'; q.open = false } }
+  { let sd = b.seed + 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; if ((q.kind === 'lot' && r() < .75) || ((q.kind === 'vacant' || q.kind === 'site' || q.kind === 'junk') && r() < .5)) { q.kind = 'bld'; q.open = false } }
   T.blocks.push(q); if (q.kind === 'water' || q.open) continue;
   let sd = b.seed; const sr = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ins = T.SW + (q.kind === 'yard' ? 1.2 : .3);
   const r0 = {x0: q.x0 + ins, z0: q.z0 + ins, x1: q.x1 - ins, z1: q.z1 - ins}; T.solids.push(r0);
@@ -256,7 +256,7 @@ function cityRules(dt) {
  const z = T.zoneAt(me.x, me.z); if (z !== G.zone && z <= 5) { G.zone = z; if (!S.disc.includes(z)) { S.disc.push(z); cityPay(500, 'New district: ' + DIST[z]); sfx.cash() } say(DIST[z].toUpperCase(), 1.6, ''); sub(S.turf.includes(z) ? 'Your turf' : GANGS[z][0] + ' turf') }
  // tidy up what is far behind, then top the streets back up
  for (const c of G.cars.slice()) { if (c === me) continue; const d2 = (c.x - me.x) ** 2 + (c.z - me.z) ** 2; if (c.alive ? d2 > (c.civ ? 190 : 260) ** 2 : (d2 > 130 * 130 || (G.t - c.deathT > 45 && d2 > 55 * 55))) cityGone(c) }
- if (G.pend > 1) return; const live = G.cars.filter(c => c.alive), nCiv = live.filter(c => c.civ).length, cops = live.filter(c => c.cop), wantC = IS_PHONE ? 6 : IS_TAB ? 9 : 12;
+ if (G.pend > 1) return; const live = G.cars.filter(c => c.alive), nCiv = live.filter(c => c.civ).length, cops = live.filter(c => c.cop), wantC = IS_PHONE ? 4 : IS_TAB ? 6 : 8;
  if (cops.length < G.heat) citySpawn('cop', {big: G.heat >= 4 && !cops.some(c => c.big), minD: 60, maxD: 120});
  else if (G.cars.length < wantC + 12 && nCiv < wantC) citySpawn('civ', G.t < 3 ? {minD: 30, maxD: 120} : {});
  G.gT -= .5; if (G.gT <= 0) { G.gT = 2.5; if (z <= 5 && !S.turf.includes(z)) { const n = live.filter(c => c.gang && c.gz === z).length; if (n < ((G.gh[z] || 0) >= 2 ? (IS_PHONE ? 3 : 4) : 2)) citySpawn('gang', {z, minD: 60, maxD: 150}) } }
@@ -310,11 +310,12 @@ async function parkedLoad() { if (PKD) return PKD; const J = await fetch('assets
   const key = 'pk' + k; PK[key] = {r: D.W * .47, seg: D.L / 2 - D.W * .47, m: 1100, hp: 99, h: 1.5, geo: g, mat, L: D.L, W: D.W}; return key }); return PKD }
 // bays 2.7 m wide and 5.5 m deep, double rows nose to nose with a 6.5 m aisle between pairs
 function cityParked() { const out = [], lines = [], T = CT; for (const b of T.blocks) { if (b.kind !== 'lot' && b.kind !== 'gas') continue; const x0 = b.x0 + T.SW + 1, x1 = b.x1 - T.SW - 1, z0 = b.z0 + T.SW + 1, z1 = b.z1 - T.SW - 1, along = x1 - x0 >= z1 - z0, A = along ? x1 - x0 : z1 - z0, D = along ? z1 - z0 : x1 - x0;
-  let sd = b.seed + 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, BW = 2.7, BD = 5.5, AI = 6.5, nb = M.floor(A / BW), u0 = (A - nb * BW) / 2, rows = []; let v = 0;
-  while (v + BD <= D) { rows.push([v, 1]); v += BD; if (v + BD <= D) { rows.push([v, -1]); v += BD } v += AI }
+  let sd = b.seed + 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, BW = 2.7, BD = 5.5, AI = 6.5, nb = M.min(b.kind === 'gas' ? 6 : 10, M.floor(A / BW)), u0 = (A - nb * BW) / 2, rows = []; let v = 0;
+  // small lots: one double row (gas stations one single row), the rest of the block stays open tarmac
+  const maxR = b.kind === 'gas' ? 1 : 2; while (v + BD <= D && rows.length < maxR) { rows.push([v, 1]); v += BD; if (v + BD <= D && rows.length < maxR) { rows.push([v, -1]); v += BD } v += AI }
   const P = (u, w) => along ? [x0 + u, z0 + w] : [x0 + w, z0 + u];
   for (const [v0, dir] of rows) { for (let k = 0; k <= nb; k++) { const [ax, az] = P(u0 + k * BW, v0), [bx, bz] = P(u0 + k * BW, v0 + BD); lines.push([ax, az, bx, bz]) }
-   for (let k = 0; k < nb; k++) { if (r() < .3) continue; const [cx, cz] = P(u0 + (k + .5) * BW, v0 + BD / 2), hd = (along ? -M.PI / 2 : 0) + (r() < .5 ? 0 : M.PI) + (r() - .5) * .06; out.push({x: cx + (r() - .5) * .2, z: cz + (r() - .5) * .3, a: hd}) } } }
+   for (let k = 0; k < nb; k++) { if (r() < .55) continue; const [cx, cz] = P(u0 + (k + .5) * BW, v0 + BD / 2), hd = (along ? -M.PI / 2 : 0) + (r() < .5 ? 0 : M.PI) + (r() - .5) * .06; out.push({x: cx + (r() - .5) * .2, z: cz + (r() - .5) * .3, a: hd}) } } }
  return {out, lines} }
 function cityProps() {
  for (const k in PIM) SC.remove(PIM[k]); PROPS.length = 0; const sc = IS_PHONE ? .7 : 1;
@@ -322,7 +323,7 @@ function cityProps() {
   for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
  if (PKD) { const {out} = cityParked(), pc = ['#c41c12', '#2456c8', '#e8e8e8', '#16181b', '#7a8088', '#3f7a4a', '#d8c070', '#8a4a2a', '#b8bcc4', '#3a3f6a', '#6a1a1a', '#f2f2f2'], cc = new THREE.Color(), byK = {};
   // only the parked cars near you are real: a fixed number of slots per model, handed to the closest cars as you drive
-  const NS = IS_PHONE ? 10 : IS_PC && !WEAK ? 26 : 16;
+  const NS = IS_PHONE ? 5 : IS_PC && !WEAK ? 12 : 8;
   for (const p of out) { const k = PKD[(M.random() * PKD.length) | 0]; (byK[k] = byK[k] || []).push(p) }
   for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b }
    g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, NS); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);

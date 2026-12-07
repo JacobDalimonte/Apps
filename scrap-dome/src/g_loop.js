@@ -86,9 +86,9 @@ function resize() {
  const [iw, ih] = vpSize(), a = $('app'); ROT = ih > iw; W = ROT ? ih : iw; H = ROT ? iw : ih;
  a.style.width = W + 'px'; a.style.height = H + 'px'; a.style.transform = ROT ? `translateX(${iw}px) rotate(90deg)` : ''; a.classList.toggle('rot', ROT); a.classList.toggle('short', H < 520);
  a.classList.toggle('tab', M.min(iw, ih) >= 600 && !!(matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window)); a.style.setProperty('--vh', H / 100 + 'px');
- const base = M.min(window.devicePixelRatio || 1, IS_PC ? 2 : IS_TAB ? 1.5 : 1.2); DPR = M.min(base, IS_TAB ? [base, 1.25, 1, .85][QL] : [base, 1, .85, .72][QL]); if (S.set.q === 1) DPR = M.min(DPR, 1); if (S.set.q >= 2) DPR = base;
- if (RD) { RD.setPixelRatio(DPR); RD.setSize(W, H, false); RD.shadowMap.enabled = S.set.q >= 2 || (S.set.q === 0 && QL < (IS_TAB ? 3 : 2)); if (COMP) { COMP.setPixelRatio(DPR); COMP.setSize(W, H) } } CAM.aspect = W / H; CAM.updateProjectionMatrix(); stickLayout() }
-function applyQ() { resize(); SC.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true) } }) }
+ const base = M.min(window.devicePixelRatio || 1, IS_PC ? (WEAK ? 1.25 : 2) : IS_TAB ? 1.5 : 1.2); DPR = +(base * RS).toFixed(3); if (S.set.q === 1) DPR = M.min(DPR, 1); if (S.set.q >= 2) DPR = base;
+ if (RD) { RD.setPixelRatio(DPR); RD.setSize(W, H, false); RD.shadowMap.enabled = false; if (COMP) { COMP.setPixelRatio(DPR); COMP.setSize(W, H) } } CAM.aspect = W / H; CAM.updateProjectionMatrix(); stickLayout() }
+function applyQ() { resize() }   // only the drawing resolution changes, so no shader rebuilds (those caused hitches)
 addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300) }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); for (const t of [100, 600, 1500]) setTimeout(resize, t);
 
 // glow pass for capable hardware: bright things bleed light (tracers, fire, neon, lava)
@@ -96,7 +96,7 @@ let COMP = null;
 function mkComp() { const rt = new THREE.WebGLRenderTarget(W * DPR, H * DPR, {type: THREE.HalfFloatType, samples: 4}); COMP = new EffectComposer(RD, rt); COMP.setPixelRatio(DPR); COMP.setSize(W, H); COMP.addPass(new RenderPass(SC, CAM)); COMP.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .55, .5, .82)); COMP.addPass(new OutputPass()) }
 
 // ================= LOOP =================
-let HOLD = 0, PROF = null; // HOLD: the loading screen is up, draw but don't run the match
+let HOLD = 0, PROF = null, RS = WEAK ? .85 : IS_PHONE ? .9 : 1, upT = 0;  // RS: auto-resolution scale // HOLD: the loading screen is up, draw but don't run the match
 let last = performance.now(), slow = 1 / 60, qT = 0, fpsN = 0, fpsT = 0, fpsEl = null;
 function frame(now) {
  requestAnimationFrame(frame);
@@ -106,10 +106,14 @@ function frame(now) {
  if (garOn || arcOn) garDraw(dt);
  if (solid) return;
  // auto quality: step the resolution (and then shadows) down if frames run slow, back up if there is room
- if (G && !paused && raw < .2 && S.set.q === 0) { slow += (raw - slow) * .05; qT += raw; if (qT > (IS_PHONE ? 1.5 : 2.5)) { if (slow > .0195 && QL < 3) { QL++; qT = 0; slow = 1 / 60; applyQ() } else if (slow < .0145 && QL > 0 && qT > 12) { QL--; qT = 0; applyQ() } } }
+ // auto resolution: every second, nudge the drawing resolution down when frames run slow and back up when there is room.
+ // small steps, so the picture softens gradually instead of jumping
+ if (G && !paused && !HOLD && raw < .2 && S.set.q === 0) { slow += (raw - slow) * .08; qT += raw; if (qT > 1) { qT = 0;
+  if (slow > 1 / 52 && RS > .55) { RS = M.max(.55, RS - (slow > 1 / 35 ? .12 : .06)); upT = 0; applyQ() } else if (slow < 1 / 58.5) { upT++; if (upT >= 4 && RS < 1) { RS = M.min(1, RS + .05); upT = 0; applyQ() } } else upT = 0; QL = RS > .9 ? 0 : RS > .75 ? 1 : 2 } }
  const t0 = PROF ? performance.now() : 0;
  if (HOLD) { if (G && G.me) camFollow(1 / 30) } else tick(dt);
  if (!G) camFollow(dt);
+ try { blobStep() } catch (e) {}
  const t1 = PROF ? performance.now() : 0;
  if (HI() && QL < 2) { if (!COMP) mkComp(); COMP.render() } else RD.render(SC, CAM);
  if (PROF) { const t2 = performance.now(); PROF.n++; PROF.tick += t1 - t0; PROF.draw += t2 - t1; PROF.frame += raw * 1000; PROF.calls += RD.info.render.calls; PROF.tris += RD.info.render.triangles; if (raw > .033) PROF.slow++ }

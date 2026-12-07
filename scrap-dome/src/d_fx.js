@@ -30,17 +30,19 @@ function fire(x, y, z, s = 1) { PFLM.add(x + rnd(-.3, .3) * s, y, z + rnd(-.3, .
 function burst(x, y, z, sz, r = 1, g = .8, b = .45, life = .1) { PFX.add(x, y, z, 0, 0, 0, life, sz, sz * 6, r, g, b, 1) }
 
 // ================= DEBRIS =================
-const DEB = [], DEBN = 160, debM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({roughness: .6, metalness: .5}), DEBN);
-debM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); debM.castShadow = true; debM.frustumCulled = false; SC.add(debM); let debI = 0;
+// debris: small bent metal shards (a squashed, jagged low-poly lump), mostly dark scrap with a few paint chips; they shrink away after a few seconds
+const shardGeo = (() => { const g = new THREE.IcosahedronGeometry(.5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = .7 + ((i * 7919) % 13) / 13 * .6; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * .45, p.getZ(i) * k) } g.computeVertexNormals(); return g })();
+const DEB = [], DEBN = IS_PHONE ? 80 : 140, debM = new THREE.InstancedMesh(shardGeo, new THREE.MeshStandardMaterial({roughness: .75, metalness: .35, flatShading: true}), DEBN);
+debM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); debM.frustumCulled = false; SC.add(debM); let debI = 0;
 for (let i = 0; i < DEBN; i++) { DEB.push({t: 0}); debM.setColorAt(i, new THREE.Color('#333')) }
 const _o3 = new THREE.Object3D(), _c3 = new THREE.Color();
-function debris(c, x, y, z, n, col, sz) { for (let k = 0; k < n; k++) { const i = debI; debI = (debI + 1) % DEBN; const d = DEB[i]; const s = sz || rnd(.08, .32);
-  Object.assign(d, {t: rnd(4, 7), x, y, z, vx: (c ? c.vx * .5 : 0) + rnd(-6, 6), vy: rnd(3, 9), vz: (c ? c.vz * .5 : 0) + rnd(-6, 6), ax: rnd(3), ay: rnd(3), wx: rnd(-12, 12), wy: rnd(-12, 12), sx: s * rnd(.6, 2), sy: s * rnd(.2, .6), sz: s * rnd(.6, 1.6)});
-  debM.setColorAt(i, _c3.set(col || (M.random() < .55 && c ? (S.cos[c.i] && c.me ? S.cos[c.i].paint : c.col) : pick(['#2a2d33','#5a5f66','#1a1a1c','#8a9098'])))) } debM.instanceColor.needsUpdate = true }
+function debris(c, x, y, z, n, col, sz) { for (let k = 0; k < n; k++) { const i = debI; debI = (debI + 1) % DEBN; const d = DEB[i]; const s = sz || rnd(.07, .22);
+  Object.assign(d, {t: rnd(2.5, 4), x, y, z, vx: (c ? c.vx * .5 : 0) + rnd(-6, 6), vy: rnd(3, 9), vz: (c ? c.vz * .5 : 0) + rnd(-6, 6), ax: rnd(3), ay: rnd(3), wx: rnd(-12, 12), wy: rnd(-12, 12), sx: s * rnd(.8, 1.6), sy: s * rnd(.6, 1.1), sz: s * rnd(.7, 1.3)});
+  if (col) _c3.set(col); else if (M.random() < .3 && c) _c3.set((S.cos[c.i] && c.me ? S.cos[c.i].paint : c.col) || '#5a5f66').multiplyScalar(.7); else _c3.set(pick(['#2a2d33','#4a4f56','#1a1a1c','#6a7078','#3a3026'])); debM.setColorAt(i, _c3) } debM.instanceColor.needsUpdate = true }
 function debStep(dt) { let any = 0; for (let i = 0; i < DEBN; i++) { const d = DEB[i]; if (d.t <= 0) { if (d.on) { d.on = 0; _o3.scale.set(0, 0, 0); _o3.updateMatrix(); debM.setMatrixAt(i, _o3.matrix); any = 1 } continue } d.on = 1; any = 1; d.t -= dt;
   d.vy -= GRAV * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.ax += d.wx * dt; d.ay += d.wy * dt; const gh = hgt(d.x, d.z);
   if (d.y < gh + d.sy / 2) { d.y = gh + d.sy / 2; d.vy *= -.3; d.vx *= .7; d.vz *= .7; d.wx *= .6; d.wy *= .6 } if (sdf(d.x, d.z) < 0) { sdfN(d.x, d.z, _n); d.x += _n.x * .3; d.z += _n.z * .3; d.vx *= -.4; d.vz *= -.4 }
-  const sk = d.t < 1 ? d.t : 1; _o3.position.set(d.x, d.y, d.z); _o3.rotation.set(d.ax, d.ay, 0); _o3.scale.set(d.sx * sk, d.sy * sk, d.sz * sk); _o3.updateMatrix(); debM.setMatrixAt(i, _o3.matrix) } if (any) debM.instanceMatrix.needsUpdate = true }
+  const sk = d.t < .8 ? d.t / .8 : 1; _o3.position.set(d.x, d.y, d.z); _o3.rotation.set(d.ax, d.ay, 0); _o3.scale.set(d.sx * sk, d.sy * sk, d.sz * sk); _o3.updateMatrix(); debM.setMatrixAt(i, _o3.matrix) } if (any) debM.instanceMatrix.needsUpdate = true }
 
 // ================= SKID MARKS =================
 const SKN = 1800, skP = new Float32Array(SKN * 12), skA = new Float32Array(SKN * 4), skI = []; for (let i = 0; i < SKN; i++) skI.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
@@ -270,5 +272,13 @@ function propNear(p, x, z, r) { if (!p.seg) return (x - p.x) ** 2 + (z - p.z) **
 function parkedBoom(p) { p.burnt = 1; p.fireT = 9; explode(p.x, .9, p.z, 1.6, p.by || null, 32, null, 'boom'); fireball({x: p.x, y: 0, z: p.z}); p.vy = 6 + rnd(3); p.air = 1; p.w += rnd(-3, 3); p.tx = rnd(-.4, .4); p.moved = 1; parkTint(p);
  if (G.mode === 'city' && p.by && p.by.me) { cityCombo(180, 'CAR BOMB'); dropSalvage({x: p.x, y: .5, z: p.z}, 1) } }
 function parkTint(p) { const im = PIM[p.k]; if (!im || p.ix < 0) return; const a = im.geometry.attributes.itint; if (p.burnt) a.setXYZ(p.ix, .09, .08, .075); else a.setXYZ(p.ix, p.col[0], p.col[1], p.col[2]); a.needsUpdate = true }
+// blob shadows: a soft dark patch under each car (and each parked car) instead of a real shadow map; one draw call for all of them
+const BLOBN = 96, blobM = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.72)'); gr.addColorStop(.6, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+ const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-M.PI / 2), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true}), BLOBN);
+ m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 1; m.count = 0; SC.add(m); return m })();
+function blobStep() { if (!G) { blobM.count = 0; return } let n = 0; const put = (x, z, a, l, w, y, air) => { if (n >= BLOBN) return; const k = M.max(.35, 1 - air * .12); _o3.position.set(x, y + .04, z); _o3.rotation.set(0, a, 0); _o3.scale.set(l * k, 1, w * k); _o3.updateMatrix(); blobM.setMatrixAt(n++, _o3.matrix) };
+ for (const c of G.cars) { if (!c.mesh || !c.mesh.parent) continue; const gy = hgt(c.x, c.z); put(c.x, c.z, c.h, c.L * 2.3, c.Wd * 2.7, gy, M.max(0, c.y - gy)) }
+ if (G.mode === 'city') for (const p of PROPS) { if (p.sm !== 'parked' || p.ix < 0 || !p.on) continue; const d = PK[p.k]; if ((p.x - cam.x) ** 2 + (p.z - cam.z) ** 2 > 3600) continue; put(p.x, p.z, p.a, (d.L || 4.6) * 1.12, (d.W || 1.9) * 1.35, p.y, 0) }
+ blobM.count = n; blobM.instanceMatrix.needsUpdate = true }
 function propDraw(all) { const dirty = {}; for (const p of PROPS) { if ((!p.moved && !all) || p.ix < 0) continue; p.moved = 0; dirty[p.k] = 1; const im = PIM[p.k]; if (!p.on) { _o3.scale.set(0, 0, 0) } else { _o3.position.set(p.x, p.y, p.z); _o3.rotation.set(p.tx, p.a, 0); _o3.scale.set(1, 1, 1) } _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix) } for (const k in dirty) PIM[k].instanceMatrix.needsUpdate = true }
 

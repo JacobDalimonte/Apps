@@ -619,14 +619,14 @@ const HI = () => S.set.q === 3 || (S.set.q === 0 && IS_PC && !WEAK);
 try {
  RD = new THREE.WebGLRenderer({canvas: cv, antialias: true, powerPreference: 'high-performance'});
  RD.toneMapping = THREE.ACESFilmicToneMapping; RD.toneMappingExposure = 1.05; RD.outputColorSpace = THREE.SRGBColorSpace;
- RD.shadowMap.enabled = true; RD.shadowMap.type = IS_PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+ RD.shadowMap.enabled = false; RD.shadowMap.type = IS_PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
  cv.addEventListener('webglcontextlost', e => e.preventDefault());
  { const gl = RD.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info'), n = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; WEAK = /intel|uhd|iris|radeon\(tm\) graphics|vega \d+ graphics|mali|adreno|powervr|apple gpu|swiftshader|llvmpipe/i.test(n) ? 1 : 0 }
 } catch (e) { $('ldT').textContent = 'This game needs 3D graphics (WebGL), and this device or browser has it turned off.' }
 SC = new THREE.Scene();
 CAM = new THREE.PerspectiveCamera(62, 1, .3, 900);
 if (RD) { PMREM = new THREE.PMREMGenerator(RD); ENVT = PMREM.fromScene(new RoomEnvironment(), .04).texture; SC.environment = ENVT }
-SUN = new THREE.DirectionalLight(0xffffff, 2.4); SUN.castShadow = true; SUN.shadow.mapSize.set(IS_PHONE ? 512 : IS_PC ? 2048 : 1024, IS_PHONE ? 512 : IS_PC ? 2048 : 1024); SUN.shadow.bias = -.0008; SUN.shadow.normalBias = .03;
+SUN = new THREE.DirectionalLight(0xffffff, 2.4); SUN.castShadow = false; SUN.shadow.mapSize.set(IS_PHONE ? 512 : IS_PC ? 2048 : 1024, IS_PHONE ? 512 : IS_PC ? 2048 : 1024); SUN.shadow.bias = -.0008; SUN.shadow.normalBias = .03;
 Object.assign(SUN.shadow.camera, {left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 160}); SC.add(SUN); SC.add(SUN.target);
 HEMI = new THREE.HemisphereLight(0xcfe0ff, 0x6a5236, 1); SC.add(HEMI);
 const TL = new THREE.TextureLoader(), TEX = {};
@@ -1050,17 +1050,19 @@ function fire(x, y, z, s = 1) { PFLM.add(x + rnd(-.3, .3) * s, y, z + rnd(-.3, .
 function burst(x, y, z, sz, r = 1, g = .8, b = .45, life = .1) { PFX.add(x, y, z, 0, 0, 0, life, sz, sz * 6, r, g, b, 1) }
 
 // ================= DEBRIS =================
-const DEB = [], DEBN = 160, debM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({roughness: .6, metalness: .5}), DEBN);
-debM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); debM.castShadow = true; debM.frustumCulled = false; SC.add(debM); let debI = 0;
+// debris: small bent metal shards (a squashed, jagged low-poly lump), mostly dark scrap with a few paint chips; they shrink away after a few seconds
+const shardGeo = (() => { const g = new THREE.IcosahedronGeometry(.5, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = .7 + ((i * 7919) % 13) / 13 * .6; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * .45, p.getZ(i) * k) } g.computeVertexNormals(); return g })();
+const DEB = [], DEBN = IS_PHONE ? 80 : 140, debM = new THREE.InstancedMesh(shardGeo, new THREE.MeshStandardMaterial({roughness: .75, metalness: .35, flatShading: true}), DEBN);
+debM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); debM.frustumCulled = false; SC.add(debM); let debI = 0;
 for (let i = 0; i < DEBN; i++) { DEB.push({t: 0}); debM.setColorAt(i, new THREE.Color('#333')) }
 const _o3 = new THREE.Object3D(), _c3 = new THREE.Color();
-function debris(c, x, y, z, n, col, sz) { for (let k = 0; k < n; k++) { const i = debI; debI = (debI + 1) % DEBN; const d = DEB[i]; const s = sz || rnd(.08, .32);
-  Object.assign(d, {t: rnd(4, 7), x, y, z, vx: (c ? c.vx * .5 : 0) + rnd(-6, 6), vy: rnd(3, 9), vz: (c ? c.vz * .5 : 0) + rnd(-6, 6), ax: rnd(3), ay: rnd(3), wx: rnd(-12, 12), wy: rnd(-12, 12), sx: s * rnd(.6, 2), sy: s * rnd(.2, .6), sz: s * rnd(.6, 1.6)});
-  debM.setColorAt(i, _c3.set(col || (M.random() < .55 && c ? (S.cos[c.i] && c.me ? S.cos[c.i].paint : c.col) : pick(['#2a2d33','#5a5f66','#1a1a1c','#8a9098'])))) } debM.instanceColor.needsUpdate = true }
+function debris(c, x, y, z, n, col, sz) { for (let k = 0; k < n; k++) { const i = debI; debI = (debI + 1) % DEBN; const d = DEB[i]; const s = sz || rnd(.07, .22);
+  Object.assign(d, {t: rnd(2.5, 4), x, y, z, vx: (c ? c.vx * .5 : 0) + rnd(-6, 6), vy: rnd(3, 9), vz: (c ? c.vz * .5 : 0) + rnd(-6, 6), ax: rnd(3), ay: rnd(3), wx: rnd(-12, 12), wy: rnd(-12, 12), sx: s * rnd(.8, 1.6), sy: s * rnd(.6, 1.1), sz: s * rnd(.7, 1.3)});
+  if (col) _c3.set(col); else if (M.random() < .3 && c) _c3.set((S.cos[c.i] && c.me ? S.cos[c.i].paint : c.col) || '#5a5f66').multiplyScalar(.7); else _c3.set(pick(['#2a2d33','#4a4f56','#1a1a1c','#6a7078','#3a3026'])); debM.setColorAt(i, _c3) } debM.instanceColor.needsUpdate = true }
 function debStep(dt) { let any = 0; for (let i = 0; i < DEBN; i++) { const d = DEB[i]; if (d.t <= 0) { if (d.on) { d.on = 0; _o3.scale.set(0, 0, 0); _o3.updateMatrix(); debM.setMatrixAt(i, _o3.matrix); any = 1 } continue } d.on = 1; any = 1; d.t -= dt;
   d.vy -= GRAV * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; d.ax += d.wx * dt; d.ay += d.wy * dt; const gh = hgt(d.x, d.z);
   if (d.y < gh + d.sy / 2) { d.y = gh + d.sy / 2; d.vy *= -.3; d.vx *= .7; d.vz *= .7; d.wx *= .6; d.wy *= .6 } if (sdf(d.x, d.z) < 0) { sdfN(d.x, d.z, _n); d.x += _n.x * .3; d.z += _n.z * .3; d.vx *= -.4; d.vz *= -.4 }
-  const sk = d.t < 1 ? d.t : 1; _o3.position.set(d.x, d.y, d.z); _o3.rotation.set(d.ax, d.ay, 0); _o3.scale.set(d.sx * sk, d.sy * sk, d.sz * sk); _o3.updateMatrix(); debM.setMatrixAt(i, _o3.matrix) } if (any) debM.instanceMatrix.needsUpdate = true }
+  const sk = d.t < .8 ? d.t / .8 : 1; _o3.position.set(d.x, d.y, d.z); _o3.rotation.set(d.ax, d.ay, 0); _o3.scale.set(d.sx * sk, d.sy * sk, d.sz * sk); _o3.updateMatrix(); debM.setMatrixAt(i, _o3.matrix) } if (any) debM.instanceMatrix.needsUpdate = true }
 
 // ================= SKID MARKS =================
 const SKN = 1800, skP = new Float32Array(SKN * 12), skA = new Float32Array(SKN * 4), skI = []; for (let i = 0; i < SKN; i++) skI.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
@@ -1290,6 +1292,14 @@ function propNear(p, x, z, r) { if (!p.seg) return (x - p.x) ** 2 + (z - p.z) **
 function parkedBoom(p) { p.burnt = 1; p.fireT = 9; explode(p.x, .9, p.z, 1.6, p.by || null, 32, null, 'boom'); fireball({x: p.x, y: 0, z: p.z}); p.vy = 6 + rnd(3); p.air = 1; p.w += rnd(-3, 3); p.tx = rnd(-.4, .4); p.moved = 1; parkTint(p);
  if (G.mode === 'city' && p.by && p.by.me) { cityCombo(180, 'CAR BOMB'); dropSalvage({x: p.x, y: .5, z: p.z}, 1) } }
 function parkTint(p) { const im = PIM[p.k]; if (!im || p.ix < 0) return; const a = im.geometry.attributes.itint; if (p.burnt) a.setXYZ(p.ix, .09, .08, .075); else a.setXYZ(p.ix, p.col[0], p.col[1], p.col[2]); a.needsUpdate = true }
+// blob shadows: a soft dark patch under each car (and each parked car) instead of a real shadow map; one draw call for all of them
+const BLOBN = 96, blobM = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,.72)'); gr.addColorStop(.6, 'rgba(0,0,0,.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+ const m = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-M.PI / 2), new THREE.MeshBasicMaterial({map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, fog: true}), BLOBN);
+ m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 1; m.count = 0; SC.add(m); return m })();
+function blobStep() { if (!G) { blobM.count = 0; return } let n = 0; const put = (x, z, a, l, w, y, air) => { if (n >= BLOBN) return; const k = M.max(.35, 1 - air * .12); _o3.position.set(x, y + .04, z); _o3.rotation.set(0, a, 0); _o3.scale.set(l * k, 1, w * k); _o3.updateMatrix(); blobM.setMatrixAt(n++, _o3.matrix) };
+ for (const c of G.cars) { if (!c.mesh || !c.mesh.parent) continue; const gy = hgt(c.x, c.z); put(c.x, c.z, c.h, c.L * 2.3, c.Wd * 2.7, gy, M.max(0, c.y - gy)) }
+ if (G.mode === 'city') for (const p of PROPS) { if (p.sm !== 'parked' || p.ix < 0 || !p.on) continue; const d = PK[p.k]; if ((p.x - cam.x) ** 2 + (p.z - cam.z) ** 2 > 3600) continue; put(p.x, p.z, p.a, (d.L || 4.6) * 1.12, (d.W || 1.9) * 1.35, p.y, 0) }
+ blobM.count = n; blobM.instanceMatrix.needsUpdate = true }
 function propDraw(all) { const dirty = {}; for (const p of PROPS) { if ((!p.moved && !all) || p.ix < 0) continue; p.moved = 0; dirty[p.k] = 1; const im = PIM[p.k]; if (!p.on) { _o3.scale.set(0, 0, 0) } else { _o3.position.set(p.x, p.y, p.z); _o3.rotation.set(p.tx, p.a, 0); _o3.scale.set(1, 1, 1) } _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix) } for (const k in dirty) PIM[k].instanceMatrix.needsUpdate = true }
 
 
@@ -1611,7 +1621,7 @@ function cityData() {
  for (const b of C.blocks) { const iL = b.i, iR = ri(b.x + b.w, C.RX), jT = b.j, jB = ri(b.y + b.h, C.RY);
   const q = {x0: T.nx[iL] + T.wx[iL] / 2, x1: T.nx[iR] - T.wx[iR] / 2, z0: T.nz[jT] + T.wz[jT] / 2, z1: T.nz[jB] - T.wz[jB] / 2, kind: b.kind, z: b.z, open: b.open, big: b.big, seed: b.seed};
   // fewer empty lots: most turn into buildings, the rest fill up with parked cars
-  { let sd = b.seed + 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; if ((q.kind === 'lot' && r() < .55) || ((q.kind === 'vacant' || q.kind === 'site' || q.kind === 'junk') && r() < .5)) { q.kind = 'bld'; q.open = false } }
+  { let sd = b.seed + 3; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; if ((q.kind === 'lot' && r() < .75) || ((q.kind === 'vacant' || q.kind === 'site' || q.kind === 'junk') && r() < .5)) { q.kind = 'bld'; q.open = false } }
   T.blocks.push(q); if (q.kind === 'water' || q.open) continue;
   let sd = b.seed; const sr = () => (sd = (sd * 16807) % 2147483647) / 2147483647, ins = T.SW + (q.kind === 'yard' ? 1.2 : .3);
   const r0 = {x0: q.x0 + ins, z0: q.z0 + ins, x1: q.x1 - ins, z1: q.z1 - ins}; T.solids.push(r0);
@@ -1813,7 +1823,7 @@ function cityRules(dt) {
  const z = T.zoneAt(me.x, me.z); if (z !== G.zone && z <= 5) { G.zone = z; if (!S.disc.includes(z)) { S.disc.push(z); cityPay(500, 'New district: ' + DIST[z]); sfx.cash() } say(DIST[z].toUpperCase(), 1.6, ''); sub(S.turf.includes(z) ? 'Your turf' : GANGS[z][0] + ' turf') }
  // tidy up what is far behind, then top the streets back up
  for (const c of G.cars.slice()) { if (c === me) continue; const d2 = (c.x - me.x) ** 2 + (c.z - me.z) ** 2; if (c.alive ? d2 > (c.civ ? 190 : 260) ** 2 : (d2 > 130 * 130 || (G.t - c.deathT > 45 && d2 > 55 * 55))) cityGone(c) }
- if (G.pend > 1) return; const live = G.cars.filter(c => c.alive), nCiv = live.filter(c => c.civ).length, cops = live.filter(c => c.cop), wantC = IS_PHONE ? 6 : IS_TAB ? 9 : 12;
+ if (G.pend > 1) return; const live = G.cars.filter(c => c.alive), nCiv = live.filter(c => c.civ).length, cops = live.filter(c => c.cop), wantC = IS_PHONE ? 4 : IS_TAB ? 6 : 8;
  if (cops.length < G.heat) citySpawn('cop', {big: G.heat >= 4 && !cops.some(c => c.big), minD: 60, maxD: 120});
  else if (G.cars.length < wantC + 12 && nCiv < wantC) citySpawn('civ', G.t < 3 ? {minD: 30, maxD: 120} : {});
  G.gT -= .5; if (G.gT <= 0) { G.gT = 2.5; if (z <= 5 && !S.turf.includes(z)) { const n = live.filter(c => c.gang && c.gz === z).length; if (n < ((G.gh[z] || 0) >= 2 ? (IS_PHONE ? 3 : 4) : 2)) citySpawn('gang', {z, minD: 60, maxD: 150}) } }
@@ -1867,11 +1877,12 @@ async function parkedLoad() { if (PKD) return PKD; const J = await fetch('assets
   const key = 'pk' + k; PK[key] = {r: D.W * .47, seg: D.L / 2 - D.W * .47, m: 1100, hp: 99, h: 1.5, geo: g, mat, L: D.L, W: D.W}; return key }); return PKD }
 // bays 2.7 m wide and 5.5 m deep, double rows nose to nose with a 6.5 m aisle between pairs
 function cityParked() { const out = [], lines = [], T = CT; for (const b of T.blocks) { if (b.kind !== 'lot' && b.kind !== 'gas') continue; const x0 = b.x0 + T.SW + 1, x1 = b.x1 - T.SW - 1, z0 = b.z0 + T.SW + 1, z1 = b.z1 - T.SW - 1, along = x1 - x0 >= z1 - z0, A = along ? x1 - x0 : z1 - z0, D = along ? z1 - z0 : x1 - x0;
-  let sd = b.seed + 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, BW = 2.7, BD = 5.5, AI = 6.5, nb = M.floor(A / BW), u0 = (A - nb * BW) / 2, rows = []; let v = 0;
-  while (v + BD <= D) { rows.push([v, 1]); v += BD; if (v + BD <= D) { rows.push([v, -1]); v += BD } v += AI }
+  let sd = b.seed + 9; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, BW = 2.7, BD = 5.5, AI = 6.5, nb = M.min(b.kind === 'gas' ? 6 : 10, M.floor(A / BW)), u0 = (A - nb * BW) / 2, rows = []; let v = 0;
+  // small lots: one double row (gas stations one single row), the rest of the block stays open tarmac
+  const maxR = b.kind === 'gas' ? 1 : 2; while (v + BD <= D && rows.length < maxR) { rows.push([v, 1]); v += BD; if (v + BD <= D && rows.length < maxR) { rows.push([v, -1]); v += BD } v += AI }
   const P = (u, w) => along ? [x0 + u, z0 + w] : [x0 + w, z0 + u];
   for (const [v0, dir] of rows) { for (let k = 0; k <= nb; k++) { const [ax, az] = P(u0 + k * BW, v0), [bx, bz] = P(u0 + k * BW, v0 + BD); lines.push([ax, az, bx, bz]) }
-   for (let k = 0; k < nb; k++) { if (r() < .3) continue; const [cx, cz] = P(u0 + (k + .5) * BW, v0 + BD / 2), hd = (along ? -M.PI / 2 : 0) + (r() < .5 ? 0 : M.PI) + (r() - .5) * .06; out.push({x: cx + (r() - .5) * .2, z: cz + (r() - .5) * .3, a: hd}) } } }
+   for (let k = 0; k < nb; k++) { if (r() < .55) continue; const [cx, cz] = P(u0 + (k + .5) * BW, v0 + BD / 2), hd = (along ? -M.PI / 2 : 0) + (r() < .5 ? 0 : M.PI) + (r() - .5) * .06; out.push({x: cx + (r() - .5) * .2, z: cz + (r() - .5) * .3, a: hd}) } } }
  return {out, lines} }
 function cityProps() {
  for (const k in PIM) SC.remove(PIM[k]); PROPS.length = 0; const sc = IS_PHONE ? .7 : 1;
@@ -1879,7 +1890,7 @@ function cityProps() {
   for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
  if (PKD) { const {out} = cityParked(), pc = ['#c41c12', '#2456c8', '#e8e8e8', '#16181b', '#7a8088', '#3f7a4a', '#d8c070', '#8a4a2a', '#b8bcc4', '#3a3f6a', '#6a1a1a', '#f2f2f2'], cc = new THREE.Color(), byK = {};
   // only the parked cars near you are real: a fixed number of slots per model, handed to the closest cars as you drive
-  const NS = IS_PHONE ? 10 : IS_PC && !WEAK ? 26 : 16;
+  const NS = IS_PHONE ? 5 : IS_PC && !WEAK ? 12 : 8;
   for (const p of out) { const k = PKD[(M.random() * PKD.length) | 0]; (byK[k] = byK[k] || []).push(p) }
   for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b }
    g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, NS); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
@@ -2375,7 +2386,7 @@ function settings() {
  <div class="sl"><h4>Handling</h4>${seg('phys', [[0, 'Arcade'], [1, 'Sim']])}</div><div class="sl"><h4>Auto Fire</h4>${seg('auto', [[0, 'Off'], [1, 'On']])}</div><div class="sl"><h4>Aim Assist</h4>${seg('aim', [[1, 'Strong'], [0, 'Light']])}</div><div class="sl"><h4>Screen Shake</h4>${seg('shake', [[1, 'Full'], [0, 'Soft']])}</div>
  <div class="sl"><h4>Graphics</h4>${seg('q', [[0, 'Auto'], [1, 'Fast'], [2, 'Pretty'], [3, 'Ultra']])}</div><div class="sl"><h4>Frame Counter</h4>${seg('fps', [[0, 'Off'], [1, 'On']])}</div></div>
  <p class="mut khint" style="font-size:13px">Keyboard: arrows or WASD drive, Space fires the Gatlings, Q missile (double-tap for three), E special, Shift boost, X handbrake, B look back, C camera, P pause. Controllers work too.</p>`) }
-$('mBody').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s; S.set[k] = +b.dataset.v; save(); audio(); sfx.click(); if (k === 'music' || k === 'sound') { if (!S.set.music || !S.set.sound) { if (musEl) musEl.pause() } else { musK = ''; music(G && !G.demo ? 'race' : 'menu') } } if (k === 'q') { QL = 0; applyQ() } settings() });
+$('mBody').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s; S.set[k] = +b.dataset.v; save(); audio(); sfx.click(); if (k === 'music' || k === 'sound') { if (!S.set.music || !S.set.sound) { if (musEl) musEl.pause() } else { musK = ''; music(G && !G.demo ? 'race' : 'menu') } } if (k === 'q') { QL = 0; RS = 1; applyQ() } settings() });
 const CAMN = ['Close', 'Normal', 'Far', 'Very Far', 'Hood'];
 function camNext() { S.set.cam = (S.set.cam + 1) % 5; save(); sfx.click(); sub('Camera: ' + CAMN[S.set.cam], 1) }
 $('bCam').onclick = () => { audio(); camNext() };
@@ -2509,9 +2520,9 @@ function resize() {
  const [iw, ih] = vpSize(), a = $('app'); ROT = ih > iw; W = ROT ? ih : iw; H = ROT ? iw : ih;
  a.style.width = W + 'px'; a.style.height = H + 'px'; a.style.transform = ROT ? `translateX(${iw}px) rotate(90deg)` : ''; a.classList.toggle('rot', ROT); a.classList.toggle('short', H < 520);
  a.classList.toggle('tab', M.min(iw, ih) >= 600 && !!(matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window)); a.style.setProperty('--vh', H / 100 + 'px');
- const base = M.min(window.devicePixelRatio || 1, IS_PC ? 2 : IS_TAB ? 1.5 : 1.2); DPR = M.min(base, IS_TAB ? [base, 1.25, 1, .85][QL] : [base, 1, .85, .72][QL]); if (S.set.q === 1) DPR = M.min(DPR, 1); if (S.set.q >= 2) DPR = base;
- if (RD) { RD.setPixelRatio(DPR); RD.setSize(W, H, false); RD.shadowMap.enabled = S.set.q >= 2 || (S.set.q === 0 && QL < (IS_TAB ? 3 : 2)); if (COMP) { COMP.setPixelRatio(DPR); COMP.setSize(W, H) } } CAM.aspect = W / H; CAM.updateProjectionMatrix(); stickLayout() }
-function applyQ() { resize(); SC.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true) } }) }
+ const base = M.min(window.devicePixelRatio || 1, IS_PC ? (WEAK ? 1.25 : 2) : IS_TAB ? 1.5 : 1.2); DPR = +(base * RS).toFixed(3); if (S.set.q === 1) DPR = M.min(DPR, 1); if (S.set.q >= 2) DPR = base;
+ if (RD) { RD.setPixelRatio(DPR); RD.setSize(W, H, false); RD.shadowMap.enabled = false; if (COMP) { COMP.setPixelRatio(DPR); COMP.setSize(W, H) } } CAM.aspect = W / H; CAM.updateProjectionMatrix(); stickLayout() }
+function applyQ() { resize() }   // only the drawing resolution changes, so no shader rebuilds (those caused hitches)
 addEventListener('resize', resize); addEventListener('orientationchange', () => { resize(); setTimeout(resize, 300) }); if (window.visualViewport) visualViewport.addEventListener('resize', resize); for (const t of [100, 600, 1500]) setTimeout(resize, t);
 
 // glow pass for capable hardware: bright things bleed light (tracers, fire, neon, lava)
@@ -2519,7 +2530,7 @@ let COMP = null;
 function mkComp() { const rt = new THREE.WebGLRenderTarget(W * DPR, H * DPR, {type: THREE.HalfFloatType, samples: 4}); COMP = new EffectComposer(RD, rt); COMP.setPixelRatio(DPR); COMP.setSize(W, H); COMP.addPass(new RenderPass(SC, CAM)); COMP.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), .55, .5, .82)); COMP.addPass(new OutputPass()) }
 
 // ================= LOOP =================
-let HOLD = 0, PROF = null; // HOLD: the loading screen is up, draw but don't run the match
+let HOLD = 0, PROF = null, RS = WEAK ? .85 : IS_PHONE ? .9 : 1, upT = 0;  // RS: auto-resolution scale // HOLD: the loading screen is up, draw but don't run the match
 let last = performance.now(), slow = 1 / 60, qT = 0, fpsN = 0, fpsT = 0, fpsEl = null;
 function frame(now) {
  requestAnimationFrame(frame);
@@ -2529,10 +2540,14 @@ function frame(now) {
  if (garOn || arcOn) garDraw(dt);
  if (solid) return;
  // auto quality: step the resolution (and then shadows) down if frames run slow, back up if there is room
- if (G && !paused && raw < .2 && S.set.q === 0) { slow += (raw - slow) * .05; qT += raw; if (qT > (IS_PHONE ? 1.5 : 2.5)) { if (slow > .0195 && QL < 3) { QL++; qT = 0; slow = 1 / 60; applyQ() } else if (slow < .0145 && QL > 0 && qT > 12) { QL--; qT = 0; applyQ() } } }
+ // auto resolution: every second, nudge the drawing resolution down when frames run slow and back up when there is room.
+ // small steps, so the picture softens gradually instead of jumping
+ if (G && !paused && !HOLD && raw < .2 && S.set.q === 0) { slow += (raw - slow) * .08; qT += raw; if (qT > 1) { qT = 0;
+  if (slow > 1 / 52 && RS > .55) { RS = M.max(.55, RS - (slow > 1 / 35 ? .12 : .06)); upT = 0; applyQ() } else if (slow < 1 / 58.5) { upT++; if (upT >= 4 && RS < 1) { RS = M.min(1, RS + .05); upT = 0; applyQ() } } else upT = 0; QL = RS > .9 ? 0 : RS > .75 ? 1 : 2 } }
  const t0 = PROF ? performance.now() : 0;
  if (HOLD) { if (G && G.me) camFollow(1 / 30) } else tick(dt);
  if (!G) camFollow(dt);
+ try { blobStep() } catch (e) {}
  const t1 = PROF ? performance.now() : 0;
  if (HI() && QL < 2) { if (!COMP) mkComp(); COMP.render() } else RD.render(SC, CAM);
  if (PROF) { const t2 = performance.now(); PROF.n++; PROF.tick += t1 - t0; PROF.draw += t2 - t1; PROF.frame += raw * 1000; PROF.calls += RD.info.render.calls; PROF.tris += RD.info.render.triangles; if (raw > .033) PROF.slow++ }
