@@ -5,12 +5,15 @@ let RD = null, SC, CAM, SUN, HEMI, PMREM, ENVT, W = 800, H = 600, ROT = false, D
 const IS_TAB = M.min(screen.width, screen.height) >= 600, IS_PHONE = !IS_TAB;
 // a computer: a mouse or trackpad, no touch screen. It gets the heavy graphics; phones and tablets get the light ones
 const IS_PC = !('ontouchstart' in window) && !(navigator.maxTouchPoints > 0) && matchMedia('(pointer:fine)').matches;
-const HI = () => S.set.q === 3 || (S.set.q === 0 && IS_PC);
+// laptop and integrated graphics (Intel, AMD APUs, phone chips) get the light settings on Auto, only a real graphics card gets the heavy ones
+let WEAK = 0;
+const HI = () => S.set.q === 3 || (S.set.q === 0 && IS_PC && !WEAK);
 try {
  RD = new THREE.WebGLRenderer({canvas: cv, antialias: true, powerPreference: 'high-performance'});
  RD.toneMapping = THREE.ACESFilmicToneMapping; RD.toneMappingExposure = 1.05; RD.outputColorSpace = THREE.SRGBColorSpace;
  RD.shadowMap.enabled = true; RD.shadowMap.type = IS_PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
  cv.addEventListener('webglcontextlost', e => e.preventDefault());
+ { const gl = RD.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info'), n = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; WEAK = /intel|uhd|iris|radeon\(tm\) graphics|vega \d+ graphics|mali|adreno|powervr|apple gpu|swiftshader|llvmpipe/i.test(n) ? 1 : 0 }
 } catch (e) { $('ldT').textContent = 'This game needs 3D graphics (WebGL), and this device or browser has it turned off.' }
 SC = new THREE.Scene();
 CAM = new THREE.PerspectiveCamera(62, 1, .3, 900);

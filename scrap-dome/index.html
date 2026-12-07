@@ -605,12 +605,15 @@ let RD = null, SC, CAM, SUN, HEMI, PMREM, ENVT, W = 800, H = 600, ROT = false, D
 const IS_TAB = M.min(screen.width, screen.height) >= 600, IS_PHONE = !IS_TAB;
 // a computer: a mouse or trackpad, no touch screen. It gets the heavy graphics; phones and tablets get the light ones
 const IS_PC = !('ontouchstart' in window) && !(navigator.maxTouchPoints > 0) && matchMedia('(pointer:fine)').matches;
-const HI = () => S.set.q === 3 || (S.set.q === 0 && IS_PC);
+// laptop and integrated graphics (Intel, AMD APUs, phone chips) get the light settings on Auto, only a real graphics card gets the heavy ones
+let WEAK = 0;
+const HI = () => S.set.q === 3 || (S.set.q === 0 && IS_PC && !WEAK);
 try {
  RD = new THREE.WebGLRenderer({canvas: cv, antialias: true, powerPreference: 'high-performance'});
  RD.toneMapping = THREE.ACESFilmicToneMapping; RD.toneMappingExposure = 1.05; RD.outputColorSpace = THREE.SRGBColorSpace;
  RD.shadowMap.enabled = true; RD.shadowMap.type = IS_PHONE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
  cv.addEventListener('webglcontextlost', e => e.preventDefault());
+ { const gl = RD.getContext(), d = gl.getExtension('WEBGL_debug_renderer_info'), n = d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; WEAK = /intel|uhd|iris|radeon\(tm\) graphics|vega \d+ graphics|mali|adreno|powervr|apple gpu|swiftshader|llvmpipe/i.test(n) ? 1 : 0 }
 } catch (e) { $('ldT').textContent = 'This game needs 3D graphics (WebGL), and this device or browser has it turned off.' }
 SC = new THREE.Scene();
 CAM = new THREE.PerspectiveCamera(62, 1, .3, 900);
@@ -1049,7 +1052,7 @@ function skFade(dt) { if (!skDirty) return; skG.attributes.position.needsUpdate 
 function skClear() { skA.fill(0); skP.fill(0); skDirty = 1 }
 
 // ================= FLASH LIGHTS (pooled) =================
-const LN = IS_PHONE ? 3 : IS_PC ? 8 : 5, LP = []; for (let i = 0; i < LN; i++) { const l = new THREE.PointLight(0xff8a3a, 0, 26, 1.7); SC.add(l); LP.push({l, t: 0, T: 1, k: 0, key: null}) }
+const LN = IS_PHONE ? 3 : IS_PC && !WEAK ? 8 : 4, LP = []; for (let i = 0; i < LN; i++) { const l = new THREE.PointLight(0xff8a3a, 0, 26, 1.7); SC.add(l); LP.push({l, t: 0, T: 1, k: 0, key: null}) }
 const _lc = new THREE.Color();
 function lightAt(x, y, z, col, power, life, key) {
  let s = key ? LP.find(q => q.key === key && q.t > 0) : null; if (!s) { s = LP.reduce((a, b) => a.k * a.t / a.T <= b.k * b.t / b.T ? a : b); if (s.t > 0 && s.k * s.t / s.T > power) return }
@@ -1854,7 +1857,7 @@ function cityProps() {
   for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
  if (PKD) { const {out} = cityParked(), pc = ['#c41c12', '#2456c8', '#e8e8e8', '#16181b', '#7a8088', '#3f7a4a', '#d8c070', '#8a4a2a', '#b8bcc4', '#3a3f6a', '#6a1a1a', '#f2f2f2'], cc = new THREE.Color(), byK = {};
   // only the parked cars near you are real: a fixed number of slots per model, handed to the closest cars as you drive
-  const NS = IS_PHONE ? 14 : IS_PC ? 30 : 20;
+  const NS = IS_PHONE ? 10 : IS_PC && !WEAK ? 26 : 16;
   for (const p of out) { const k = PKD[(M.random() * PKD.length) | 0]; (byK[k] = byK[k] || []).push(p) }
   for (const k in byK) { const d = PK[k], L = byK[k], g = d.geo.clone(), tint = new Float32Array(NS * 3); for (let i = 0; i < NS; i++) { cc.set(pick(pc)); tint[i * 3] = cc.r; tint[i * 3 + 1] = cc.g; tint[i * 3 + 2] = cc.b }
    g.setAttribute('itint', new THREE.InstancedBufferAttribute(tint, 3)); const im = new THREE.InstancedMesh(g, d.mat, NS); im.castShadow = true; im.receiveShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
