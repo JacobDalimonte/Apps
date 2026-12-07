@@ -77,6 +77,9 @@ function explode(x, y, z, sz = 1, by = null, dmg = 30, skip = null, how = 'boom'
   if (p.k === 'barrel' && !p.lit) { p.lit = .15 + rnd(.15); p.by = by } else { p.vx += dx / (d || 1) * 14 * k; p.vz += dz / (d || 1) * 14 * k; p.vy += 8 * k; p.air = 1 } }
 }
 
+// a rolling fireball that climbs off a wreck, with a black smoke column after it
+function fireball(c) { const x = c.x, y = c.y + 1, z = c.z; for (let i = 0; i < 26; i++) { const a = rnd(TAU), r = rnd(.2, 1.6); PFLM.add(x + M.cos(a) * r, y + rnd(.5), z + M.sin(a) * r, M.cos(a) * rnd(1, 3), rnd(4, 9), M.sin(a) * rnd(1, 3), rnd(.6, 1.1), rnd(2.4, 4), 2.2, 1, rnd(.45, .7), .18, 1, -2, 1.2) }
+ for (let i = 0; i < 14; i++) PSMK.add(x + rnd(-1, 1), y + rnd(1, 3), z + rnd(-1, 1), rnd(-1, 1), rnd(4, 7), rnd(-1, 1), rnd(2.5, 4.5), rnd(2, 3.4), 2.2, .07, .06, .06, .8, -.6, .5); lightAt(x, y + 2, z, 0xff7a20, 160, .6) }
 // ================= WEAPONS =================
 const BUL = [], TRN = 420;
 const trGeo = (() => { const mk = r => { const g = new THREE.PlaneGeometry(1, 1).translate(-.5, 0, 0), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) u.setXY(i, p.getY(i) + .5, p.getX(i) + 1); if (r) g.rotateX(M.PI / 2); return g }; return mergeGeometries([mk(0), mk(1)]) })();
@@ -84,7 +87,7 @@ const trM = new THREE.InstancedMesh(trGeo, new THREE.MeshBasicMaterial({map: FXT
 trM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); trM.frustumCulled = false; trM.renderOrder = 4; trM.count = 0; SC.add(trM); for (let i = 0; i < TRN; i++) trM.setColorAt(i, _c3.setRGB(1, .78, .4));
 const _q = new THREE.Quaternion(), _u = new THREE.Vector3(1, 0, 0), _d = new THREE.Vector3();
 // what the guns aim at: the nearest enemy inside a cone in front
-function lockOn(c, cone, range) { let best = null, bs = 1e9; const f = fwd(c, _f); for (const o of G.cars) { if (o === c || !o.alive || o.ghost > 0 || o.cloak > 0 || (G.mode === 'city' && c.me && !(o.cop && G.heat) && !(o.gang && (o.mad || (G.gh[o.gz] || 0) >= 2))) || (G.mode === 'survival' && !c.me && !o.me)) continue; const dx = o.x - c.x, dz = o.z - c.z, d = M.hypot(dx, dz); if (d > range || d < 1) continue;
+function lockOn(c, cone, range) { let best = null, bs = 1e9; const f = fwd(c, _f); for (const o of G.cars) { if (o === c || !o.alive || o.ghost > 0 || o.cloak > 0 || (G.mode === 'survival' && !c.me && !o.me)) continue; const dx = o.x - c.x, dz = o.z - c.z, d = M.hypot(dx, dz); if (d > range || d < 1) continue;
   const a = M.acos(clamp((dx * f.x + dz * f.z) / d, -1, 1)); if (a > cone) continue; const s = d * (1 + a * 2.5); if (s < bs) { bs = s; best = o } } return best }
 function muzzles(c) { const mz = c.md.muz; if (mz && mz.length >= 2) return mz.map(m => { const [x, z] = toWorld(c, m[0], m[2]); return [x, z, m[1]] });
  const m = c.md.root.userData.meta, hx = (m.L || 2.5) * .62, hy = M.max(.9, (m.yb || .3) + (m.H || .7) * .9), wz = (m.W || .95) * .5; return [toWorld(c, hx, -wz).concat(hy), toWorld(c, hx, wz).concat(hy)] }
@@ -97,7 +100,7 @@ function fireGuns(c, dt) {
  c.gunT += g.rate / (.35 + .65 * c.spin2); if (c.gunT < -g.rate) c.gunT = 0; const mz = muzzles(c), near = camDist2(c.x, c.z) < 3000; c.bar = ((c.bar || 0) + 1) % 2;
  // you fire both Gatlings every tick; rivals alternate barrels with heavier rounds, same damage, half the bullets to draw
  for (let k = 0; k < 2; k++) { if (!c.me && k !== c.bar) continue; const [mx, mzz, my] = mz[k], sp = rnd(-1, 1) * g.spread, ca = M.cos(sp), sa = M.sin(sp), dx = ax * ca - az * sa, dz = ax * sa + az * ca, dy = ay + rnd(-1, 1) * g.spread * .3, y0 = c.y + my;
-  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: .7, dmg: g.dmg * c.ph.gun * (c.me ? 1 : 2), o: c, g, hit: null});
+  BUL.push({x: mx + dx * .2, y: y0, z: mzz + dz * .2, vx: dx * g.sp + c.vx, vy: dy * g.sp, vz: dz * g.sp + c.vz, t: .7, dmg: g.dmg * c.ph.gun * (c.me ? 2.2 : 2), o: c, g, hit: null, tr: c.bar});
   if (near) { MFL.push({x: mx, y: y0, z: mzz, dx, dy, dz, t: .055, s: rnd(.8, 1.25) * (c.me ? 1.15 : 1), r: rnd(TAU)}); PADD.add(mx + dx * .35, y0, mzz + dz * .35, c.vx, 0, c.vz, .05, c.me ? 2.4 : 1.8, 6, 1, .8, .4, .9) } }
  if (c.me) { const [mx, mzz, my] = mz[0], [nx, nz] = mz[1]; lightAt((mx + nx) / 2 + ax * 1.2, c.y + my + .5, (mzz + nz) / 2 + az * 1.2, 0xffa030, 55, .09, c);
   c.shellT = (c.shellT || 0) + 1; if (c.shellT % 2 === 0) { const [ex, ez] = toWorld(c, c.md.muz && c.md.muz[0] ? c.md.muz[0][0] - .5 : c.L * .35, (c.shellT % 4 ? 1 : -1) * c.Wd * .6); debris(c, ex, c.y + my, ez, 1, '#d9a83a', .032) } if (c.shellT % 3 === 0) shake(.07) }
@@ -128,22 +131,28 @@ function beam(c, ax, ay, az, dt, tgt) {
 function segObb(c, x0, z0, x1, z1) {   // where along the segment it enters the car's box, 0..1, or null
  const [u0, v0] = toLocal(c, x0, z0), [u1, v1] = toLocal(c, x1, z1); let t0 = 0, t1 = 1; const du = u1 - u0, dv = v1 - v0;
  for (const [p, d, e] of [[u0, du, c.L], [v0, dv, c.Wd]]) { if (M.abs(d) < 1e-9) { if (p < -e || p > e) return null; continue } let a = (-e - p) / d, b = (e - p) / d; if (a > b) [a, b] = [b, a]; t0 = M.max(t0, a); t1 = M.min(t1, b); if (t0 > t1) return null } return t0 }
+// where a round lands: a hot white core, an orange bloom, sparks thrown back, chips and a puff of smoke, and light on the surroundings
+function impact(x, y, z, dx, dz, k, chip, wall) { burst(x, y, z, rnd(2.4, 3.4) * k, 1, .82, .5, .09); burst(x, y, z, 1.1 * k, 1, 1, 1, .05); sparks(x, y, z, wall ? 6 : 9, dx, dz);
+ for (let i = 0; i < 3; i++) PADD.add(x, y, z, (-dx + rnd(-.5, .5)) * rnd(3, 7), rnd(1, 4), (-dz + rnd(-.5, .5)) * rnd(3, 7), rnd(.12, .22), rnd(.5, .9) * k, 2, 1, .7, .3, 1, 0, 3);
+ PSMK.add(x, y, z, -dx * 1.2 + rnd(-.4, .4), rnd(.6, 1.4), -dz * 1.2 + rnd(-.4, .4), rnd(.5, .9), rnd(.35, .6) * k, 1.6, wall ? .55 : .2, wall ? .52 : .19, wall ? .48 : .18, .45, -.2, 1.2);
+ if (M.random() < .3) debris(null, x, y, z, 1, chip, rnd(.05, .12)); if (G.t - (G.hitL || 0) > .035) { G.hitL = G.t; lightAt(x - dx * .4, y + .5, z - dz * .4, 0xffa040, 46 * k, .09) } }
 function bulStep(dt) {
  for (let i = BUL.length - 1; i >= 0; i--) { const b = BUL[i]; b.t -= dt; const x1 = b.x + b.vx * dt, y1 = b.y + b.vy * dt, z1 = b.z + b.vz * dt; let done = b.t <= 0;
   if (!done) for (const c of G.cars) { if (c === b.o || c === b.hit) continue; const t = segObb(c, b.x, b.z, x1, z1); if (t === null) continue; const hy = b.y + (y1 - b.y) * t; if (hy < c.y - .2 || hy > c.y + c.Hh + .3) continue;
    const hx = b.x + (x1 - b.x) * t, hz = b.z + (z1 - b.z) * t;
    if (c.alive) { hurt(c, b.dmg, b.o, 'gun'); if (b.g.push) { c.vx += b.vx / b.g.sp * b.g.push / c.m * 3; c.vz += b.vz / b.g.sp * b.g.push / c.m * 3 } }
-   const nearH = camDist2(hx, hz) < 3000; if (nearH) { sparks(hx, hy, hz, 4, b.vx / b.g.sp, b.vz / b.g.sp); burst(hx, hy, hz, rnd(1.1, 1.8)); sfx.hit((b.o.me ? 1 : .6) * dv(hx, hz)); if (G.t - (G.hitL || 0) > .06) { G.hitL = G.t; lightAt(hx, hy + .4, hz, 0xffb050, 28, .08) } } if (M.random() < .1) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 4);
+   const nearH = camDist2(hx, hz) < 3000; if (nearH) impact(hx, hy, hz, b.vx / b.g.sp, b.vz / b.g.sp, 1, c.alive ? c.col : '#2a2420'); if (nearH) sfx.hit((b.o.me ? 1 : .6) * dv(hx, hz)); if (M.random() < .18) dent(c, hx, hz, hy, b.vx / b.g.sp, b.vz / b.g.sp, 5);
+   if (c.alive && b.o.me) { c.vx += b.vx / b.g.sp * 220 / c.m; c.vz += b.vz / b.g.sp * 220 / c.m }
    if (b.g.pierce && !b.hit) { b.hit = c; continue } done = 1; break }
-  if (!done) { if (sdf(x1, z1) < 0) { sparks(x1, y1, z1, 3, b.vx / 100, b.vz / 100); burst(x1, y1, z1, 1.1); done = 1 } else if (y1 < hgt(x1, z1)) { dust(x1, y1, z1, 1, .4); burst(x1, y1 + .1, z1, .8); done = 1 }
+  if (!done) { if (sdf(x1, z1) < 0) { if (camDist2(x1, z1) < 3000) impact(x1, y1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .8, '#a8a49c', 1); done = 1 } else if (y1 < hgt(x1, z1)) { if (camDist2(x1, z1) < 3000) { dust(x1, y1, z1, 2, .7); impact(x1, y1 + .1, z1, b.vx / b.g.sp, b.vz / b.g.sp, .6, '#6a5a48', 1) } done = 1 }
    else { for (const o of STAT) if ((x1 - o.x) ** 2 + (z1 - o.z) ** 2 < o.r * o.r) { sparks(x1, y1, z1, 3, 0, 0); done = 1; break }
     for (const p of PROPS) if (p.on && (x1 - p.x) ** 2 + (z1 - p.z) ** 2 < p.r * p.r * 1.4 && M.abs(y1 - p.y - .5) < 1) { p.hp -= b.dmg; p.vx += b.vx * .02; p.vz += b.vz * .02; sparks(x1, y1, z1, 3, 0, 0); if (p.k === 'barrel' && p.hp <= 0 && !p.lit) { p.lit = .05; p.by = b.o } done = 1; break } } }
   b.x = x1; b.y = y1; b.z = z1; if (done) BUL.splice(i, 1) }
 }
 const hdP = new Float32Array(TRN * 3), hdG = new THREE.BufferGeometry(); hdG.setAttribute('position', new THREE.BufferAttribute(hdP, 3)); hdG.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); hdG.setDrawRange(0, 0);
-const heads = new THREE.Points(hdG, new THREE.PointsMaterial({map: glowTex, color: '#ffd27a', size: 1.5, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); heads.frustumCulled = false; heads.renderOrder = 5; SC.add(heads);
-function trDraw(dt) { let n = 0; for (const b of BUL) { if (n >= TRN) break; const sp = M.hypot(b.vx, b.vy, b.vz), age = .7 - b.t, len = M.min(7.5, 1.2 + age * sp * .9); _d.set(b.vx / sp, b.vy / sp, b.vz / sp); _q.setFromUnitVectors(_u, _d);
-  _o3.position.set(b.x, b.y, b.z); _o3.quaternion.copy(_q); const w = b.o.me ? 4.2 : 3.4; _o3.scale.set(len, w, w); _o3.updateMatrix(); trM.setMatrixAt(n, _o3.matrix); hdP[n * 3] = b.x; hdP[n * 3 + 1] = b.y; hdP[n * 3 + 2] = b.z; n++ }
+const heads = new THREE.Points(hdG, new THREE.PointsMaterial({map: glowTex, color: '#ffd27a', size: .8, sizeAttenuation: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); heads.frustumCulled = false; heads.renderOrder = 5; SC.add(heads);
+function trDraw(dt) { let n = 0; for (const b of BUL) { if (n >= TRN) break; if (b.tr) continue; const sp = M.hypot(b.vx, b.vy, b.vz), age = .7 - b.t, len = M.min(4.2, .8 + age * sp * .6); _d.set(b.vx / sp, b.vy / sp, b.vz / sp); _q.setFromUnitVectors(_u, _d);
+  _o3.position.set(b.x, b.y, b.z); _o3.quaternion.copy(_q); const w = b.o.me ? 2.4 : 2; _o3.scale.set(len, w, w); _o3.updateMatrix(); trM.setMatrixAt(n, _o3.matrix); hdP[n * 3] = b.x; hdP[n * 3 + 1] = b.y; hdP[n * 3 + 2] = b.z; n++ }
  trM.count = n; trM.instanceMatrix.needsUpdate = true; hdG.setDrawRange(0, n); hdG.attributes.position.needsUpdate = true; mfDraw(dt);
  for (const c of BEAMS) { c.beamOn -= 1 / 60; if (c.beamOn <= 0 && c.beamMesh) c.beamMesh.visible = false } }
 

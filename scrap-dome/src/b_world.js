@@ -38,7 +38,7 @@ function hRamp(x, z) {
  for (const r of AR.ramps) { const dx = x - r[0], dz = z - r[1], ca = M.cos(r[2]), sa = M.sin(r[2]), u = dx * ca - dz * sa, v = dx * sa + dz * ca, w = r[3] / 2, l = r[4] / 2;
   if (u < -l || u > l || M.abs(v) > w) continue; const up = l * .5, t = u < up ? (u + l) / (up + l) : 1 - (u - up) / (l - up); const e = clamp((w - M.abs(v)) / .5, 0, 1); h = M.max(h, r[5] * t * e) }
  return h }
-const hgt = (x, z) => hBase(x, z) + hRamp(x, z);
+const hgt = (x, z) => (AR.shape === 'city' ? cityH(x, z) : hBase(x, z)) + hRamp(x, z);
 function inLava(x, z) { for (const l of AR.lava) if ((x - l[0]) ** 2 + (z - l[1]) ** 2 < l[2] * l[2]) return 1; return 0 }
 function perimeter(step, off = 0) {
  const out = [];

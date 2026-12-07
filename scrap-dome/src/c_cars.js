@@ -213,10 +213,11 @@ function fixNormals(c, dt) { c.dentT -= dt; if (c.dentT > 0 || !c.dirty.size) re
 function wreck(c, how) {
  c.alive = 0; c.hp = 0; c.deathT = G.t; c.place = G.cars.filter(o => o.alive).length + 1;
  const lh = c.lastHit && G.t - c.lastHit.t < 6 ? c.lastHit : null, killer = lh ? lh.by : null;
- explode(c.x, c.y + .8, c.z, 1.3, killer && killer !== c ? killer : null, 14, c); c.vy = 7 + rnd(3); c.air = 1; c.airT = 0; c.w += rnd(-3, 3);
+ explode(c.x, c.y + .8, c.z, 2.1, killer && killer !== c ? killer : null, 18, c); c.vy = 10 + rnd(4); c.air = 1; c.airT = 0; c.w += rnd(-5, 5); c.rollV += rnd(-1, 1) < 0 ? -rnd(3, 6) : rnd(3, 6); shake(camDist2(c.x, c.z) < 1600 ? .8 : .3);
+ G.hitStop = M.max(G.hitStop || 0, c.me || (killer && killer.me) ? .16 : 0); fireball(c);
  for (const m of c.mats) { if (!m.color) continue; if (m.emissive && m.emissiveIntensity > .2) { m.emissiveIntensity = 0 } m.color.lerp(new THREE.Color('#1c1916'), .82); if (m.roughness !== undefined) m.roughness = .95; if (m.metalness !== undefined) m.metalness = .2; if (m.clearcoat) m.clearcoat = 0 }
- c.fireT = 9; const total = how === 'total'; dropSalvage(c, total ? 3 : 1); if (c.flipped > 0) c.flipped = 99;
- for (const w of c.md.wheels) if (!w.gone && M.random() < (total ? .5 : .25)) tearWheel(c, w); if (M.random() < .6) tearPanel(c, 1); if (total) tearPanel(c, 0);
+ c.fireT = 14; const total = how === 'total'; dropSalvage(c, total ? 3 : 1); setTimeout(() => { if (G && c.mesh) explode(c.x, c.y + 1, c.z, 1.3, null, 0, c) }, 420); if (c.flipped > 0) c.flipped = 99;
+ for (const w of c.md.wheels) if (!w.gone && M.random() < (total ? .75 : .45)) tearWheel(c, w); tearPanel(c, 1); if (total || M.random() < .6) tearPanel(c, 0); debris(c, c.x, c.y + 1, c.z, 10);
  if (total) { setTimeout(() => { if (G) explode(c.x, c.y + 1.2, c.z, 1.6, null, 0, c) }, 180); debris(c, c.x, c.y + 1, c.z, 14) }
  if (killer && killer !== c) { killer.wrecks++; if (killer.me) { G.wrecks++; G.chain = G.t - (G.lastKill || -9) < 5 ? (G.chain || 1) + 1 : 1; G.lastKill = G.t;
    const n = ['','','double ','triple ','quad ','mega '][M.min(5, G.chain)] || '', wall = how === 'wall', rev = G.nemesis === c;
