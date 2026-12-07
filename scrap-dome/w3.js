@@ -134,7 +134,7 @@ const KIND = {armored: {eng: 'stack', arm: 'heavy', whl: 'bead'}, pickup: {eng: 
   super: {eng: 'vent', arm: 'skirt', whl: 'neon'}, hyper: {eng: 'vent', arm: 'skirt', whl: 'neon'}};
 const CARP = {'Rustbucket': {eng: 'blower', arm: 'scrap'}, 'Gnat': {eng: 'trumpets', arm: 'scrap'}, 'Scoop': {arm: 'scrap'}, 'Stinger': {acc: '#f4f4f4'}, 'Soccer Mom': {}, 'Cabbie': {arm: 'plate'},
   'Brick': {}, 'Mule': {arm: 'scrap'}, 'Hook': {arm: 'plate'}, 'Bulldog': {eng: 'blower'}, 'Dune Bug': {eng: 'trumpets', arm: 'skirt', whl: 'bead', acc: '#ffffff'}, 'Switchblade': {acc: '#e8e8e8'},
-  'Rattler': {}, 'Hearse': {eng: 'trumpets', acc: '#b14bff'}, 'Fang': {acc: '#ffb020'}, 'Stretch': {arm: 'skirt', acc: '#e8e8e8'}, 'Juggernaut': {tk: .25}, 'Garbage King': {}, 'Thunder Bus': {},
+  'Rattler': {}, 'Hearse': {eng: 'trumpets', acc: '#b14bff'}, 'Fang': {acc: '#ffb020'}, 'Whiplash': {acc: '#e3261b', whl: 'lip'}, 'Deuce': {eng: 'none', arm: 'skirt', acc: '#d8b040', whl: 'lip'}, 'Garbage King': {}, 'Blackjack': {acc: '#e3261b'},
   'Hellfire': {eng: 'vent', acc: '#ff8a2a', whl: 'lip'}, 'Voidrunner': {acc: '#2fe0ff'}, 'Comet': {acc: '#2f9bff'}, 'Warhorse': {}, 'Rocket Sled': {eng: 'trumpets', arm: 'skirt', acc: '#ffd23f'}, 'Phantom': {acc: '#ff2fd0'}};
 function profOf(name, meta) { return Object.assign({}, KIND[meta.kind] || KIND.sedan, CARP[name] || {}) }
 function dress(src, o) {

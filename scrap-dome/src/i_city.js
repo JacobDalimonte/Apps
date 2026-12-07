@@ -4,7 +4,7 @@ const CK = .1;   // Wreck Rally pixels to metres
 const DIST = ['Rustworks', 'Downtown', 'Maple Heights', 'The Docks', 'Old Town', 'Neon Strip'];
 const GANGS = [['Rust Rats', '#b8452f'], ['The Suits', '#3a3a44'], ['Cul-de-Sac Crew', '#7fa37a'], ['Dock Dogs', '#2f6fb8'], ['Old Guard', '#8a6a3a'], ['Neon Kings', '#ff2e7e']];
 const COPSAY = ['THAT WAS A LOADING ZONE', 'I SAW YOU NOT PAY', 'I HAVE A LITTLE PRINTER', 'SIR. SIR. THE METER.', 'THIS IS GOING IN MY BINDER'];
-const CIVS = [[0, 'Commuter'], [0, 'Commuter'], [1, 'Pizza Guy'], [2, 'Ice Cream Guy'], [4, 'Soccer Mom'], [4, 'Carpool'], [5, 'Cab'], [5, 'Cab'], [6, 'Delivery Van'], [7, 'Farmer'], [13, 'Funeral Guy'], [18, 'School Bus']];
+const CIVS = [[0, 'Commuter'], [0, 'Commuter'], [1, 'Pizza Guy'], [2, 'Ice Cream Guy'], [4, 'Soccer Mom'], [4, 'Carpool'], [5, 'Cab'], [5, 'Cab'], [6, 'Delivery Van'], [7, 'Farmer'], [13, 'Funeral Guy'], [17, 'Garbage Truck']];
 const TOD = [
  {tod: 0, sky: ['#4f8fd0', '#bcd8ee', '#e8dcc8'], fog: '#c4d0da', sun: [.7, 1.5, .5], sunC: '#fff4e0', sunI: 2.6, hemi: ['#d8e8ff', '#6a6a66', 1.1], night: 0},
  {tod: 1, sky: ['#2a2f5a', '#d07a50', '#f0b070'], fog: '#b98a78', sun: [-1, .55, .4], sunC: '#ffb070', sunI: 2, hemi: ['#b8a8c8', '#504038', .95], night: 0, lamps: 1},
@@ -190,13 +190,13 @@ function citySpot(minD, maxD, zone) { // a lane point that far from the player, 
  return fall }
 async function citySpawn(kind, o = {}) {
  const g0 = G; g0.pend++; let i, name, cs, up = up0(), hpK = .4, skill = .5, aggr = .5, gun = '';
- if (kind === 'civ') { const q = pick(CIVS); i = q[0]; name = q[1]; cs = cos0(i); cs.paint = i === 5 ? '#ffd23f' : i === 18 ? '#e0b020' : i === 13 ? '#1a1a1e' : i === 2 ? '#f4c6d8' : pick(PAINT); cs.stripe = i === 5 ? 1 : 0 }
+ if (kind === 'civ') { const q = pick(CIVS); i = q[0]; name = q[1]; cs = cos0(i); cs.paint = i === 5 ? '#ffd23f' : i === 17 ? '#3f7a4a' : i === 13 ? '#1a1a1e' : i === 2 ? '#f4c6d8' : pick(PAINT); cs.stripe = i === 5 ? 1 : 0 }
  else if (kind === 'cop') { i = o.big ? 6 : 4; name = o.big ? 'Head Of Parking' : 'Parking Enforcement'; cs = cos0(i); cs.paint = '#f2f2f2'; cs.stripe = 1; cs.roof = 'bar'; cs.front = 'bull'; up.engine = 2; up.tires = 2; up.armor = o.big ? 3 : 1; hpK = o.big ? .9 : .55; skill = .75; aggr = .9 }
  else { i = pick([3, 9, 10, 12]); name = GANGS[o.z][0]; cs = cos0(i); cs.paint = GANGS[o.z][1]; cs.stripe = 2; cs.decal = 'flames'; const t = M.min(3, S.tier); up.engine = t; up.armor = t; up.guns = t; up.tires = 1; hpK = .6 + t * .08; skill = .55 + t * .08; aggr = .7; gun = 'mini' }
  let md; try { md = await carModel(i, {up, cos: cs, sv: sv0(), gun, idx: 30 + (g0.cars.length % 40)}) } catch (e) { g0.pend--; return null }
  g0.pend--; if (G !== g0) return null; const p = o.at || citySpot(o.minD || 85, o.maxD || 150, kind === 'gang' ? o.z : undefined); if (!p) return null;
  const c = mkCar(i, {name, model: md, up, sv: sv0(), guns: gun ? 1 : 0, gunK: 'mini', col: cs.paint, ai: mkAI({style: 'ram', skill, aggr}), x: p.x, z: p.z, h: p.h});
- c.hp = c.hpMax = c.hpMax * hpK; c[kind] = 1; if (kind === 'gang') c.gz = o.z; if (o.big) c.big = 1; c.ai.P = p.P; c.ai.Q = p.Q; c.ai.cap = kind === 'civ' ? (i === 18 ? 9 : rnd(10, 14)) : 13; c.ai.losT = 0; c.spCD = 1e9; if (kind === 'civ') { c.m *= .55; c.I *= .55 }
+ c.hp = c.hpMax = c.hpMax * hpK; c[kind] = 1; if (kind === 'gang') c.gz = o.z; if (o.big) c.big = 1; c.ai.P = p.P; c.ai.Q = p.Q; c.ai.cap = kind === 'civ' ? (i === 17 ? 9 : rnd(10, 14)) : 13; c.ai.losT = 0; c.spCD = 1e9; if (kind === 'civ') { c.m *= .55; c.I *= .55 }
  G.cars.push(c); if (kind !== 'civ') tagOne(c); return c }
 function cityGone(c) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove(); const k = G.cars.indexOf(c); if (k >= 0) G.cars.splice(k, 1); if (G.lock === c) G.lock = null }
 function cityThink(c, dt) {

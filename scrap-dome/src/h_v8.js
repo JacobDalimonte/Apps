@@ -216,17 +216,17 @@ function puAnim(dt) { for (const p of PU) { if (p.t > 0) { if (p.pop > 0) { p.po
   if (camDist2(p.x, p.z) < 55 * 55 && (p.lt = (p.lt || rnd(.3)) - dt) <= 0) { p.lt = .3; lightAt(p.mag ? p.mx : p.x, 2.2, p.mag ? p.mz : p.z, PUK[p.k][0], 26 + 10 * M.sin(G.t * 6 + p.x), .34, 'pu' + PU.indexOf(p)) } p.obj.position.y = 1.9 + M.sin(G.t * 2.6 + p.x) * .28; p.obj.rotation.y += dt * (p.k === 'cash' ? 3.8 : 1.8); if (p.obj.userData.w) p.obj.userData.w.rotation.x += dt;
   p.beam.material.opacity = .32 + .14 * M.sin(G.t * 4 + p.z); p.halo.material.opacity = .45 + .15 * M.sin(G.t * 5 + p.x) } }
 // SHOCKWAVE: every car has one. A ring of force that throws everything near you away, hurts it, and lifts it off the ground
-const AOE_CD = 9, AOE_R = 17;
+const AOE_CD = 5, AOE_R = 18;
 const SPR = [], sprGeo = (() => { const pts = [], n = 160, coils = 7; for (let i = 0; i <= n; i++) { const t = i / n, a = t * coils * TAU; pts.push(new THREE.Vector3(t, M.cos(a) * .2, M.sin(a) * .2)) } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, .045, 6, false) })();
 const sprM = new THREE.MeshStandardMaterial({color: '#d8dde4', metalness: .95, roughness: .22, emissive: '#5fe0ff', emissiveIntensity: .25}), padM = new THREE.MeshStandardMaterial({color: '#ffd23f', metalness: .4, roughness: .4});
 function springs(c, n = 8) { for (let i = 0; i < n; i++) { const a = c.h + i / n * TAU, g = new THREE.Group(), s = new THREE.Mesh(sprGeo, sprM), pad = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .14, 16), padM); pad.rotation.z = M.PI / 2; g.add(s); g.add(pad);
-  g.position.set(c.x, c.y + .75, c.z); g.rotation.y = a; SC.add(g); SPR.push({g, s, pad, t: 0, T: .42, L: AOE_R * .5 + rnd(-.8, .8), a, c}) } }
+  g.position.set(c.x, c.y + .75, c.z); g.rotation.y = a; SC.add(g); SPR.push({g, s, pad, t: 0, T: .62, L: AOE_R * .5 + rnd(-.8, .8), a, c}) } }
 function sprStep(dt) { for (let i = SPR.length - 1; i >= 0; i--) { const p = SPR[i]; p.t += dt; const u = p.t / p.T; if (u >= 1) { SC.remove(p.g); p.pad.geometry.dispose(); SPR.splice(i, 1); continue }
   const ext = u < .3 ? 1 - (1 - u / .3) ** 3 : u < .55 ? 1 + M.sin((u - .3) / .25 * M.PI * 3) * .08 * (1 - (u - .3) / .25) : 1 - ((u - .55) / .45) ** 2, L = M.max(.05, p.L * ext);
   p.g.position.set(p.c.x, p.c.y + .75, p.c.z); p.s.scale.set(L, 1, 1); p.pad.position.x = L + .07 } }
 function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
- for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (16 + 14 * k) * M.min(1.4, 2200 / M.max(1500, o.m));
-  o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 4 + 5 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
+ for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m));
+  o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 5 + 6 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
   hurt(o, o.civ ? 999 : (G.guns ? 46 : 18) * (.4 + .6 * k), c, 'total'); o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 } }
  for (const p of PROPS) { if (!p.on) continue; const dx = p.x - x, dz = p.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R; p.vx += dx / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vz += dz / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vy += 6 * k; p.air = 1; p.moved = 1; if (p.sm === 'parked') { p.hp -= 30 * k; p.by = c } if (p.k === 'barrel' && !p.lit) { p.lit = .2; p.by = c } }
  ringFx(x, y, z, '#5fe0ff', AOE_R, .45); ringFx(x, y, z, '#ffffff', AOE_R * .6, .3);

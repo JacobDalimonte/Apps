@@ -27,6 +27,7 @@ BASE = {
     'Thunder Bus': ('r_bus', 'bus', 1.2, 1.1, 0), 'Hellfire': ('dz_cheetah', 'super', 1, 1, 0), 'Voidrunner': ('dz_saba', 'hyper', 1, 1, 0),
     'Comet': ('dz_hazer', 'hyper', 1, 1, 0), 'Warhorse': ('dz_lct95', 'armored', 1.05, 1.05, 0), 'Rocket Sled': ('dz_phoenix', 'muscle', 1, 1, 0),
     'Phantom': ('m_goblin', 'super', 1, 1, 0),
+    'Deuce': ('dz_hotrod', 'muscle', 1, 1, 0), 'Whiplash': ('redemoinho', 'super', 1, 1, 1), 'Blackjack': ('fogareiro', 'super', 1, 1, 1),
 }
 # simple bodies borrow real wheels (tyre + rim) from a detailed model
 WHEEL_UP = {'r_bus': 1.8, 'r_fire': 1.75, 'r_limo': 1.25, 'r_monster': 1.12}   # bigger-than-stock wheels for a dramatic stance

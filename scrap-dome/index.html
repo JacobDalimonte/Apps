@@ -380,10 +380,10 @@ const CARS = [
  {name:'Rattler',price:20000,spd:440,acc:400,grip:7.6,hp:165,col:'#d42a1e',stripe:'#fff',blurb:'All engine, no manners.'},
  {name:'Hearse',price:25000,spd:430,acc:345,grip:7.9,hp:235,col:'#1a1a1e',stripe:0,blurb:'There is somebody in the back. Do not look in the back.'},
  {name:'Fang',price:30000,spd:455,acc:385,grip:8.6,hp:155,col:'#f0301f',stripe:'#111',blurb:'Low, sharp and very fast.'},
- {name:'Stretch',price:38000,spd:440,acc:340,grip:8,hp:250,col:'#16181b',stripe:0,blurb:'Prom was eleven years ago. He still has the limo.'},
- {name:'Juggernaut',price:45000,spd:430,acc:340,grip:7.8,hp:300,col:'#b3120a',stripe:0,blurb:'Armour plate on wheels. Nothing stops it.'},
+ {name:'Whiplash',price:38000,spd:455,acc:370,grip:8.6,hp:190,col:'#f2f2f2',stripe:'#e3261b',blurb:'A rally coupe with a wing the size of a door. Corners sideways, on purpose.'},
+ {name:'Deuce',price:45000,spd:470,acc:395,grip:8,hp:260,col:'#7a1424',stripe:0,blurb:'A 1930s hot rod with the engine on the outside. Loud, heavy and very proud of itself.'},
  {name:'Garbage King',price:52000,spd:425,acc:330,grip:7.6,hp:390,col:'#3f7a4a',stripe:0,blurb:'Tuesday is his day. Every day is Tuesday.'},
- {name:'Thunder Bus',price:60000,spd:440,acc:350,grip:7.8,hp:360,col:'#e0b020',stripe:0,blurb:'A school bus that dropped out and got huge.'},
+ {name:'Blackjack',price:60000,spd:500,acc:430,grip:9,hp:210,col:'#16181b',stripe:'#e3261b',blurb:'A black race roadster. Low, mean and always one car length ahead.'},
  {name:'Hellfire',price:70000,spd:510,acc:435,grip:9.2,hp:200,col:'#b3120a',stripe:'#ffb020',blurb:'The fastest thing on four wheels.'},
  {name:'Voidrunner',price:120000,spd:560,acc:470,grip:9.7,hp:225,col:'#5b2bd8',stripe:'#2fe0ff',blurb:'Nobody built it. It was just in the garage one day.'},
  {name:'Comet',price:160000,spd:585,acc:485,grip:9.9,hp:235,col:'#f2f2f2',stripe:'#2f7ff0',blurb:'It has been to space. It will not talk about it.'},
@@ -413,10 +413,10 @@ const SPC = {
  Rattler:['venom','Venom Spit','Three acid globs that leave burning green pools.',10,'#7dff3a','Venom'],
  Hearse:['ghost','Last Rites','Turns into a ghost for three seconds, then lets out a wailing blast.',13,'#b08cff','Ghost'],
  Fang:['rail','Rail Spike','One huge bolt through every car in a line.',10,'#9fe8ff','Rail'],
- Stretch:['fireworks','Afterparty','Eight homing fireworks in every colour.',12,'#ff5ad0','Fireworks'],
- Juggernaut:['shock','Ground Pound','Slams the ground. Everything close gets thrown.',10,'#ffd23f','Pound'],
+ Whiplash:['fireworks','Afterparty','Eight homing fireworks in every colour.',12,'#ff5ad0','Fireworks'],
+ Deuce:['shock','Ground Pound','Revs the big engine and slams the ground. Everything close gets thrown.',10,'#ffd23f','Pound'],
  'Garbage King':['trash','Trash Day','Dumps five trash bombs behind you.',11,'#9ac84a','Trash'],
- 'Thunder Bus':['honk','Horn Of Doom','A sonic blast that blows cars out of your way.',9,'#ffe060','Horn'],
+ Blackjack:['honk','Blackout','A sonic blast that blows cars out of your way.',9,'#ff3b4a','Sonic'],
  Hellfire:['hellmouth','Hellmouth','Three seconds of roaring flamethrower.',11,'#ff6a1a','Flames'],
  Voidrunner:['tesla','Chain Lightning','Lightning that jumps between up to four cars.',10,'#8a7aff','Zap'],
  Comet:['orbital','Orbital Strike','Marks a target. A beam from space lands a second later.',13,'#2fd0ff','Orbital'],
@@ -1486,17 +1486,17 @@ function puAnim(dt) { for (const p of PU) { if (p.t > 0) { if (p.pop > 0) { p.po
   if (camDist2(p.x, p.z) < 55 * 55 && (p.lt = (p.lt || rnd(.3)) - dt) <= 0) { p.lt = .3; lightAt(p.mag ? p.mx : p.x, 2.2, p.mag ? p.mz : p.z, PUK[p.k][0], 26 + 10 * M.sin(G.t * 6 + p.x), .34, 'pu' + PU.indexOf(p)) } p.obj.position.y = 1.9 + M.sin(G.t * 2.6 + p.x) * .28; p.obj.rotation.y += dt * (p.k === 'cash' ? 3.8 : 1.8); if (p.obj.userData.w) p.obj.userData.w.rotation.x += dt;
   p.beam.material.opacity = .32 + .14 * M.sin(G.t * 4 + p.z); p.halo.material.opacity = .45 + .15 * M.sin(G.t * 5 + p.x) } }
 // SHOCKWAVE: every car has one. A ring of force that throws everything near you away, hurts it, and lifts it off the ground
-const AOE_CD = 9, AOE_R = 17;
+const AOE_CD = 5, AOE_R = 18;
 const SPR = [], sprGeo = (() => { const pts = [], n = 160, coils = 7; for (let i = 0; i <= n; i++) { const t = i / n, a = t * coils * TAU; pts.push(new THREE.Vector3(t, M.cos(a) * .2, M.sin(a) * .2)) } return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 220, .045, 6, false) })();
 const sprM = new THREE.MeshStandardMaterial({color: '#d8dde4', metalness: .95, roughness: .22, emissive: '#5fe0ff', emissiveIntensity: .25}), padM = new THREE.MeshStandardMaterial({color: '#ffd23f', metalness: .4, roughness: .4});
 function springs(c, n = 8) { for (let i = 0; i < n; i++) { const a = c.h + i / n * TAU, g = new THREE.Group(), s = new THREE.Mesh(sprGeo, sprM), pad = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, .14, 16), padM); pad.rotation.z = M.PI / 2; g.add(s); g.add(pad);
-  g.position.set(c.x, c.y + .75, c.z); g.rotation.y = a; SC.add(g); SPR.push({g, s, pad, t: 0, T: .42, L: AOE_R * .5 + rnd(-.8, .8), a, c}) } }
+  g.position.set(c.x, c.y + .75, c.z); g.rotation.y = a; SC.add(g); SPR.push({g, s, pad, t: 0, T: .62, L: AOE_R * .5 + rnd(-.8, .8), a, c}) } }
 function sprStep(dt) { for (let i = SPR.length - 1; i >= 0; i--) { const p = SPR[i]; p.t += dt; const u = p.t / p.T; if (u >= 1) { SC.remove(p.g); p.pad.geometry.dispose(); SPR.splice(i, 1); continue }
   const ext = u < .3 ? 1 - (1 - u / .3) ** 3 : u < .55 ? 1 + M.sin((u - .3) / .25 * M.PI * 3) * .08 * (1 - (u - .3) / .25) : 1 - ((u - .55) / .45) ** 2, L = M.max(.05, p.L * ext);
   p.g.position.set(p.c.x, p.c.y + .75, p.c.z); p.s.scale.set(L, 1, 1); p.pad.position.x = L + .07 } }
 function shockwave(c) { if (!c.alive || (c.aoeCD || 0) > 0 || G.state !== 'run') return false; c.aoeCD = AOE_CD; const x = c.x, y = c.y, z = c.z; springs(c); fx('boing', 1);
- for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (16 + 14 * k) * M.min(1.4, 2200 / M.max(1500, o.m));
-  o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 4 + 5 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
+ for (const o of G.cars) { if (o === c || !o.alive) continue; const dx = o.x - x, dz = o.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R, push = (22 + 18 * k) * M.min(1.5, 2400 / M.max(1500, o.m));
+  o.vx += dx / (d || 1) * push; o.vz += dz / (d || 1) * push; if (!o.air) { o.air = 1; o.airT = 0 } o.vy = M.max(o.vy, 5 + 6 * k); o.w += rnd(-3, 3) * k; o.rollV += rnd(-2, 2) * k;
   hurt(o, o.civ ? 999 : (G.guns ? 46 : 18) * (.4 + .6 * k), c, 'total'); o.lastHit = {by: c, t: G.t, how: 'boom'}; if (o.ai) { o.ai.rev = 0; o.ai.st = 0 } }
  for (const p of PROPS) { if (!p.on) continue; const dx = p.x - x, dz = p.z - z, d = M.hypot(dx, dz); if (d > AOE_R) continue; const k = 1 - d / AOE_R; p.vx += dx / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vz += dz / (d || 1) * 18 * k * (p.seg ? .5 : 1); p.vy += 6 * k; p.air = 1; p.moved = 1; if (p.sm === 'parked') { p.hp -= 30 * k; p.by = c } if (p.k === 'barrel' && !p.lit) { p.lit = .2; p.by = c } }
  ringFx(x, y, z, '#5fe0ff', AOE_R, .45); ringFx(x, y, z, '#ffffff', AOE_R * .6, .3);
@@ -1536,7 +1536,7 @@ const CK = .1;   // Wreck Rally pixels to metres
 const DIST = ['Rustworks', 'Downtown', 'Maple Heights', 'The Docks', 'Old Town', 'Neon Strip'];
 const GANGS = [['Rust Rats', '#b8452f'], ['The Suits', '#3a3a44'], ['Cul-de-Sac Crew', '#7fa37a'], ['Dock Dogs', '#2f6fb8'], ['Old Guard', '#8a6a3a'], ['Neon Kings', '#ff2e7e']];
 const COPSAY = ['THAT WAS A LOADING ZONE', 'I SAW YOU NOT PAY', 'I HAVE A LITTLE PRINTER', 'SIR. SIR. THE METER.', 'THIS IS GOING IN MY BINDER'];
-const CIVS = [[0, 'Commuter'], [0, 'Commuter'], [1, 'Pizza Guy'], [2, 'Ice Cream Guy'], [4, 'Soccer Mom'], [4, 'Carpool'], [5, 'Cab'], [5, 'Cab'], [6, 'Delivery Van'], [7, 'Farmer'], [13, 'Funeral Guy'], [18, 'School Bus']];
+const CIVS = [[0, 'Commuter'], [0, 'Commuter'], [1, 'Pizza Guy'], [2, 'Ice Cream Guy'], [4, 'Soccer Mom'], [4, 'Carpool'], [5, 'Cab'], [5, 'Cab'], [6, 'Delivery Van'], [7, 'Farmer'], [13, 'Funeral Guy'], [17, 'Garbage Truck']];
 const TOD = [
  {tod: 0, sky: ['#4f8fd0', '#bcd8ee', '#e8dcc8'], fog: '#c4d0da', sun: [.7, 1.5, .5], sunC: '#fff4e0', sunI: 2.6, hemi: ['#d8e8ff', '#6a6a66', 1.1], night: 0},
  {tod: 1, sky: ['#2a2f5a', '#d07a50', '#f0b070'], fog: '#b98a78', sun: [-1, .55, .4], sunC: '#ffb070', sunI: 2, hemi: ['#b8a8c8', '#504038', .95], night: 0, lamps: 1},
@@ -1722,13 +1722,13 @@ function citySpot(minD, maxD, zone) { // a lane point that far from the player, 
  return fall }
 async function citySpawn(kind, o = {}) {
  const g0 = G; g0.pend++; let i, name, cs, up = up0(), hpK = .4, skill = .5, aggr = .5, gun = '';
- if (kind === 'civ') { const q = pick(CIVS); i = q[0]; name = q[1]; cs = cos0(i); cs.paint = i === 5 ? '#ffd23f' : i === 18 ? '#e0b020' : i === 13 ? '#1a1a1e' : i === 2 ? '#f4c6d8' : pick(PAINT); cs.stripe = i === 5 ? 1 : 0 }
+ if (kind === 'civ') { const q = pick(CIVS); i = q[0]; name = q[1]; cs = cos0(i); cs.paint = i === 5 ? '#ffd23f' : i === 17 ? '#3f7a4a' : i === 13 ? '#1a1a1e' : i === 2 ? '#f4c6d8' : pick(PAINT); cs.stripe = i === 5 ? 1 : 0 }
  else if (kind === 'cop') { i = o.big ? 6 : 4; name = o.big ? 'Head Of Parking' : 'Parking Enforcement'; cs = cos0(i); cs.paint = '#f2f2f2'; cs.stripe = 1; cs.roof = 'bar'; cs.front = 'bull'; up.engine = 2; up.tires = 2; up.armor = o.big ? 3 : 1; hpK = o.big ? .9 : .55; skill = .75; aggr = .9 }
  else { i = pick([3, 9, 10, 12]); name = GANGS[o.z][0]; cs = cos0(i); cs.paint = GANGS[o.z][1]; cs.stripe = 2; cs.decal = 'flames'; const t = M.min(3, S.tier); up.engine = t; up.armor = t; up.guns = t; up.tires = 1; hpK = .6 + t * .08; skill = .55 + t * .08; aggr = .7; gun = 'mini' }
  let md; try { md = await carModel(i, {up, cos: cs, sv: sv0(), gun, idx: 30 + (g0.cars.length % 40)}) } catch (e) { g0.pend--; return null }
  g0.pend--; if (G !== g0) return null; const p = o.at || citySpot(o.minD || 85, o.maxD || 150, kind === 'gang' ? o.z : undefined); if (!p) return null;
  const c = mkCar(i, {name, model: md, up, sv: sv0(), guns: gun ? 1 : 0, gunK: 'mini', col: cs.paint, ai: mkAI({style: 'ram', skill, aggr}), x: p.x, z: p.z, h: p.h});
- c.hp = c.hpMax = c.hpMax * hpK; c[kind] = 1; if (kind === 'gang') c.gz = o.z; if (o.big) c.big = 1; c.ai.P = p.P; c.ai.Q = p.Q; c.ai.cap = kind === 'civ' ? (i === 18 ? 9 : rnd(10, 14)) : 13; c.ai.losT = 0; c.spCD = 1e9; if (kind === 'civ') { c.m *= .55; c.I *= .55 }
+ c.hp = c.hpMax = c.hpMax * hpK; c[kind] = 1; if (kind === 'gang') c.gz = o.z; if (o.big) c.big = 1; c.ai.P = p.P; c.ai.Q = p.Q; c.ai.cap = kind === 'civ' ? (i === 17 ? 9 : rnd(10, 14)) : 13; c.ai.losT = 0; c.spCD = 1e9; if (kind === 'civ') { c.m *= .55; c.I *= .55 }
  G.cars.push(c); if (kind !== 'civ') tagOne(c); return c }
 function cityGone(c) { SC.remove(c.mesh); if (c.tagEl) c.tagEl.remove(); const k = G.cars.indexOf(c); if (k >= 0) G.cars.splice(k, 1); if (G.lock === c) G.lock = null }
 function cityThink(c, dt) {
