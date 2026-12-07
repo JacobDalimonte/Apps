@@ -17,14 +17,15 @@ function loadScreen(o) { HOLD = 1; const l = $('load'); l.classList.remove('out'
  void l.offsetWidth; l.classList.remove('fade'); return new Promise(r => setTimeout(r, 280)) }
 // the match stays frozen behind the loading screen until every texture is on the GPU, every shader is built,
 // the sounds are decoded and the frame rate has settled; only then does the screen lift and the clock start
-async function loadDone() {
+async function loadDone() { const cap = setTimeout(() => { if (HOLD) { HOLD = 0; last = performance.now(); hideLoad() } }, 7000); try { await warmUp() } finally { clearTimeout(cap) } }
+async function warmUp() {
  const tok = loadTok, tick1 = () => new Promise(r => requestAnimationFrame(r)), wait = ms => new Promise(r => setTimeout(r, ms));
  $('ldI').style.width = '92%'; $('ldT').textContent = 'Warming up';
  try { const hid = []; SC.traverse(o => { if (!o.visible) { hid.push(o); o.visible = true } });   // pooled effects, beams and pick-ups too
   const tx = new Set(); SC.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k in m) { const v = m[k]; if (v && v.isTexture) tx.add(v) } });
   if (SC.background && SC.background.isTexture) tx.add(SC.background); if (SC.environment) tx.add(SC.environment);
   for (const t of tx) { try { RD.initTexture(t) } catch (e) {} }
-  if (RD.compileAsync) await RD.compileAsync(SC, CAM); else RD.compile(SC, CAM);
+  RD.compile(SC, CAM);   // plain compile: compileAsync can wait forever on some phone browsers
   for (const o of hid) o.visible = false } catch (e) {}
  if (tok !== loadTok) return;
  for (let k = 0; k < 50 && (!FXB || !ENGB) && ac; k++) await wait(60);   // sounds, at most 3 s
