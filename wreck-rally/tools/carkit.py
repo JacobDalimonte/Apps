@@ -31,7 +31,7 @@ BASE = {
 }
 # simple bodies borrow real wheels (tyre + rim) from a detailed model
 WHEEL_UP = {'r_bus': 1.8, 'r_fire': 1.75, 'r_limo': 1.25, 'r_monster': 1.12}   # bigger-than-stock wheels for a dramatic stance
-DONOR = {'r_limo': 'dz_illinois', 'r_bus': 'dz_lct95', 'r_fire': 'dz_lct95', 'r_monster': 'dz_lightbody'}
+DONOR = {'r_limo': 'dz_illinois', 'r_bus': 'dz_lct95', 'r_fire': 'dz_lct95', 'r_monster': 'dz_lightbody', 'redemoinho': 'dz_tiara', 'fogareiro': 'dz_tiara'}
 
 def load_donor_wheel(name):
     before = set(bpy.data.objects)

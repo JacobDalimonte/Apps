@@ -191,9 +191,10 @@ function dress(src, o) {
   if (front === 'opt_bull' && a >= 3) show.delete('opt_bull');
   g.traverse(n => { if (n.name.startsWith('opt_')) n.visible = show.has(n.name) });
   // tires: bigger and wider every level, the body rides up on them
-  const TK = 1 + (([1, 1.12, 1.25, 1.4, 1.55][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.15, 1.3, 1.45, 1.6][tl] || 1) - 1) * (PF.tk ?? 1);
+  const TK = 1 + (([1, 1.05, 1.1, 1.15, 1.2][tl] || 1) - 1) * (PF.tk ?? 1), TW = 1 + (([1, 1.1, 1.18, 1.26, 1.34][tl] || 1) - 1) * (PF.tk ?? 1);
   g.traverse(n => { if (n.name.startsWith('wheel_')) { const s0 = n.userData.s0 || (n.userData.s0 = n.scale.clone()); n.scale.set(s0.x * TK, s0.y * TK, s0.z * TW) } });
-  const lift = (meta.wr || .35) * (TK - 1) + [0, .06, .12, .2][sl];
+  // a bigger tyre lifts the body twice as far as the hub, so the tyre top never pokes up through the fender
+  const grow = (meta.wr || .35) * (TK - 1), lift = grow + [0, .06, .12, .2][sl];
   // part builders
   const A = {}; g.traverse(n => { if (n.name.startsWith('A_')) A[n.name] = n.position.clone() });
   const add = (name, at, dx = 0, dy = 0, dz = 0, s = 1, ry = 0, rx = 0) => {
@@ -334,7 +335,13 @@ function dress(src, o) {
     else { const n = spl >= 2 ? 5 : 3; for (let k = 0; k < n; k++) mesh(new THREE.ConeGeometry(spl >= 2 ? .05 : .04, spl >= 2 ? .22 : .16, 10), CH, F.x + .12, F.y - .05, (k - (n - 1) / 2) * W * 1.3 / n, 0, 0, -Math.PI / 2);
       } }
   // the body rides up on bigger tires and lifted suspension
-  if (lift) for (const ch of g.children) ch.position.y += lift;
+  if (lift) for (const ch of g.children) ch.position.y += lift + (ch.name.startsWith('wheel_') ? 0 : grow);
+  // fender flares: once the tyres grow, a body-coloured arch hugs each one so the wider tread is covered
+  const flM = pm.clone(); flM.side = THREE.DoubleSide;
+  const WH = []; g.traverse(n => { if (n.name.startsWith('wheel_')) WH.push(n) });
+  if (tl >= 2) WH.forEach(n => { if (!n.name.startsWith('wheel_') || n.userData.flare) return; n.userData.flare = 1; g.updateMatrixWorld(true); const P = g.worldToLocal(n.getWorldPosition(new THREE.Vector3())), sd = P.z < 0 ? -1 : 1, R = wr * TK + .07, wd = ww * TW + .08;
+   const fl = mesh(new THREE.CylinderGeometry(R, R, wd, 26, 1, true, Math.PI / 2, Math.PI), flM, P.x, P.y, P.z + sd * .02, Math.PI / 2, 0, 0); fl.castShadow = true;
+   const lip = mesh(new THREE.TorusGeometry(R, .028, 6, 26, Math.PI), kp, P.x, P.y, P.z + sd * (wd / 2 + .02)); lip.rotation.set(0, sd < 0 ? Math.PI : 0, 0) });
   g.userData.ok = ok; g.userData.meta = meta; g.userData.glow = glow; g.userData.dull = dullOf(g);
   return g;
 }
