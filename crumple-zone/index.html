@@ -1542,10 +1542,10 @@ function buildCar(di,opt){if(opt.wh&&(opt.wh.rim!=='stock'||opt.wh.size))opt=Obj
    if(deform){if(center)geo.translate(-center.x,-center.y,-center.z);else geo.translate(off.x,off.y,off.z)}
    const m=new THREE.Mesh(geo,matFor(p.mat));m.castShadow=true;m.receiveShadow=k!=='Interior';if(p.mat.name==='Caixa'||opt.player&&(k==='Interior'||p.mat.name==='Forro'))(c.liners=c.liners||[]).push(m);parent.add(m);out.push(m)}return out};
  // body, lights and interior deform in place; panels are separate pieces that can come off
- for(const k of['Carroceria','Farol','Lanterna','Interior']){const ms=addPart(k,true,grp);for(const m of ms){const g=m.geometry;c.geos.push({g,m,pos:g.attributes.position.array,orig:Float32Array.from(g.attributes.position.array),dirty:0,body:k==='Carroceria',o:null,part:k})}}
+ for(const k of['Carroceria','Farol','Lanterna','Interior']){const ms=addPart(k,true,grp);for(const m of ms){const g=m.geometry;dynG(g);c.geos.push({g,m,pos:g.attributes.position.array,orig:Float32Array.from(g.attributes.position.array),dirty:0,body:k==='Carroceria',o:null,part:k})}}
  for(const k of['Capo_malha','Tampa_malha','Porta_E_malha','Porta_D_malha','Porta_TE_malha','Porta_TD_malha']){if(!T.parts[k])continue;const b=new THREE.Box3();for(const p of T.parts[k])b.union(p.geo.boundingBox);const ctr=b.getCenter(new THREE.Vector3());
   const pg=new THREE.Group();pg.position.set(ctr.x+off.x,ctr.y+off.y,ctr.z+off.z);grp.add(pg);const ms=addPart(k,true,pg,ctr);const A={m:pg,kind:k,geos:[]};
-  for(const m of ms){const g=m.geometry,gd={g,m,pos:g.attributes.position.array,orig:Float32Array.from(g.attributes.position.array),dirty:0,o:pg.position,part:k};c.geos.push(gd);A.geos.push(gd)}c.att.push(A)}
+  for(const m of ms){const g=m.geometry;dynG(g);const gd={g,m,pos:g.attributes.position.array,orig:Float32Array.from(g.attributes.position.array),dirty:0,o:pg.position,part:k};c.geos.push(gd);A.geos.push(gd)}c.att.push(A)}
  // collision points: spread-out points over the body shell
  {const cand=[];c.geos.forEach((gd,gi)=>{if(!gd.body)return;for(let i=0;i<gd.pos.length/3;i++)cand.push([gi,i,gd.pos[i*3],gd.pos[i*3+1],gd.pos[i*3+2]])});
   const N=M.min(76,cand.length),dist=new Float32Array(cand.length).fill(1e9);let cur=0;for(let k=0;k<cand.length;k++)if(cand[k][4]<cand[cur][4])cur=k;
@@ -1756,6 +1756,19 @@ function deform(c,lx,ly,lz,nx,ny,nz,depth,rad){depth*=c.soft;if(depth<.003||c.de
    if(!(isFinite(x)&&isFinite(y)&&isFinite(z)))continue;if(y<O[i+1]-.04&&O[i+1]+qy<c.cy)y=O[i+1]-.04;if(gd.dpos){const D=gd.dpos,lx2=P[i]-D[i],ly2=P[i+1]-D[i+1],lz2=P[i+2]-D[i+2];D[i]=x-lx2;D[i+1]=y-ly2;D[i+2]=z-lz2;const ex=D[i]-O[i],ey=D[i+1]-O[i+1],ez=D[i+2]-O[i+2],el=M.hypot(ex,ey,ez);if(el>md){const k=md/el;D[i]=O[i]+ex*k;D[i+1]=O[i+1]+ey*k;D[i+2]=O[i+2]+ez*k}x=D[i]+lx2;y=D[i+1]+ly2;z=D[i+2]+lz2}P[i]=x;P[i+1]=y;P[i+2]=z;hit=1}}
   if(hit)gd.dirty=1}
  c.dmg+=depth*rad*rad*1700*(1+CARS[c.di].price/30000)}
+function dynG(g){for(const k of['position','normal'])if(g.attributes[k])g.attributes[k].setUsage(THREE.DynamicDrawUsage)}
+// a practice crash behind the loading screen: builds every car's soft-body frame, runs the dent, skin and normal code once
+// (so the browser compiles it), then puts every car back exactly as it was. Stops the freeze on the first real hit.
+function warmCrash(){const t0=performance.now();for(const c of SES.cars){if(performance.now()-t0>1500)break;try{
+  if(SBON&&!c.sb)c.sb=sbBuild(c);const dm=c.dmg,dn=c.defN;c.defN=0;deform(c,c.hx*.5,c.cy,-c.hz,0,0,1,.08,.5);c.defN=dn;if(c.sb){sbStep(c);c.sb.act=0}
+  for(const gd of c.geos){gd.pos.set(gd.orig);if(gd.dpos)gd.dpos.set(gd.orig);gd.g.computeVertexNormals();gd.g.attributes.position.needsUpdate=true;gd.dirty=0}
+  const sb=c.sb;if(sb){sb.pos.set(sb.rest);sb.R.set(sb.R0);sb.gone.fill(0);sb.plas.fill(0);sb.act=0;sb.brk=0}c.dmg=dm}catch(e){}}
+ // one of every flying piece (panel, scrap, trim, bolt, lens, a loose wheel, cracked glass) hidden under the player's car,
+ // so their shaders and shadow versions are built now; they are taken away when the loading screen lifts
+ try{const D=dbGeo(),p=SES.player,at=p.p,add=o=>{o.position.set(at.x,at.y+.3,at.z);o.castShadow=true;o.traverse(x=>{x.castShadow=true});scene.add(o);WARM.push(o)};
+  for(const[g,m]of[[D.panel[0],dbPaint(p)],[D.scrap[0],D.mScrap],[D.trim[0],D.mTrim],[D.bolt,D.mBolt],[D.lens,D.mLens]])add(new THREE.Mesh(g,m));
+  if(p.wh[0])add(p.wh[0].sp.clone());if(p.glassM){const gm=p.glassM.clone();gm.map=crackT;gm.opacity=.97;add(new THREE.Mesh(new THREE.PlaneGeometry(.3,.3),gm))}}catch(e){}}
+const WARM=[];function warmGone(){for(const o of WARM)scene.remove(o);WARM.length=0}
 function defGrid(O){const cs=.45,m=new Map(),tmp=new Map();let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
  for(let i=0;i<O.length;i+=3){const gx=M.floor(O[i]/cs),gy=M.floor(O[i+1]/cs),gz=M.floor(O[i+2]/cs),k=(gx*1024+gy)*1024+gz;let a=tmp.get(k);if(!a)tmp.set(k,a=[]);a.push(i);if(gx<x0)x0=gx;if(gx>x1)x1=gx;if(gy<y0)y0=gy;if(gy>y1)y1=gy;if(gz<z0)z0=gz;if(gz>z1)z1=gz}
  for(const[k,a]of tmp)m.set(k,Int32Array.from(a));return{cs,m,x0,x1,y0,y1,z0,z1}}
@@ -2134,9 +2147,9 @@ function loadShow(o){LHOLD=1;const I=ldInfo(o),l=$('czLoad');l.classList.remove(
  $('clName').textContent=I.name;$('clMode').textContent=(I.mode||'')+(o.tod&&o.tod!=='day'?' · '+(TOD[o.tod]?TOD[o.tod].n:o.tod):'')+(o.wet?' · Rain':'');$('clI').style.width='6%';$('clT').textContent='Loading';
  let k=M.random()*TIPS.length|0;$('clTip').textContent=TIPS[k];clearInterval(tipT2);tipT2=setInterval(()=>{k=(k+1)%TIPS.length;$('clTip').textContent=TIPS[k]},4500);
  void l.offsetWidth;l.classList.remove('fade');return new Promise(r=>setTimeout(r,300))}
-function loadHide(){LHOLD=0;clearInterval(tipT2);const l=$('czLoad');l.classList.add('out');setTimeout(()=>{if(l.classList.contains('out'))l.classList.add('hide')},500)}
+function loadHide(){LHOLD=0;warmGone();clearInterval(tipT2);const l=$('czLoad');l.classList.add('out');setTimeout(()=>{if(l.classList.contains('out'))l.classList.add('hide')},500)}
 async function loadDone(tok){const tick1=()=>new Promise(r=>requestAnimationFrame(r)),wait=ms=>new Promise(r=>setTimeout(r,ms));
- $('clI').style.width='80%';$('clT').textContent='Warming up';await tick1();
+ $('clI').style.width='72%';$('clT').textContent='Warming up';await tick1();if(SES&&SES.o.mode!=='demo')warmCrash();$('clI').style.width='80%';await tick1();
  try{const hid=[];scene.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}});const tx=new Set();
   scene.traverse(o=>{const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms)for(const k in m){const v=m[k];if(v&&v.isTexture)tx.add(v)}});
   for(const t of tx){try{renderer.initTexture(t)}catch(e){}}if(renderer.compileAsync)await renderer.compileAsync(scene,cam);else renderer.compile(scene,cam);for(const o of hid)o.visible=false}catch(e){}
@@ -2854,7 +2867,7 @@ function boot(){$('load').textContent='Loading cars and buildings… 0%';
  Promise.all([loadAll(f=>{$('load').textContent='Loading cars and buildings… '+M.round(f*100)+'%'}),loadTex()]).then(()=>{$('load').textContent='Building the island…';return new Promise(r=>setTimeout(r,30))}).then(()=>{
   buildWorld();buildProps();initFx();for(let k=0;k<CBN;k++)try{applyDesign(k)}catch(e){console.error(e)}thumbs();resize();applyCtl();toTitle();renderer.compile(scene,cam);warmGPU();loadBaked();prefetchCars();$('tPlay').disabled=false;$('tPlay').querySelector('b').textContent='Play';$('load').textContent='';window.__bootGo&&window.__bootGo();requestAnimationFrame(frame)}).catch(e=>{window.__bootGo&&window.__bootGo();$('load').textContent='Error: '+e.message;console.error(e)})}
 boot();
-window.__cz={sbSet:v=>{SBON=v},CITY,PATHS,hwD,placeCar,LODS,PK,PKA,STAT,sampleL,toW,inStatic,recover,boxHit,TILT,ground,applyCfg,lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
+window.__cz={sbSet:v=>{SBON=v},warmCrash,warmGone,CITY,PATHS,hwD,placeCar,LODS,PK,PKA,STAT,sampleL,toW,inStatic,recover,boxHit,TILT,ground,applyCfg,lodUpd,probe,tpl,ensureModel,thumbOne,BIGT,RAD,MODELS,mkAI,cam,renderer,scene,THREE,sim:(n)=>{for(let i=0;i<n;i++){if(SES)simStep(DT);if(i%2&&SES)frameUpd(2*DT)}},show,applyCtl,get SES(){return SES},S,inp,kb,startSession,garage,results,PR,CARS,setCam:m=>{camModeCur=m;snapCam=1},PATHS,ground};
 </script>
 <style id="polish">
 /* title: BeamNG-style left menu over the live scene */
