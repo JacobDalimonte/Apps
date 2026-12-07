@@ -134,9 +134,25 @@ function cityBuild(A) {
   const med = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .3, 1), new THREE.MeshStandardMaterial({map: tex('leafy_grass', 2), color: night ? '#5a8a52' : '#8fcf7a', roughness: 1}), C.med.length);
   C.med.forEach((m, n) => { dm.position.set(T.X(m.x + m.w / 2), .1, T.Z(m.y + m.h / 2)); dm.scale.set(M.min(m.w * CK, 2.4), 1, M.min(m.h * CK, 2.4)); if (m.w > m.h) dm.scale.x = m.w * CK; else dm.scale.z = m.h * CK; dm.updateMatrix(); med.setMatrixAt(n, dm.matrix) }); ARG.add(med) }
  // buildings: merged boxes, windows from one tiled texture, lit at night
- { const tile = cvTex(256, 256, (g, w, h) => { g.fillStyle = '#e9e6e0'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.fillStyle = `hsl(${205 + rnd(20)},${28 + rnd(20)}%,${24 + rnd(14)}%)`; g.fillRect(i * 64 + 9, j * 64 + 12, 46, 36); g.fillStyle = '#ffffff22'; g.fillRect(i * 64 + 9, j * 64 + 12, 46, 8); g.fillStyle = '#0003'; g.fillRect(i * 64 + 9, j * 64 + 46, 46, 3) } g.fillStyle = '#0000000d'; for (let i = 0; i < 300; i++) g.fillRect(rnd(w), rnd(h), rnd(2, 9), 1) }, [1, 1]);
-  const lit = cvTex(256, 256, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (M.random() < .55) { g.fillStyle = pick(['#ffd9a0', '#fff0c8', '#bfe0ff', '#ffc070']); g.fillRect(i * 64 + 9, j * 64 + 12, 46, 36) } }, [1, 1]);
-  const glassT = cvTex(256, 256, (g, w, h) => { g.fillStyle = '#5f7286'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { g.fillStyle = `hsl(${205 + rnd(14)},${20 + rnd(12)}%,${44 + rnd(16)}%)`; g.fillRect(i * 64 + 2, j * 64 + 3, 60, 58) } g.fillStyle = '#e6ebf0'; for (let i = 0; i <= 4; i++) { g.fillRect(i * 64 - 1, 0, 2, h); g.fillRect(0, i * 64 - 1.5, w, 3) } }, [1, 1]);
+ { const tile = cvTex(512, 512, (g, w, h) => { g.fillStyle = '#b9b1a6'; g.fillRect(0, 0, w, h);
+   // brick courses with mortar, each brick a slightly different shade
+   for (let y = 0, r = 0; y < h; y += 12, r++) for (let x = (r % 2) * -14; x < w; x += 28) { const l = 70 + rnd(-8, 8); g.fillStyle = `hsl(0,0%,${l}%)`; g.fillRect(x + 1, y + 1, 26, 10) }
+   g.fillStyle = '#0000000c'; for (let i = 0; i < 900; i++) g.fillRect(rnd(w), rnd(h), rnd(1, 4), rnd(1, 3));
+   for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = i * 128 + 18, y = j * 128 + 22, ww = 92, hh = 74;
+    g.fillStyle = '#e8e2d6'; g.fillRect(x - 7, y - 10, ww + 14, 8); g.fillRect(x - 9, y + hh + 2, ww + 18, 9); g.fillStyle = '#0000002a'; g.fillRect(x - 9, y + hh + 11, ww + 18, 3);
+    g.fillStyle = '#efece6'; g.fillRect(x - 4, y - 2, ww + 8, hh + 6);
+    const gr = g.createLinearGradient(x, y, x + ww * .4, y + hh); gr.addColorStop(0, `hsl(${205 + rnd(14)},30%,${46 + rnd(10)}%)`); gr.addColorStop(1, `hsl(${215 + rnd(10)},28%,${22 + rnd(8)}%)`); g.fillStyle = gr; g.fillRect(x, y, ww, hh);
+    g.fillStyle = '#efece6'; g.fillRect(x + ww / 2 - 2, y, 4, hh); g.fillRect(x, y + hh * .42, ww, 4);
+    g.fillStyle = '#ffffff30'; g.beginPath(); g.moveTo(x + 4, y + hh * .4); g.lineTo(x + ww * .35, y); g.lineTo(x + ww * .45, y); g.lineTo(x + 4, y + hh * .55); g.fill();
+    if (M.random() < .35) { g.fillStyle = pick(['#c8b89a', '#d8d0c0', '#8a6a4a', '#5a6a7a']); g.fillRect(x + 2, y + 2, ww - 4, hh * .3) } } }, [1, 1]);
+  const lit = cvTex(512, 512, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if (M.random() < .55) { g.fillStyle = pick(['#ffd9a0', '#fff0c8', '#bfe0ff', '#ffc070']); g.fillRect(i * 128 + 18, j * 128 + 22, 92, 74) } }, [1, 1]);
+  const glassT = cvTex(512, 512, (g, w, h) => { // curtain wall: tinted panes that pick up the sky, a spandrel band at every floor, slim mullions
+   const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#8fb4d4'); sky.addColorStop(.5, '#5f7f9e'); sky.addColorStop(1, '#3c556e'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+   for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const x = i * 128, y = j * 128; g.fillStyle = `hsla(${200 + rnd(20)},${25 + rnd(15)}%,${rnd(30, 62)}%,.55)`; g.fillRect(x + 4, y + 6, 120, 104);
+    g.fillStyle = '#ffffff22'; g.beginPath(); g.moveTo(x + 4, y + 70); g.lineTo(x + 70, y + 6); g.lineTo(x + 96, y + 6); g.lineTo(x + 4, y + 96); g.fill();
+    if (M.random() < .3) { g.fillStyle = '#e8eef4' + (M.random() < .5 ? '55' : '88'); g.fillRect(x + 8, y + 10, rnd(30, 110), 14) } }
+   g.fillStyle = '#2e3a46'; for (let j = 0; j < 4; j++) g.fillRect(0, j * 128 + 110, w, 18); g.fillStyle = '#ffffff1a'; for (let j = 0; j < 4; j++) g.fillRect(0, j * 128 + 110, w, 2);
+   g.fillStyle = '#d6dde4'; for (let i = 0; i <= 8; i++) g.fillRect(i * 64 - (i % 2 ? 1 : 2), 0, i % 2 ? 2 : 4, h) }, [1, 1]);
   const wareT = cvTex(128, 128, (g, w, h) => { g.fillStyle = '#d8d8d4'; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 8) { g.fillStyle = '#0000001c'; g.fillRect(x, 0, 3, h); g.fillStyle = '#ffffff30'; g.fillRect(x + 4, 0, 2, h) } g.fillStyle = '#00000022'; g.fillRect(0, h - 10, w, 10) }, [1, 1]);
   const sets = {}; const S_ = k => sets[k] || (sets[k] = {p: [], u: [], c: [], i: []}), roof = S_('roof');
   for (const b of T.blds) { const s = S_(b.ty === 'neon' ? 'office' : b.ty), u0 = b.ty === 'ware' ? 6 : 11, v0 = b.ty === 'ware' ? 6 : 12.4; col.set(b.tint); if (b.ty === 'neon') col.multiplyScalar(1.3);
@@ -167,6 +183,23 @@ function cityBuild(A) {
   const pole = new THREE.InstancedMesh(new THREE.CylinderGeometry(.09, .13, 7, 6), new THREE.MeshStandardMaterial({color: '#3a3f46', metalness: .7, roughness: .5}), pts.length);
   pts.forEach((p, n) => { dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.position.set(p[0], 3.5 + KERB, p[1]); dm.updateMatrix(); pole.setMatrixAt(n, dm.matrix) }); ARG.add(pole);
   if (A.lamps) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(p => [p[0], 7.2, p[1]]), 3)); ARG.add(new THREE.Points(g, new THREE.PointsMaterial({map: glowTex, color: '#ffd9a0', size: night ? 5 : 3.5, transparent: true, opacity: night ? .95 : .6, blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true}))) } }
+ // traffic lights: a mast arm from one corner of every busy junction, a four-way signal over the middle; the lights change in turn
+ { const J = []; for (let j = 0; j <= C.NY; j++) for (let i = 0; i <= C.NX; i++) { if (T.nbrs(i, j).length < 3 || (i === C.BX && j === C.BY)) continue; const hx = T.wx[i] / 2 + .7, hz = T.wz[j] / 2 + .7; J.push([T.nx[i], T.nz[j], T.nx[i] - hx, T.nz[j] + hz]) }
+  if (J.length) { const parts = [], Y = KERB, mtl = '#33383f';
+   for (const [cx, cz, px, pz] of J) { const dx = cx - px, dz = cz - pz, L = M.hypot(dx, dz) * .62, a = M.atan2(dx, dz);
+    parts.push(new THREE.CylinderGeometry(.11, .15, 6, 7).translate(px, Y + 3, pz)); const arm = new THREE.CylinderGeometry(.07, .09, L, 6).rotateX(M.PI / 2).translate(0, 0, L / 2).rotateY(a).translate(px, Y + 5.8, pz); parts.push(arm);
+    const hx2 = px + M.sin(a) * L, hz2 = pz + M.cos(a) * L; parts.push(new THREE.BoxGeometry(.5, 1.25, .5).translate(hx2, Y + 5.1, hz2), new THREE.CylinderGeometry(.03, .03, .5, 4).translate(hx2, Y + 5.6, hz2)); J[J.indexOf(J.find(q => q[2] === px && q[3] === pz))].push(hx2, hz2) }
+   const mm = new THREE.Mesh(mergeGeometries(parts.map(g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g })), new THREE.MeshStandardMaterial({color: mtl, metalness: .6, roughness: .5})); ARG.add(mm);
+   // lenses: 4 faces x red, amber, green
+   const lens = new THREE.InstancedMesh(new THREE.CircleGeometry(.13, 10), new THREE.MeshBasicMaterial({toneMapped: false, fog: true}), J.length * 12); lens.userData.keepMat = 1; let n = 0; const info = [];
+   for (const q of J) { const hx2 = q[4], hz2 = q[5]; for (let f = 0; f < 4; f++) { const ry = f * M.PI / 2, nx = M.sin(ry), nz = M.cos(ry); for (let k = 0; k < 3; k++) { dm.position.set(hx2 + nx * .26, Y + 5.48 - k * .37, hz2 + nz * .26); dm.rotation.set(0, ry, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); lens.setMatrixAt(n, dm.matrix); info.push([n, f % 2, k]); n++ } } }
+   lens.setColorAt(0, col.set('#000')); ARG.add(lens); T.sig = {lens, info, ph: -1};
+   // glow behind the lit lenses, as one cloud of points
+   const gp = new Float32Array(J.length * 4 * 3); const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(gp, 3)); gg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(J.length * 4 * 3), 3));
+   const pts = new THREE.Points(gg, new THREE.PointsMaterial({map: glowTex, size: night ? 2.4 : 1.6, vertexColors: true, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false})); pts.userData.keepMat = 1; ARG.add(pts); T.sig.glow = gg; T.sig.J = J } }
+ // steam drifting up from manholes on the busy streets
+ { const V = []; for (let j = 0; j <= C.NY; j++) for (let i = 0; i <= C.NX; i++) if (T.nbrs(i, j).length >= 3 && M.random() < .45) { const o = (M.random() < .5 ? T.wx[i] : T.wz[j]) * .2; V.push([T.nx[i] + (M.random() < .5 ? o : 0) + 6 * (M.random() < .5 ? 1 : -1), T.nz[j] + rnd(-1.5, 1.5)]) }
+  const mh = new THREE.InstancedMesh(new THREE.CylinderGeometry(.42, .42, .04, 14), new THREE.MeshStandardMaterial({color: '#3a3c40', metalness: .7, roughness: .55}), V.length || 1); V.forEach(([x, z], n) => { dm.position.set(x, .02, z); dm.rotation.set(0, 0, 0); dm.scale.set(1, 1, 1); dm.updateMatrix(); mh.setMatrixAt(n, dm.matrix) }); mh.count = V.length; ARG.add(mh); T.vents = V }
  // the golden hubcap on the middle roundabout: the one thing in town you cannot drive through
  { const x = T.nx[C.BX], z = T.nz[C.BY], g = new THREE.Group(); const pl = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.6, 1.1, 24), new THREE.MeshStandardMaterial({map: tex('concrete_pavement', 2), roughness: .9})); pl.position.y = .55; g.add(pl);
   const gold = new THREE.MeshStandardMaterial({color: '#f2c230', metalness: 1, roughness: .22}); const hub = new THREE.Mesh(new THREE.TorusGeometry(2.6, .5, 12, 32), gold); hub.position.y = 4.4; g.add(hub); const disc = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, .3, 24).rotateX(M.PI / 2), gold); disc.position.y = 4.4; g.add(disc); const post = new THREE.Mesh(new THREE.CylinderGeometry(.35, .5, 1.2, 10), gold); post.position.y = 1.5; g.add(post);
@@ -246,7 +279,13 @@ async function cityRespawn() {
  const me = mkCar(S.car, {me: 1, name: 'You', model: md, up: S.up[S.car], sv: S.sv[S.car].slice(), guns: 1, gunK: 'mini', lo: loOf(S.car), col: S.cos[S.car].paint, x: ln.ax + ln.dx * 12, z: ln.az + ln.dz * 12, h: M.atan2(-ln.dz, ln.dx)});
  G.me = me; G.cars.unshift(me); cityTune(me); G.camYaw = me.h; me.shield = 5; G.heat = 0; G.heatT = 0; G.gh = {}; G.ghSaid = {}; for (const c of G.cars) c.mad = 0; G.respawn = 0; say('BACK ON THE ROAD', 1.8, 'good'); sub('The tow truck dropped you off. Everyone calmed down') }
 function cityTune(me) { me.ph = Object.assign({}, me.ph, {vmax: me.ph.vmax * 1.18, acc: me.ph.acc * 1.22}) }
-function cityRules(dt) {
+function citySignals(dt) { const T = CT, sg = T && T.sig, me = G.me; if (sg) { const t = G.t % 16, ph = t < 6.5 ? 0 : t < 8 ? 1 : t < 14.5 ? 2 : 3; if (ph !== sg.ph) { sg.ph = ph; const c = new THREE.Color(), on = ['#ff2a1a', '#ffb020', '#3aff6a'], off = ['#3a0c08', '#3a2a08', '#0c3a14'];
+   // phase 0: north-south green, east-west red; 1: north-south amber; 2: east-west green; 3: east-west amber
+   const lit = ax => ax === 0 ? (ph === 0 ? 2 : ph === 1 ? 1 : 0) : (ph === 2 ? 2 : ph === 3 ? 1 : 0);
+   for (const [n, ax, k] of sg.info) sg.lens.setColorAt(n, c.set(lit(ax) === k ? on[k] : off[k])); sg.lens.instanceColor.needsUpdate = true;
+   const P = sg.glow.attributes.position, Cc = sg.glow.attributes.color; let q = 0; for (const J of sg.J) for (let f = 0; f < 4; f++) { const ry = f * M.PI / 2, ax = f % 2, k = lit(ax); P.setXYZ(q, J[4] + M.sin(ry) * .4, KERB + 5.48 - k * .37, J[5] + M.cos(ry) * .4); c.set(on[k]); Cc.setXYZ(q, c.r, c.g, c.b); q++ } P.needsUpdate = Cc.needsUpdate = true } }
+ if (T && T.vents && me) for (const [x, z] of T.vents) { if ((x - me.x) ** 2 + (z - me.z) ** 2 > 3600 || M.random() > dt * 5) continue; PSMK.add(x + rnd(-.3, .3), .1, z + rnd(-.3, .3), rnd(-.2, .2), rnd(1.2, 2), rnd(-.2, .2), rnd(2.2, 3.4), rnd(.5, .8), 1.4, .86, .86, .88, .26, -.2, .4) } }
+function cityRules(dt) { citySignals(dt);
  const T = CT, me = G.me; if (T.sky) T.sky.position.set(CAM.position.x, 0, CAM.position.z);
  if (G.cashPick) { cityPay(G.cashPick); G.cashPick = 0 } if (G.cashProp) { cityPay(G.cashProp); G.cashProp = 0 } if (G.cashAir) { cityPay(G.cashAir); G.cashAir = 0 }
  cityArcade(dt);
@@ -299,10 +338,18 @@ PK.meter = {r: .2, m: 5, hp: 99, h: 1.4, geo: mergeGeometries([new THREE.Cylinde
 PK.mailbox = {r: .4, m: 22, hp: 99, h: 1.2, geo: mergeGeometries([new THREE.BoxGeometry(.6, .8, .5).translate(0, .75, 0), new THREE.CylinderGeometry(.25, .25, .6, 10, 1, false, 0, M.PI).rotateZ(M.PI / 2).rotateY(M.PI / 2).translate(0, 1.15, 0), new THREE.BoxGeometry(.5, .35, .4).translate(0, .18, 0)]), mat: new THREE.MeshStandardMaterial({color: '#2456c8', metalness: .5, roughness: .4})};
 PK.bin = {r: .36, m: 9, hp: 99, h: 1, geo: new THREE.CylinderGeometry(.34, .28, .95, 12).translate(0, .475, 0), mat: new THREE.MeshStandardMaterial({color: '#3f7a4a', metalness: .3, roughness: .6})};
 PK.sign = {r: .18, m: 6, hp: 99, h: 2.6, geo: mergeGeometries([new THREE.CylinderGeometry(.035, .035, 2.4, 6).translate(0, 1.2, 0), new THREE.BoxGeometry(.06, .6, .6).translate(0, 2.3, 0)]), mat: new THREE.MeshStandardMaterial({color: '#e8e8e8', metalness: .5, roughness: .5})};
-const CPROP = {cone: 14, crate: 9, barrel: 7, hydrant: 7, meter: 16, mailbox: 6, bin: 9, sign: 8};
-const SMASH = {parked: ['FENDER BENDER', 30], hydrant: ['HYDRANT', 40], meter: ['PARKING METER', 25], mailbox: ['YOU GOT MAIL', 30], bin: ['BIN DAY', 15], sign: ['NO PARKING', 20], cone: ['', 5], crate: ['CRATE', 20], barrel: ['', 10]};
+// more street furniture: benches, newspaper boxes and planters, each in its real colours (one draw call per kind)
+const vcG = parts => mergeGeometries(parts.map(([g, c]) => { g = g.index ? g.toNonIndexed() : g; if (g.attributes.uv) g.deleteAttribute('uv'); const cc = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = cc.r; a[i * 3 + 1] = cc.g; a[i * 3 + 2] = cc.b } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g }));
+const vcM = () => new THREE.MeshStandardMaterial({vertexColors: true, metalness: .25, roughness: .7});
+PK.bench = {r: .55, m: 40, hp: 99, h: 1, geo: vcG([...[-.22, 0, .22].map(z => [new THREE.BoxGeometry(1.7, .06, .16).translate(0, .46, z), '#9a6a3a']), ...[-.2, .02].map(y => [new THREE.BoxGeometry(1.7, .14, .05).translate(0, .66 + y * 1.4, -.32), '#9a6a3a']), ...[-.72, .72].map(x => [new THREE.BoxGeometry(.07, .46, .62).translate(x, .23, -.02), '#24272c']), ...[-.72, .72].map(x => [new THREE.BoxGeometry(.06, .42, .06).translate(x, .65, -.34), '#24272c'])]), mat: vcM()};
+PK.newsbox = {r: .32, m: 18, hp: 99, h: 1.1, geo: vcG([[new THREE.BoxGeometry(.48, .62, .42).translate(0, .62, 0), '#c8261b'], [new THREE.BoxGeometry(.38, .28, .02).translate(0, .72, .215), '#cfe4ee'], [new THREE.BoxGeometry(.5, .06, .44).translate(0, .95, 0), '#9a1a12'], [new THREE.BoxGeometry(.06, .32, .06).translate(-.18, .16, 0), '#24272c'], [new THREE.BoxGeometry(.06, .32, .06).translate(.18, .16, 0), '#24272c'], [new THREE.BoxGeometry(.3, .05, .03).translate(0, .45, .22), '#f2f2f2']]), mat: vcM()};
+PK.planter = {r: .6, m: 120, hp: 99, h: 1.3, geo: vcG([[new THREE.BoxGeometry(1.05, .5, 1.05).translate(0, .25, 0), '#a8a49a'], [new THREE.BoxGeometry(.95, .05, .95).translate(0, .5, 0), '#5a3e28'], [new THREE.IcosahedronGeometry(.48, 0).scale(1, .8, 1).translate(0, .82, 0), '#4c9a48'], [new THREE.IcosahedronGeometry(.3, 0).translate(.22, 1.05, .1), '#5aa852']]), mat: Object.assign(vcM(), {flatShading: true})};
+PK.planter.mat.needsUpdate = true;
+const CPROP = {cone: 14, crate: 9, barrel: 7, hydrant: 7, meter: 16, mailbox: 6, bin: 9, sign: 8, bench: 8, newsbox: 7, planter: 6};
+const SMASH = {parked: ['FENDER BENDER', 30], hydrant: ['HYDRANT', 40], meter: ['PARKING METER', 25], mailbox: ['YOU GOT MAIL', 30], bin: ['BIN DAY', 15], sign: ['NO PARKING', 20], cone: ['', 5], crate: ['CRATE', 20], barrel: ['', 10], bench: ['BENCH PRESS', 25], newsbox: ['EXTRA! EXTRA!', 25], planter: ['LANDSCAPING', 20]};
+const FACE = {bench: 1, newsbox: 1, mailbox: 1, meter: 1, sign: 1};
 function cityPropSpot(k, minD, maxD) { const s = citySpot(minD, maxD); if (!s) return null; const ln = cityLane(s.P, s.Q), half = CT.half(s.P[0], s.P[1], s.Q[0], s.Q[1]), lo = CT.loff(half), road = k === 'cone' || k === 'crate' || k === 'barrel';
- const off = road ? rnd(-lo + .5, half - lo - 1) : half + rnd(.7, CT.SW - .5) - lo, x = s.x - ln.dz * off, z = s.z + ln.dx * off; return citySdf(x, z) > .5 ? {x, z} : null }
+ const off = road ? rnd(-lo + .5, half - lo - 1) : half + rnd(.7, CT.SW - .5) - lo, x = s.x - ln.dz * off, z = s.z + ln.dx * off; return citySdf(x, z) > .5 ? {x, z, a: M.atan2(-ln.dz, ln.dx) + (off > 0 ? M.PI : 0)} : null }
 // parked cars: the four low-poly town cars from Crumple Zone, instanced, tinted per car, real size (about 4.6 m by 2 m)
 let PKD = null;
 async function parkedLoad() { if (PKD) return PKD; const J = await fetch('assets/parked.json').then(r => r.json()), b64 = (x, T) => { const b = atob(x), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer) };
@@ -322,7 +369,7 @@ function cityParked() { const out = [], lines = [], T = CT; for (const b of T.bl
 function cityProps() {
  for (const k in PIM) SC.remove(PIM[k]); PROPS.length = 0; const sc = IS_PHONE ? .7 : 1;
  for (const k in CPROP) { const n = M.round(CPROP[k] * sc), d = PK[k], im = new THREE.InstancedMesh(d.geo, d.mat, n); im.castShadow = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; PIM[k] = im; SC.add(im);
-  for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
+  for (let ix = 0; ix < n; ix++) { const s = cityPropSpot(k, 12, 150) || {x: 1e5, z: 1e5}; PROPS.push({k, ix, x: s.x, z: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, a: s.a !== undefined && FACE[k] ? s.a : rnd(TAU), w: 0, tx: 0, tz: 0, r: d.r, m: d.m, hp: d.hp, on: s.x < 9e4 ? 1 : 0, air: 0, lit: 0, moved: 1}) } }
  if (PKD) { const {out} = cityParked(), pc = ['#c41c12', '#2456c8', '#e8e8e8', '#16181b', '#7a8088', '#3f7a4a', '#d8c070', '#8a4a2a', '#b8bcc4', '#3a3f6a', '#6a1a1a', '#f2f2f2'], cc = new THREE.Color(), byK = {};
   // only the parked cars near you are real: a fixed number of slots per model, handed to the closest cars as you drive
   const NS = IS_PHONE ? 8 : IS_PC && !WEAK ? 18 : 13;
@@ -335,6 +382,8 @@ function cityProps() {
  propDraw(1) }
 function citySmash(p, hit) { if (p.hitT && G.t - p.hitT < 2) return; p.hitT = G.t; const q = SMASH[p.sm || p.k]; if (!q) return; cityCombo(q[1], q[0]);
  if (p.k === 'hydrant') { G.gey.push({x: p.x0 ?? p.x, z: p.z0 ?? p.z, t: 7}); fx('thud', .7) } else if (p.k === 'meter') { for (let n = 0; n < 8; n++) PADD.add(p.x, 1.2, p.z, rnd(-3, 3), rnd(3, 7), rnd(-3, 3), .7, .22, 0, 1, .85, .3, 1, 12, 1); G.meters = (G.meters || 0) + 1; cityPay(5); if (G.meters % 6 === 0) cityHeat(1) }
+ else if (p.k === 'newsbox') for (let n = 0; n < 14; n++) PADD.add(p.x, 1, p.z, rnd(-4, 4), rnd(3, 8), rnd(-4, 4), 1.4, .32, 0, .95, .95, .9, 1, 6, 1.5)
+ else if (p.k === 'planter') for (let n = 0; n < 10; n++) PADD.add(p.x, .8, p.z, rnd(-3, 3), rnd(2, 5), rnd(-3, 3), .8, .25, 0, .35, .6, .25, 1, 12, 1)
  else if (p.k === 'mailbox') for (let n = 0; n < 10; n++) PADD.add(p.x, 1, p.z, rnd(-4, 4), rnd(3, 8), rnd(-4, 4), 1.1, .3, 0, 1, 1, 1, 1, 7, 1.5) }
 // one chain of mayhem: every stunt adds to it and tops up the boost; let it run out and it pays
 function cityCombo(pts, label) { const C = G.cmb; C.n++; C.t = 4.5; C.x = M.min(10, 1 + (C.n / 3 | 0)); C.pts += pts * C.x; const me = G.me; me.tank = M.min(me.ph.tank, me.tank + me.ph.tank * (pts >= 100 ? .5 : .14)); if (label) popTxt(me, label + ' +' + pts * C.x, '#ffd23f'); C.dirty = 1 }
@@ -356,7 +405,7 @@ function cityParkSlots(all) { const me = G && G.me; if (!me) return; const byK =
   for (const p of L) if (p.on && !keep.has(p)) { im.userData.free.push(p.ix); _o3.scale.set(0, 0, 0); _o3.updateMatrix(); im.setMatrixAt(p.ix, _o3.matrix); Object.assign(p, {on: 0, ix: -1, x: p.x0, z: p.z0, a: p.a0, y: 0, vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, hitT: 0, hp: 30, burnt: 0, fuse: undefined, by: null}) }
   for (const p of keep) if (!p.on && im.userData.free.length) { p.ix = im.userData.free.pop(); p.on = 1; p.moved = 1; parkTint(p) }
   im.instanceMatrix.needsUpdate = true } }
-function cityPropsTick() { cityParkSlots(); const me = G.me; let moved = 0; for (const p of PROPS) { const d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (p.fix) continue; if (d2 < (p.on && !p.hitT ? 165 : 70) ** 2) continue; const s = cityPropSpot(p.k, 60, 150); if (!s) continue; Object.assign(p, {x: s.x, z: s.z, x0: s.x, z0: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, lit: 0, on: 1, hitT: 0, moved: 1, a: rnd(TAU)}); if (++moved > 6) break } }
+function cityPropsTick() { cityParkSlots(); const me = G.me; let moved = 0; for (const p of PROPS) { const d2 = (p.x - me.x) ** 2 + (p.z - me.z) ** 2; if (p.fix) continue; if (d2 < (p.on && !p.hitT ? 165 : 70) ** 2) continue; const s = cityPropSpot(p.k, 60, 150); if (!s) continue; Object.assign(p, {x: s.x, z: s.z, x0: s.x, z0: s.z, y: cityH(s.x, s.z), vx: 0, vz: 0, vy: 0, w: 0, tx: 0, air: 0, lit: 0, on: 1, hitT: 0, moved: 1, a: s.a !== undefined && FACE[p.k] ? s.a : rnd(TAU)}); if (++moved > 6) break } }
 // jump ramps in the right-hand lane of the long streets, the same ones every visit
 function cityRamps() { const T = CT, C = T.C, out = []; let sd = 7771; const sr = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
  for (let t = 0; t < 400 && out.length < 16; t++) { const i = sr() * (C.NX + 1) | 0, j = sr() * (C.NY + 1) | 0, nb = T.nbrs(i, j); if (!nb.length) continue; const Q = nb[sr() * nb.length | 0], ln = cityLane([i, j], Q); if (ln.l < 55 || j === C.JC || Q[1] === C.JC + 1 && j === C.JC) continue; const x = ln.ax + ln.dx * ln.l * .5, z = ln.az + ln.dz * ln.l * .5; if (out.some(r => (r[0] - x) ** 2 + (r[1] - z) ** 2 < 90 * 90) || M.hypot(x - T.nx[C.BX], z - T.nz[C.BY]) < 40) continue; out.push([x, z, M.atan2(-ln.dz, ln.dx), 5, 9, 1.5]) }
@@ -371,9 +420,9 @@ const SHOPS = ['DENT CITY', 'GRAVY-TEK', 'NAP KING', 'HONK SYSTEMS', 'SOGGY TOAS
 // the city's static scenery uses a cheaper lighting model: buildings fill most of the screen downtown, and the realistic
 // metal-and-roughness shader worked out every moving light (flashes, explosions, pickups) for every pixel of every wall
 function cityCheap(root) { const done = new Map();
- root.traverse(o => { if (!o.isMesh || o.userData.keepMat) return; const one = m => { if (!m || m.type !== 'MeshStandardMaterial' || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return m; if (done.has(m)) return done.get(m);
+ root.traverse(o => { if (!o.isMesh || o.userData.keepMat) return; const one = m => { if (!m || m.type !== 'MeshStandardMaterial') return m; if (done.has(m)) return done.get(m);
   const n = new THREE.MeshLambertMaterial({color: m.color, map: m.map, emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: m.emissiveIntensity, vertexColors: m.vertexColors, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, depthWrite: m.depthWrite, flatShading: m.flatShading, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits, fog: m.fog});
-  done.set(m, n); return n }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material) }) }
+  if (m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) { n.onBeforeCompile = m.onBeforeCompile; const ck = m.onBeforeCompile.toString(); n.customProgramCacheKey = () => ck } done.set(m, n); return n }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material) }) }
 function cityDress(A) { const T = CT, night = A.night;
  const sp = [], su = [], si = [], bp = [], bu = [], bi = [];
  for (const b of T.blds) { if (b.ty === 'ware') continue; const e = .06, x0 = b.x0 - e, x1 = b.x1 + e, z0 = b.z0 - e, z1 = b.z1 + e;
