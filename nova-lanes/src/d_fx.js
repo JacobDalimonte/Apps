@@ -95,10 +95,7 @@ function engineFx(s, dt) {
     _pv.copy(e).applyQuaternion(s.q).add(s.pos);
     flameAdd(_pv, s.q, r, len, c);
     emit(_pv, null, .03, r * 1.5 * (boost ? 1.4 : 1), r * 1.2, [c[0] * .7, c[1] * .7, c[2] * .7], .55);
-    if (d < 2200 * 2200) { // continuous ribbon: fill the gap the ship covered this frame
-      const life = (s.player ? .6 : .35) * (boost ? 1.4 : 1), n = s.player ? 3 : 1;
-      for (let k = 0; k < n; k++) { _pv2.copy(_pv).addScaledVector(s.vel, -dt * k / n); emit(_pv2, null, life, r * 1.25, .1, [c[0] * .55, c[1] * .55, c[2] * .55], .45, 0) }
-    }
+    if (d < 2600 * 2600) trailPush(s, s.eng.indexOf(e), _pv, s.player ? 1 : .6);
   }
 }
 
@@ -206,3 +203,51 @@ let flameN = 0; const _fs = V3(), _fq = new THREE.Quaternion();
 function flameBegin() { flameN = 0 }
 function flameAdd(p, q, r, len, c) { if (flameN >= FLAME_MAX) return; _fs.set(r, r, len); _m1.compose(p, q, _fs); flameIM.setMatrixAt(flameN, _m1); flameCol.setXYZ(flameN, c[0], c[1], c[2]); flameN++ }
 function flameEnd(dt) { flameIM.count = flameN; flameIM.instanceMatrix.needsUpdate = true; flameCol.needsUpdate = true; flameMat.uniforms.t.value += dt }
+
+// ================= ribbon trails: smooth tapered exhaust strips, one draw for all ships =================
+const TR_MAXV = 9000, trPos = new Float32Array(TR_MAXV * 3), trCol = new Float32Array(TR_MAXV * 4), trIdx = new Uint16Array(TR_MAXV * 3);
+const trGeo = new THREE.BufferGeometry();
+trGeo.setAttribute('position', new THREE.BufferAttribute(trPos, 3).setUsage(THREE.DynamicDrawUsage));
+trGeo.setAttribute('col', new THREE.BufferAttribute(trCol, 4).setUsage(THREE.DynamicDrawUsage));
+trGeo.setIndex(new THREE.BufferAttribute(trIdx, 1).setUsage(THREE.DynamicDrawUsage));
+const trMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  vertexShader: `attribute vec4 col;varying vec4 vC;varying float vS;void main(){vC=col;vS=float(gl_VertexID%2)*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `varying vec4 vC;varying float vS;void main(){float e=1.-abs(vS);e=pow(e,.6);gl_FragColor=vec4(vC.rgb*vC.a*e,vC.a*e);}`,
+});
+const trMesh = new THREE.Mesh(trGeo, trMat); trMesh.frustumCulled = false; scene.add(trMesh);
+const _tt = V3(), _tc = V3(), _ts = V3();
+function trailPush(s, i, p, life) {
+  const T = s.trails || (s.trails = [[], []]), a = T[i] || (T[i] = []), now = performance.now() / 1000;
+  const last = a[a.length - 1];
+  if (!last || (last.x - p.x) ** 2 + (last.y - p.y) ** 2 + (last.z - p.z) ** 2 > .25) a.push({ x: p.x, y: p.y, z: p.z, t: now });
+  while (a.length && now - a[0].t > life) a.shift();
+  if (a.length > 48) a.shift();
+}
+function trailsDraw() {
+  let v = 0, ix = 0; const now = performance.now() / 1000, cp = cam.position;
+  for (const s of SHIPS_LIVE) {
+    if (!s.trails || (s.player && cockpitOn())) continue;
+    const c = s.player ? [.35, .7, 1.25] : s.team === 1 ? [1.25, .38, .22] : s.team === 2 ? [1.1, .75, .4] : [.4, .75, 1.25];
+    const w0 = M.max(.7, s.w * .1) * (s.boosting || s.cruise === 2 ? 1.35 : 1), life = s.player ? 1 : .6;
+    for (let e = 0; e < s.trails.length; e++) {
+      const a = s.trails[e]; if (!a || a.length < 2) continue;
+      // head point sits at the engine right now
+      _v4.copy(s.eng[e]).applyQuaternion(s.q).add(s.pos);
+      const n = a.length + 1; if (v + n * 2 > TR_MAXV) break;
+      const base = v;
+      for (let k = 0; k < n; k++) {
+        const P = k < a.length ? a[k] : { x: _v4.x, y: _v4.y, z: _v4.z, t: now };
+        const Pn = k + 1 < a.length ? a[k + 1] : k + 1 === a.length ? { x: _v4.x, y: _v4.y, z: _v4.z } : P, Pp = k > 0 ? a[k - 1] : P;
+        _tt.set(Pn.x - Pp.x, Pn.y - Pp.y, Pn.z - Pp.z); if (_tt.lengthSq() < 1e-6) _tt.set(0, 0, 1);
+        _tc.set(P.x - cp.x, P.y - cp.y, P.z - cp.z); _ts.crossVectors(_tt, _tc).normalize();
+        const age = clamp((now - P.t) / life, 0, 1), f = 1 - age, w = w0 * (.25 + .75 * f);
+        trPos.set([P.x + _ts.x * w, P.y + _ts.y * w, P.z + _ts.z * w, P.x - _ts.x * w, P.y - _ts.y * w, P.z - _ts.z * w], v * 3);
+        const al = M.pow(f, 1.6) * 1.15; trCol.set([c[0] * 1.3, c[1] * 1.3, c[2] * 1.3, al, c[0] * 1.3, c[1] * 1.3, c[2] * 1.3, al], v * 4);
+        if (k > 0) { const q = v - 2; trIdx.set([q, q + 1, v, q + 1, v + 1, v], ix); ix += 6 }
+        v += 2;
+      }
+    }
+  }
+  trGeo.setDrawRange(0, ix); trGeo.attributes.position.needsUpdate = trGeo.attributes.col.needsUpdate = true; trGeo.index.needsUpdate = true;
+}
