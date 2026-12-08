@@ -23,15 +23,16 @@ BASE = {
     'Brick': ('dz_lct95', 'armored', 1, 1, 0), 'Mule': ('dz_lightbody', 'pickup', 1, 1, 0), 'Hook': ('dz_conquer', 'pickup', 1, 1, 0),
     'Bulldog': ('dz_urban', 'pickup', 1, 1, 0), 'Dune Bug': ('dz_asti', 'hatch', 1, 1, 0), 'Switchblade': ('dz_tiara', 'coupe', 1, 1, 0),
     'Rattler': ('dz_duke', 'muscle', 1, 1, 0), 'Hearse': ('dz_fairsw', 'sedan', 1.04, 1, 0), 'Fang': ('dz_thunder', 'coupe', 1, 1, 1),
-    'Stretch': ('r_limo', 'sedan', 1.12, 1, 0), 'Juggernaut': ('r_monster', 'pickup', 1, .8, 0), 'Garbage King': ('dz_lct07', 'armored', 1, 1, 0),
-    'Thunder Bus': ('r_bus', 'bus', 1.2, 1.1, 0), 'Hellfire': ('dz_cheetah', 'super', 1, 1, 0), 'Voidrunner': ('dz_saba', 'hyper', 1, 1, 0),
+    'Stretch': ('dz_illinois', 'sedan', 1.22, 1, 0), 'Juggernaut': ('dz_lightbody', 'pickup', 1, .95, 0), 'Garbage King': ('dz_lct07', 'armored', 1, 1, 0),
+    'Thunder Bus': ('dz_lct07', 'bus', 1.15, 1.08, 0), 'Hellfire': ('dz_cheetah', 'super', 1, 1, 0), 'Voidrunner': ('dz_saba', 'hyper', 1, 1, 0),
     'Comet': ('dz_hazer', 'hyper', 1, 1, 0), 'Warhorse': ('dz_lct95', 'armored', 1.05, 1.05, 0), 'Rocket Sled': ('dz_phoenix', 'muscle', 1, 1, 0),
     'Phantom': ('m_goblin', 'super', 1, 1, 0),
-    'Deuce': ('dz_hotrod', 'muscle', 1, 1, 0), 'Whiplash': ('redemoinho', 'super', 1, 1, 1), 'Blackjack': ('fogareiro', 'super', 1, 1, 1),
+    'Deuce': ('dz_hotrod', 'muscle', 1, 1, 0), 'Whiplash': ('dz_saba', 'super', 1, 1, 1), 'Blackjack': ('dz_cheetah', 'super', 1, 1, 0),
 }
 # simple bodies borrow real wheels (tyre + rim) from a detailed model
-WHEEL_UP = {'r_bus': 1.8, 'r_fire': 1.75, 'r_limo': 1.25, 'r_monster': 1.12}   # bigger-than-stock wheels for a dramatic stance
-DONOR = {'r_limo': 'dz_illinois', 'r_bus': 'dz_lct95', 'r_fire': 'dz_lct95', 'r_monster': 'dz_lightbody', 'redemoinho': 'dz_tiara', 'fogareiro': 'dz_tiara'}
+# every base is a detailed base-fleet car (fleet/ in the repo) with its own real wheels; per-car entries win over per-base ones
+WHEEL_UP = {'r_bus': 1.8, 'r_fire': 1.75, 'r_limo': 1.25, 'r_monster': 1.12, 'Juggernaut': 1.45}   # bigger-than-stock wheels for a dramatic stance
+DONOR = {'Juggernaut': 'dz_lightbody', 'r_limo': 'dz_illinois', 'r_bus': 'dz_lct95', 'r_fire': 'dz_lct95', 'r_monster': 'dz_lightbody', 'redemoinho': 'dz_tiara', 'fogareiro': 'dz_tiara'}
 
 def load_donor_wheel(name):
     before = set(bpy.data.objects)
@@ -530,8 +531,9 @@ def build_car(sp, out_path):
 
     # ------------------------------------------------------------ assemble
     car = join([body] + [o for o in out if o], 'car_body')
-    donor = load_donor_wheel(DONOR[base]) if base in DONOR else None
-    wsx = WHEEL_UP.get(base, 1); lift = (wsx - 1) * wr * .75 if donor else 0
+    dk = DONOR.get(name) or DONOR.get(base)
+    donor = load_donor_wheel(dk) if dk else None
+    wsx = WHEEL_UP.get(name, WHEEL_UP.get(base, 1)); lift = (wsx - 1) * wr * .75 if donor else 0
     if donor and base in ('r_bus', 'r_limo'):
         cuts, rims = [], []
         for w in wl:
@@ -553,7 +555,7 @@ def build_car(sp, out_path):
             if donor:
                 d, r0, w0, side0 = donor
                 me = d.data.copy()
-                ws = WHEEL_UP.get(base, 1); k = w['r'] * ws / r0
+                ws = wsx; k = w['r'] * ws / r0
                 ob.location.z = w['r'] * ws; ob.location.y += w['side'] * (.06 * (ws - 1) / .5)
                 me.transform(Matrix.Diagonal((k, max(k, w['w'] / w0 * .9) if w['w'] > w0 * k else k, k, 1)))
                 if side0 != w['side']: me.transform(Matrix.Rotation(math.pi, 4, 'Z'))
