@@ -4,7 +4,7 @@
 // big cars add the bumper.
 const SLOTK = ['hood', 'roof', 'rear', 'bump'], SLOTN = {hood: 'Hood', roof: 'Roof Turret', rear: 'Rear', bump: 'Bumper'};
 const SLOTD = {hood: 'Fires on its own whenever a car is in front of you. Auto-aim swings it 30° either side.', roof: 'A turret: turns all the way round and fires on its own at the nearest car it can see (Space or the turret button fires it by hand). Replaces the car\'s special.', rear: 'Fires on its own when a car is right behind you, or press REAR. Recharges after every use.', bump: 'Works on its own whenever you hit a car with your front end.'};
-const CSIZE = {Rustbucket: 3, Gnat: 2, Scoop: 3, Stinger: 3, 'Soccer Mom': 3, Cabbie: 3, Brick: 4, Mule: 4, Bulldog: 4, 'Dune Bug': 2, Switchblade: 2, Rattler: 3, Hearse: 3, Fang: 3, 'Garbage King': 4, Hellfire: 2, Voidrunner: 2, Comet: 2, Warhorse: 4, 'Rocket Sled': 2, Phantom: 2};
+const CSIZE = {Rustbucket: 3, Gnat: 2, Scoop: 3, Stinger: 3, 'Soccer Mom': 3, Cabbie: 3, Brick: 4, Mule: 4, Bulldog: 4, 'Dune Bug': 2, Switchblade: 2, Rattler: 3, Hearse: 3, Fang: 3, 'Garbage King': 4, Hellfire: 2, Voidrunner: 2, Comet: 2, Warhorse: 4, 'Rocket Sled': 2, Phantom: 2, "Pipsqueak": 2, "Hatchet": 3, "Landlord": 3, "Carpool": 3, "Goat": 3, "Nomad": 4, "Mullet": 3, "Boulder": 4, "Neon": 3, "Popup": 2, "Boss": 3, "Zipper": 2, "Wedge": 3, "Stallion": 3, "Pest Control": 3, "Jukebox": 3, "Rooster": 3, "Juggernaut": 4, "Deadlift": 4, "Wrecker": 4, "Scalpel": 2, "Guillotine": 2, "Stopwatch": 2, "Vault": 4};
 const slotsOf = i => { const n = CSIZE[CARS[i].name] || 3; return n >= 4 ? SLOTK.slice() : ['hood', 'roof', 'rear'] };
 // t: how it works · m: what sits on the car · col: its colour · p: price
 const WPN = [

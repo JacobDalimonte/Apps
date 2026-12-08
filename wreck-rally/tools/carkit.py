@@ -29,6 +29,11 @@ BASE = {
     'Phantom': ('m_goblin', 'super', 1, 1, 0),
     'Deuce': ('dz_hotrod', 'muscle', 1, 1, 0), 'Whiplash': ('dz_saba', 'super', 1, 1, 1), 'Blackjack': ('dz_cheetah', 'super', 1, 1, 0),
 }
+# second wave (Scrap Dome): newer base-fleet bodies
+from sd_new import NEW as _NEW
+for _c in _NEW: BASE.setdefault(_c[0], (_c[1], _c[2], 1, 1, _c[3]))
+_NEWB = {_c[1] for _c in _NEW}
+CABX = {'dz_bokaroo': (-.86, .31)}   # cabin glass span as a fraction of half-length, where the windows are split by wide pillars
 # simple bodies borrow real wheels (tyre + rim) from a detailed model
 # every base is a detailed base-fleet car (fleet/ in the repo) with its own real wheels; per-car entries win over per-base ones
 WHEEL_UP = {'r_bus': 1.8, 'r_fire': 1.75, 'r_limo': 1.25, 'r_monster': 1.12, 'Juggernaut': 1.35}   # bigger-than-stock wheels for a dramatic stance
@@ -226,9 +231,19 @@ def build_car(sp, out_path):
     # ------------------------------------------------------------ measure the body
     hiz = ms.zmax * .55   # cabin glass only (light lenses sit lower)
     gl = ms.bbox_of('glass', lambda i: ms.pc[i].z > hiz) or ms.bbox_of('glassX', lambda i: ms.pc[i].z > hiz)
-    if not gl:   # some models keep glass and lamps in one material
-        gl = ms.bbox_of(next((m for m in set(ms.pm) if 'Glass' in m and 'Transp' in m), 'none'), lambda i: ms.pc[i].z > hiz) or ms.bbox_of(next((m for m in set(ms.pm) if 'Glass' in m), 'none'), lambda i: ms.pc[i].z > hiz)
-        side_gl = gl
+    if base in _NEWB:   # newer bodies keep head and tail lamps in the glass atlas: keep the biggest run of window glass along the car
+        ar = [p.area for p in body.data.polygons]; zc = ms.zmax * .68; end = 9 if kind in ('van', 'armored') else .9 * ms.L
+        gi = sorted((i for i, m in enumerate(ms.pm) if m in ('glass', 'glassX') and ms.pc[i].z > zc and abs(ms.pc[i].x) < end), key=lambda i: ms.pc[i].x)
+        runs, cur = [], []
+        for i in gi:
+            if cur and ms.pc[i].x - ms.pc[cur[-1]].x > .45: runs.append(cur); cur = []
+            cur.append(i)
+        if cur: runs.append(cur)
+        if runs:
+            best = max(runs, key=lambda r: sum(ar[i] for i in r)); x0_, x1_ = ms.pc[best[0]].x, ms.pc[best[-1]].x
+            if base in CABX: x0_, x1_ = (CABX[base][0] * ms.L, CABX[base][1] * ms.L)
+            g2 = ms.bbox_of(ms.pm[best[0]], lambda i: ms.pc[i].z > hiz and x0_ - .02 <= ms.pc[i].x <= x1_ + .02)
+            if g2: gl = g2
     c0, c1 = gl[0].x, gl[1].x
     def top(t):
         h = ms.down(max(-.995, min(.995, t)) * L, 0)

@@ -81,7 +81,7 @@ const gObj = i => { const u0 = S.up[i], cs = S.cos[i], ff = S.ff[i] && S.owned[i
 const AU = {engine: 2, armor: 2, tires: 2, spikes: 1, exhaust: 2, susp: 2, guns: 2, rockets: 0, special: 2, turbo: 2};
 const aObj = i => { const u = lookCap(i, visUp(AU, S.sv[i], S.ff[i])); return {name: CARS[i].name, look: S.ff[i] ? ffLook(i) : look(S.cos[i]), up: {engine: u.engine, tires: u.tires, armor: u.armor, exhaust: u.exhaust, guns: 2, susp: u.susp}, vis: {tb: 2}, gun: 'mini', lo: loOf(i), kit: null, idx: 7} };
 const svHtml = i => `<span class="svg">${SVK.map((k, n) => `<span title="${k[2]}"><b style="color:${k[1]}">${k[0]}</b><i><u style="width:${S.sv[i][n]}%;background:${k[1]}"></u><em></em></i></span>`).join('')}</span>` + (S.ff[i] ? `<b class="ffb" style="color:${spOf(i)[4]}">★ Final Form</b>` : '');
-function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; W3.preload(IDS.map(i => CARS[i].name)); gTabDraw() }
+function garage(back) { gBack = back || (G && !G.demo ? 'res' : 'title'); gSel = S.car; gPage = -1; show('sGar'); garOn = 1; gTabDraw() }
 $('gBack').onclick = () => { sfx.click(); garOn = 0; if (gBack === 'res' && G) { show('sRes') } else toTitle() };
 $('gTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (!b) return; sfx.click(); gTab = b.dataset.t; for (const x of $('gTabs').children) x.classList.toggle('on', x === b); gTabDraw() };
 function statsDraw() {
@@ -143,7 +143,7 @@ function carPage() {
  const tw = sh ? 104 : 128, th = sh ? 74 : 96, cols = M.max(2, M.floor((w + 6) / (tw + 6))), rows = M.max(1, M.floor((h + 6) / (th + 6))); gPer = cols * rows;
  const pages = M.ceil(IDS.length / gPer); if (gPage < 0 || gPage >= pages) gPage = M.floor(M.max(0, IDS.indexOf(gSel)) / gPer); gPage = clamp(gPage, 0, pages - 1);
  box.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; box.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
- const list = IDS.slice(gPage * gPer, gPage * gPer + gPer);
+ const list = IDS.slice(gPage * gPer, gPage * gPer + gPer); W3.preload(list.concat([gSel]).map(i => CARS[i].name));   // only the page on show: the whole fleet is too much for an iPad
  box.innerHTML = list.map(k => { const c = CARS[k]; return `<button class="ct ${k === gSel ? 'on' : ''} ${S.owned[k] ? '' : 'lock'}" data-c="${k}"><canvas width="200" height="96" data-th="${k}"></canvas><b>${c.name}</b><em class="${S.owned[k] ? 'own' : ''}">${S.owned[k] ? (k === S.car ? 'Driving' : 'Owned') : fmt(c.price)}</em></button>` }).join('');
  $('gPg').textContent = (gPage + 1) + '/' + pages; $('gPrev').disabled = gPage === 0; $('gNext').disabled = gPage >= pages - 1; thumbs() }
 addEventListener('resize', () => { if (garOn && gTab === 'cars') setTimeout(carPage, 120) });
@@ -161,7 +161,7 @@ function garDraw(dt) {
 
 // ---------- arcade: every car, fully kitted, scores not cash ----------
 let arcOn = 0, aSel = 0, aPage = -1, aYaw = -2.3;
-function arcade() { aSel = S.arcSel ?? S.car; show('sArc'); arcOn = 1; W3.preload(IDS.map(i => CARS[i].name)); arcDraw() }
+function arcade() { aSel = S.arcSel ?? S.car; show('sArc'); arcOn = 1; arcDraw() }
 function arcDraw() { const i = aSel, sp = spOf(i), p = phys(i, AU, S.sv[i]), row = (n, v, mx) => `<div class="st">${n}<i><u style="width:${clamp(v / mx, 0, 1) * 100}%"></u></i></div>`;
  $('aName').innerHTML = `<span class="cls">${CLASS(i)}</span>${CARS[i].name}`; $('aBlurb').innerHTML = `<b style="color:${sp[4]}">${sp[1]}</b> · ${sp[2]}`; $('aSv').innerHTML = svHtml(i);
  $('aStats').innerHTML = row('Speed', p.vmax, 42) + row('Pull', p.acc, 26) + row('Armour', p.hp, 880) + row('Grip', p.grip, 1.8) + row('Weight', p.mass, 4200) + row('Recharge', 14 - sp[3] * p.sp, 10);
@@ -169,6 +169,7 @@ function arcDraw() { const i = aSel, sp = spOf(i), p = phys(i, AU, S.sv[i]), row
 function arcPage() { const box = $('aCars'), r = box.getBoundingClientRect(), w = ROT ? r.height : r.width, h = ROT ? r.width : r.height, sh = $('app').classList.contains('short');
  const tw = sh ? 104 : 128, th = sh ? 74 : 96, cols = M.max(2, M.floor((w + 6) / (tw + 6))), rows = M.max(1, M.floor((h + 6) / (th + 6))), per = cols * rows, pages = M.ceil(IDS.length / per);
  if (aPage < 0 || aPage >= pages) aPage = M.floor(M.max(0, IDS.indexOf(aSel)) / per); box.style.gridTemplateColumns = `repeat(${cols},minmax(0,1fr))`; box.style.gridTemplateRows = `repeat(${rows},minmax(0,1fr))`;
+ W3.preload(IDS.slice(aPage * per, aPage * per + per).concat([aSel]).map(i => CARS[i].name));
  box.innerHTML = IDS.slice(aPage * per, aPage * per + per).map(k => { const rr = S.arc[k] || {}; return `<button class="ct ${k === aSel ? 'on' : ''}" data-a="${k}"><canvas width="200" height="96" data-th="${k}"></canvas><b>${CARS[k].name}</b><em class="own" style="color:${spOf(k)[4]}">${S.ff[k] ? '★ ' : ''}${rr.w ? '🏆 ' + rr.w + ' · ' : ''}${spOf(k)[5]}</em></button>` }).join('');
  $('aPg').textContent = (aPage + 1) + '/' + pages; $('aPrev').disabled = aPage === 0; $('aNext').disabled = aPage >= pages - 1; thumbQ = [...box.querySelectorAll('canvas[data-th]')] }
 $('aCars').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; sfx.click(); aSel = +b.dataset.a; S.arcSel = aSel; save(); arcDraw() };

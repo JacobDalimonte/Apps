@@ -40,9 +40,33 @@ const CARS = [
  {name:'Comet',price:160000,spd:585,acc:485,grip:9.9,hp:235,col:'#f2f2f2',stripe:'#2f7ff0',blurb:'It has been to space. It will not talk about it.'},
  {name:'Warhorse',price:185000,spd:520,acc:430,grip:8.6,hp:440,col:'#4a5a3a',stripe:0,blurb:'A tank that took a driving course and failed it on purpose.'},
  {name:'Rocket Sled',price:220000,spd:630,acc:500,grip:9.4,hp:210,col:'#e3261b',stripe:'#ffd23f',blurb:'Steering was added later. Reluctantly.'},
- {name:'Phantom',price:260000,spd:610,acc:520,grip:10.2,hp:260,col:'#19c7d4',stripe:'#16181b',blurb:'Nobody has seen it park. Nobody has seen it leave.'}];
+ {name:'Phantom',price:260000,spd:610,acc:520,grip:10.2,hp:260,col:'#19c7d4',stripe:'#16181b',blurb:'Nobody has seen it park. Nobody has seen it leave.'},
+ {name:"Pipsqueak",price:1500,spd:340,acc:345,grip:8.6,hp:70,col:'#2f7ff0',stripe:"#ffffff",blurb:"Small enough to park in a shopping cart."},
+ {name:"Hatchet",price:3000,spd:360,acc:320,grip:8.2,hp:110,col:'#1fae5b',stripe:0,blurb:"A school-run hatchback with a hidden mean streak."},
+ {name:"Landlord",price:5500,spd:370,acc:280,grip:7.2,hp:210,col:'#6b4a2e',stripe:0,blurb:"Raises the rent every lap."},
+ {name:"Carpool",price:6000,spd:370,acc:290,grip:7.4,hp:190,col:'#b8bec6',stripe:0,blurb:"Seven seats, seven opinions, one driver."},
+ {name:"Goat",price:8000,spd:375,acc:290,grip:7.6,hp:220,col:'#9aa06a',stripe:0,blurb:"Climbs anything. Eats anything."},
+ {name:"Nomad",price:10000,spd:380,acc:285,grip:7.1,hp:250,col:'#e8dcc0',stripe:"#e3261b",blurb:"Lives in the arena now. Has a little stove."},
+ {name:"Mullet",price:11000,spd:400,acc:320,grip:7.5,hp:230,col:'#7a1424',stripe:"#ffd23f",blurb:"Business in the front. Party in the back."},
+ {name:"Boulder",price:13000,spd:390,acc:300,grip:7.8,hp:260,col:'#d98a2b',stripe:0,blurb:"Goes anywhere, slowly. Then through it."},
+ {name:"Neon",price:15000,spd:430,acc:370,grip:8.3,hp:140,col:'#ffe600',stripe:"#16181b",blurb:"More underglow than engine."},
+ {name:"Popup",price:16000,spd:430,acc:380,grip:8.8,hp:120,col:'#e3261b',stripe:0,blurb:"Blinks its headlights at you. Then wrecks you."},
+ {name:"Boss",price:18000,spd:425,acc:340,grip:7.9,hp:200,col:'#141418',stripe:0,blurb:"Never drives. Always arrives."},
+ {name:"Zipper",price:21000,spd:445,acc:400,grip:9.0,hp:125,col:'#ff7a1a',stripe:"#16181b",blurb:"Top down, foot down."},
+ {name:"Wedge",price:22000,spd:445,acc:380,grip:8.5,hp:150,col:'#c8102e',stripe:0,blurb:"Shaped like the thing you hold a door open with."},
+ {name:"Stallion",price:24000,spd:450,acc:370,grip:7.9,hp:190,col:'#1e4fa0',stripe:"#ffffff",blurb:"Big V8, no brakes worth mentioning."},
+ {name:"Pest Control",price:28000,spd:455,acc:380,grip:8.2,hp:180,col:'#2b2b2b',stripe:0,blurb:"Your car has bugs. It is here to help."},
+ {name:"Jukebox",price:32000,spd:455,acc:360,grip:8.4,hp:175,col:'#5ec9c0',stripe:"#ffffff",blurb:"Plays the oldies. Loudly."},
+ {name:"Rooster",price:35000,spd:470,acc:410,grip:8.9,hp:170,col:'#f4f4f4',stripe:"#e3261b",blurb:"Twin turbos. Crows at sunrise."},
+ {name:"Juggernaut",price:45000,spd:430,acc:330,grip:7.6,hp:300,col:'#b3120a',stripe:0,blurb:"Lifted, loud and a little too tall."},
+ {name:"Deadlift",price:48000,spd:420,acc:320,grip:7.2,hp:380,col:'#2f5aa8',stripe:0,blurb:"Hauls steel. Now it throws it."},
+ {name:"Wrecker",price:55000,spd:425,acc:325,grip:7.3,hp:400,col:'#ffb020',stripe:"#16181b",blurb:"Your car is being repossessed. Right now."},
+ {name:"Scalpel",price:65000,spd:500,acc:440,grip:9.3,hp:180,col:'#ffd23f',stripe:"#16181b",blurb:"Light, precise and cuts clean through traffic."},
+ {name:"Guillotine",price:80000,spd:515,acc:445,grip:9.2,hp:190,col:'#e8e8e8',stripe:"#e3261b",blurb:"A seventies wedge with an edge."},
+ {name:"Stopwatch",price:140000,spd:575,acc:480,grip:10.0,hp:200,col:'#16181b',stripe:0,blurb:"Built for twenty-four hours. Needs about twenty-four seconds."},
+ {name:"Vault",price:200000,spd:500,acc:400,grip:8.4,hp:480,col:'#56664a',stripe:"#ffd23f",blurb:"Armoured cash truck. The cash is gone. The armour is not."}];
 // cars that are retired keep their slot so saves line up, but never show up anywhere
-const IDS = CARS.map((_, i) => i).filter(i => !CARS[i].off);
+const IDS = CARS.map((_, i) => i).filter(i => !CARS[i].off).sort((a, b) => CARS[a].price - CARS[b].price);   // garage order: cheapest first
 const CM = CARS.map(c => M.max(1, M.sqrt(c.price / 2000) * .9));
 const CLASS = i => { const p = CARS[i].price; return p < 5000 ? 'D' : p < 15000 ? 'C' : p < 40000 ? 'B' : p < 100000 ? 'A' : 'S' };
 // one gun for everyone: twin Gatlings on the hood. Bright, loud, never overheats
@@ -73,7 +97,31 @@ const SPC = {
  Comet:['orbital','Orbital Strike','Marks a target. A beam from space lands a second later.',13,'#2fd0ff','Orbital'],
  Warhorse:['artillery','Artillery','Four mortar shells on whoever you are locked onto.',12,'#e0c060','Artillery'],
  'Rocket Sled':['burner','Afterburner','A monster boost that leaves a river of fire.',11,'#ff8a2a','Burner'],
- Phantom:['hole','Event Horizon','Drops a black hole that drags cars in, then implodes.',14,'#c04bff','Void']};
+ Phantom:['hole','Event Horizon','Drops a black hole that drags cars in, then implodes.',14,'#c04bff','Void'],
+ "Pipsqueak":["blink", "Hop It", "Hops 18 metres ahead, wrecking anything in between.", 8, "#6ab4ff", "Hop"],
+ "Hatchet":["hornet", "Pocket Rockets", "Six straight rockets in a wide fan.", 9, "#7dff3a", "Rockets"],
+ "Landlord":["sticky", "Eviction Notice", "Sticks a bomb on the car ahead. You have ten seconds to leave.", 10, "#ffd23f", "Evict"],
+ "Carpool":["cluster", "Juice Box Barrage", "Lobs a cooler that bursts into six bomblets.", 11, "#ff9a3a", "Juice"],
+ "Goat":["ram", "Headbutt", "Four seconds of armour and boost. Rams hit three times harder.", 12, "#e0d080", "Butt"],
+ "Nomad":["trash", "Yard Sale", "Dumps five boxes of junk behind you. They explode.", 11, "#e0a050", "Yard Sale"],
+ "Mullet":["buck", "Party in the Back", "A rear blast that throws anything behind you.", 8, "#ff5ad0", "Party"],
+ "Boulder":["shock", "Rockslide", "Slams the ground. Everything close gets thrown.", 10, "#c89a5a", "Slide"],
+ "Neon":["fireworks", "Light Show", "Eight homing fireworks in every colour.", 12, "#ff5ad0", "Lights"],
+ "Popup":["oil", "Peekaboo", "Dumps a wide oil slick. Anyone behind you spins out.", 9, "#ffb020", "Slick"],
+ "Boss":["honk", "Hostile Takeover", "A sonic blast that blows cars out of your way.", 9, "#c9a44a", "Takeover"],
+ "Zipper":["tesla", "Zap Strap", "Lightning that jumps between up to four cars.", 10, "#8ad0ff", "Zap"],
+ "Wedge":["rail", "Doorstop", "One huge bolt through every car in a line.", 10, "#9fe8ff", "Rail"],
+ "Stallion":["burner", "Stampede", "A monster boost that leaves a river of fire.", 11, "#ff8a2a", "Stampede"],
+ "Pest Control":["venom", "Bug Spray", "Three toxic globs that leave burning green pools.", 10, "#7dff3a", "Spray"],
+ "Jukebox":["freeze", "Cool Cat", "Sprays a freezing cone. Frozen cars crawl and slide.", 10, "#9fe8ff", "Freeze"],
+ "Rooster":["hellmouth", "Wake-Up Call", "Three seconds of roaring flamethrower.", 11, "#ff6a1a", "Flames"],
+ "Juggernaut":["shock", "Monster Stomp", "Bounces on the big tires and slams down. Everything close gets thrown.", 10, "#ffb020", "Stomp"],
+ "Deadlift":["crate", "Drop Shipment", "Fires a steel crate that flattens whatever it hits.", 9, "#e0a050", "Drop"],
+ "Wrecker":["tow", "Repo Man", "Harpoons the car ahead and yanks it into your bumper.", 9, "#e8eef4", "Repo"],
+ "Scalpel":["orbital", "Precision Strike", "Marks a target. A beam from space lands a second later.", 13, "#2fd0ff", "Strike"],
+ "Guillotine":["spin", "Chop Shop", "Spins on the spot with blades out. Shreds anything close.", 9, "#f2f2f2", "Chop"],
+ "Stopwatch":["artillery", "Pit Stop", "Four mortar shells on whoever you are locked onto.", 12, "#ffd23f", "Shells"],
+ "Vault":["hole", "Bank Run", "Drops a money pit that drags cars in, then implodes.", 14, "#ffd23f", "Pit"]};
 const spOf = i => SPC[CARS[i].name];
 const gunOf = () => GUNS[0];
 const UPG = [

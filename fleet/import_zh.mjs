@@ -52,7 +52,7 @@ for (const n of meshNodes) { n.setMatrix(T); clearNodeTransform(n); }
 // materials
 for (const m of root.listMaterials()) {
   const nm = m.getName();
-  if (/bodymat$/i.test(nm)) m.setName('Pintura');
+  if (/(bodymat|\d\d_body)$/i.test(nm)) m.setName('Pintura');
   else if (/^UCB_Lights_and_Glass/i.test(nm)) m.setName('Vidro');
 }
 // new hierarchy

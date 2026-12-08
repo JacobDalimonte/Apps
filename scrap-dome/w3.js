@@ -173,7 +173,14 @@ const KIND = {armored: {eng: 'stack', arm: 'heavy', whl: 'bead'}, pickup: {eng: 
 const CARP = {'Rustbucket': {eng: 'blower', arm: 'scrap'}, 'Gnat': {eng: 'trumpets', arm: 'scrap'}, 'Scoop': {arm: 'scrap'}, 'Stinger': {acc: '#f4f4f4'}, 'Soccer Mom': {}, 'Cabbie': {arm: 'plate'},
   'Brick': {}, 'Mule': {arm: 'scrap'}, 'Hook': {arm: 'plate'}, 'Bulldog': {eng: 'blower'}, 'Dune Bug': {eng: 'trumpets', arm: 'skirt', whl: 'bead', acc: '#ffffff'}, 'Switchblade': {acc: '#e8e8e8'},
   'Rattler': {}, 'Hearse': {eng: 'trumpets', acc: '#b14bff'}, 'Fang': {acc: '#ffb020'}, 'Whiplash': {acc: '#e3261b', whl: 'lip'}, 'Deuce': {eng: 'none', arm: 'skirt', acc: '#d8b040', whl: 'lip'}, 'Garbage King': {}, 'Blackjack': {acc: '#e3261b'},
-  'Hellfire': {eng: 'vent', acc: '#ff8a2a', whl: 'lip'}, 'Voidrunner': {acc: '#2fe0ff'}, 'Comet': {acc: '#2f9bff'}, 'Warhorse': {}, 'Rocket Sled': {eng: 'trumpets', arm: 'skirt', acc: '#ffd23f'}, 'Phantom': {acc: '#ff2fd0'}};
+  'Hellfire': {eng: 'vent', acc: '#ff8a2a', whl: 'lip'}, 'Voidrunner': {acc: '#2fe0ff'}, 'Comet': {acc: '#2f9bff'}, 'Warhorse': {}, 'Rocket Sled': {eng: 'trumpets', arm: 'skirt', acc: '#ffd23f'}, 'Phantom': {acc: '#ff2fd0'}, 
+  // second wave
+  'Pipsqueak': {eng: 'trumpets', arm: 'plate', acc: '#ffffff'}, 'Hatchet': {eng: 'scoop', arm: 'plate', acc: '#7dff3a'}, 'Landlord': {eng: 'blower', arm: 'plate'}, 'Carpool': {eng: 'scoop', arm: 'plate'},
+  'Goat': {eng: 'trumpets', arm: 'scrap', whl: 'bead'}, 'Nomad': {eng: 'scoop', arm: 'scrap'}, 'Mullet': {arm: 'plate', acc: '#ffd23f'}, 'Boulder': {eng: 'blower', arm: 'scrap', whl: 'bead'},
+  'Neon': {eng: 'trumpets', arm: 'skirt', whl: 'neon', acc: '#ff2fd0'}, 'Popup': {eng: 'scoop', arm: 'skirt', acc: '#ffb020'}, 'Boss': {eng: 'blower', arm: 'plate', acc: '#c9a44a'},
+  'Zipper': {eng: 'trumpets', arm: 'skirt', acc: '#ff7a1a'}, 'Wedge': {eng: 'scoop', arm: 'skirt', acc: '#ffd23f'}, 'Stallion': {acc: '#ffffff'}, 'Pest Control': {eng: 'blower', arm: 'heavy', acc: '#7dff3a'},
+  'Jukebox': {eng: 'trumpets', arm: 'skirt', acc: '#5ec9c0'}, 'Rooster': {eng: 'scoop', arm: 'skirt', acc: '#e3261b'}, 'Juggernaut': {acc: '#ffb020'}, 'Deadlift': {acc: '#ffd23f'}, 'Wrecker': {acc: '#ffb020'},
+  'Scalpel': {acc: '#ffd23f'}, 'Guillotine': {acc: '#e3261b'}, 'Stopwatch': {acc: '#ffd23f'}, 'Vault': {acc: '#ffd23f'}};
 function profOf(name, meta) { return Object.assign({}, KIND[meta.kind] || KIND.sedan, CARP[name] || {}) }
 function dress(src, o) {
   const g = src.clone(true), lk = o.look, cs = lk.cos || {}, u0 = o.up || {}, vis = o.vis || {};
