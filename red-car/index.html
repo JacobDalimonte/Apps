@@ -1661,7 +1661,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
     park:{tint:'rgba(150,230,170,.26)',hello:'Park time!',bye:'Fun at the park!',dur:6.5},
     restaurant:{tint:'rgba(255,170,120,.26)',hello:'Drive-thru!',bye:'Yum! Enjoy!',dur:6}};
   function destAnim(k){const D=DEST[k];if(!D)return;closeLayer();host(false);layer.className='show dest';layer.style.background=`linear-gradient(180deg,${D.tint},rgba(0,0,0,.18))`;
-    const F=fxCanvas(),{x,W,H}=F,s=Math.min(W*0.46,H*0.66),cx=W/2,gy=H*0.92,t0=performance.now();let fx=[],bits=[],T=0,lt=t0,dt=1/60;msg(D.hello);
+    const F=fxCanvas(),{x,W,H}=F,gy=H-Math.max(84,H*0.13),s=Math.min(W*0.44,gy*0.62),cx=W/2,t0=performance.now();let fx=[],bits=[],T=0,lt=t0,dt=1/60;msg(D.hello);
     const ease=p=>1-Math.pow(1-Math.max(0,Math.min(1,p)),3),pop=p=>{p=Math.max(0,Math.min(1,p));return p<1?1+Math.sin(p*Math.PI)*0.25*(1-p)-(1-p)*(1-p)*0+0*p:1;},
       R=(a,b,c,d,r,f)=>{x.beginPath();x.roundRect(a,b,c,d,r);x.fillStyle=f;x.fill();};
     const heart=(px,py,r,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(px,py+r*0.35);x.bezierCurveTo(px+r,py-r*0.4,px+r*0.55,py-r*1.1,px,py-r*0.45);x.bezierCurveTo(px-r*0.55,py-r*1.1,px-r,py-r*0.4,px,py+r*0.35);x.fill();};
