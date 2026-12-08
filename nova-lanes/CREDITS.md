@@ -1,0 +1,17 @@
+# Nova Lanes Credits
+
+Original space combat and space travel game. Gameplay ideas inspired by classic space combat games (fleet starfighter assaults) and space trading games (trade lanes, jump gates, docking). All names, ships, systems and characters are original or freely licensed.
+
+## Models And Textures
+- Ships and turrets: Quaternius (quaternius.com) Ultimate Spaceships (May 2021) and Turret Pack (March 2020), CC0 public domain. Converted to GLB in Blender (stored as JSON-wrapped GLB in `models/`), textures resized.
+- Hull plating: ambientCG MetalPlates013 and Metal032 (ambientcg.com), CC0.
+- Skies, planets, asteroids, stations, gates and trade lane rings are generated in code.
+
+## Sound Effects
+From the Sonniss GDC game audio bundles (royalty-free, commercial use): Rescopic Sound, BluezoneCorp, David Dumais, Chupapsound, CB Sounddesign, 344 Audio, Mechanical Wave, InMotionAudio, Justsoundeffects, Doex Studio. Trimmed and loudness-matched.
+
+## Music
+Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Calm: Dreams Become Real, Wallpaper, Meditation Impromptu 01, Chill. Combat: Hitman, Volatile Reaction, Cut And Run, Shiny Tech, Cipher. Epic: Aurea Carmina. Bundled in `music/`.
+
+## Code And Fonts
+three.js (MIT, lib/THREE-LICENSE.txt). Russo One and Barlow (SIL Open Font License 1.1).

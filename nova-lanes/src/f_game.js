@@ -1,0 +1,306 @@
+
+// ================= game state =================
+const GAME = { mode: 'title', lane: null, jump: null, dock: null, ap: null, wp: null, combatT: 0, mood: 'calm', god: false, aggro: 1, misRate: 1, leash: null, capPartsFor: null, capAvoid, frontWon: 0, encT: 40, battle: null, paused: false, frozen: false, spawnT: 0, deadT: 0, lastSt: null, tut: 0 };
+const HUDS = { misWarn: 0, dmgFlash: 0, hitMark: 0, shielded: 0 };
+let camPos = V3(), camVel = V3(), camQ = new THREE.Quaternion(), camFov = 68;
+
+function playerStats() {
+  const d = SHIPS[SAVE.ship], u = SAVE.upg;
+  return { sh: d.sh * (1 + u.shd * .15), hp: d.hp * (1 + u.hull * .15), mis: d.mis + (u.mis >= 3 ? 1 : 0) + (u.mis >= 5 ? 1 : 0) };
+}
+function spawnPlayer(pos, look, spd) {
+  if (PLAYER && PLAYER.alive) removeShip(PLAYER);
+  const st = playerStats();
+  PLAYER = spawnShip({ type: SAVE.ship, player: true, ai: false, team: 0, fac: 'coal', pos, look, name: SAVE.name });
+  PLAYER.shMax = PLAYER.sh = st.sh; PLAYER.hpMax = PLAYER.hp = st.hp; PLAYER.misN = PLAYER.misMax = st.mis; PLAYER.thr = .75;
+  PLAYER.spd = spd || 40; PLAYER.vel.copy(FWD).applyQuaternion(PLAYER.q).multiplyScalar(PLAYER.spd);
+  PLAYER.cruise = 0; PLAYER.cruiseSpd = 0; PLAYER.cruiseCh = 0; PLAYER.misRe = 0;
+  GAME.tgt = null; snapCam();
+  $('shipNm').textContent = SHIPS[SAVE.ship].name;
+  return PLAYER;
+}
+function snapCam() { if (!PLAYER) return; camQ.copy(PLAYER.q); camPos.copy(_v1.set(0, PLAYER.h * 1.2 + 3, -(PLAYER.l * 1.9 + 8)).applyQuaternion(PLAYER.q).add(PLAYER.pos)); camVel.set(0, 0, 0) }
+
+function clearShips() { for (const s of [...SHIPS_LIVE]) removeShip(s); for (const m of MISSILES) scene.remove(m.m); MISSILES.length = 0; BOLTS.length = 0; clearCaps(); PLAYER = null }
+
+// ================= systems: enter, spawn life =================
+function enterSystem(id, how) {
+  clearShips();
+  buildSystem(id);
+  SAVE.sys = id; save();
+  GAME.leash = null; GAME.capPartsFor = null; GAME.battle = null; GAME.encT = rnd(35, 60); GAME.fieldsDone = new Set();
+  const sys = SYS[id];
+  $('sysNm').textContent = sys.name;
+  if (sys.battle) startBattle(false);
+  // traders and patrols bring the lanes to life
+  if (!sys.battle) {
+    const pts = [...CUR.stations.map(s => s.dock), ...CUR.lanes.flatMap(l => [l.ln.a, l.ln.b]), ...CUR.gates.map(g => g.exit)];
+    for (let i = 0; i < 3; i++) { const [t, tx] = pick(FAC.trd.ships); const s = spawnShip({ type: t, tex: tx, fac: 'trd', pos: pick(pts).clone().add(V3(rnd(-300, 300), rnd(-60, 60), rnd(-300, 300))), skill: .3 }); s.route = { pts: pts.slice().sort(() => M.random() - .5), i: 0 }; s.wp = s.route.pts[0]; s.cap = 70 }
+    if (id === 'haven' || id === 'veil') for (let i = 0; i < 2; i++) { const [t, tx] = pick(FAC.coal.ships); const c = CUR.stations[0].st.pos; const s = spawnShip({ type: t, tex: tx, fac: 'coal', pos: c.clone().add(V3(rnd(-900, 900), rnd(-100, 100), rnd(-900, 900))), home: c, skill: .55, name: 'Coalition Patrol' }); s.wp = c.clone().add(V3(600, 0, 600)) }
+  }
+  return CUR;
+}
+function aiMul(fac) { return (fac === 'pir' ? .55 : fac === 'dom' ? .7 : .8) * [.8, 1, 1.15][SAVE.set.diff] }
+function spawnPack(center, n, fac, tag, skill) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const [t, tx] = pick(FAC[fac].ships);
+    const s = spawnShip({ mul: aiMul(fac), type: t, tex: tx, fac, pos: center.clone().add(V3(rnd(-250, 250), rnd(-80, 80), rnd(-250, 250))), look: PLAYER ? PLAYER.pos : center, skill: skill ?? rnd(.35, .7), tag, bounty: fac === 'pir' ? 200 : 300, name: FAC[fac].name + ' ' + SHIPS[t].cls });
+    s.home = center.clone(); s.state = 'attack'; out.push(s);
+  }
+  return out;
+}
+
+// ================= fleet battle (Battlefront style) =================
+function startBattle(solo) {
+  const B = GAME.battle = { solo, phase: 0, ally: null, foe: null, kills: 0, deaths: 0, score: 0, won: false, t: 0, waveT: 0 };
+  if (!solo && GAME.frontWon && performance.now() - GAME.frontWon < 600000) { B.won = true; B.quiet = true; B.ally = buildCap({ team: 0, pos: V3(0, 0, -2600), look: V3(0, 0, 0), name: 'Resolute' }); return }
+  B.ally = buildCap({ team: 0, pos: V3(-300, -150, -2700), look: V3(0, -150, 2700), name: 'CNS Resolute' });
+  B.foe = buildCap({ team: 1, pos: V3(300, 150, 2700), look: V3(-300, 150, -2700), name: 'Dominion Warship Tyrant' });
+  GAME.leash = { c: V3(0, 0, 0), r: 4800 };
+  for (let i = 0; i < 6; i++) spawnFighter(0); for (let i = 0; i < 8; i++) spawnFighter(1);
+  GAME.onShieldsDown = c => { if (c.team === 1) { B.phase = 1; banner('Shields Down', 'Hit the reactor at the stern'); voice('v_target'); setObj() } };
+  GAME.onCapDie = (c, by) => {
+    if (c.team === 1) {
+      B.won = true; GAME.frontWon = performance.now(); setObj();
+      banner('Tyrant Destroyed', 'The Dominion fleet is falling back'); sfx('bigboom', 1);
+      for (const s of SHIPS_LIVE) if (s.fac === 'dom') { s.tgt = null; s.wp = c.pos.clone().add(V3(0, 0, 8000)); s.cap = 160 }
+      setTimeout(() => { for (const s of [...SHIPS_LIVE]) if (s.fac === 'dom') killShip(s, null) }, 7000);
+      const pay = B.solo ? 0 : 15000; if (pay) { SAVE.cash += pay; feed(`<b>+${fmt(pay)} cr</b> Fleet victory`) }
+      if (SAVE.mission && SAVE.mission.kind === 'assault') completeMission();
+      save();
+      if (B.solo) setTimeout(() => battleResults(true), 7000);
+    }
+  };
+}
+function spawnFighter(team) {
+  const B = GAME.battle, cap = team === 0 ? B.ally : B.foe; if (!cap || !cap.alive || cap.dying) return;
+  const fac = team === 0 ? 'coal' : 'dom', [t, tx] = pick(FAC[fac].ships);
+  capWorld(cap, cap.hangar, _v1);
+  const s = spawnShip({ mul: aiMul(fac), type: t, tex: tx, fac, pos: _v1.clone().add(V3(rnd(-40, 40), -20, rnd(-40, 40))), look: V3(rnd(-500, 500), rnd(-300, 300), 0), skill: team === 1 ? rnd(.4, .8) : rnd(.45, .75), bounty: team === 1 ? 250 : 0, name: FAC[fac].name + ' ' + SHIPS[t].cls });
+  s.state = 'attack'; s.spd = 80;
+  return s;
+}
+function updBattle(dt) {
+  const B = GAME.battle; if (!B || B.quiet) return;
+  B.t += dt; B.waveT -= dt;
+  if (B.waveT <= 0) {
+    B.waveT = 3.5;
+    const a = SHIPS_LIVE.filter(s => s.team === 0 && !s.player).length, f = SHIPS_LIVE.filter(s => s.fac === 'dom').length;
+    if (a < 6) spawnFighter(0); if (f < (B.won ? 0 : 8 + SAVE.set.diff)) spawnFighter(1);
+  }
+}
+function battleResults(won) {
+  const B = GAME.battle;
+  dialog(won ? 'Victory' : 'Battle Over', `<div class="kv"><span>Fighters destroyed</span><b>${B.kills}</b></div><div class="kv"><span>Ship parts destroyed</span><b>${B.parts || 0}</b></div><div class="kv"><span>Times shot down</span><b>${B.deaths}</b></div><div class="kv"><span>Score</span><b class="am">${fmt(B.score)}</b></div>`,
+    [['Fight Again', 'am', () => startMode('battle')], ['Title', 'alt', () => toTitle()]]);
+}
+
+// ================= kills and rewards =================
+function onKill(s) {
+  const B = GAME.battle; let pay = s.bounty || 150;
+  if (GAME.mode === 'battle') { pay = 0; B.kills++; B.score += 100 }
+  else if (B) { B.kills++ }
+  SAVE.kills++;
+  if (pay) { SAVE.cash += pay; feed(`<b>+${pay} cr</b> ${s.name} destroyed`) } else feed(`<b>+100</b> ${s.name} destroyed`);
+  if (s.tag === 'mis') checkMission();
+  if (GAME.tgt === s) GAME.tgt = null;
+  save();
+}
+function onPartKill(pt) {
+  const B = GAME.battle; const nm = { turret: 'Turret', shield: 'Shield Generator', reactor: 'Reactor' }[pt.kind];
+  const pts = pt.kind === 'reactor' ? 2000 : pt.kind === 'shield' ? 600 : 300;
+  if (B) { B.parts = (B.parts || 0) + 1; B.score += pts }
+  if (GAME.mode === 'camp') { SAVE.cash += pts; feed(`<b>+${pts} cr</b> ${nm} destroyed`) } else feed(`<b>+${pts}</b> ${nm} destroyed`);
+  setObj();
+}
+function playerDied(by) {
+  boom(PLAYER.pos, 3, true); addTrauma(1); buzz(60);
+  GAME.deadT = 2.4; HUDS.dmgFlash = 1;
+  if (GAME.battle) GAME.battle.deaths++;
+  PLAYER.cruise = 0; GAME.lane = null; GAME.ap = null;
+}
+function afterDeath() {
+  if (GAME.mode === 'battle') {
+    if (GAME.battle && GAME.battle.won) return;
+    const c = GAME.battle.ally; capWorld(c, c.hangar, _v1);
+    spawnPlayer(_v1.clone().add(V3(0, -40, 60)), V3(0, -100, 2000), 60); banner('Back In The Fight', 'Launching from the Resolute'); return;
+  }
+  const lost = SAVE.set.diff === 0 ? 0 : M.round(SAVE.cash * .05);
+  dialog('Ship Destroyed', `<p>Your escape pod made it back to <b>${stationName(SAVE.st)}</b>.</p>${lost ? `<p class="mut">Ship recovery fee: <span class="am">${fmt(lost)} cr</span></p>` : '<p class="mut">Easy mode: no recovery fee.</p>'}`,
+    [['Respawn', 'am', () => { SAVE.cash -= lost; save(); respawnAtStation() }]]);
+}
+function stationName(id) { for (const k in SYS) for (const s of SYS[k].stations) if (s.id === id) return s.name; return 'Haven Station' }
+function stationSys(id) { for (const k in SYS) for (const s of SYS[k].stations) if (s.id === id) return k; return 'haven' }
+function respawnAtStation() {
+  const sid = SAVE.st, sys = stationSys(sid);
+  veilDo(() => { enterSystem(sys); openStation(CUR.stations.find(s => s.st.id === sid) || CUR.stations[0]) });
+}
+
+// ================= missions =================
+function genMissions(stId) {
+  const sys = stationSys(stId), list = [];
+  const near = [sys, ...SYS[sys].gates.map(g => g.to)].filter(k => !SYS[k].battle);
+  const seed = (SAVE.done * 7 + stId.length) | 0;
+  const r = (i) => { const x = M.sin(seed * 12.9898 + i * 78.233) * 43758.5453; return x - M.floor(x) };
+  for (let i = 0; i < 2; i++) {
+    const k = near[M.floor(r(i) * near.length)], S = SYS[k], f = S.fields.length && r(i + 5) < .6 ? S.fields[M.floor(r(i + 9) * S.fields.length)] : null;
+    const pos = f ? f.pos.clone().add(V3(f.r * .6, 0, 0)) : V3((r(i + 2) - .5) * 18000, (r(i + 3) - .5) * 1200, (r(i + 4) - .5) * 18000);
+    const n = 2 + M.floor(r(i + 7) * 3) + (SAVE.done > 4 ? 1 : 0), risk = n <= 2 ? 'Low' : n <= 3 ? 'Medium' : 'High';
+    const who = pick(['Red Fang', 'Ash Riders', 'Void Jackals', 'Black Comet Gang', 'The Rust Kings']);
+    list.push({ id: 'b' + SAVE.done + i, kind: 'bounty', sys: k, pos: { x: pos.x, y: pos.y, z: pos.z }, n, reward: 1200 + n * 700 + (k !== sys ? 1500 : 0), risk, title: `Bounty: ${who}`, desc: `${n} ${who} fighters are hiding ${f ? 'in the ' + f.name : 'in deep space'} of the ${S.name} system. Wipe them out.` });
+  }
+  list.push({ id: 'pat' + SAVE.done, kind: 'patrol', sys, pts: [0, 1, 2].map(i => { const a = r(i + 20) * TAU, d = 4000 + r(i + 30) * 6000; return { x: M.cos(a) * d, y: (r(i + 40) - .5) * 600, z: M.sin(a) * d } }), n: 3, reward: 2600, risk: 'Medium', title: 'Patrol Run', desc: `Fly three nav points in the ${SYS[sys].name} system and deal with anything waiting there.` });
+  list.push({ id: 'as' + SAVE.done, kind: 'assault', sys: 'front', reward: 15000, risk: 'Extreme', title: 'Fleet Assault: Tyrant', desc: 'Join the battle in the Frontline system. Destroy the Tyrant\'s two shield generators, then its reactor.' });
+  return list;
+}
+function missionPos(m) { if (m.kind === 'patrol') { const p = m.pts[M.min(m.step || 0, 2)]; return V3(p.x, p.y, p.z) } if (m.kind === 'assault') return V3(0, 150, 2400); return V3(m.pos.x, m.pos.y, m.pos.z) }
+function acceptMission(m) { SAVE.mission = Object.assign({}, m, { step: 0, spawned: false }); save(); setObj(); sfx('alert', .5) }
+function checkMission() {
+  const m = SAVE.mission; if (!m) return;
+  if (m.kind === 'bounty' || (m.kind === 'patrol' && m.step >= 2)) { if (!SHIPS_LIVE.some(s => s.tag === 'mis')) completeMission() }
+}
+function completeMission() {
+  const m = SAVE.mission; if (!m) return; SAVE.cash += m.reward; SAVE.done++; SAVE.mission = null; save();
+  banner('Mission Complete', `+${fmt(m.reward)} credits`); sfx('alert', .6); setObj();
+  GAME.ap = null;
+}
+function updMission(dt) {
+  const m = SAVE.mission; if (!m || !PLAYER || !PLAYER.alive || m.sys !== CUR.id) return;
+  const p = missionPos(m), d = p.distanceTo(PLAYER.pos);
+  if (m.kind === 'bounty' && !m.spawned && d < 2600) { m.spawned = true; spawnPack(p, m.n, 'pir', 'mis'); voice('v_hostile'); banner('Targets Located', m.title.replace('Bounty: ', '')) }
+  if (m.kind === 'bounty' && m.spawned && !SHIPS_LIVE.some(s => s.tag === 'mis')) completeMission();
+  if (m.kind === 'patrol' && d < 600) {
+    if (m.step < 2) { m.step++; sfx('beep', .5); banner('Nav Point Clear', `Nav point ${m.step + 1} of 3`); setObj() }
+    else if (!m.spawned) { m.spawned = true; spawnPack(p.clone().add(V3(500, 0, 500)), m.n, 'pir', 'mis'); voice('v_territory'); banner('Ambush!', 'Clear the area') }
+  }
+}
+
+// ================= lanes and gates =================
+function laneCheck() {
+  const p = PLAYER.pos, fw = fwdOf(PLAYER, _v4);
+  for (const L of CUR.lanes) {
+    for (const dir of [1, -1]) {
+      const n = L.rings.length;
+      for (let i = 0; i < n - 1; i++) {
+        const ring = dir > 0 ? L.rings[i] : L.rings[n - 1 - i];
+        if (p.distanceToSquared(ring) > 60 * 60) continue;
+        const ld = _v2.copy(L.dir).multiplyScalar(dir); if (fw.dot(ld) < .4) continue;
+        const along = dir > 0 ? i / (n - 1) * L.len : (1 - (n - 1 - i) / (n - 1)) * L.len;
+        GAME.lane = { L, dir, s: dir > 0 ? along : L.len - along, v: PLAYER.spd, t: 0 };
+        sfx('lane', .9); voice('v_await'); Music.set('epic'); GAME.mood = 'epic'; addTrauma(.35); buzz(25);
+        PLAYER.cruise = 0; banner(L.ln.name, 'Trade lane engaged'); return;
+      }
+    }
+  }
+}
+function updLane(dt) {
+  const G = GAME.lane, L = G.L, P = PLAYER;
+  G.t += dt; G.v = M.min(2600, G.v + dt * 1500); G.s += G.v * dt;
+  const ld = _v2.copy(L.dir).multiplyScalar(G.dir), start = G.dir > 0 ? L.ln.a : L.ln.b;
+  P.pos.copy(start).addScaledVector(ld, G.s);
+  _q1.setFromUnitVectors(FWD, ld); P.q.slerp(_q1, 1 - M.exp(-dt * 4));
+  P.vel.copy(ld).multiplyScalar(G.v); P.spd = G.v;
+  if (PRESS.has('ctx') || G.s > L.len - 200) exitLane(G.s > L.len - 200);
+}
+function exitLane(end) {
+  const P = PLAYER, ld = _v2.copy(GAME.lane.L.dir).multiplyScalar(GAME.lane.dir);
+  P.spd = P.def.spd; P.vel.copy(ld).multiplyScalar(P.spd); GAME.lane = null; GAME.moodHold = 3;
+  sfx('whoosh', .6); banner(end ? 'Lane Exit' : 'Lane Disengaged', ''); addTrauma(.2);
+}
+function gateCheck() {
+  for (const G of CUR.gates) {
+    if (PLAYER.pos.distanceToSquared(G.gt.pos) < 140 * 140) {
+      const v = _v1.copy(PLAYER.vel).normalize(); if (M.abs(v.dot(G.n)) < .3) continue;
+      startJump(G.gt.to, G.gt.name); return;
+    }
+  }
+}
+function startJump(to, name) {
+  GAME.jump = { to, t: 0, built: false }; GAME.ap && GAME.ap.sys === CUR.id && (GAME.ap = null);
+  sfx('vortex', 1); Music.set('epic'); GAME.mood = 'epic'; buzz(40);
+  $('hyS').textContent = 'Jumping To'; $('hyB').textContent = SYS[to].name;
+}
+function updJump(dt) {
+  const J = GAME.jump; J.t += dt; const P = PLAYER;
+  tunnel.visible = true; tunnel.material.uniforms.a.value = M.min(1, J.t / 1.2) * (J.built ? M.max(0, 1 - (J.t - 2.2) / 1.4) : 1);
+  tunnel.material.uniforms.t.value += dt * (2 + J.t * 2);
+  if (!J.built) { P.spd += dt * 900; P.vel.copy(fwdOf(P, _v1)).multiplyScalar(P.spd); P.pos.addScaledVector(P.vel, dt); $('hyper').classList.toggle('on', J.t > .6) }
+  if (!J.built && J.t > 1.4) {
+    $('veil').classList.add('on');
+    if (J.t > 1.8) {
+      const from = CUR.id; enterSystem(J.to); const g = CUR.gates.find(x => x.gt.to === from) || CUR.gates[0];
+      spawnPlayer(g.gt.pos.clone().addScaledVector(g.n, 160), g.gt.pos.clone().addScaledVector(g.n, 2000), 420);
+      renderer.compile(scene, cam);
+      J.built = true; J.t = 2.2; $('veil').classList.remove('on');
+      if (SYS[J.to].battle && !GAME.battle.quiet) { setTimeout(() => voice('v_territory'), 1800) }
+      setObj();
+    }
+  }
+  if (J.built) { P.spd = M.max(P.def.spd, P.spd - dt * 200); P.vel.copy(fwdOf(P, _v1)).multiplyScalar(P.spd); P.pos.addScaledVector(P.vel, dt) }
+  if (J.built && J.t > 3.6) { GAME.jump = null; tunnel.visible = false; $('hyper').classList.remove('on'); GAME.moodHold = 6; banner(SYS[CUR.id].name + ' System', SYS[CUR.id].desc.split('.')[0]) }
+}
+// hyperspace tunnel around the camera
+const tunnel = new THREE.Mesh(new THREE.CylinderGeometry(30, 30, 1600, 32, 1, true), new THREE.ShaderMaterial({
+  side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+  uniforms: { t: { value: 0 }, a: { value: 0 } },
+  vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader: `varying vec2 vU;uniform float t,a;float h(float x){return fract(sin(x*91.3)*437.5);}void main(){float c=floor(vU.x*220.);float fx=fract(vU.x*220.);float sp=.6+h(c)*1.6;float y=fract(vU.y*2.+t*sp+h(c+3.));float s=smoothstep(.0,.04,y)*smoothstep(.22,.02,y)*step(.55,h(c+7.))*smoothstep(.5,.1,abs(fx-.5));vec3 col=mix(vec3(.35,.65,1.),vec3(1.,.7,.35),h(c+11.))*s*2.6+vec3(.04,.08,.2)*.5;gl_FragColor=vec4(col*a,a*.55*s+a*.08);}`,
+}));
+tunnel.rotation.x = M.PI / 2; tunnel.visible = false; tunnel.frustumCulled = false; cam.add(tunnel);
+
+// ================= docking =================
+function nearStation() { if (!CUR) return null; let best = null, bd = 1100; for (const s of CUR.stations) { const d = s.dock.distanceTo(PLAYER.pos); if (d < bd) { bd = d; best = s } } return best }
+function startDock(st) {
+  if (SHIPS_LIVE.some(s => s.team === 1 && s.pos.distanceTo(PLAYER.pos) < 1500)) { voice('v_denied'); banner('Docking Denied', 'Clear the hostiles first'); return }
+  GAME.dock = { st, t: 0, stage: 0 }; GAME.ap = null; PLAYER.cruise = 0; sfx('beep', .5); banner('Docking', st.st.name);
+}
+function updDock(dt) {
+  const D = GAME.dock, P = PLAYER; D.t += dt;
+  const tgt = D.stage === 0 ? D.st.dock : D.st.bayPos;
+  steer(P, tgt, ST); fly(P, ST.pitch, ST.yaw, 0, D.stage ? .5 : .9, false, dt);
+  if (D.stage === 0 && ST.dist < 140) D.stage = 1;
+  if (D.stage === 1 && (ST.dist < 160 || D.t > 14)) { $('veil').classList.add('on'); if (!D.closing) { D.closing = true; setTimeout(() => { GAME.dock = null; openStation(D.st); $('veil').classList.remove('on') }, 450) } }
+}
+
+// ================= autopilot (Freelancer "Goto") =================
+function sysPath(from, to) { // BFS over gates
+  const prev = { [from]: null }, q = [from];
+  while (q.length) { const k = q.shift(); if (k === to) break; for (const g of SYS[k].gates) if (!(g.to in prev)) { prev[g.to] = k; q.push(g.to) } }
+  if (!(to in prev)) return null; const path = []; let k = to; while (k) { path.unshift(k); k = prev[k] } return path;
+}
+function apNext() {
+  const A = GAME.wp; if (!A) return null;
+  if (A.sys !== CUR.id) { const path = sysPath(CUR.id, A.sys); if (!path) return null; const g = CUR.gates.find(x => x.gt.to === path[1]); return { pos: g.gt.pos, gate: g, label: g.gt.name } }
+  const dest = A.pos, direct = PLAYER.pos.distanceTo(dest);
+  if (direct > 4500) {
+    let best = null, bc = direct;
+    for (const L of CUR.lanes) for (const dir of [1, -1]) {
+      const en = dir > 0 ? L.rings[0] : L.rings[L.rings.length - 1], ex = dir > 0 ? L.rings[L.rings.length - 1] : L.rings[0];
+      const c = PLAYER.pos.distanceTo(en) + ex.distanceTo(dest) * 1 + L.len * .08;
+      if (c < bc - 2500) { bc = c; best = { L, dir, en } }
+    }
+    if (best) { const ld = _v2.copy(best.L.dir).multiplyScalar(best.dir); const pre = best.en.clone().addScaledVector(ld, -260); const dPre = PLAYER.pos.distanceTo(pre); return { pos: dPre > 120 && PLAYER.pos.distanceTo(best.en) > 200 ? pre : best.en.clone().addScaledVector(ld, 100), lane: best, label: best.L.ln.name } }
+  }
+  return { pos: dest, label: A.label };
+}
+
+// ================= banners, feed, objective =================
+let msgT = 0;
+function banner(t, s) { const m = $('msg'); m.innerHTML = `${t}${s ? `<small>${s}</small>` : ''}`; m.classList.add('on'); msgT = 2.8 }
+function feed(html) { const f = $('feed'), d = document.createElement('div'); d.innerHTML = html; f.prepend(d); while (f.children.length > 5) f.lastChild.remove(); setTimeout(() => d.remove(), 4200) }
+function setObj() {
+  const t = $('objT'), s = $('objS'), B = GAME.battle;
+  if (GAME.mode === 'battle' || (B && !B.quiet && CUR && CUR.id === 'front')) {
+    if (B.won) { t.textContent = 'Victory'; s.textContent = 'The Tyrant is destroyed' }
+    else if (B.phase === 0) { const n = B.foe.parts.filter(p => p.kind === 'shield' && p.alive).length; t.textContent = 'Fleet Assault'; s.textContent = `Destroy the shield generators (${n} left)` }
+    else { t.textContent = 'Fleet Assault'; s.textContent = 'Destroy the reactor at the stern' }
+    return;
+  }
+  const m = SAVE.mission;
+  if (GAME.tut === 1) { t.textContent = 'Station Under Attack'; s.textContent = 'Shoot down the pirate raiders'; return }
+  if (GAME.tut === 2) { t.textContent = 'Head Inside'; s.textContent = 'Fly to Haven Station and dock'; return }
+  if (m) { t.textContent = m.title; s.textContent = m.sys !== CUR.id ? `Travel to the ${SYS[m.sys].name} system` : m.kind === 'patrol' ? `Nav point ${M.min(3, (m.step || 0) + 1)} of 3` : m.kind === 'assault' ? 'Destroy the Tyrant' : 'Destroy the targets'; return }
+  t.textContent = SYS[CUR.id].name + ' System'; s.textContent = 'Free flight. Open the map to set a course.';
+}
+function setWaypointToMission() { const m = SAVE.mission; if (!m) return; GAME.wp = { sys: m.sys, pos: missionPos(m), label: m.title, kind: 'mis' } }

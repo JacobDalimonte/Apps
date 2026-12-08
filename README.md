@@ -5,6 +5,7 @@
 - [Wreck Rally](https://jacobdalimonte.github.io/Apps/wreck-rally/) — a top-down combat racing game
 - [Crumple Zone](https://jacobdalimonte.github.io/Apps/crumple-zone/) — a 3D driving and crash simulator
 - [Scrap Dome](https://jacobdalimonte.github.io/Apps/scrap-dome/) — 3D car combat and demolition derby in arenas
+- [Nova Lanes](https://jacobdalimonte.github.io/Apps/nova-lanes/) — 3D space dogfights, fleet battles and star system travel
 - [Flag Forge](https://jacobdalimonte.github.io/Apps/flag-forge/) — a random flag maker with 3D waving flags
 - [Vaughan Homes](https://jacobdalimonte.github.io/Apps/vaughan-homes/) — 3+ bed Vaughan listings with payment estimates
 
