@@ -120,7 +120,7 @@ function playerInput(c) {
  if (kL || kR || kU || kD) { st = (kR ? 1 : 0) - (kL ? 1 : 0); th = (kU ? 1 : 0) - (kD ? 1 : 0) }
  ip.thr = th; ip.steer = -st; ip.hb = inp.hb || kb.x || kb.Control ? 1 : 0; ip.boost = inp.boost || kb.Shift ? 1 : 0; ip.fire = (inp.fire || kb.f) && G.guns ? 1 : 0;
  // forward guns always fire on their own when a car is in your sights
- if (G.guns && !ip.fire && S.set.afH !== 0 && lockOn(c, AIM_ARC, GUN_RANGE * .85)) ip.fire = 1;
+ if (G.guns && !ip.fire && S.set.afH !== 0 && lockOn(c, AIM_ARC, GUN_RANGE * .85)) { ip.fire = 1; G.afT = .25 }
  const sec = !!(inp.sp || inp.gpSp || kb[' '] || kb.e || kb.r); ip.roof = c.roofW && G.guns ? (sec || (S.set.afR !== 0 && !!turretTarget(c, c.roofW.range || 50))) : 0;
  if (G.guns && c.rearW && S.set.afB !== 0 && (c.rearCD || 0) <= 0 && rearWants(c)) rearFire(c);
  if ((inp.rk || kb.q) && G.guns) { if (!rearFire(c) && inp.rk) sfx.click(); inp.rk = 0; inp.rkC = 0; kb.q = 0 }
@@ -191,7 +191,7 @@ function hud(dt) {
  hudT -= dt; if (hudT <= 0) { hudT = .1;
   $('hpN').textContent = CARS[me.i].name; $('hpP').textContent = M.ceil(hpF * 100) + '%'; $('hpI').style.transform = `scaleX(${hpF})`; $('hpS').style.transform = `scaleX(${hpF})`; $('hpBar').className = 'hpb' + (hpF < .25 ? ' low' : hpF < .5 ? ' mid' : '');
   $('boostI').style.transform = `scaleX(${me.tank / me.ph.tank})`; const sp = spOf(me.i); { const rw = me.rearW, cd = M.max(0, me.rearCD || 0); $('bRk').classList.toggle('emp', !rw); $('rkN').textContent = rw ? rw.lb : 'REAR'; $('nRk').textContent = !rw ? '–' : cd > 0 ? M.ceil(cd) : 'GO'; $('bRk').style.setProperty('--cd', (rw && cd > 0 ? cd / (me.rearMax || 1) * 360 : 0) + 'deg'); $('bRk').classList.toggle('rdy', !!rw && cd <= 0) } const rf = me.roofW; $('spN').textContent = rf ? rf.lb : sp[5].toUpperCase(); $('bSp').style.setProperty('--sc', rf ? rf.col : sp[4]);
-  { const ac = me.aoeCD > 0 ? clamp(me.aoeCD / AOE_CD, 0, 1) : 0; $('bAoe').style.setProperty('--cd', (ac * 360) + 'deg'); $('bAoe').classList.toggle('rdy', !ac); $('nAoe').textContent = ac ? M.ceil(me.aoeCD) : 'GO'; $('bFire').classList.toggle('auto', true) }
+  { const ac = me.aoeCD > 0 ? clamp(me.aoeCD / AOE_CD, 0, 1) : 0; $('bAoe').style.setProperty('--cd', (ac * 360) + 'deg'); $('bAoe').classList.toggle('rdy', !ac); $('nAoe').textContent = ac ? M.ceil(me.aoeCD) : 'GO'; $('bFire').classList.toggle('auto', true); G.afT = M.max(0, (G.afT || 0) - 1 / 30); $('afire').classList.toggle('on', G.afT > 0) }
   const cd = me.roofW ? (me.roofT > 0 && me.roofW.rate > .5 ? clamp(me.roofT / me.roofW.rate, 0, 1) : 0) : me.spCD > 0 ? clamp(me.spCD / me.spMax, 0, 1) : 0; $('bSp').style.setProperty('--cd', (cd * 360) + 'deg'); $('bSp').classList.toggle('rdy', cd === 0); $('nSp').textContent = me.roofW ? (cd ? '…' : 'GO') : cd ? M.ceil(me.spCD) : 'GO';
   gpHud(me);
   { const kmh = M.hypot(me.vx, me.vz) * 3.6, top = me.ph.vmax * 3.6 * 1.45, f = M.min(1, kmh / top), r = M.round(kmh); if (r !== G.spdR) { G.spdR = r; $('spdN').textContent = r; $('spdA').style.strokeDashoffset = (212 * (1 - f)).toFixed(1); const el = $('spdo'); el.classList.toggle('fast', f > .62 && !me.boost); el.classList.toggle('boost', !!me.boost) } }

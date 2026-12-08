@@ -219,7 +219,7 @@ function dress(src, o) {
       if (n.startsWith('decal')) {
         const where = n.slice(5);
         decalTex.meta = meta; const t = decalTex(decal, where, lk, o.idx || 0, meta.xt);
-        return new THREE.MeshStandardMaterial({map: t, transparent: true, roughness: .35, metalness: .1, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false});
+        return new THREE.MeshStandardMaterial({map: t, transparent: true, roughness: .35, metalness: .1, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false, side: THREE.DoubleSide});   // two-sided: some bodies come out with the patches facing inward
       }
       return mt;
     };

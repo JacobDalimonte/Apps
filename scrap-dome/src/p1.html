@@ -60,7 +60,7 @@ p{margin:3px 0}
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;z-index:5;pointer-events:none}
-#spdo{position:absolute;left:50%;bottom:max(8px,var(--sb));transform:translateX(-50%);width:clamp(74px,9vw,104px);aspect-ratio:1;pointer-events:none;z-index:5;display:grid;place-items:center;background:radial-gradient(circle,#0b0c0ed0 58%,#0b0c0e00 71%);border-radius:50%}
+#spdo{position:absolute;right:max(12px,var(--sr));top:calc(max(10px,var(--st)) + clamp(84px,13vw,124px) + 12px);width:clamp(64px,7.4vw,88px);aspect-ratio:1;pointer-events:none;z-index:5;display:grid;place-items:center;background:radial-gradient(circle,#0b0c0ed0 58%,#0b0c0e00 71%);border-radius:50%}
 #spdo svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#spdo path{fill:none;stroke-width:6;stroke-linecap:round}#spdo .tr{stroke:#ffffff1c}#spdo .ar{stroke:url(#spdGr);stroke:#5fe0ff;stroke-dasharray:212;stroke-dashoffset:212;filter:drop-shadow(0 0 4px #5fe0ff88);transition:stroke .3s}
 #spdo.fast .ar{stroke:#ffb020;filter:drop-shadow(0 0 5px #ffb020aa)}#spdo.boost .ar{stroke:#ff4ad8;filter:drop-shadow(0 0 6px #ff4ad8)}
 #spdo b{font:400 clamp(20px,2.6vw,30px) 'Russo One',sans-serif;color:#fff;line-height:1;margin-top:-4px;font-variant-numeric:tabular-nums}#spdo small{position:absolute;bottom:22%;font:400 8px 'Russo One';letter-spacing:.14em;color:#ffffff88}
@@ -115,7 +115,7 @@ p{margin:3px 0}
 #stick em{position:absolute;inset:-18px;font:400 10px "Russo One";color:#fff9;font-style:normal;letter-spacing:.1em}
 #stick em b,#stick em s{position:absolute;left:50%;transform:translateX(-50%);text-decoration:none;font-weight:400}#stick em b{top:0}#stick em s{bottom:0}
 #act{position:absolute;right:max(16px,var(--sr));bottom:max(16px,var(--sb));width:200px;height:200px;pointer-events:none}
-.cb{position:absolute;right:0;bottom:0;width:66px;height:66px;border-radius:50%;border:2px solid #ffffff40;background:radial-gradient(circle at 50% 30%,#2a2e35e6,#0b0c0ee6);box-shadow:0 5px 14px #0008,inset 0 1px 0 #ffffff2a;color:#fff;font-size:10px;letter-spacing:.04em;pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;transition:transform .07s,box-shadow .12s}
+.cb{position:absolute;right:0;bottom:0;width:66px;height:66px;border-radius:50%;border:1.5px solid var(--rc,#ffffff59);background:#0b0d11e0;box-shadow:inset 0 1px 0 #ffffff1c,0 2px 8px #0009;color:#fff;font-size:10px;letter-spacing:.04em;pointer-events:auto;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;transition:transform .07s,box-shadow .12s}
 .cb svg{width:46%;height:46%;pointer-events:none}.cb span{pointer-events:none}
 .cb.on{transform:scale(.92);box-shadow:0 0 18px #fff6}
 .cb u{position:absolute;right:-2px;top:-2px;min-width:22px;height:22px;border-radius:11px;background:var(--gold);color:#1a1200;font:400 13px/22px "Russo One";text-decoration:none;padding:0 5px;pointer-events:none}
@@ -149,6 +149,19 @@ p{margin:3px 0}
 .tab .cb{font-size:11px}.tab #bFire{font-size:15px}.tab #stick{width:176px;height:176px}
 .derby #bFire,.derby #bRk,.derby #bSp{display:none}
 #ctl.noc{display:none}
+.short #spdo{width:54px;top:calc(max(8px,var(--st)) + clamp(84px,13vw,124px) + 8px)}.short #spdo b{font-size:17px}
+/* crisp control set (Nova Lanes): one filled main button in the thumb corner, the rest flat glass with a coloured ring */
+#bTurbo,#bRk,#bSp,#bAoe,#bHb,#bMine{background:#0b0d11e0!important}
+#bTurbo{--rc:#6fb4ff}#bRk{--rc:#ffb04a}#bAoe{--rc:#5fe0ff}#bHb{--rc:#ffffff66}#bMine{--rc:#cfe08a}#bSp{--rc:var(--sc)}
+#bTurbo svg path{fill:#8fc4ff}#bRk svg path{stroke:#ffc070}
+.cb span{font:400 9.5px 'Russo One',sans-serif;letter-spacing:.08em;margin-top:2px}.tab .cb span{font-size:11px}
+.cb:active{background:#1a1f28f0!important}
+#act.af #bSp{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--sc) 85%,#fff 0%),color-mix(in srgb,var(--sc) 45%,#000))!important;border:1.5px solid color-mix(in srgb,var(--sc) 60%,#fff)}
+#act.af #bSp span{font-size:12px}.tab #act.af #bSp span{font-size:14px}
+#act.af #bFire{display:none}
+#afire{position:absolute;right:0;bottom:calc(100% + 4px);font:400 10px 'Russo One';letter-spacing:.14em;color:#ff8a7a;opacity:0;transition:opacity .15s;text-shadow:0 0 6px #000;white-space:nowrap;pointer-events:none}
+#afire.on{opacity:1}
+
 
 /* ---------- screens ---------- */
 .scr{position:absolute;inset:0;z-index:10;padding:max(14px,var(--st)) max(18px,var(--sr)) max(14px,var(--sb)) max(18px,var(--sl));display:flex;flex-direction:column;overflow:hidden}
@@ -345,7 +358,7 @@ p{margin:3px 0}
 <div id="ctl" class="hide">
   <div id="stickZ"></div>
   <div id="stick"><em><b>GAS</b><s>REVERSE</s></em><i></i></div>
-  <div id="act">
+  <div id="act"><div id="afire">Auto Fire</div>
     <button class="cb" id="bFire" aria-label="Fire guns"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6" stroke="#fff" stroke-width="2.2"/></svg><span>FIRE</span></button>
     <button class="cb" id="bTurbo" aria-label="Turbo boost"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-2 8 9-12h-7z" fill="#fff"/></svg><span>BOOST</span></button>
     <button class="cb" id="bRk" aria-label="Rear weapon"><svg viewBox="0 0 24 24"><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="rkN">REAR</span><u id="nRk">GO</u></button>

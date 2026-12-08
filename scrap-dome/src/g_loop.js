@@ -23,8 +23,9 @@ function stickLayout() {
  const derby = ap.classList.contains('derby'), Fz = tab ? 128 : 104, bz = tab ? 86 : 70, sm = tab ? 70 : 58, gap = tab ? 12 : 8, r1 = Fz / 2 + gap + bz / 2 + 8, r2 = r1 + bz / 2 + gap + sm / 2;
  const put = (id, size, ang, r) => { const b = $(id), a = ang * M.PI / 180; b.style.width = b.style.height = size + 'px'; b.style.right = (r ? Fz / 2 - r * M.cos(a) - size / 2 : 0) + 'px'; b.style.bottom = (r ? Fz / 2 + r * M.sin(a) - size / 2 : 0) + 'px' };
  if (derby) { put('bTurbo', Fz, 0, 0); put('bHb', bz, 135, r1); put('bAoe', bz, 80, r1) }
+ else if (S.set.afH !== 0) { put('bSp', Fz, 0, 0); put('bTurbo', bz, 180, r1); put('bRk', bz, 90, r1); put('bAoe', bz, 135, r1); put('bHb', sm, 157.5, r2 - 6) }   // auto fire: no FIRE button, the special is the big one (Nova Lanes)
  else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 180, r1); put('bSp', bz, 135, r1); put('bRk', bz, 90, r1); put('bHb', sm, 157.5, r2 - 6); put('bAoe', sm, 112.5, r2 - 6) }
- $('act').style.width = $('act').style.height = (Fz / 2 + r2 + sm) + 'px' }
+ $('act').classList.toggle('af', !derby && S.set.afH !== 0); $('act').style.width = $('act').style.height = (Fz / 2 + r2 + sm) + 'px' }
 { const z = $('stickZ'), k = $('stick'), kn = k.querySelector('i');
  const put = e => { const p = appPt(e), R0 = STK.R; let dx = p.x - STK.cx, dy = p.y - STK.cy, d = M.hypot(dx, dy); if (d > R0 * 1.15) { const f = (d - R0 * 1.15) / d; stkPlace(STK.cx + dx * f, STK.cy + dy * f); dx = p.x - STK.cx; dy = p.y - STK.cy; d = M.hypot(dx, dy) }
   inp.sm = M.min(1, d / R0); inp.sx = d ? dx / d : 0; inp.sy = d ? dy / d : 0; const kd = M.min(d, R0 * .62); kn.style.transform = `translate(${inp.sx * kd}px,${inp.sy * kd}px)` };
