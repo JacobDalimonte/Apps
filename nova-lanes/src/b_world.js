@@ -202,7 +202,9 @@ function buildField(f, tint) {
     }
     im.computeBoundingSphere(); WORLD.add(im);
   }
-  return { f, rocks };
+  const F = { f, rocks }; markRich(F);
+  for (const rk of rocks) { rk.pos = rk.p; rk.r = rk.s; rk.alive = true; rk.isRock = true; rk.name = rk.rich ? 'Ore-Rich Asteroid' : 'Asteroid' }
+  return F;
 }
 
 function planetTex(cols, seed) {

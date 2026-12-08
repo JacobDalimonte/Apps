@@ -196,7 +196,7 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
 <div id="hud" class="hide">
   <div id="stat"><div class="nm"><b id="shipNm">Striker</b><span id="sysNm">Haven</span></div>
     <div class="bar" id="shB"><i></i></div><div class="bar" id="hpB"><i></i></div><div class="bar" id="bsB"><i></i></div>
-    <div class="kit"><span>Missiles <b id="kMis">2</b></span><span>Nanobots <b id="kNano">2</b></span><span>Batteries <b id="kBat">2</b></span></div></div>
+    <div class="kit"><span>Missiles <b id="kMis">2</b></span><span>Nanobots <b id="kNano">2</b></span><span>Batteries <b id="kBat">2</b></span><span>Cargo <b id="kCar">0</b></span></div></div>
   <div id="obj"><b id="objT">Free Flight</b><span id="objS"></span></div>
   <div id="topR"><span id="cash">0 cr</span>
     <button class="ib" id="bView" aria-label="Switch view"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -236,7 +236,7 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
 
 <div id="station" class="pnl hide"><div class="card">
   <div class="chead"><h2 id="stNm">Haven Station</h2><span class="sys" id="stSys">Haven System</span><span id="stCash" class="am rz" style="font-size:18px">0 cr</span></div>
-  <div class="tabs" id="stTabs"><button data-t="mis" class="on">Missions</button><button data-t="yard">Shipyard</button><button data-t="upg">Upgrades</button><button data-t="sup">Supplies</button></div>
+  <div class="tabs" id="stTabs"><button data-t="mis" class="on">Missions</button><button data-t="yard">Shipyard</button><button data-t="upg">Upgrades</button><button data-t="trade">Trade</button><button data-t="sup">Supplies</button></div>
   <div class="cbody" id="stBody"></div>
   <div class="cfoot"><button class="btn alt sm" id="stSave">Settings</button><button class="btn am" id="stLaunch">Launch</button></div>
 </div></div>
@@ -718,7 +718,9 @@ function buildField(f, tint) {
     }
     im.computeBoundingSphere(); WORLD.add(im);
   }
-  return { f, rocks };
+  const F = { f, rocks }; markRich(F);
+  for (const rk of rocks) { rk.pos = rk.p; rk.r = rk.s; rk.alive = true; rk.isRock = true; rk.name = rk.rich ? 'Ore-Rich Asteroid' : 'Asteroid' }
+  return F;
 }
 
 function planetTex(cols, seed) {
@@ -885,7 +887,7 @@ function fly(s, pitch, yaw, roll, thr, boost, dt, levelUp) {
   if (s.evadeT > 0) s.rollV = 6.6 * (s.evadeDir || 1);
   _e1.set(-s.pitchV * dt, -s.yawV * dt, s.rollV * dt, 'XYZ'); _q1.setFromEuler(_e1); s.q.multiply(_q1).normalize();
   // speed
-  let top = d.spd * PACE.spd * (1 + (s.player ? SAVE.upg.eng * .05 : 0));
+  let top = d.spd * PACE.spd * (1 + (s.player ? SAVE.upg.eng * .05 + modPct('eng') : 0));
   if (s.cap) top = s.cap;
   let want = top * thr;
   s.boosting = false;
@@ -945,9 +947,9 @@ function updBolts(dt) {
     if (!hit) hit = capHit(b, step);
     // obstacles (stations, gates, big rocks)
     if (!hit) for (let j = 0; j < OBST.length; j++) {
-      const o = OBST[j]; if (o.ring) continue; if (o.rock && o.r < 25) continue;
+      const o = OBST[j]; if (o.ring) continue; if (o.rock && (o.rock.gone || (o.r < 25 && !(b.owner && b.owner.player)))) continue;
       if (M.abs(o.pos.x - b.p.x) > o.r + step || M.abs(o.pos.z - b.p.z) > o.r + step) continue;
-      const t = segSphere(b.p, b.d, step, o.pos, o.r * .9); if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); sparks(_v2, b.c, 6); hit = true; break }
+      const t = segSphere(b.p, b.d, step, o.pos, o.r * .9); if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); if (o.rock) rockHit(o, b.dmg, b.owner, _v2); else sparks(_v2, b.c, 6); hit = true; break }
     }
     if (hit) { BOLTS.splice(i, 1); continue }
     b.p.addScaledVector(b.d, step);
@@ -961,7 +963,7 @@ function updBolts(dt) {
 }
 
 function shoot(s, aimAt) {
-  const d = s.def, dm = s.player ? d.dmg * (1 + SAVE.upg.gun * .15) : d.dmg * (s.fac === 'dom' ? .75 : .6) * DIFF().dmg;
+  const d = s.def, dm = s.player ? d.dmg * (1 + SAVE.upg.gun * .15 + modPct('gun')) : d.dmg * (s.fac === 'dom' ? .75 : .6) * DIFF().dmg;
   const g = s.guns[s.gunSide = 1 - s.gunSide];
   const p = _v1.copy(g).applyQuaternion(s.q).add(s.pos);
   const dir = _v2;
@@ -982,7 +984,7 @@ const misGeo = new THREE.CylinderGeometry(.25, .35, 2.6, 6); misGeo.rotateX(M.PI
 const misMat = new THREE.MeshStandardMaterial({ color: 0xc8d0d8, metalness: .7, roughness: .4 });
 function fireMissile(s, tgt) {
   const m = new THREE.Mesh(misGeo, misMat); m.position.copy(s.pos).addScaledVector(_v1.copy(UP).applyQuaternion(s.q), -s.h * .4); m.quaternion.copy(s.q); scene.add(m);
-  MISSILES.push({ m, tgt, owner: s, team: s.team, v: s.spd + 60, life: 7, dmg: s.player ? 90 * (1 + SAVE.upg.mis * .2) : 45 * DIFF().dmg, lost: false });
+  MISSILES.push({ m, tgt, owner: s, team: s.team, v: s.spd + 60, life: 7, dmg: s.player ? 90 * (1 + SAVE.upg.mis * .2 + modPct('mis')) : 45 * DIFF().dmg, lost: false });
   sfx('missile', s.player ? .55 : .5, 1, s.player ? null : s.pos);
   if (tgt && tgt.player) { sfx('alarm', .6); HUDS.misWarn = 2 }
 }
@@ -1038,6 +1040,7 @@ function killShip(s, by) {
   if (by && by.player) { HUDS.killMark = .5; addTrauma(.12); sfx('kill', .6, rnd(.9, 1.1)) }
   scene.remove(s.m); const i = SHIPS_LIVE.indexOf(s); if (i >= 0) SHIPS_LIVE.splice(i, 1);
   if (s.player) { playerDied(by); return }
+  if (s.team === 1 && PLAYER && PLAYER.alive && s.pos.distanceTo(PLAYER.pos) < 2500 && GAME.mode !== 'title') lootFor(s);
   if (by && by.player) onKill(s);
   if (GAME.onDeath) GAME.onDeath(s, by);
 }
@@ -1409,6 +1412,7 @@ function hitPart(pt, dmg, by, at) {
     boom(_v1, pt.kind === 'reactor' ? 5 : 2.6, true);
     if (pt.obj) { pt.obj.visible = false }
     if (by && by.player) onPartKill(pt);
+    if (pt.team === 1 && GAME.mode !== 'title') capLoot(pt);
     if (pt.kind === 'shield' && !capShieldsUp(c)) { if (c.bubble) c.bubble.visible = false; GAME.onShieldsDown && GAME.onShieldsDown(c) }
     if (pt.kind === 'reactor') capDie(c, by);
   }
@@ -1502,6 +1506,142 @@ function updCaps(dt) {
 function clearCaps() { for (const c of CAPS) scene.remove(c.g); CAPS.length = 0 }
 
 
+// ================= loot, cargo and mining (Freelancer cargo pods + tractor beam) =================
+const COM = {
+  scrap: { n: 'Salvaged Scrap', p: 45, c: [.75, .7, .62] },
+  alloy: { n: 'Hull Alloys', p: 95, c: [.6, .75, .9] },
+  arms: { n: 'Light Arms', p: 170, c: [1, .55, .3] },
+  parts: { n: 'Engine Parts', p: 230, c: [1, .75, .3] },
+  data: { n: 'Encrypted Data', p: 420, c: [.75, .5, 1] },
+  iron: { n: 'Iron Ore', p: 30, c: [.7, .55, .45] },
+  nio: { n: 'Niobium', p: 115, c: [.5, .85, .95] },
+  gold: { n: 'Gold', p: 260, c: [1, .85, .3] },
+  crys: { n: 'Void Crystals', p: 480, c: [.7, .4, 1] },
+  food: { n: 'Food Rations', p: 60, c: [.6, .9, .5] },
+  med: { n: 'Medical Supplies', p: 140, c: [.9, .95, 1] },
+  lux: { n: 'Luxury Goods', p: 300, c: [1, .5, .8] },
+};
+// what each station pays (multiplier) and sells cheap: trade runs between systems pay off
+const MARKET = {
+  haven_st: { pay: { data: 1.35, crys: 1.2, iron: 1.15, arms: .8 }, sell: { food: .7, med: .85 } },
+  freeport: { pay: { arms: 1.45, parts: 1.3, food: 1.5, med: 1.4 }, sell: { gold: .75, scrap: .6, lux: .8 } },
+  veil_obs: { pay: { crys: 1.6, nio: 1.4, lux: 1.4, med: 1.2 }, sell: { data: .75, food: .8 } },
+};
+const SHIP_CARGO = { striker: 20, bob: 15, dispatcher: 15, challenger: 30, spitfire: 25, executioner: 25, omen: 40, pancake: 60, zenith: 25, insurgent: 50 };
+const RAR = [{ n: 'Common', c: '#d8dee6', v: [.82, .86, .9], k: 4 }, { n: 'Rare', c: '#47a8ff', v: [.28, .6, 1], k: 8 }, { n: 'Epic', c: '#b78bff', v: [.7, .45, 1], k: 13 }, { n: 'Legendary', c: '#ffbf3c', v: [1, .75, .2], k: 20 }];
+const MODS = { gun: 'Gun Coupler', shd: 'Shield Cell', hull: 'Armour Weave', eng: 'Thruster Tuning', mis: 'Warhead Core' };
+const MOD_TXT = { gun: 'damage', shd: 'shields', hull: 'hull', eng: 'speed', mis: 'missile damage' };
+if (!SAVE.cargo) SAVE.cargo = {}; if (!SAVE.mods) SAVE.mods = {};
+const modPct = k => SAVE.mods[k] ? SAVE.mods[k].pct / 100 : 0;
+const cargoUsed = () => Object.values(SAVE.cargo).reduce((a, b) => a + b, 0);
+const cargoCap = () => SHIP_CARGO[SAVE.ship] || 20;
+
+// ----- pods -----
+const PODS = [];
+const podGeo = new THREE.CylinderGeometry(1.1, 1.1, 2.6, 10); const bandGeo = new THREE.TorusGeometry(1.15, .18, 6, 16);
+const podMat = new THREE.MeshStandardMaterial({ color: 0x8a96a8, metalness: .8, roughness: .35 });
+const bandMats = {};
+function bandMat(c) { const k = c.join(); return bandMats[k] || (bandMats[k] = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]).multiplyScalar(2), toneMapped: false })) }
+function dropPod(p, kind, data) {
+  if (PODS.length > 50) { const o = PODS.shift(); scene.remove(o.m) }
+  const c = kind === 'mod' ? RAR[data.tier].v : kind === 'cash' ? [1, .85, .25] : COM[data.k].c;
+  const g = new THREE.Group(); const body = new THREE.Mesh(podGeo, podMat); g.add(body);
+  for (const y of [-.7, .7]) { const b = new THREE.Mesh(bandGeo, bandMat(c)); b.rotation.x = M.PI / 2; b.position.y = y; g.add(b) }
+  g.scale.setScalar(kind === 'mod' ? 1.5 : 1.1); g.position.copy(p).add(_v1.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)));
+  scene.add(g);
+  PODS.push({ m: g, kind, data, c, v: V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(rnd(4, 14)), spin: V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), life: 120, pull: false });
+}
+function lootFor(s) {
+  const fac = s.fac, n = fac === 'dom' ? 2 : 1 + (M.random() < .5 ? 1 : 0);
+  if (M.random() < .55) dropPod(s.pos, 'cash', { v: M.round(rnd(60, 160) / 10) * 10 });
+  const tbl = fac === 'dom' ? ['alloy', 'alloy', 'data', 'parts'] : ['scrap', 'scrap', 'arms', 'parts', 'alloy'];
+  for (let i = 0; i < n; i++) dropPod(s.pos, 'com', { k: pick(tbl), q: 1 + M.floor(M.random() * 3) });
+  if (M.random() < (fac === 'dom' ? .14 : .09)) dropPod(s.pos, 'mod', rollMod(0));
+}
+function rollMod(boost) {
+  const r = M.random() + boost; const tier = r > 1.12 ? 3 : r > .93 ? 2 : r > .65 ? 1 : 0;
+  const k = pick(Object.keys(MODS)); const pct = RAR[tier].k + M.floor(rnd(0, 3));
+  return { k, tier, pct, name: `${RAR[tier].n} ${MODS[k]}` };
+}
+function capLoot(pt) {
+  capWorld(pt.cap, pt.off, _v2);
+  const n = pt.kind === 'reactor' ? 10 : pt.kind === 'shield' ? 5 : 3;
+  for (let i = 0; i < n; i++) dropPod(_v2, 'com', { k: pick(['alloy', 'parts', 'data', 'data', 'arms']), q: 2 + M.floor(M.random() * 4) });
+  if (pt.kind !== 'turret') dropPod(_v2, 'mod', rollMod(pt.kind === 'reactor' ? .55 : .3));
+  dropPod(_v2, 'cash', { v: pt.kind === 'reactor' ? 2500 : pt.kind === 'shield' ? 800 : 300 });
+}
+const tractorLine = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: new THREE.Color(.3, 1, .85).multiplyScalar(1.6), transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+tractorLine.frustumCulled = false; scene.add(tractorLine);
+const trBuf = new Float32Array(16 * 6); tractorLine.geometry.setAttribute('position', new THREE.BufferAttribute(trBuf, 3).setUsage(THREE.DynamicDrawUsage));
+let tractorSndT = 0;
+function updPods(dt) {
+  const P = PLAYER && PLAYER.alive ? PLAYER : null; let lines = 0;
+  for (let i = PODS.length - 1; i >= 0; i--) {
+    const o = PODS[i]; o.life -= dt;
+    o.m.rotation.x += o.spin.x * dt; o.m.rotation.y += o.spin.y * dt;
+    if (P) {
+      const d = o.m.position.distanceTo(P.pos);
+      const full = o.kind === 'com' && cargoUsed() >= cargoCap();
+      if (!o.pull && d < 260 + SAVE.upg.eng * 20 && !full) { o.pull = true; if (tractorSndT <= 0) { sfx('tractor', .35); tractorSndT = 1.2 } }
+      if (o.pull) {
+        _v1.copy(P.pos).sub(o.m.position).normalize(); o.v.lerp(_v1.multiplyScalar(60 + (260 - M.min(260, d)) * 1.2 + P.spd), 1 - M.exp(-dt * 4));
+        if (lines < 16) { trBuf.set([P.pos.x, P.pos.y - P.h * .3, P.pos.z, o.m.position.x, o.m.position.y, o.m.position.z], lines * 6); lines++ }
+        if (d < P.r + 3) { collect(o); scene.remove(o.m); PODS.splice(i, 1); continue }
+      } else o.v.multiplyScalar(M.exp(-dt * .4));
+      if (full && d < 200 && !o.warned) { o.warned = true; banner('Cargo Hold Full', 'Sell at a station or upgrade your ship') }
+    }
+    o.m.position.addScaledVector(o.v, dt);
+    if (M.random() < dt * 3) emit(o.m.position, null, .5, 3.5, 5, [o.c[0] * .9, o.c[1] * .9, o.c[2] * .9], .5);
+    if (o.life <= 0) { scene.remove(o.m); PODS.splice(i, 1) }
+  }
+  // ore-rich rocks glint with their ore colour so you can spot them
+  if (P && CUR) for (const F of CUR.fields) { if (F.f.pos.distanceToSquared(P.pos) > (F.f.r + 1800) ** 2) continue; for (const rk of F.rocks) { if (!rk.rich || rk.gone || M.random() > dt * 5) continue; if (rk.p.distanceToSquared(P.pos) > 1500 * 1500) continue; _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rk.s * .95).add(rk.p); emit(_v2, null, rnd(.4, .9), rk.s * .12, rk.s * .2, [rk.richC[0] * 2, rk.richC[1] * 2, rk.richC[2] * 2], 1) } }
+  tractorSndT -= dt;
+  tractorLine.geometry.setDrawRange(0, lines * 2); tractorLine.geometry.attributes.position.needsUpdate = true; tractorLine.material.opacity = .45 + .25 * M.sin(performance.now() / 70);
+}
+function collect(o) {
+  sfx('pickup', .5, rnd(.95, 1.08));
+  if (o.kind === 'cash') { SAVE.cash += o.data.v; feed(`<b>+${o.data.v} cr</b> Credit chip`) }
+  else if (o.kind === 'com') { const room = cargoCap() - cargoUsed(), q = M.min(room, o.data.q); if (q > 0) { SAVE.cargo[o.data.k] = (SAVE.cargo[o.data.k] || 0) + q; feed(`<b>+${q}</b> ${COM[o.data.k].n}`) } }
+  else if (o.kind === 'mod') {
+    const m = o.data, cur = SAVE.mods[m.k];
+    if (!cur || m.pct > cur.pct) { SAVE.mods[m.k] = m; banner(`${m.name}`, `Equipped: +${m.pct}% ${MOD_TXT[m.k]}`); sfx('alert', .55); say('mod'); applyMods() }
+    else { const v = 150 * (m.tier + 1); SAVE.cash += v; feed(`<b>+${v} cr</b> Sold spare ${m.name}`) }
+  }
+  save();
+}
+function applyMods() { if (!PLAYER) return; const st = playerStats(); const f = PLAYER.hp / PLAYER.hpMax; PLAYER.shMax = st.sh; PLAYER.hpMax = st.hp; PLAYER.hp = M.min(st.hp, st.hp * f) }
+function clearPods() { for (const o of PODS) scene.remove(o.m); PODS.length = 0 }
+
+// ----- mining: shoot asteroids; ore-rich rocks glow and drop the good stuff -----
+const ORE = { 'Kessler Belt': ['iron', 'iron', 'nio'], 'Ember Field': ['nio', 'gold', 'iron'], 'Slag Drift': ['iron', 'gold'], 'Shroud Rocks': ['nio', 'crys', 'crys'], 'Debris Field': ['scrap', 'alloy'] };
+function rockHit(o, dmg, by, at) {
+  const rk = o.rock; if (!rk || rk.gone) return;
+  sparks(at, rk.rich ? rk.richC : [1, .8, .55], 6); puff(at, [.35, .3, .26], 4, .8, 6);
+  if (!by || !by.player) return;
+  rk.hp = (rk.hp ?? rk.s * (rk.rich ? 5 : 3.2)) - dmg;
+  if (rk.hp > 0) { if (M.random() < .25) sfx('hull', .3, .6, at, .1); return }
+  rk.gone = true; rk.alive = false; o.r = 0;
+  _m1.compose(rk.p, rk.q, _v1.set(0, 0, 0)); rk.im.setMatrixAt(rk.i, _m1); rk.im.instanceMatrix.needsUpdate = true;
+  for (let i = 0; i < 26; i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(10, 40)); emit(rk.p, _v2, rnd(1, 2.4), rnd(4, 9) * rk.s / 30, rnd(10, 18) * rk.s / 30, [.4, .34, .28], .6, .6) }
+  sparks(rk.p, [1, .8, .5], 20); sfx('crash', .6, .7, rk.p);
+  const tbl = ORE[rk.field] || ['iron'], n = M.max(1, M.round(rk.s / 18)) + (rk.rich ? 2 : 0);
+  for (let i = 0; i < n; i++) { const k = rk.rich && M.random() < .6 ? tbl[tbl.length - 1] : pick(tbl); dropPod(rk.p, 'com', { k, q: 1 + M.floor(M.random() * (rk.rich ? 4 : 2)) }) }
+  if (rk.rich && M.random() < .12) dropPod(rk.p, 'mod', rollMod(.1));
+  if (rk === GAME.tgt) GAME.tgt = null;
+  say('mine');
+}
+function markRich(F) { // ~15% of rocks carry glowing ore veins
+  const tbl = ORE[F.f.name] || ['iron'], rc = COM[tbl[tbl.length - 1]].c;
+  for (const rk of F.rocks) { rk.field = F.f.name; if (M.random() < .15) { rk.rich = true; rk.richC = rc; rk.im.setColorAt(rk.i, new THREE.Color(rc[0] * 1.6 + .4, rc[1] * 1.6 + .4, rc[2] * 1.6 + .4)) } else rk.im.setColorAt(rk.i, new THREE.Color(1, 1, 1)) }
+  for (const rk of F.rocks) if (rk.im.instanceColor) rk.im.instanceColor.needsUpdate = true;
+}
+
+
+// ================= co-pilot voice (filled in by the voice pack) =================
+function say(k) { }
+
+
 // ================= game state =================
 const GAME = { mode: 'title', lane: null, jump: null, dock: null, ap: null, wp: null, combatT: 0, mood: 'calm', god: false, aggro: 1, misRate: 1, leash: null, capPartsFor: null, capAvoid, frontWon: 0, encT: 40, battle: null, paused: false, frozen: false, spawnT: 0, deadT: 0, lastSt: null, tut: 0 };
 const HUDS = { misWarn: 0, dmgFlash: 0, hitMark: 0, shielded: 0 };
@@ -1509,7 +1649,7 @@ let camPos = V3(), camVel = V3(), camQ = new THREE.Quaternion(), camFov = 68;
 
 function playerStats() {
   const d = SHIPS[SAVE.ship], u = SAVE.upg;
-  return { sh: d.sh * (1 + u.shd * .15), hp: d.hp * (1 + u.hull * .15), mis: d.mis + (u.mis >= 3 ? 1 : 0) + (u.mis >= 5 ? 1 : 0) };
+  return { sh: d.sh * (1 + u.shd * .15 + modPct('shd')), hp: d.hp * (1 + u.hull * .15 + modPct('hull')), mis: d.mis + (u.mis >= 3 ? 1 : 0) + (u.mis >= 5 ? 1 : 0) };
 }
 function spawnPlayer(pos, look, spd) {
   if (PLAYER && PLAYER.alive) removeShip(PLAYER);
@@ -1524,7 +1664,7 @@ function spawnPlayer(pos, look, spd) {
 }
 function snapCam() { if (!PLAYER) return; camQ.copy(PLAYER.q); camPos.copy(_v1.set(0, PLAYER.h * 1.2 + 3, -(PLAYER.l * 1.9 + 8)).applyQuaternion(PLAYER.q).add(PLAYER.pos)); camVel.set(0, 0, 0) }
 
-function clearShips() { for (const s of [...SHIPS_LIVE]) removeShip(s); for (const m of MISSILES) scene.remove(m.m); MISSILES.length = 0; BOLTS.length = 0; clearCaps(); PLAYER = null }
+function clearShips() { clearPods(); for (const s of [...SHIPS_LIVE]) removeShip(s); for (const m of MISSILES) scene.remove(m.m); MISSILES.length = 0; BOLTS.length = 0; clearCaps(); PLAYER = null }
 
 // ================= systems: enter, spawn life =================
 function enterSystem(id, how) {
@@ -1874,9 +2014,9 @@ function updPlayer(dt) {
   // targeting
   if (PRESS.has('tgt')) cycleTarget();
   if (GAME.tgt && (GAME.tgt.alive === false || (GAME.tgt.pos || GAME.tgt.wpos).distanceTo(P.pos) > 5000)) GAME.tgt = null;
-  if (!GAME.tgt || GAME.tgtAuto) autoTarget();
+  if (!GAME.tgt || (GAME.tgtAuto && !GAME.tgt.isRock)) autoTarget();
   // tap to target
-  if (tapAt) { let best = null, bd = 70; for (const t of targetables()) { const [x, y, on] = proj(t.pos || t.wpos); if (!on) continue; const d = M.hypot(x - tapAt[0], y - tapAt[1]); if (d < bd) { bd = d; best = t } } if (best) { GAME.tgt = best; GAME.tgtAuto = false; sfx('click', .45) } tapAt = null }
+  if (tapAt) { let best = null, bd = 70; for (const t of targetables(true)) { const [x, y, on] = proj(t.pos || t.wpos); if (!on) continue; const d = M.hypot(x - tapAt[0], y - tapAt[1]); if (d < bd) { bd = d; best = t } } if (best) { GAME.tgt = best; GAME.tgtAuto = false; sfx('click', .45) } tapAt = null }
   // auto fire: guns open up whenever the target sits in your sights
   P.autoF = false;
   if (SAVE.set.auto && GAME.tgt && !IN.fire) { const lp = leadPoint(GAME.tgt); _v1.copy(lp).sub(P.pos); const d = _v1.length(); if (d < 1350 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.075)) { IN.fire = true; P.autoF = true } }
@@ -1910,7 +2050,7 @@ function updPlayer(dt) {
       _v1.copy(P.pos).sub(o.pos); const flat = M.hypot(_v1.x, _v1.z); if (flat < 1) continue; _v2.set(_v1.x / flat * 300, 0, _v1.z / flat * 300).add(o.pos);
       const d = P.pos.distanceTo(_v2); if (d < 26 + P.r) bump(P, _v2, 26 + P.r, d); continue;
     }
-    if (o.gate) continue;
+    if (o.gate || (o.rock && o.rock.gone)) continue;
     const d = P.pos.distanceTo(o.pos); if (d < rr) bump(P, o.pos, rr, d);
   }
   capCollide(P);
@@ -1932,13 +2072,14 @@ function leadPoint(t) {
   const tp = t.pos || t.wpos, tv = t.vel || _v3.set(0, 0, 0), d = tp.distanceTo(PLAYER.pos), tof = d / (BOLT_V + PLAYER.spd);
   return _v2.copy(tp).addScaledVector(tv, tof).clone();
 }
-function targetables() {
+function targetables(rocks) {
   const out = SHIPS_LIVE.filter(s => s.team === 1 && s.alive);
+  if (rocks && CUR) for (const F of CUR.fields) for (const rk of F.rocks) if (rk.rich && !rk.gone && rk.p.distanceToSquared(PLAYER.pos) < 1600 * 1600) out.push(rk);
   for (const c of CAPS) if (c.team === 1 && c.alive && !c.dying) for (const p of c.parts) if (p.alive && !(p.kind === 'reactor' && capShieldsUp(c))) { capWorld(c, p.off, p.wpos); out.push(p) }
   return out;
 }
 function cycleTarget() {
-  const fw = fwdOf(PLAYER, _v4).clone(), list = targetables().map(t => { const tp = t.pos || t.wpos; _v1.copy(tp).sub(PLAYER.pos); const d = _v1.length(); return { t, a: M.acos(clamp(fw.dot(_v1.divideScalar(d)), -1, 1)) + d / 8000 } }).sort((a, b) => a.a - b.a);
+  const fw = fwdOf(PLAYER, _v4).clone(), list = targetables(true).map(t => { const tp = t.pos || t.wpos; _v1.copy(tp).sub(PLAYER.pos); const d = _v1.length(); return { t, a: M.acos(clamp(fw.dot(_v1.divideScalar(d)), -1, 1)) + d / 8000 } }).sort((a, b) => a.a - b.a);
   if (!list.length) { GAME.tgt = null; return }
   const i = list.findIndex(o => o.t === GAME.tgt); GAME.tgt = list[(i + 1) % list.length].t; GAME.tgtAuto = false; sfx('click', .45);
 }
@@ -1995,7 +2136,7 @@ function updHud(dt) {
   if (hudT <= 0) {
     hudT = .15;
     $('cash').textContent = fmt(SAVE.cash) + ' cr';
-    $('kMis').textContent = P.misN; $('kNano').textContent = SAVE.nano; $('kBat').textContent = SAVE.bat;
+    $('kMis').textContent = P.misN; $('kCar').textContent = cargoUsed() + '/' + cargoCap(); $('kNano').textContent = SAVE.nano; $('kBat').textContent = SAVE.bat;
     $('bMisN').textContent = P.misN; $('bRepN').textContent = SAVE.nano + SAVE.bat;
     const sp = $('spd'); sp.innerHTML = `${M.round(P.vel.length())}<small>M/S${GAME.lane ? ' · LANE' : P.cruise === 2 ? ' · CRUISE' : P.cruise === 1 ? ' · CHARGING' : ''}</small>`; sp.classList.toggle('cruise', P.cruise > 0 || !!GAME.lane);
     $('bCruise').classList.toggle('on', P.cruise > 0); $('bEvade').classList.toggle('cd', P.evadeCd > 0); $('bMis').classList.toggle('cd', P.misN <= 0); $('bMis').classList.toggle('lock', P.lockT >= 1); $('afire').classList.toggle('on', !!P.autoF);
@@ -2097,7 +2238,7 @@ function drawOverlay() {
       if (P.lockT > 0) { const lk = M.min(1, P.lockT); oc.strokeStyle = lk >= 1 ? '#ff2a2a' : '#ffbf3c'; oc.beginPath(); oc.arc(x, y, r + 26 * (1 - lk) + 6, 0, TAU); oc.stroke(); if (lk >= 1) { oc.fillStyle = '#ff2a2a'; oc.font = '400 12px "Russo One"'; oc.fillText('LOCKED', x, y + r + 34) } }
       // name and bars
       oc.font = '600 12px Barlow'; oc.fillStyle = '#fff';
-      const nm = t.pos ? t.name : t.kind === 'turret' ? 'Turret' : t.kind === 'shield' ? 'Shield Generator' : 'Reactor';
+      const nm = t.isRock ? t.name : t.pos ? t.name : t.kind === 'turret' ? 'Turret' : t.kind === 'shield' ? 'Shield Generator' : 'Reactor';
       oc.fillText(`${nm} · ${fmtD(d)}`, x, y - r - 18);
       if (t.shMax) { oc.fillStyle = '#0009'; oc.fillRect(x - 30, y - r - 13, 60, 7); oc.fillStyle = '#5fe0ff'; oc.fillRect(x - 30, y - r - 13, 60 * t.sh / t.shMax, 3); oc.fillStyle = '#8ff0b0'; oc.fillRect(x - 30, y - r - 9, 60 * M.max(0, t.hp) / t.hpMax, 3) }
       // lead pip: aim here
@@ -2253,6 +2394,16 @@ function stTabSet(t) {
     const cost = l => [2000, 4500, 8000, 13000, 21000][l];
     B.innerHTML = `<div class="upg">${U.map(([k, n, d]) => { const l = SAVE.upg[k]; return `<div class="up"><h3>${n}<span class="mut">Lv ${l}/5</span></h3><div class="pips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><p>${d}</p>${l < 5 ? `<button class="btn sm am" data-k="${k}" ${SAVE.cash < cost(l) ? 'disabled' : ''}>Upgrade · ${fmt(cost(l))} cr</button>` : '<button class="btn sm alt" disabled>Maxed</button>'}</div>` }).join('')}</div><p class="mut" style="font-size:13px;margin-top:10px">Upgrades belong to you, not the ship, so they carry over when you buy a new one.</p>`;
     B.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, c = cost(SAVE.upg[k]); if (SAVE.cash < c) return; SAVE.cash -= c; SAVE.upg[k]++; save(); sfx('alert', .5); stTabSet('upg') });
+  } else if (t === 'trade') {
+    const mk = MARKET[STN.st.id] || { pay: {}, sell: {} }, price = (k, sell) => M.round(COM[k].p * (sell ? (mk.sell[k] || 1.25) : (mk.pay[k] || 1)));
+    const have = Object.entries(SAVE.cargo).filter(([, q]) => q > 0);
+    const tot = have.reduce((a, [k, q]) => a + price(k) * q, 0);
+    B.innerHTML = `<div class="grid2"><div class="mis"><h3>Sell Cargo <span class="mut" style="font-family:Barlow;font-size:13px">· Hold ${cargoUsed()}/${cargoCap()}</span></h3>${have.length ? have.map(([k, q]) => `<div class="kv"><span>${COM[k].n} ×${q}${(mk.pay[k] || 1) > 1.1 ? ' <span class="grn">▲ high demand</span>' : (mk.pay[k] || 1) < .95 ? ' <span class="red">▼</span>' : ''}</span><span><b class="am">${price(k)} cr</b> <button class="btn sm alt" data-sell="${k}">Sell</button></span></div>`).join('') + `<div class="row"><span class="pay">${fmt(tot)} cr</span><button class="btn sm am" id="sellAll">Sell All</button></div>` : '<p>Your hold is empty. Loot wrecks and mine asteroids, then sell here.</p>'}</div>
+    <div class="mis"><h3>Buy Goods</h3><p>Cheap here. Sell them in another system for a profit.</p>${Object.keys(mk.sell).map(k => `<div class="kv"><span>${COM[k].n}</span><span><b class="am">${price(k, 1)} cr</b> <button class="btn sm alt" data-buy="${k}" ${SAVE.cash < price(k, 1) || cargoUsed() >= cargoCap() ? 'disabled' : ''}>Buy 1</button> <button class="btn sm alt" data-buy5="${k}" ${SAVE.cash < price(k, 1) * 5 || cargoUsed() + 5 > cargoCap() ? 'disabled' : ''}>Buy 5</button></span></div>`).join('')}</div></div>`;
+    const sellK = (k, q) => { SAVE.cash += price(k) * q; SAVE.cargo[k] -= q; if (SAVE.cargo[k] <= 0) delete SAVE.cargo[k]; save(); sfx('pickup', .5) };
+    B.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => { sellK(b.dataset.sell, SAVE.cargo[b.dataset.sell]); stTabSet('trade') });
+    const sa = $('sellAll'); if (sa) sa.onclick = () => { for (const [k, q] of have) sellK(k, q); say('sold'); stTabSet('trade') };
+    B.querySelectorAll('[data-buy],[data-buy5]').forEach(b => b.onclick = () => { const k = b.dataset.buy || b.dataset.buy5, q = b.dataset.buy5 ? 5 : 1; if (SAVE.cash < price(k, 1) * q || cargoUsed() + q > cargoCap()) return; SAVE.cash -= price(k, 1) * q; SAVE.cargo[k] = (SAVE.cargo[k] || 0) + q; save(); sfx('click', .5); stTabSet('trade') });
   } else if (t === 'sup') {
     const row = (k, n, d, price) => `<div class="up"><h3>${n}<span class="mut">${SAVE[k]}/6</span></h3><p>${d}</p><button class="btn sm am" data-s="${k}" data-p="${price}" ${SAVE.cash < price || SAVE[k] >= 6 ? 'disabled' : ''}>Buy · ${price} cr</button></div>`;
     B.innerHTML = `<div class="upg">${row('nano', 'Nanobots', 'Repair half your hull in flight. Press Repair.', 300)}${row('bat', 'Shield Batteries', 'Refill your shields in flight. Used when the hull is fine.', 250)}<div class="up"><h3>Repairs</h3><p>Your ship is fully repaired and re-armed for free every time you dock.</p></div></div>`;
@@ -2277,7 +2428,7 @@ function yardShow() {
   $('yNm').textContent = d.name; $('yCl').textContent = d.cls + (cur ? ' · Flying' : owned ? ' · Owned' : '');
   const mx = { spd: 155, trn: 2.3, sh: 330, hp: 370, dmg: 21, mis: 5 }, me = SHIPS[SAVE.ship];
   const bar = (n, v, m, mine) => `<div class="st"><span>${n}</span><div class="tr"><i style="width:${v / m * 100}%"></i>${!cur ? `<s style="left:${M.min(v, mine) / m * 100}%;width:${M.abs(v - mine) / m * 100}%;background:${v > mine ? 'var(--grn)' : 'var(--red)'}"></s>` : ''}</div><b>${v}</b></div>`;
-  $('yStats').innerHTML = `<p class="mut" style="margin:0 0 6px;font-size:14px">${d.blurb}</p>${bar('Speed', d.spd, mx.spd, me.spd)}${bar('Agility', +(d.trn * 10).toFixed(0), mx.trn * 10, +(me.trn * 10).toFixed(0))}${bar('Shields', d.sh, mx.sh, me.sh)}${bar('Hull', d.hp, mx.hp, me.hp)}${bar('Guns', d.dmg, mx.dmg, me.dmg)}${bar('Missiles', d.mis, mx.mis, me.mis)}
+  $('yStats').innerHTML = `<p class="mut" style="margin:0 0 6px;font-size:14px">${d.blurb}</p>${bar('Speed', d.spd, mx.spd, me.spd)}${bar('Agility', +(d.trn * 10).toFixed(0), mx.trn * 10, +(me.trn * 10).toFixed(0))}${bar('Shields', d.sh, mx.sh, me.sh)}${bar('Hull', d.hp, mx.hp, me.hp)}${bar('Guns', d.dmg, mx.dmg, me.dmg)}${bar('Missiles', d.mis, mx.mis, me.mis)}${bar('Cargo', SHIP_CARGO[k], 60, SHIP_CARGO[SAVE.ship])}
     <div style="margin-top:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${cur ? '<button class="btn alt sm" disabled>Current Ship</button>' : owned ? '<button class="btn sm" id="yUse">Fly This Ship</button>' : `<span class="am rz" style="font-size:18px">${fmt(d.price)} cr</span><button class="btn am sm" id="yBuy" ${SAVE.cash < d.price ? 'disabled' : ''}>Buy</button>`}</div>`;
   const u = $('yUse'); if (u) u.onclick = () => { SAVE.ship = k; save(); sfx('alert', .5); yardShow() };
   const b = $('yBuy'); if (b) b.onclick = () => { if (SAVE.cash < d.price) return; dialog('Buy ' + d.name + '?', `<p>${fmt(d.price)} credits. You keep your current ships and upgrades.</p>`, [['Buy', 'am', () => { SAVE.cash -= d.price; SAVE.owned.push(k); SAVE.ship = k; save(); sfx('alert', .6); stTabSet('yard') }], ['Cancel', 'alt']]) };
@@ -2516,7 +2667,7 @@ function step(dt) {
   for (let i = SHIPS_LIVE.length - 1; i >= 0; i--) { const s = SHIPS_LIVE[i]; if (!s.player && s.ai) { aiThink(s, dt); if (GAME.battle) capCollide(s) } s.hitT && (s.hitT = M.max(0, s.hitT - dt)); if (!s.player && s.shT !== undefined) { s.shT -= dt; if (s.shT <= 0 && s.sh < s.shMax) s.sh = M.min(s.shMax, s.sh + s.shMax * .08 * dt) } }
   flameBegin(); for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) } flameEnd(dt); trailsDraw();
   updBattle(dt); updCaps(dt); updTurrets(dt);
-  updBolts(dt); updMissiles(dt); updFx(dt);
+  updBolts(dt); updMissiles(dt); updFx(dt); updPods(dt);
   if (GAME.mode === 'camp') { updMission(dt); updEncounters(dt) }
   if (GAME.mode !== 'title') updWaypoint(dt); else beacon.visible = false;
   if (GAME.jump) updJump(dt);

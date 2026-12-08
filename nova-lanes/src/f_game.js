@@ -6,7 +6,7 @@ let camPos = V3(), camVel = V3(), camQ = new THREE.Quaternion(), camFov = 68;
 
 function playerStats() {
   const d = SHIPS[SAVE.ship], u = SAVE.upg;
-  return { sh: d.sh * (1 + u.shd * .15), hp: d.hp * (1 + u.hull * .15), mis: d.mis + (u.mis >= 3 ? 1 : 0) + (u.mis >= 5 ? 1 : 0) };
+  return { sh: d.sh * (1 + u.shd * .15 + modPct('shd')), hp: d.hp * (1 + u.hull * .15 + modPct('hull')), mis: d.mis + (u.mis >= 3 ? 1 : 0) + (u.mis >= 5 ? 1 : 0) };
 }
 function spawnPlayer(pos, look, spd) {
   if (PLAYER && PLAYER.alive) removeShip(PLAYER);
@@ -21,7 +21,7 @@ function spawnPlayer(pos, look, spd) {
 }
 function snapCam() { if (!PLAYER) return; camQ.copy(PLAYER.q); camPos.copy(_v1.set(0, PLAYER.h * 1.2 + 3, -(PLAYER.l * 1.9 + 8)).applyQuaternion(PLAYER.q).add(PLAYER.pos)); camVel.set(0, 0, 0) }
 
-function clearShips() { for (const s of [...SHIPS_LIVE]) removeShip(s); for (const m of MISSILES) scene.remove(m.m); MISSILES.length = 0; BOLTS.length = 0; clearCaps(); PLAYER = null }
+function clearShips() { clearPods(); for (const s of [...SHIPS_LIVE]) removeShip(s); for (const m of MISSILES) scene.remove(m.m); MISSILES.length = 0; BOLTS.length = 0; clearCaps(); PLAYER = null }
 
 // ================= systems: enter, spawn life =================
 function enterSystem(id, how) {

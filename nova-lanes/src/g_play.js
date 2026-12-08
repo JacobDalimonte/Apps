@@ -46,9 +46,9 @@ function updPlayer(dt) {
   // targeting
   if (PRESS.has('tgt')) cycleTarget();
   if (GAME.tgt && (GAME.tgt.alive === false || (GAME.tgt.pos || GAME.tgt.wpos).distanceTo(P.pos) > 5000)) GAME.tgt = null;
-  if (!GAME.tgt || GAME.tgtAuto) autoTarget();
+  if (!GAME.tgt || (GAME.tgtAuto && !GAME.tgt.isRock)) autoTarget();
   // tap to target
-  if (tapAt) { let best = null, bd = 70; for (const t of targetables()) { const [x, y, on] = proj(t.pos || t.wpos); if (!on) continue; const d = M.hypot(x - tapAt[0], y - tapAt[1]); if (d < bd) { bd = d; best = t } } if (best) { GAME.tgt = best; GAME.tgtAuto = false; sfx('click', .45) } tapAt = null }
+  if (tapAt) { let best = null, bd = 70; for (const t of targetables(true)) { const [x, y, on] = proj(t.pos || t.wpos); if (!on) continue; const d = M.hypot(x - tapAt[0], y - tapAt[1]); if (d < bd) { bd = d; best = t } } if (best) { GAME.tgt = best; GAME.tgtAuto = false; sfx('click', .45) } tapAt = null }
   // auto fire: guns open up whenever the target sits in your sights
   P.autoF = false;
   if (SAVE.set.auto && GAME.tgt && !IN.fire) { const lp = leadPoint(GAME.tgt); _v1.copy(lp).sub(P.pos); const d = _v1.length(); if (d < 1350 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.075)) { IN.fire = true; P.autoF = true } }
@@ -82,7 +82,7 @@ function updPlayer(dt) {
       _v1.copy(P.pos).sub(o.pos); const flat = M.hypot(_v1.x, _v1.z); if (flat < 1) continue; _v2.set(_v1.x / flat * 300, 0, _v1.z / flat * 300).add(o.pos);
       const d = P.pos.distanceTo(_v2); if (d < 26 + P.r) bump(P, _v2, 26 + P.r, d); continue;
     }
-    if (o.gate) continue;
+    if (o.gate || (o.rock && o.rock.gone)) continue;
     const d = P.pos.distanceTo(o.pos); if (d < rr) bump(P, o.pos, rr, d);
   }
   capCollide(P);
@@ -104,13 +104,14 @@ function leadPoint(t) {
   const tp = t.pos || t.wpos, tv = t.vel || _v3.set(0, 0, 0), d = tp.distanceTo(PLAYER.pos), tof = d / (BOLT_V + PLAYER.spd);
   return _v2.copy(tp).addScaledVector(tv, tof).clone();
 }
-function targetables() {
+function targetables(rocks) {
   const out = SHIPS_LIVE.filter(s => s.team === 1 && s.alive);
+  if (rocks && CUR) for (const F of CUR.fields) for (const rk of F.rocks) if (rk.rich && !rk.gone && rk.p.distanceToSquared(PLAYER.pos) < 1600 * 1600) out.push(rk);
   for (const c of CAPS) if (c.team === 1 && c.alive && !c.dying) for (const p of c.parts) if (p.alive && !(p.kind === 'reactor' && capShieldsUp(c))) { capWorld(c, p.off, p.wpos); out.push(p) }
   return out;
 }
 function cycleTarget() {
-  const fw = fwdOf(PLAYER, _v4).clone(), list = targetables().map(t => { const tp = t.pos || t.wpos; _v1.copy(tp).sub(PLAYER.pos); const d = _v1.length(); return { t, a: M.acos(clamp(fw.dot(_v1.divideScalar(d)), -1, 1)) + d / 8000 } }).sort((a, b) => a.a - b.a);
+  const fw = fwdOf(PLAYER, _v4).clone(), list = targetables(true).map(t => { const tp = t.pos || t.wpos; _v1.copy(tp).sub(PLAYER.pos); const d = _v1.length(); return { t, a: M.acos(clamp(fw.dot(_v1.divideScalar(d)), -1, 1)) + d / 8000 } }).sort((a, b) => a.a - b.a);
   if (!list.length) { GAME.tgt = null; return }
   const i = list.findIndex(o => o.t === GAME.tgt); GAME.tgt = list[(i + 1) % list.length].t; GAME.tgtAuto = false; sfx('click', .45);
 }
@@ -167,7 +168,7 @@ function updHud(dt) {
   if (hudT <= 0) {
     hudT = .15;
     $('cash').textContent = fmt(SAVE.cash) + ' cr';
-    $('kMis').textContent = P.misN; $('kNano').textContent = SAVE.nano; $('kBat').textContent = SAVE.bat;
+    $('kMis').textContent = P.misN; $('kCar').textContent = cargoUsed() + '/' + cargoCap(); $('kNano').textContent = SAVE.nano; $('kBat').textContent = SAVE.bat;
     $('bMisN').textContent = P.misN; $('bRepN').textContent = SAVE.nano + SAVE.bat;
     const sp = $('spd'); sp.innerHTML = `${M.round(P.vel.length())}<small>M/S${GAME.lane ? ' · LANE' : P.cruise === 2 ? ' · CRUISE' : P.cruise === 1 ? ' · CHARGING' : ''}</small>`; sp.classList.toggle('cruise', P.cruise > 0 || !!GAME.lane);
     $('bCruise').classList.toggle('on', P.cruise > 0); $('bEvade').classList.toggle('cd', P.evadeCd > 0); $('bMis').classList.toggle('cd', P.misN <= 0); $('bMis').classList.toggle('lock', P.lockT >= 1); $('afire').classList.toggle('on', !!P.autoF);
@@ -269,7 +270,7 @@ function drawOverlay() {
       if (P.lockT > 0) { const lk = M.min(1, P.lockT); oc.strokeStyle = lk >= 1 ? '#ff2a2a' : '#ffbf3c'; oc.beginPath(); oc.arc(x, y, r + 26 * (1 - lk) + 6, 0, TAU); oc.stroke(); if (lk >= 1) { oc.fillStyle = '#ff2a2a'; oc.font = '400 12px "Russo One"'; oc.fillText('LOCKED', x, y + r + 34) } }
       // name and bars
       oc.font = '600 12px Barlow'; oc.fillStyle = '#fff';
-      const nm = t.pos ? t.name : t.kind === 'turret' ? 'Turret' : t.kind === 'shield' ? 'Shield Generator' : 'Reactor';
+      const nm = t.isRock ? t.name : t.pos ? t.name : t.kind === 'turret' ? 'Turret' : t.kind === 'shield' ? 'Shield Generator' : 'Reactor';
       oc.fillText(`${nm} · ${fmtD(d)}`, x, y - r - 18);
       if (t.shMax) { oc.fillStyle = '#0009'; oc.fillRect(x - 30, y - r - 13, 60, 7); oc.fillStyle = '#5fe0ff'; oc.fillRect(x - 30, y - r - 13, 60 * t.sh / t.shMax, 3); oc.fillStyle = '#8ff0b0'; oc.fillRect(x - 30, y - r - 9, 60 * M.max(0, t.hp) / t.hpMax, 3) }
       // lead pip: aim here

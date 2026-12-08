@@ -53,6 +53,7 @@ function hitPart(pt, dmg, by, at) {
     boom(_v1, pt.kind === 'reactor' ? 5 : 2.6, true);
     if (pt.obj) { pt.obj.visible = false }
     if (by && by.player) onPartKill(pt);
+    if (pt.team === 1 && GAME.mode !== 'title') capLoot(pt);
     if (pt.kind === 'shield' && !capShieldsUp(c)) { if (c.bubble) c.bubble.visible = false; GAME.onShieldsDown && GAME.onShieldsDown(c) }
     if (pt.kind === 'reactor') capDie(c, by);
   }

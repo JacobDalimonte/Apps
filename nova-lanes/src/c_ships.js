@@ -115,7 +115,7 @@ function fly(s, pitch, yaw, roll, thr, boost, dt, levelUp) {
   if (s.evadeT > 0) s.rollV = 6.6 * (s.evadeDir || 1);
   _e1.set(-s.pitchV * dt, -s.yawV * dt, s.rollV * dt, 'XYZ'); _q1.setFromEuler(_e1); s.q.multiply(_q1).normalize();
   // speed
-  let top = d.spd * PACE.spd * (1 + (s.player ? SAVE.upg.eng * .05 : 0));
+  let top = d.spd * PACE.spd * (1 + (s.player ? SAVE.upg.eng * .05 + modPct('eng') : 0));
   if (s.cap) top = s.cap;
   let want = top * thr;
   s.boosting = false;
@@ -175,9 +175,9 @@ function updBolts(dt) {
     if (!hit) hit = capHit(b, step);
     // obstacles (stations, gates, big rocks)
     if (!hit) for (let j = 0; j < OBST.length; j++) {
-      const o = OBST[j]; if (o.ring) continue; if (o.rock && o.r < 25) continue;
+      const o = OBST[j]; if (o.ring) continue; if (o.rock && (o.rock.gone || (o.r < 25 && !(b.owner && b.owner.player)))) continue;
       if (M.abs(o.pos.x - b.p.x) > o.r + step || M.abs(o.pos.z - b.p.z) > o.r + step) continue;
-      const t = segSphere(b.p, b.d, step, o.pos, o.r * .9); if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); sparks(_v2, b.c, 6); hit = true; break }
+      const t = segSphere(b.p, b.d, step, o.pos, o.r * .9); if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); if (o.rock) rockHit(o, b.dmg, b.owner, _v2); else sparks(_v2, b.c, 6); hit = true; break }
     }
     if (hit) { BOLTS.splice(i, 1); continue }
     b.p.addScaledVector(b.d, step);
@@ -191,7 +191,7 @@ function updBolts(dt) {
 }
 
 function shoot(s, aimAt) {
-  const d = s.def, dm = s.player ? d.dmg * (1 + SAVE.upg.gun * .15) : d.dmg * (s.fac === 'dom' ? .75 : .6) * DIFF().dmg;
+  const d = s.def, dm = s.player ? d.dmg * (1 + SAVE.upg.gun * .15 + modPct('gun')) : d.dmg * (s.fac === 'dom' ? .75 : .6) * DIFF().dmg;
   const g = s.guns[s.gunSide = 1 - s.gunSide];
   const p = _v1.copy(g).applyQuaternion(s.q).add(s.pos);
   const dir = _v2;
@@ -212,7 +212,7 @@ const misGeo = new THREE.CylinderGeometry(.25, .35, 2.6, 6); misGeo.rotateX(M.PI
 const misMat = new THREE.MeshStandardMaterial({ color: 0xc8d0d8, metalness: .7, roughness: .4 });
 function fireMissile(s, tgt) {
   const m = new THREE.Mesh(misGeo, misMat); m.position.copy(s.pos).addScaledVector(_v1.copy(UP).applyQuaternion(s.q), -s.h * .4); m.quaternion.copy(s.q); scene.add(m);
-  MISSILES.push({ m, tgt, owner: s, team: s.team, v: s.spd + 60, life: 7, dmg: s.player ? 90 * (1 + SAVE.upg.mis * .2) : 45 * DIFF().dmg, lost: false });
+  MISSILES.push({ m, tgt, owner: s, team: s.team, v: s.spd + 60, life: 7, dmg: s.player ? 90 * (1 + SAVE.upg.mis * .2 + modPct('mis')) : 45 * DIFF().dmg, lost: false });
   sfx('missile', s.player ? .55 : .5, 1, s.player ? null : s.pos);
   if (tgt && tgt.player) { sfx('alarm', .6); HUDS.misWarn = 2 }
 }
@@ -268,6 +268,7 @@ function killShip(s, by) {
   if (by && by.player) { HUDS.killMark = .5; addTrauma(.12); sfx('kill', .6, rnd(.9, 1.1)) }
   scene.remove(s.m); const i = SHIPS_LIVE.indexOf(s); if (i >= 0) SHIPS_LIVE.splice(i, 1);
   if (s.player) { playerDied(by); return }
+  if (s.team === 1 && PLAYER && PLAYER.alive && s.pos.distanceTo(PLAYER.pos) < 2500 && GAME.mode !== 'title') lootFor(s);
   if (by && by.player) onKill(s);
   if (GAME.onDeath) GAME.onDeath(s, by);
 }
