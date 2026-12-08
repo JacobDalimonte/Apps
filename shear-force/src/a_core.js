@@ -52,8 +52,8 @@ function toScreen(cx, cy) { return turned ? { x: cy, y: SH - cx } : { x: cx, y: 
 
 // ---- audio (pre-rendered files, iOS-safe unlock) ----
 const AC = window.AudioContext || window.webkitAudioContext; let actx = null, sfxBus, musBus; const BUF = {};
-const SFX_LIST = ['shot', 'eshot', 'mg', 'shotgun', 'reload', 'empty', 'ric1', 'ric2', 'glass', 'boom', 'boom2', 'alert', 'coin', 'power', 'woosh', 'clip', 'baa', 'baa_hurt', 'baa_down', 'yelp1', 'yelp2', 'yelp3', 'howl', 'music_stage', 'music_boss', 'music_title'];
-const LOOPS = { music_stage: 27.826, music_boss: 12.8, music_title: 17.4545 };
+const SFX_LIST = ['pistol', 'pistol2', 'shotgun', 'smg', 'ricochet', 'metalhit', 'bodyhit', 'bodyhit2', 'magin', 'pump', 'alienshot', 'robotshot', 'pulse', 'flyby', 'boom', 'carboom', 'glass', 'roar', 'ship', 'growl', 'poweron', 'splat', 'city', 'click', 'confirm', 'drop', 'whoosh'];
+const LOOPS = { city: 44.9 };
 function audioInit() {
   if (actx) return; try { actx = new AC() } catch (e) { return }
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch (e) { }
@@ -67,7 +67,7 @@ let soundsP = null;
 function ensureSounds(onp) {
   if (soundsP) return soundsP; audioInit(); let done = 0;
   soundsP = Promise.all(SFX_LIST.map(async n => {
-    try { const ab = await (await fetch('sfx/' + n + '.mp3')).arrayBuffer(); BUF[n] = await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)) } catch (e) { }
+    try { const ab = await (await fetch('sfx2/' + n + '.mp3')).arrayBuffer(); BUF[n] = await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)) } catch (e) { }
     done++; onp && onp(done / SFX_LIST.length);
   })); return soundsP;
 }
@@ -85,7 +85,7 @@ function music(n) {
   if (old) { og.gain.setTargetAtTime(0, actx.currentTime, .25); setTimeout(() => { try { old.stop() } catch (e) { } }, 1200) }
   musNode = null; if (!n || !BUF[n]) return;
   const s = actx.createBufferSource(); s.buffer = BUF[n]; s.loop = true; s.loopStart = .026; s.loopEnd = Math.min(BUF[n].duration, .026 + LOOPS[n]);
-  const g = actx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(1, actx.currentTime, .3); s.connect(g); g.connect(musBus); s.start(0, .026); musNode = s; musGain = g;
+  const g = actx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(n === 'city' ? .55 : 1, actx.currentTime, .6); s.connect(g); g.connect(musBus); s.start(0, .026); musNode = s; musGain = g;
 }
 
 // ---- model loading: base64 GLB in JSON (the artifact host won't serve .glb) ----
@@ -107,8 +107,13 @@ async function loadKit(k) {
   }));
 }
 async function loadChars() {
-  const j = await (await fetch('models/chars.json')).json();
-  for (const k of ['sheep', 'wolf']) { const g = await parseGLB(b64buf(j[k])); g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false } }); CHARS[k] = g }
+  const j = await (await fetch('models/cast.json')).json();
+  for (const k of ['hero', 'alien', 'alien_tall', 'robot']) {
+    const g = await parseGLB(b64buf(j[k])); let tex = null;
+    if (j.tex[k]) { tex = await new THREE.TextureLoader().loadAsync(j.tex[k]); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false }
+    g.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; const ms = Array.isArray(m.material) ? m.material : [m.material]; ms.forEach(mt => { if (tex) { mt.map = tex; mt.color.set(0xffffff) } mt.roughness = .72; mt.metalness = 0; if (m.geometry.attributes.color) mt.vertexColors = true; mt.needsUpdate = true }) } });
+    CHARS[k] = g;
+  }
 }
 // place a kit model: target height h (metres) or scale s
 function prop(name, x, z, o = {}) {
