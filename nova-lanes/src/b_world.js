@@ -56,15 +56,15 @@ const skyMat = new THREE.ShaderMaterial({
     float q=fbm(p+fbm(p*1.3)*1.6);float r=fbm(p*2.1+vec3(q*2.));
     float band=exp(-pow(d.y*2.2+ (q-.5)*1.4,2.));
     float neb=smoothstep(.35,.95,q)*(.35+band*.9);
-    vec3 col=mix(c1,c2,smoothstep(.3,.8,r))*neb*1.35;
-    col+=c3*smoothstep(.55,.9,fbm(p*3.3+5.))*.45*band;
+    vec3 col=mix(c1,c2,smoothstep(.3,.8,r))*neb*1.75;
+    col+=c3*smoothstep(.55,.9,fbm(p*3.3+5.))*.6*band;col+=mix(c1,c2,.5)*.045;
     float dark=smoothstep(.5,.75,fbm(p*4.+11.));col*=1.-dark*.55;
     // stars: three layers
     vec3 sp=d*420.;float st=h(floor(sp));float sb=step(.9965,st)*pow(fract(st*91.7),3.)*2.8;
     vec3 sp2=d*900.;float st2=h(floor(sp2)+3.);sb+=step(.9975,st2)*.9;
     vec3 sp3=d*160.;float st3=h(floor(sp3)+7.);vec3 f3=fract(sp3)-.5;sb+=step(.9993,st3)*smoothstep(.5,.0,length(f3))*6.;
     col+=vec3(sb)*mix(vec3(.8,.9,1.),vec3(1.,.85,.7),fract(st*13.));
-    float sd=max(dot(d,normalize(sunDir)),0.);col+=sunCol*(pow(sd,1400.)*12.+pow(sd,200.)*.5+pow(sd,40.)*.025);
+    float sd=max(dot(d,normalize(sunDir)),0.);col+=sunCol*(pow(sd,1400.)*8.+pow(sd,260.)*.25+pow(sd,40.)*.015);
     gl_FragColor=vec4(col,1.);}`,
 });
 const skyBox = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyMat);
@@ -79,7 +79,7 @@ function buildSky(sys, seed) {
   u.sunDir.value.copy(sys.sun[1]).normalize(); u.sunCol.value.set(sys.sun[0]); u.seed.value = seed;
   skyCam.update(renderer, skyScene);
   scene.background = skyRT.texture;
-  if (envRT) envRT.dispose(); envRT = pmrem.fromCubemap(skyRT.texture); scene.environment = envRT.texture; scene.environmentIntensity = .9;
+  if (envRT) envRT.dispose(); envRT = pmrem.fromCubemap(skyRT.texture); scene.environment = envRT.texture; scene.environmentIntensity = 1.2;
 }
 
 // ================= reusable materials =================
@@ -243,10 +243,10 @@ function buildSystem(id) {
   clearWorld();
   const sys = SYS[id];
   buildSky(sys, ({ haven: 1.3, cinder: 7.7, front: 3.1, veil: 12.4 })[id]);
-  if (!SUN) { SUN = new THREE.DirectionalLight(0xffffff, 3); scene.add(SUN, SUN.target); HEMI = new THREE.HemisphereLight(0xffffff, 0x000000, 1.0); scene.add(HEMI) }
+  if (!SUN) { SUN = new THREE.DirectionalLight(0xffffff, 3); scene.add(SUN, SUN.target); HEMI = new THREE.HemisphereLight(0xffffff, 0x000000, 1.35); scene.add(HEMI) }
   SUN.color.set(sys.sun[0]); SUN.position.copy(sys.sun[1]).normalize().multiplyScalar(1000); SUN.intensity = 3.2;
   HEMI.color.set(sys.amb).lerp(new THREE.Color(0xffffff), .35); HEMI.groundColor.set(sys.neb[1][0] * 80 << 16 | sys.neb[1][1] * 80 << 8 | sys.neb[1][2] * 80);
-  if (!FILL) { FILL = new THREE.DirectionalLight(0xbfd8ff, .9); cam.add(FILL); FILL.position.set(0, 2, 1); FILL.target.position.set(0, 0, -10); cam.add(FILL.target) }
+  if (!FILL) { FILL = new THREE.DirectionalLight(0xbfd8ff, 1.3); cam.add(FILL); FILL.position.set(0, 2, 1); FILL.target.position.set(0, 0, -10); cam.add(FILL.target) }
   CUR = { id, sys, stations: sys.stations.map(buildStation), gates: sys.gates.map(buildGate), lanes: sys.lanes.map(buildLane), fields: sys.fields.map(f => buildField(f)), planet: sys.planet ? buildPlanet(sys.planet) : null };
   return CUR;
 }

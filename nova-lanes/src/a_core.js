@@ -21,7 +21,7 @@ const QS = new URLSearchParams(location.search);
 
 // ================= save =================
 const SKEY = 'novalanes1';
-const DEF_SAVE = () => ({ v: 1, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1 } });
+const DEF_SAVE = () => ({ v: 1, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1, view: 0 } });
 let SAVE;
 try { SAVE = JSON.parse(localStorage.getItem(SKEY)) || DEF_SAVE() } catch (e) { SAVE = DEF_SAVE() }
 SAVE = Object.assign(DEF_SAVE(), SAVE); SAVE.set = Object.assign(DEF_SAVE().set, SAVE.set || {}); SAVE.upg = Object.assign(DEF_SAVE().upg, SAVE.upg || {});
@@ -33,7 +33,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !WEAK, powerPreference: 'high-performance' }) }
 catch (e) { $('ldT').textContent = 'This game needs 3D graphics (WebGL), and this device or browser has it turned off.'; throw e }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(68, 1, .5, 120000);
 scene.add(cam);
@@ -70,7 +70,7 @@ const KEY = {}, IN = { pitch: 0, yaw: 0, roll: 0, fire: false, boost: false, slo
 const PRESS = new Set(); // one-shot actions
 addEventListener('keydown', e => {
   if (e.repeat) return; KEY[e.code] = true;
-  const map = { KeyE: 'mis', KeyQ: 'mis', KeyX: 'evade', KeyR: 'rep', KeyT: 'tgt', Tab: 'tgt', KeyZ: 'cruise', KeyF: 'ctx', KeyM: 'map', Escape: 'pause', KeyP: 'pause', Enter: 'ctx', KeyC: 'evade' };
+  const map = { KeyE: 'mis', KeyQ: 'mis', KeyX: 'evade', KeyR: 'rep', KeyT: 'tgt', Tab: 'tgt', KeyZ: 'cruise', KeyF: 'ctx', KeyM: 'map', KeyV: 'view', Escape: 'pause', KeyP: 'pause', Enter: 'ctx', KeyC: 'evade' };
   if (map[e.code]) { PRESS.add(map[e.code]); e.preventDefault() }
   if (e.code === 'Space') e.preventDefault();
 });
@@ -108,7 +108,7 @@ function readPad() {
   if (!GP) return null;
   const b = i => !!(GP.buttons[i] && GP.buttons[i].pressed), ax = i => { const v = GP.axes[i] || 0; return M.abs(v) < .14 ? 0 : v };
   const edge = (i, act) => { const p = b(i); if (p && !gpPrev[i]) PRESS.add(act); gpPrev[i] = p };
-  edge(0, 'ctx'); edge(1, 'evade'); edge(2, 'rep'); edge(3, 'cruise'); edge(4, 'tgt'); edge(5, 'mis'); edge(8, 'map'); edge(9, 'pause'); edge(12, 'ctx');
+  edge(0, 'ctx'); edge(1, 'evade'); edge(2, 'rep'); edge(3, 'cruise'); edge(4, 'tgt'); edge(5, 'mis'); edge(8, 'map'); edge(9, 'pause'); edge(13, 'view'); edge(12, 'ctx');
   return { x: ax(0), y: ax(1), rx: ax(2), ry: ax(3), fire: b(7) || (GP.buttons[7] && GP.buttons[7].value > .3), boost: b(6) || b(10) };
 }
 
@@ -141,7 +141,7 @@ function gatherInput(dt) {
 
 // ================= audio =================
 let AC = null, SFXG = null, MUSG = null; const BUF = {};
-const SFX_LIST = ['laser', 'elaser', 'cannon', 'missile', 'boom', 'bigboom', 'crash', 'flyby', 'plasmaby', 'boost', 'vortex', 'lane', 'whoosh', 'shield', 'hull', 'alarm', 'click', 'beep', 'alert', 'beam', 'v_hostile', 'v_territory', 'v_target', 'v_denied', 'v_repair', 'v_await'];
+const SFX_LIST = ['laser', 'elaser', 'cannon', 'missile', 'boom', 'bigboom', 'crash', 'flyby', 'plasmaby', 'boost', 'vortex', 'lane', 'whoosh', 'shield', 'hull', 'alarm', 'click', 'beep', 'alert', 'beam', 'v_hostile', 'v_territory', 'v_target', 'v_denied', 'v_repair', 'v_await', 'caphit', 'kill'];
 async function loadSfx(onp) {
   let n = 0; const raw = {};
   await Promise.all(SFX_LIST.map(async k => { try { raw[k] = await (await fetch('sfx/' + k + '.mp3')).arrayBuffer() } catch (e) { } onp && onp(++n / SFX_LIST.length) }));

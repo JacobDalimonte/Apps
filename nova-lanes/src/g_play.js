@@ -47,7 +47,7 @@ function updPlayer(dt) {
   if (GAME.tgt && (GAME.tgt.alive === false || (GAME.tgt.pos || GAME.tgt.wpos).distanceTo(P.pos) > 5000)) GAME.tgt = null;
   if (!GAME.tgt || GAME.tgtAuto) autoTarget();
   // tap to target
-  if (tapAt) { let best = null, bd = 70; for (const t of targetables()) { const [x, y, on] = proj(t.pos || t.wpos); if (!on) continue; const d = M.hypot(x - tapAt[0], y - tapAt[1]); if (d < bd) { bd = d; best = t } } if (best) { GAME.tgt = best; GAME.tgtAuto = false; sfx('beep', .4, 1.2) } tapAt = null }
+  if (tapAt) { let best = null, bd = 70; for (const t of targetables()) { const [x, y, on] = proj(t.pos || t.wpos); if (!on) continue; const d = M.hypot(x - tapAt[0], y - tapAt[1]); if (d < bd) { bd = d; best = t } } if (best) { GAME.tgt = best; GAME.tgtAuto = false; sfx('click', .45) } tapAt = null }
   // auto fire: guns open up whenever the target sits in your sights
   P.autoF = false;
   if (SAVE.set.auto && GAME.tgt && !IN.fire) { const lp = leadPoint(GAME.tgt); _v1.copy(lp).sub(P.pos); const d = _v1.length(); if (d < 1350 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.075)) { IN.fire = true; P.autoF = true } }
@@ -62,12 +62,13 @@ function updPlayer(dt) {
   // missiles: lock on by keeping the target near the crosshair
   const t = GAME.tgt; let lockable = false;
   if (t && P.misN > 0) { const tp = t.pos || t.wpos; _v1.copy(tp).sub(P.pos); const d = _v1.length(); if (d < 1900 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.26)) lockable = true }
-  if (lockable) { const was = P.lockT; P.lockT += dt; if (was < 1 && P.lockT >= 1) sfx('beep', .55, 1.6); else if (M.floor(was * 5) !== M.floor(P.lockT * 5) && P.lockT < 1) sfx('beep', .3, 1) } else P.lockT = 0;
+  if (lockable) { const was = P.lockT; P.lockT += dt; if (was < 1 && P.lockT >= 1) { voice('v_target'); sfx('click', .5) } } else P.lockT = 0;
   if (PRESS.has('mis')) {
     if (P.misN > 0) { P.misN--; fireMissile(P, P.lockT >= 1 ? t : null); P.lockT = 0 } else sfx('click', .4);
   }
   if (PRESS.has('evade') && P.evadeCd <= 0) { P.evadeT = 1; P.evadeCd = 7; P.evadeDir = evadeSide = -evadeSide; P.boost = M.min(1, P.boost + .2); sfx('whoosh', .6, 1.3); for (const k of MISSILES) if (k.tgt === P) k.lost = true }
   if (PRESS.has('rep')) useRepair();
+  if (PRESS.has('view')) toggleView();
   // context: dock / exit lane
   const st = nearStation();
   GAME.ctx = st && !GAME.dock && !hostileNear(1500) ? 'dock' : null;
@@ -110,7 +111,7 @@ function targetables() {
 function cycleTarget() {
   const fw = fwdOf(PLAYER, _v4).clone(), list = targetables().map(t => { const tp = t.pos || t.wpos; _v1.copy(tp).sub(PLAYER.pos); const d = _v1.length(); return { t, a: M.acos(clamp(fw.dot(_v1.divideScalar(d)), -1, 1)) + d / 8000 } }).sort((a, b) => a.a - b.a);
   if (!list.length) { GAME.tgt = null; return }
-  const i = list.findIndex(o => o.t === GAME.tgt); GAME.tgt = list[(i + 1) % list.length].t; GAME.tgtAuto = false; sfx('beep', .4, 1.2);
+  const i = list.findIndex(o => o.t === GAME.tgt); GAME.tgt = list[(i + 1) % list.length].t; GAME.tgtAuto = false; sfx('click', .45);
 }
 function autoTarget() {
   const fw = fwdOf(PLAYER, _v4); let best = null, ba = .45;
@@ -122,7 +123,7 @@ function autoTarget() {
 function updCam(dt) {
   const P = PLAYER; if (!P) return;
   const lane = !!GAME.lane, sp = P.vel.length();
-  const back = P.l * 1.75 + 9 + (lane ? 14 : 0) + clamp(sp / 400, 0, 1) * 6, upO = P.h * 1.25 + 3.5;
+  const back = P.l * 1.25 + 6 + (lane ? 12 : 0) + clamp(sp / 400, 0, 1) * 4, upO = P.h * .95 + 2.4;
   camQ.slerp(P.q, 1 - M.exp(-dt * (lane ? 2.5 : 3.8)));
   _v1.set(0, upO, -back).applyQuaternion(camQ).add(P.pos);
   // critically damped spring
@@ -263,6 +264,7 @@ function drawOverlay() {
   oc.beginPath(); oc.arc(cx, cy, 13, 0, TAU); oc.stroke();
   for (const a of [0, M.PI / 2, M.PI, M.PI * 1.5]) { oc.beginPath(); oc.moveTo(cx + M.cos(a) * 17, cy + M.sin(a) * 17); oc.lineTo(cx + M.cos(a) * 25, cy + M.sin(a) * 25); oc.stroke() }
   oc.fillStyle = oc.strokeStyle; oc.beginPath(); oc.arc(cx, cy, 1.8, 0, TAU); oc.fill();
+  if (HUDS.killMark > 0) { oc.strokeStyle = '#ff5a4a'; oc.lineWidth = 3; const k = 10 + (1 - HUDS.killMark * 2) * 6; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { oc.beginPath(); oc.moveTo(cx + sx * k, cy + sy * k); oc.lineTo(cx + sx * (k + 10), cy + sy * (k + 10)); oc.stroke() } HUDS.killMark -= 1 / 60 }
   if (HUDS.hitMark > 0) { oc.strokeStyle = '#fff'; oc.lineWidth = 2.4; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { oc.beginPath(); oc.moveTo(cx + sx * 7, cy + sy * 7); oc.lineTo(cx + sx * 14, cy + sy * 14); oc.stroke() } }
   // mouse flight cursor
   if (IS_PC && mouseOn && !GAME.ap) { const mx = W / 2 + IN.mx * M.min(W, H) * .42, my = H / 2 + IN.my * M.min(W, H) * .42; oc.strokeStyle = '#ffffff99'; oc.lineWidth = 1.4; oc.beginPath(); oc.arc(mx, my, 6, 0, TAU); oc.stroke(); oc.globalAlpha = .25; oc.beginPath(); oc.arc(W / 2, H / 2, M.min(W, H) * .42 * .07, 0, TAU); oc.stroke() }
@@ -292,3 +294,68 @@ function drawRadar() {
   for (const s of SHIPS_LIVE) if (!s.player) dot(s.pos, s.team === 1 ? '#ff5a4a' : s.team === 2 ? '#d8dee6' : '#5fe0ff', s === GAME.tgt ? 3.6 : 2.4);
   for (const k of MISSILES) if (k.tgt === P) dot(k.m.position, '#ffffff', 2);
 }
+
+// ================= cockpit view =================
+let COCK = null, cockCtx = null, cockTex = null, cockT = 0;
+function buildCockpit() {
+  const g = new THREE.Group();
+  const dark = new THREE.MeshStandardMaterial({ color: 0x232c3a, metalness: .65, roughness: .5, normalMap: TEX.metal_n, normalScale: new THREE.Vector2(.4, .4) });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x4a5870, metalness: .85, roughness: .3 });
+  const glowC = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x47d7ff).multiplyScalar(1.6), toneMapped: false });
+  const glowA = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffbf3c).multiplyScalar(1.4), toneMapped: false });
+  // dashboard
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(3.8, .6, 1.2), dark); dash.position.set(0, -1.12, -1.55); dash.rotation.x = -.32; g.add(dash);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(3.8, .05, .05), glowC); lip.position.set(0, -.83, -1.0); g.add(lip);
+  // the main screen shows shields, hull, speed and the target
+  const c = document.createElement('canvas'); c.width = 768; c.height = 192; cockCtx = c.getContext('2d');
+  cockTex = new THREE.CanvasTexture(c); cockTex.colorSpace = THREE.SRGBColorSpace;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .425), new THREE.MeshBasicMaterial({ map: cockTex, toneMapped: false })); scr.position.set(0, -.86, -1.38); scr.rotation.x = -.5; g.add(scr);
+  const bez = new THREE.Mesh(new THREE.BoxGeometry(1.82, .5, .04), trim); bez.position.set(0, -.875, -1.4); bez.rotation.x = -.5; g.add(bez);
+  // side panels with buttons
+  for (const s of [-1, 1]) {
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(.9, .5, .9), dark); sp.position.set(s * 1.55, -.95, -1.15); sp.rotation.set(-.3, -s * .35, 0); g.add(sp);
+    for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.08, .02, .05), i % 3 === 0 ? glowA : glowC); b.position.set(s * (1.38 + (i % 3) * .13), -.69, -1.05 - M.floor(i / 3) * .14); b.rotation.copy(sp.rotation); g.add(b) }
+    // canopy pillars
+    const p = new THREE.Mesh(new THREE.BoxGeometry(.1, 2.9, .14), trim); p.position.set(s * 1.62, .15, -1.95); p.rotation.set(-.22, 0, s * .36); g.add(p);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(.45, .3, 3.2), dark); sill.position.set(s * 2.05, -.98, -.8); g.add(sill);
+  }
+  // canopy arch and spine
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(2.1, .065, 6, 48, M.PI * .64), trim); arc.position.set(0, -.6, -2.1); arc.rotation.z = M.PI * .18; g.add(arc);
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(.07, .07, 2.3), trim); spine.position.set(0, 1.5, -.95); g.add(spine);
+  // a faint reflection on the glass
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.2), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: .035, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); glass.position.set(0, .3, -2.12); g.add(glass);
+  g.traverse(o => { if (o.isMesh) { o.renderOrder = 10; o.frustumCulled = false } });
+  g.visible = false; cam.add(g); COCK = g;
+}
+function drawCockScreen() {
+  const x = cockCtx, P = PLAYER; if (!x || !P) return;
+  x.fillStyle = '#04101c'; x.fillRect(0, 0, 768, 192);
+  x.strokeStyle = '#47d7ff55'; x.lineWidth = 2; x.strokeRect(6, 6, 756, 180);
+  const bar = (y, lbl, v, col) => { x.fillStyle = '#8ea3bd'; x.font = '600 22px Barlow'; x.fillText(lbl, 24, y + 18); x.fillStyle = '#ffffff18'; x.fillRect(120, y, 220, 20); x.fillStyle = col; x.fillRect(120, y, 220 * clamp(v, 0, 1), 20) };
+  bar(34, 'SHIELD', P.sh / P.shMax, '#47d7ff'); bar(74, 'HULL', P.hp / P.hpMax, P.hp < P.hpMax * .3 ? '#ff5a4a' : '#6ff0a0'); bar(114, 'BOOST', P.boost, '#ffbf3c');
+  x.fillStyle = '#47d7ff'; x.font = '400 54px "Russo One"'; x.textAlign = 'center'; x.fillText(M.round(P.vel.length()), 450, 100); x.font = '600 20px Barlow'; x.fillStyle = '#8ea3bd'; x.fillText('M/S', 450, 128);
+  const t = GAME.tgt; x.textAlign = 'left';
+  if (t) { const nm = t.pos ? t.name : t.kind === 'shield' ? 'Shield Generator' : t.kind === 'reactor' ? 'Reactor' : 'Turret'; x.fillStyle = '#ff7a6a'; x.font = '400 22px "Russo One"'; x.fillText('TARGET', 560, 48); x.font = '600 20px Barlow'; x.fillStyle = '#fff'; x.fillText(nm.slice(0, 18), 560, 78); x.fillStyle = '#8ea3bd'; x.fillText(fmtD((t.pos || t.wpos).distanceTo(P.pos)), 560, 104); if (P.lockT >= 1) { x.fillStyle = '#ff3a2a'; x.font = '400 22px "Russo One"'; x.fillText('LOCKED', 560, 140) } }
+  else { x.fillStyle = '#4a5a70'; x.font = '600 20px Barlow'; x.fillText('NO TARGET', 560, 90) }
+  x.fillStyle = '#8ea3bd'; x.font = '600 18px Barlow'; x.fillText(`MSL ${P.misN}`, 24, 172);
+  cockTex.needsUpdate = true;
+}
+function cockpitOn() { return SAVE.set.view === 1 && GAME.mode !== 'title' && PLAYER && PLAYER.alive && !GAME.dock }
+function updCockpit(dt) {
+  const on = cockpitOn();
+  if (on && !COCK) buildCockpit();
+  if (COCK) COCK.visible = on;
+  if (PLAYER) PLAYER.m.visible = !on;
+  if (!on) return;
+  const P = PLAYER;
+  // the head lags the ship a touch for a fluid feel
+  camQ.slerp(P.q, 1 - M.exp(-dt * 9));
+  cam.position.copy(_v1.set(0, P.h * .32, P.l * .12).applyQuaternion(P.q).add(P.pos));
+  _v3.set(0, 0, 100).applyQuaternion(camQ).add(cam.position); cam.up.copy(UP).applyQuaternion(camQ); cam.lookAt(_v3);
+  camPos.copy(cam.position); camVel.set(0, 0, 0);
+  const fovT = 74 + (P.boosting ? 8 : 0) + (GAME.lane ? 16 : 0) + (GAME.jump ? M.min(30, GAME.jump.t * 20) : 0);
+  camFov += (fovT - camFov) * (1 - M.exp(-dt * 2.2)); cam.fov = camFov; cam.updateProjectionMatrix();
+  shakeCam(dt);
+  cockT -= dt; if (cockT <= 0) { cockT = .12; drawCockScreen() }
+}
+function toggleView() { SAVE.set.view = SAVE.set.view === 1 ? 0 : 1; save(); sfx('click', .5); banner(SAVE.set.view ? 'Cockpit View' : 'Chase View', ''); if (!SAVE.set.view) snapCam() }

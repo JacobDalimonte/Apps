@@ -97,6 +97,7 @@ function pvDraw() {
 let mapMode = 'sys', mapSel = null, mapItems = [];
 function openMap() { if (GAME.mode !== 'camp' && GAME.mode !== 'battle') return; mapMode = GAME.mode === 'battle' ? 'sys' : mapMode; mapSel = null; show('map', true); drawMap(); }
 $('bMap').onclick = () => { sfx('click', .5); openMap() };
+$('bView').onclick = () => toggleView();
 $('mapX').onclick = () => { sfx('click', .5); show('map', false) };
 $('mapSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || GAME.mode === 'battle') return; mapMode = b.dataset.m; mapSel = null; for (const x of $('mapSeg').children) x.classList.toggle('on', x === b); drawMap() });
 $('mapC').addEventListener('pointerdown', e => {
@@ -105,7 +106,7 @@ $('mapC').addEventListener('pointerdown', e => {
   const x = ax - ox, y = ay - oy;
   let best = null, bd = 34;
   for (const it of mapItems) { const d = M.hypot(it.x - x, it.y - y); if (d < bd) { bd = d; best = it } }
-  mapSel = best; sfx('beep', .4); drawMap();
+  mapSel = best; sfx('click', .4); drawMap();
 });
 function drawMap() {
   const c = $('mapC'), w = c.clientWidth, h = c.clientHeight, pr = M.min(2, DPR); c.width = w * pr; c.height = h * pr; const x = c.getContext('2d'); x.setTransform(pr, 0, 0, pr, 0, 0);
@@ -172,6 +173,7 @@ function settingsDlg() {
   <div class="setrow"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"></div>
   <div class="setrow"><span>Steering Sensitivity</span><input type="range" min=".5" max="1.5" step=".05" value="${s.sens}" data-r="sens"></div>
   <div class="setrow"><span>Pitch</span>${seg('invert', ['Normal', 'Inverted'])}</div>
+  <div class="setrow"><span>Camera</span>${seg('view', ['Chase', 'Cockpit'])}</div>
   <div class="setrow"><span>Auto Fire</span>${seg('auto', ['Off', 'On'])}</div>
   <div class="setrow"><span>Aim Assist</span>${seg('aim', ['Off', 'On'])}</div>
   <div class="setrow"><span>Screen Shake</span>${seg('shake', ['Off', 'On'])}</div>
@@ -186,7 +188,7 @@ function howDlg() {
   dialog('Controls', `<div class="kv"><b>Touch</b><span></span></div>
   <p class="mut" style="font-size:14px">Left side: drag to steer. Your guns fire on their own whenever an enemy is in your sights. Tap an enemy to target it. Right thumb: Missile (keep the target in your sights until it says Locked), Boost (hold), Evade and Repair. Cruise is top left.</p>
   <div class="kv" style="margin-top:6px"><b>Mouse And Keyboard</b><span></span></div>
-  <p class="mut" style="font-size:14px">The mouse cursor steers (like Freelancer). Left click or Space: fire. Right click or E: missile. Shift: boost. W/S: throttle. A/D: roll. X: evade. R: repair. T or Tab: next target. Z: cruise engine. F: dock or exit a lane. M: map. Esc: pause.</p>
+  <p class="mut" style="font-size:14px">The mouse cursor steers (like Freelancer). Left click or Space: fire. Right click or E: missile. Shift: boost. W/S: throttle. A/D: roll. X: evade. R: repair. T or Tab: next target. Z: cruise engine. F: dock or exit a lane. M: map. V: chase or cockpit view. Esc: pause.</p>
   <div class="kv" style="margin-top:6px"><b>Controller</b><span></span></div>
   <p class="mut" style="font-size:14px">Left stick steers, right stick rolls and sets speed. RT fire, RB missile, LT boost, B evade, X repair, LB target, Y cruise, A dock, Back map, Start pause.</p>`, [['Got It', '']]);
 }

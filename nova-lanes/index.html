@@ -196,6 +196,7 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
     <div class="kit"><span>Missiles <b id="kMis">2</b></span><span>Nanobots <b id="kNano">2</b></span><span>Batteries <b id="kBat">2</b></span></div></div>
   <div id="obj"><b id="objT">Free Flight</b><span id="objS"></span></div>
   <div id="topR"><span id="cash">0 cr</span>
+    <button class="ib" id="bView" aria-label="Switch view"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
     <button class="ib" id="bMap" aria-label="Map"><svg viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg></button>
     <button class="ib" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></div>
   <canvas id="radar"></canvas>
@@ -281,7 +282,7 @@ const QS = new URLSearchParams(location.search);
 
 // ================= save =================
 const SKEY = 'novalanes1';
-const DEF_SAVE = () => ({ v: 1, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1 } });
+const DEF_SAVE = () => ({ v: 1, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1, view: 0 } });
 let SAVE;
 try { SAVE = JSON.parse(localStorage.getItem(SKEY)) || DEF_SAVE() } catch (e) { SAVE = DEF_SAVE() }
 SAVE = Object.assign(DEF_SAVE(), SAVE); SAVE.set = Object.assign(DEF_SAVE().set, SAVE.set || {}); SAVE.upg = Object.assign(DEF_SAVE().upg, SAVE.upg || {});
@@ -293,7 +294,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: !WEAK, powerPreference: 'high-performance' }) }
 catch (e) { $('ldT').textContent = 'This game needs 3D graphics (WebGL), and this device or browser has it turned off.'; throw e }
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(68, 1, .5, 120000);
 scene.add(cam);
@@ -330,7 +331,7 @@ const KEY = {}, IN = { pitch: 0, yaw: 0, roll: 0, fire: false, boost: false, slo
 const PRESS = new Set(); // one-shot actions
 addEventListener('keydown', e => {
   if (e.repeat) return; KEY[e.code] = true;
-  const map = { KeyE: 'mis', KeyQ: 'mis', KeyX: 'evade', KeyR: 'rep', KeyT: 'tgt', Tab: 'tgt', KeyZ: 'cruise', KeyF: 'ctx', KeyM: 'map', Escape: 'pause', KeyP: 'pause', Enter: 'ctx', KeyC: 'evade' };
+  const map = { KeyE: 'mis', KeyQ: 'mis', KeyX: 'evade', KeyR: 'rep', KeyT: 'tgt', Tab: 'tgt', KeyZ: 'cruise', KeyF: 'ctx', KeyM: 'map', KeyV: 'view', Escape: 'pause', KeyP: 'pause', Enter: 'ctx', KeyC: 'evade' };
   if (map[e.code]) { PRESS.add(map[e.code]); e.preventDefault() }
   if (e.code === 'Space') e.preventDefault();
 });
@@ -368,7 +369,7 @@ function readPad() {
   if (!GP) return null;
   const b = i => !!(GP.buttons[i] && GP.buttons[i].pressed), ax = i => { const v = GP.axes[i] || 0; return M.abs(v) < .14 ? 0 : v };
   const edge = (i, act) => { const p = b(i); if (p && !gpPrev[i]) PRESS.add(act); gpPrev[i] = p };
-  edge(0, 'ctx'); edge(1, 'evade'); edge(2, 'rep'); edge(3, 'cruise'); edge(4, 'tgt'); edge(5, 'mis'); edge(8, 'map'); edge(9, 'pause'); edge(12, 'ctx');
+  edge(0, 'ctx'); edge(1, 'evade'); edge(2, 'rep'); edge(3, 'cruise'); edge(4, 'tgt'); edge(5, 'mis'); edge(8, 'map'); edge(9, 'pause'); edge(13, 'view'); edge(12, 'ctx');
   return { x: ax(0), y: ax(1), rx: ax(2), ry: ax(3), fire: b(7) || (GP.buttons[7] && GP.buttons[7].value > .3), boost: b(6) || b(10) };
 }
 
@@ -401,7 +402,7 @@ function gatherInput(dt) {
 
 // ================= audio =================
 let AC = null, SFXG = null, MUSG = null; const BUF = {};
-const SFX_LIST = ['laser', 'elaser', 'cannon', 'missile', 'boom', 'bigboom', 'crash', 'flyby', 'plasmaby', 'boost', 'vortex', 'lane', 'whoosh', 'shield', 'hull', 'alarm', 'click', 'beep', 'alert', 'beam', 'v_hostile', 'v_territory', 'v_target', 'v_denied', 'v_repair', 'v_await'];
+const SFX_LIST = ['laser', 'elaser', 'cannon', 'missile', 'boom', 'bigboom', 'crash', 'flyby', 'plasmaby', 'boost', 'vortex', 'lane', 'whoosh', 'shield', 'hull', 'alarm', 'click', 'beep', 'alert', 'beam', 'v_hostile', 'v_territory', 'v_target', 'v_denied', 'v_repair', 'v_await', 'caphit', 'kill'];
 async function loadSfx(onp) {
   let n = 0; const raw = {};
   await Promise.all(SFX_LIST.map(async k => { try { raw[k] = await (await fetch('sfx/' + k + '.mp3')).arrayBuffer() } catch (e) { } onp && onp(++n / SFX_LIST.length) }));
@@ -558,15 +559,15 @@ const skyMat = new THREE.ShaderMaterial({
     float q=fbm(p+fbm(p*1.3)*1.6);float r=fbm(p*2.1+vec3(q*2.));
     float band=exp(-pow(d.y*2.2+ (q-.5)*1.4,2.));
     float neb=smoothstep(.35,.95,q)*(.35+band*.9);
-    vec3 col=mix(c1,c2,smoothstep(.3,.8,r))*neb*1.35;
-    col+=c3*smoothstep(.55,.9,fbm(p*3.3+5.))*.45*band;
+    vec3 col=mix(c1,c2,smoothstep(.3,.8,r))*neb*1.75;
+    col+=c3*smoothstep(.55,.9,fbm(p*3.3+5.))*.6*band;col+=mix(c1,c2,.5)*.045;
     float dark=smoothstep(.5,.75,fbm(p*4.+11.));col*=1.-dark*.55;
     // stars: three layers
     vec3 sp=d*420.;float st=h(floor(sp));float sb=step(.9965,st)*pow(fract(st*91.7),3.)*2.8;
     vec3 sp2=d*900.;float st2=h(floor(sp2)+3.);sb+=step(.9975,st2)*.9;
     vec3 sp3=d*160.;float st3=h(floor(sp3)+7.);vec3 f3=fract(sp3)-.5;sb+=step(.9993,st3)*smoothstep(.5,.0,length(f3))*6.;
     col+=vec3(sb)*mix(vec3(.8,.9,1.),vec3(1.,.85,.7),fract(st*13.));
-    float sd=max(dot(d,normalize(sunDir)),0.);col+=sunCol*(pow(sd,1400.)*12.+pow(sd,200.)*.5+pow(sd,40.)*.025);
+    float sd=max(dot(d,normalize(sunDir)),0.);col+=sunCol*(pow(sd,1400.)*8.+pow(sd,260.)*.25+pow(sd,40.)*.015);
     gl_FragColor=vec4(col,1.);}`,
 });
 const skyBox = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 24), skyMat);
@@ -581,7 +582,7 @@ function buildSky(sys, seed) {
   u.sunDir.value.copy(sys.sun[1]).normalize(); u.sunCol.value.set(sys.sun[0]); u.seed.value = seed;
   skyCam.update(renderer, skyScene);
   scene.background = skyRT.texture;
-  if (envRT) envRT.dispose(); envRT = pmrem.fromCubemap(skyRT.texture); scene.environment = envRT.texture; scene.environmentIntensity = .9;
+  if (envRT) envRT.dispose(); envRT = pmrem.fromCubemap(skyRT.texture); scene.environment = envRT.texture; scene.environmentIntensity = 1.2;
 }
 
 // ================= reusable materials =================
@@ -745,10 +746,10 @@ function buildSystem(id) {
   clearWorld();
   const sys = SYS[id];
   buildSky(sys, ({ haven: 1.3, cinder: 7.7, front: 3.1, veil: 12.4 })[id]);
-  if (!SUN) { SUN = new THREE.DirectionalLight(0xffffff, 3); scene.add(SUN, SUN.target); HEMI = new THREE.HemisphereLight(0xffffff, 0x000000, 1.0); scene.add(HEMI) }
+  if (!SUN) { SUN = new THREE.DirectionalLight(0xffffff, 3); scene.add(SUN, SUN.target); HEMI = new THREE.HemisphereLight(0xffffff, 0x000000, 1.35); scene.add(HEMI) }
   SUN.color.set(sys.sun[0]); SUN.position.copy(sys.sun[1]).normalize().multiplyScalar(1000); SUN.intensity = 3.2;
   HEMI.color.set(sys.amb).lerp(new THREE.Color(0xffffff), .35); HEMI.groundColor.set(sys.neb[1][0] * 80 << 16 | sys.neb[1][1] * 80 << 8 | sys.neb[1][2] * 80);
-  if (!FILL) { FILL = new THREE.DirectionalLight(0xbfd8ff, .9); cam.add(FILL); FILL.position.set(0, 2, 1); FILL.target.position.set(0, 0, -10); cam.add(FILL.target) }
+  if (!FILL) { FILL = new THREE.DirectionalLight(0xbfd8ff, 1.3); cam.add(FILL); FILL.position.set(0, 2, 1); FILL.target.position.set(0, 0, -10); cam.add(FILL.target) }
   CUR = { id, sys, stations: sys.stations.map(buildStation), gates: sys.gates.map(buildGate), lanes: sys.lanes.map(buildLane), fields: sys.fields.map(f => buildField(f)), planet: sys.planet ? buildPlanet(sys.planet) : null };
   return CUR;
 }
@@ -874,6 +875,9 @@ const boltGeo = new THREE.CylinderGeometry(.28, .28, 9, 6, 1); boltGeo.rotateX(M
 const boltMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 const boltIM = new THREE.InstancedMesh(boltGeo, boltMat, BOLT_MAX); boltIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); boltIM.frustumCulled = false;
 boltIM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(BOLT_MAX * 3), 3); boltIM.count = 0; scene.add(boltIM);
+const haloGeo = new THREE.CylinderGeometry(1.1, 1.1, 12, 8, 1); haloGeo.rotateX(M.PI / 2);
+const haloIM = new THREE.InstancedMesh(haloGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false }), BOLT_MAX);
+haloIM.instanceMatrix = boltIM.instanceMatrix; haloIM.instanceColor = boltIM.instanceColor; haloIM.frustumCulled = false; haloIM.count = 0; scene.add(haloIM);
 const BOLTS = [];
 function fireBolt(pos, dir, spd, team, dmg, owner, col, big) {
   if (BOLTS.length >= BOLT_MAX) BOLTS.shift();
@@ -912,9 +916,9 @@ function updBolts(dt) {
   for (const b of BOLTS) {
     if (n >= BOLT_MAX) break;
     _q1.setFromUnitVectors(FWD, b.d); _m1.compose(b.p, _q1, _v1.set(b.big, b.big, b.big));
-    boltIM.setMatrixAt(n, _m1); col[n * 3] = b.c[0] * 3; col[n * 3 + 1] = b.c[1] * 3; col[n * 3 + 2] = b.c[2] * 3; n++;
+    boltIM.setMatrixAt(n, _m1); const g = b.owner && b.owner.player ? 3.6 : 3; col[n * 3] = b.c[0] * g; col[n * 3 + 1] = b.c[1] * g; col[n * 3 + 2] = b.c[2] * g; n++;
   }
-  boltIM.count = n; boltIM.instanceMatrix.needsUpdate = true; boltIM.instanceColor.needsUpdate = true;
+  boltIM.count = haloIM.count = n; boltIM.instanceMatrix.needsUpdate = true; boltIM.instanceColor.needsUpdate = true;
 }
 
 function shoot(s, aimAt) {
@@ -925,8 +929,11 @@ function shoot(s, aimAt) {
   if (aimAt) dir.copy(aimAt).sub(p).normalize(); else fwdOf(s, dir);
   if (!s.player) { dir.x += rnd(-1, 1) * s.spread; dir.y += rnd(-1, 1) * s.spread; dir.z += rnd(-1, 1) * s.spread; dir.normalize() }
   const col = s.player ? PLAYER_LASER : FAC[s.fac].laser;
-  fireBolt(p, dir, BOLT_V + s.spd, s.team, dm, s, col);
-  flash(p, col, 4);
+  const ck0 = s.player && cockpitOn(); if (ck0) p.addScaledVector(dir, 22);
+  fireBolt(p, dir, BOLT_V + s.spd, s.team, dm, s, col, s.player ? (ck0 ? .8 : 1.25) : 1);
+  const ck = s.player && cockpitOn();
+  if (ck) { flash(p, col, 1.1) } else { flash(p, col, s.player ? 3.4 : 3); if (s.player) emit(p, null, .04, 1.4, 3.2, [1.2, 1.2, 1.2], 1) }
+  if (s.player || p.distanceToSquared(cam.position) < 250000) muzzleFlash(_v3.copy(p).addScaledVector(dir, 4), col);
   if (s.player) sfx('laser', .42, 1, null, .04); else sfx('elaser', .5, 1, s.pos, .05);
 }
 
@@ -972,16 +979,24 @@ function damageShip(s, dmg, by, at) {
   s.hitT = .25; s.shT = 2.8; s.lastHitBy = by;
   if (by && by !== s) { s.lastHit = performance.now(); if (!s.player && (!s.tgt || M.random() < .5) && by.team !== s.team) s.tgt = by }
   let left = dmg;
-  if (s.sh > 0) { const a = M.min(s.sh, left); s.sh -= a; left -= a; sparks(at, [.4, .8, 1], 5); if (s.player) sfx('shield', .5, 1, null, .08) }
-  if (left > 0) { s.hp -= left; sparks(at, [1, .7, .3], 8); if (s.player) { sfx('hull', .55, 1, null, .08); addTrauma(.1); buzz(10) } }
+  if (s.sh > 0) { const a = M.min(s.sh, left); s.sh -= a; left -= a; sparks(at, [.4, .8, 1], 7); shieldFlash(s, at); sfx('shield', s.player ? .5 : .32, s.player ? 1 : 1.25, s.player ? null : at, .06) }
+  if (left > 0) {
+    s.hp -= left; sparks(at, [1, .7, .3], 12); puff(at, [1, .5, .15], 3.5, .35, 6); puff(at, [.15, .13, .12], 4, 1, 4);
+    // the hit knocks the ship a little
+    _q1.setFromEuler(_e1.set(rnd(-.05, .05), rnd(-.05, .05), rnd(-.08, .08))); s.q.multiply(_q1);
+    sfx('hull', s.player ? .55 : .3, s.player ? 1 : 1.3, s.player ? null : at, .06);
+    if (s.player) { addTrauma(.1); buzz(10) }
+  }
+  const IL = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; if (IL.t <= 0) { IL.l.position.copy(at); IL.l.color.set(s.sh > 0 ? 0x66ccff : 0xffa050); IL.l.intensity = 450; IL.l.distance = 140; IL.t = .12 }
   if (s.player) HUDS.dmgFlash = .4;
-  if (by && by.player) { HUDS.hitMark = .15; sfx('beep', .3, 1.4, null, .05) }
+  if (by && by.player) { HUDS.hitMark = .15 }
   if (s.hp <= 0) killShip(s, by);
 }
 function killShip(s, by) {
   if (!s.alive) return; s.alive = false;
-  boom(s.pos, s.l / 9, true);
-  for (let i = 0; i < 6; i++) debris(s.pos, s.vel, s.m);
+  boom(s.pos, s.l / 9, true); shockwave(s.pos, s.l / 9, s.team === 1 ? [1, .6, .3] : [.4, .8, 1]);
+  for (let i = 0; i < 8; i++) debris(s.pos, s.vel, s.m);
+  if (by && by.player) { HUDS.killMark = .5; addTrauma(.12); sfx('kill', .6, rnd(.9, 1.1)) }
   scene.remove(s.m); const i = SHIPS_LIVE.indexOf(s); if (i >= 0) SHIPS_LIVE.splice(i, 1);
   if (s.player) { playerDied(by); return }
   if (by && by.player) onKill(s);
@@ -1104,7 +1119,7 @@ function sparks(p, c, n = 8) {
 function flash(p, c, s) { emit(p, null, .06, s, s * 1.4, [c[0] * 2, c[1] * 2, c[2] * 2], 1) }
 function puff(p, c, s, life, spread) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(spread || 0); emit(p, _pv, life, s, s * 1.8, c, .8, 1) }
 // explosion lights: a small pool of point lights moved to the latest big blasts
-const BLIGHTS = []; for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffa050, 0, 900, 1.6); scene.add(l); BLIGHTS.push({ l, t: 0 }) }
+const BLIGHTS = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffa050, 0, 900, 1.6); scene.add(l); BLIGHTS.push({ l, t: 0 }) }
 let bli = 0;
 function boom(p, size = 1, ship = true) {
   const s = size;
@@ -1112,7 +1127,7 @@ function boom(p, size = 1, ship = true) {
   for (let i = 0; i < 16 * M.min(2, s); i++) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(60, 220) * M.sqrt(s)); emit(p, _pv, rnd(.4, 1.1), rnd(1, 2.2), .2, [1.4, .9, .5], 1, 1.2) }
   for (let i = 0; i < 10 * M.min(2, s); i++) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(5, 20) * s); emit(p, _pv, rnd(1.4, 2.6), rnd(10, 18) * s, rnd(30, 50) * s, [.12, .1, .1], .55, .8) }
   emit(p, null, .18, 30 * s, 80 * s, [2, 1.6, 1.2], 1);
-  const L = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; L.l.position.copy(p); L.l.intensity = 2600 * s; L.l.distance = 500 * s + 400; L.t = .5;
+  const L = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; L.l.position.copy(p); L.l.color.set(0xffa050); L.l.intensity = 5200 * s; L.l.distance = 600 * s + 500; L.t = .8;
   const d = p.distanceTo(cam.position);
   if (ship) sfx(s > 3 ? 'bigboom' : 'boom', M.min(1, .45 + s * .15), s > 3 ? 1 : rnd(.9, 1.15), p);
   if (d < 600) addTrauma(clamp((600 - d) / 600 * .5 * M.min(2, s), 0, .6));
@@ -1128,7 +1143,8 @@ function debris(p, vel, srcMesh) {
 function updFx(dt) {
   updParticles(dt);
   for (let i = DEB.length - 1; i >= 0; i--) { const d = DEB[i]; d.life -= dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt; if (d.fire && M.random() < .5) puff(d.m.position, [1, .45, .12], 2.4, .5, 1); if (d.life <= 0) { scene.remove(d.m); DEB.splice(i, 1) } }
-  for (const L of BLIGHTS) { if (L.t > 0) { L.t -= dt; L.l.intensity *= M.exp(-dt * 6); if (L.t <= 0) L.l.intensity = 0 } }
+  for (const L of BLIGHTS) { if (L.t > 0) { L.t -= dt; L.l.intensity *= M.exp(-dt * 4.5) * (.85 + M.random() * .3); if (L.t <= 0) L.l.intensity = 0 } }
+  updLights(dt); updShields(dt); updShock(dt);
 }
 // engine trails: called per ship per frame
 function engineFx(s, dt) {
@@ -1169,6 +1185,63 @@ function updDust(vel, dt) {
     dustPos[i * 6 + 3] = d.x - vel.x * streak; dustPos[i * 6 + 4] = d.y - vel.y * streak; dustPos[i * 6 + 5] = d.z - vel.z * streak;
   }
   dustGeo.attributes.position.needsUpdate = true; dustMat.opacity = clamp(.15 + sp / 600, .15, .7);
+}
+
+// ================= dynamic lighting for fights =================
+// a fixed pool of point lights (fixed count so shaders never recompile mid-fight)
+const BOLT_LIGHTS = []; for (let i = 0; i < (IS_TOUCH ? 4 : 6); i++) { const l = new THREE.PointLight(0xffffff, 0, 140, 2); scene.add(l); BOLT_LIGHTS.push(l) }
+const MUZZLE = new THREE.PointLight(0x66ccff, 0, 90, 2); scene.add(MUZZLE);
+let muzzleT = 0;
+function muzzleFlash(p, c) { MUZZLE.position.copy(p); MUZZLE.color.setRGB(c[0], c[1], c[2]); muzzleT = 1 }
+const _bl = [];
+function updLights(dt) {
+  // muzzle light flickers and fades between shots
+  muzzleT = M.max(0, muzzleT - dt * 14); MUZZLE.intensity = muzzleT * (GAME.mode !== 'title' && cockpitOn() ? 40 : 180) * (.8 + M.random() * .4);
+  // light the bolts nearest the camera (big cannon bolts first), so lasers light up hulls as they pass
+  _bl.length = 0; const c = cam.position;
+  for (let i = 0; i < BOLTS.length; i++) { const b = BOLTS[i]; if (b.life > 1.62) continue; const d = b.p.distanceToSquared(c); if (d > 45 * 45 && d < 900 * 900) _bl.push([d / (b.big * b.big), b]) }
+  _bl.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < BOLT_LIGHTS.length; i++) {
+    const L = BOLT_LIGHTS[i], e = _bl[i];
+    if (!e) { L.intensity = 0; continue }
+    const b = e[1]; L.position.copy(b.p); L.color.setRGB(b.c[0], b.c[1], b.c[2]); L.intensity = 320 * b.big; L.distance = 70 + 40 * b.big;
+  }
+}
+
+// ================= shield bubbles: flash around a ship when its shield takes a hit =================
+const shMat = () => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+  uniforms: { a: { value: 0 }, col: { value: new THREE.Color(.15, .5, 1) }, hit: { value: V3() }, t: { value: 0 } },
+  vertexShader: `varying vec3 vN,vV,vP;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vP=normalize(position);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader: `varying vec3 vN,vV,vP;uniform float a,t;uniform vec3 col,hit;void main(){float f=pow(1.-abs(dot(vN,vV)),2.2);float h=max(dot(vP,normalize(hit)),0.);float ring=smoothstep(.0,.12,abs(fract(h*4.-t*3.)-.5))*.0+1.;float spot=pow(h,6.)*2.2;float hex=step(.82,fract(vP.x*9.+vP.y*5.))+step(.82,fract(vP.y*9.-vP.z*5.));gl_FragColor=vec4(col*(f*.4+spot*.7+hex*.2*spot)*a*.38,1.);}`,
+});
+const SHB = []; const shGeo = new THREE.SphereGeometry(1, 24, 16);
+for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(shGeo, shMat()); m.visible = false; m.frustumCulled = false; scene.add(m); SHB.push({ m, s: null, t: 0 }) }
+function shieldFlash(s, at) {
+  let e = SHB.find(x => x.s === s) || SHB.find(x => x.t <= 0) || SHB[0];
+  e.s = s; e.t = 1; e.m.visible = true; e.m.scale.set(s.w * .7 + 2, s.h * 1.3 + 2, s.l * .62 + 2);
+  _pv.copy(at).sub(s.pos).applyQuaternion(_q2.copy(s.q).invert()); e.m.material.uniforms.hit.value.copy(_pv);
+}
+function updShields(dt) {
+  for (const e of SHB) {
+    if (e.t <= 0) continue; e.t -= dt * 3.2;
+    if (e.t <= 0 || !e.s || !e.s.alive) { e.m.visible = false; e.t = 0; continue }
+    e.m.position.copy(e.s.pos); e.m.quaternion.copy(e.s.q); e.m.material.uniforms.a.value = e.t * e.t; e.m.material.uniforms.t.value += dt;
+  }
+}
+// shockwave rings for kills
+const SW = []; const swGeo = new THREE.RingGeometry(.8, 1, 48);
+function shockwave(p, size, c) {
+  const m = new THREE.Mesh(swGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]).multiplyScalar(1.1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  m.position.copy(p); m.lookAt(cam.position); m.rotateX(rnd(-.6, .6)); scene.add(m); SW.push({ m, t: 0, size });
+}
+function updShock(dt) { for (let i = SW.length - 1; i >= 0; i--) { const w = SW[i]; w.t += dt / .55; const k = 1 - (1 - w.t) ** 3; w.m.scale.setScalar(w.size * (2 + k * 18)); w.m.material.opacity = .55 * M.max(0, 1 - w.t) ** 2; if (w.t >= 1) { scene.remove(w.m); w.m.material.dispose(); SW.splice(i, 1) } } }
+// damaged ships trail smoke and fire
+function damageFx(s, dt) {
+  if (s.hp > s.hpMax * .45 || cam.position.distanceToSquared(s.pos) > 2500 * 2500) return;
+  const heavy = s.hp < s.hpMax * .2;
+  if (M.random() < dt * (heavy ? 30 : 14)) { _pv.set(rnd(-.3, .3) * s.w, rnd(-.2, .3) * s.h, rnd(-.4, .2) * s.l).applyQuaternion(s.q).add(s.pos); puff(_pv, heavy ? [1, .45, .12] : [.16, .14, .14], heavy ? 3 : 4, heavy ? .45 : 1.1, 2) }
+  if (heavy && M.random() < dt * 6) sparks(_pv, [1, .6, .25], 3);
 }
 
 
@@ -1219,7 +1292,8 @@ function hitPart(pt, dmg, by, at) {
   const c = pt.cap;
   if (pt.kind === 'reactor' && capShieldsUp(c)) { sparks(at, [.4, .8, 1], 6); if (by && by.player) { HUDS.shielded = .8 } return }
   pt.hp -= dmg; sparks(at, [1, .7, .3], 6);
-  if (by && by.player) { HUDS.hitMark = .15; sfx('beep', .3, 1.2, null, .05) }
+  if (by && by.player) { HUDS.hitMark = .15; sfx('caphit', .55, 1, at, .08) }
+  const IL = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; if (IL.t <= 0) { IL.l.position.copy(at); IL.l.color.set(0xffa050); IL.l.intensity = 1400; IL.l.distance = 220; IL.t = .15 }
   if (pt.hp <= 0) {
     pt.alive = false; capWorld(c, pt.off, _v1);
     boom(_v1, pt.kind === 'reactor' ? 5 : 2.6, true);
@@ -1482,15 +1556,15 @@ function checkMission() {
 function completeMission() {
   const m = SAVE.mission; if (!m) return; SAVE.cash += m.reward; SAVE.done++; SAVE.mission = null; save();
   banner('Mission Complete', `+${fmt(m.reward)} credits`); sfx('alert', .6); setObj();
-  GAME.ap = null;
+  GAME.ap = null; if (GAME.wp && GAME.wp.kind === 'mis') GAME.wp = null;
 }
 function updMission(dt) {
   const m = SAVE.mission; if (!m || !PLAYER || !PLAYER.alive || m.sys !== CUR.id) return;
   const p = missionPos(m), d = p.distanceTo(PLAYER.pos);
   if (m.kind === 'bounty' && !m.spawned && d < 2600) { m.spawned = true; spawnPack(p, m.n, 'pir', 'mis'); voice('v_hostile'); banner('Targets Located', m.title.replace('Bounty: ', '')) }
   if (m.kind === 'bounty' && m.spawned && !SHIPS_LIVE.some(s => s.tag === 'mis')) completeMission();
-  if (m.kind === 'patrol' && d < 600) {
-    if (m.step < 2) { m.step++; sfx('beep', .5); banner('Nav Point Clear', `Nav point ${m.step + 1} of 3`); setObj() }
+  if (m.kind === 'patrol' && d < 800) {
+    if (m.step < 2) { m.step++; sfx('click', .5); banner('Nav Point Clear', `Nav point ${m.step + 1} of 3`); setObj() }
     else if (!m.spawned) { m.spawned = true; spawnPack(p.clone().add(V3(500, 0, 500)), m.n, 'pir', 'mis'); voice('v_territory'); banner('Ambush!', 'Clear the area') }
   }
 }
@@ -1572,7 +1646,7 @@ tunnel.rotation.x = M.PI / 2; tunnel.visible = false; tunnel.frustumCulled = fal
 function nearStation() { if (!CUR) return null; let best = null, bd = 1100; for (const s of CUR.stations) { const d = s.dock.distanceTo(PLAYER.pos); if (d < bd) { bd = d; best = s } } return best }
 function startDock(st) {
   if (SHIPS_LIVE.some(s => s.team === 1 && s.pos.distanceTo(PLAYER.pos) < 1500)) { voice('v_denied'); banner('Docking Denied', 'Clear the hostiles first'); return }
-  GAME.dock = { st, t: 0, stage: 0 }; GAME.ap = null; PLAYER.cruise = 0; sfx('beep', .5); banner('Docking', st.st.name);
+  GAME.dock = { st, t: 0, stage: 0 }; GAME.ap = null; PLAYER.cruise = 0; sfx('click', .5); banner('Docking', st.st.name);
 }
 function updDock(dt) {
   const D = GAME.dock, P = PLAYER; D.t += dt;
@@ -1621,6 +1695,24 @@ function setObj() {
   if (GAME.tut === 2) { t.textContent = 'Head Inside'; s.textContent = 'Fly to Haven Station and dock'; return }
   if (m) { t.textContent = m.title; s.textContent = m.sys !== CUR.id ? `Travel to the ${SYS[m.sys].name} system` : m.kind === 'patrol' ? `Nav point ${M.min(3, (m.step || 0) + 1)} of 3` : m.kind === 'assault' ? 'Destroy the Tyrant' : 'Destroy the targets'; return }
   t.textContent = SYS[CUR.id].name + ' System'; s.textContent = 'Free flight. Open the map to set a course.';
+}
+// nav beacon: a glowing ring and light pillar at the current waypoint
+const beacon = new THREE.Group();
+{ const ring = new THREE.Mesh(new THREE.TorusGeometry(60, 2.4, 8, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffbf3c).multiplyScalar(1.15), toneMapped: false, transparent: true, opacity: .75 })); beacon.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(44, 1.2, 6, 48), ring.material); beacon.add(ring2);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 900, 8, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffbf3c).multiplyScalar(1.4), transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); beacon.add(beam);
+  beacon.userData = { ring, ring2, beam }; beacon.visible = false; scene.add(beacon) }
+function updWaypoint(dt) {
+  const m = SAVE.mission;
+  if (m && GAME.mode === 'camp' && (!GAME.wp || GAME.wp.kind === 'mis')) { const p = missionPos(m); if (!GAME.wp) GAME.wp = { sys: m.sys, pos: p, label: m.title, kind: 'mis' }; else { GAME.wp.pos.copy(p); GAME.wp.sys = m.sys; GAME.wp.label = m.kind === 'patrol' ? `Nav Point ${M.min(3, (m.step || 0) + 1)}` : m.title } }
+  const w = GAME.wp, P = PLAYER;
+  beacon.visible = !!(w && CUR && w.sys === CUR.id && P && P.alive && !GAME.jump && w.kind !== 'st' && w.kind !== 'gate' && w.kind !== 'lane');
+  if (beacon.visible) {
+    beacon.position.copy(w.pos); beacon.lookAt(P.pos);
+    const t = performance.now() / 1000, u = beacon.userData; u.ring.rotation.z = t * .6; u.ring2.rotation.z = -t * .9; u.beam.rotation.x = 0; u.beam.quaternion.copy(beacon.quaternion).invert();
+    const d = w.pos.distanceTo(P.pos); beacon.scale.setScalar(clamp(d / 3000, .6, 5));
+  }
+  if (w && P && P.alive && CUR && w.sys === CUR.id && w.kind !== 'mis' && !GAME.ap && w.pos.distanceTo(P.pos) < 380) { banner('Waypoint Reached', w.label); sfx('click', .5); GAME.wp = null }
 }
 function setWaypointToMission() { const m = SAVE.mission; if (!m) return; GAME.wp = { sys: m.sys, pos: missionPos(m), label: m.title, kind: 'mis' } }
 
@@ -1673,7 +1765,7 @@ function updPlayer(dt) {
   if (GAME.tgt && (GAME.tgt.alive === false || (GAME.tgt.pos || GAME.tgt.wpos).distanceTo(P.pos) > 5000)) GAME.tgt = null;
   if (!GAME.tgt || GAME.tgtAuto) autoTarget();
   // tap to target
-  if (tapAt) { let best = null, bd = 70; for (const t of targetables()) { const [x, y, on] = proj(t.pos || t.wpos); if (!on) continue; const d = M.hypot(x - tapAt[0], y - tapAt[1]); if (d < bd) { bd = d; best = t } } if (best) { GAME.tgt = best; GAME.tgtAuto = false; sfx('beep', .4, 1.2) } tapAt = null }
+  if (tapAt) { let best = null, bd = 70; for (const t of targetables()) { const [x, y, on] = proj(t.pos || t.wpos); if (!on) continue; const d = M.hypot(x - tapAt[0], y - tapAt[1]); if (d < bd) { bd = d; best = t } } if (best) { GAME.tgt = best; GAME.tgtAuto = false; sfx('click', .45) } tapAt = null }
   // auto fire: guns open up whenever the target sits in your sights
   P.autoF = false;
   if (SAVE.set.auto && GAME.tgt && !IN.fire) { const lp = leadPoint(GAME.tgt); _v1.copy(lp).sub(P.pos); const d = _v1.length(); if (d < 1350 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.075)) { IN.fire = true; P.autoF = true } }
@@ -1688,12 +1780,13 @@ function updPlayer(dt) {
   // missiles: lock on by keeping the target near the crosshair
   const t = GAME.tgt; let lockable = false;
   if (t && P.misN > 0) { const tp = t.pos || t.wpos; _v1.copy(tp).sub(P.pos); const d = _v1.length(); if (d < 1900 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.26)) lockable = true }
-  if (lockable) { const was = P.lockT; P.lockT += dt; if (was < 1 && P.lockT >= 1) sfx('beep', .55, 1.6); else if (M.floor(was * 5) !== M.floor(P.lockT * 5) && P.lockT < 1) sfx('beep', .3, 1) } else P.lockT = 0;
+  if (lockable) { const was = P.lockT; P.lockT += dt; if (was < 1 && P.lockT >= 1) { voice('v_target'); sfx('click', .5) } } else P.lockT = 0;
   if (PRESS.has('mis')) {
     if (P.misN > 0) { P.misN--; fireMissile(P, P.lockT >= 1 ? t : null); P.lockT = 0 } else sfx('click', .4);
   }
   if (PRESS.has('evade') && P.evadeCd <= 0) { P.evadeT = 1; P.evadeCd = 7; P.evadeDir = evadeSide = -evadeSide; P.boost = M.min(1, P.boost + .2); sfx('whoosh', .6, 1.3); for (const k of MISSILES) if (k.tgt === P) k.lost = true }
   if (PRESS.has('rep')) useRepair();
+  if (PRESS.has('view')) toggleView();
   // context: dock / exit lane
   const st = nearStation();
   GAME.ctx = st && !GAME.dock && !hostileNear(1500) ? 'dock' : null;
@@ -1736,7 +1829,7 @@ function targetables() {
 function cycleTarget() {
   const fw = fwdOf(PLAYER, _v4).clone(), list = targetables().map(t => { const tp = t.pos || t.wpos; _v1.copy(tp).sub(PLAYER.pos); const d = _v1.length(); return { t, a: M.acos(clamp(fw.dot(_v1.divideScalar(d)), -1, 1)) + d / 8000 } }).sort((a, b) => a.a - b.a);
   if (!list.length) { GAME.tgt = null; return }
-  const i = list.findIndex(o => o.t === GAME.tgt); GAME.tgt = list[(i + 1) % list.length].t; GAME.tgtAuto = false; sfx('beep', .4, 1.2);
+  const i = list.findIndex(o => o.t === GAME.tgt); GAME.tgt = list[(i + 1) % list.length].t; GAME.tgtAuto = false; sfx('click', .45);
 }
 function autoTarget() {
   const fw = fwdOf(PLAYER, _v4); let best = null, ba = .45;
@@ -1748,7 +1841,7 @@ function autoTarget() {
 function updCam(dt) {
   const P = PLAYER; if (!P) return;
   const lane = !!GAME.lane, sp = P.vel.length();
-  const back = P.l * 1.75 + 9 + (lane ? 14 : 0) + clamp(sp / 400, 0, 1) * 6, upO = P.h * 1.25 + 3.5;
+  const back = P.l * 1.25 + 6 + (lane ? 12 : 0) + clamp(sp / 400, 0, 1) * 4, upO = P.h * .95 + 2.4;
   camQ.slerp(P.q, 1 - M.exp(-dt * (lane ? 2.5 : 3.8)));
   _v1.set(0, upO, -back).applyQuaternion(camQ).add(P.pos);
   // critically damped spring
@@ -1889,6 +1982,7 @@ function drawOverlay() {
   oc.beginPath(); oc.arc(cx, cy, 13, 0, TAU); oc.stroke();
   for (const a of [0, M.PI / 2, M.PI, M.PI * 1.5]) { oc.beginPath(); oc.moveTo(cx + M.cos(a) * 17, cy + M.sin(a) * 17); oc.lineTo(cx + M.cos(a) * 25, cy + M.sin(a) * 25); oc.stroke() }
   oc.fillStyle = oc.strokeStyle; oc.beginPath(); oc.arc(cx, cy, 1.8, 0, TAU); oc.fill();
+  if (HUDS.killMark > 0) { oc.strokeStyle = '#ff5a4a'; oc.lineWidth = 3; const k = 10 + (1 - HUDS.killMark * 2) * 6; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { oc.beginPath(); oc.moveTo(cx + sx * k, cy + sy * k); oc.lineTo(cx + sx * (k + 10), cy + sy * (k + 10)); oc.stroke() } HUDS.killMark -= 1 / 60 }
   if (HUDS.hitMark > 0) { oc.strokeStyle = '#fff'; oc.lineWidth = 2.4; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { oc.beginPath(); oc.moveTo(cx + sx * 7, cy + sy * 7); oc.lineTo(cx + sx * 14, cy + sy * 14); oc.stroke() } }
   // mouse flight cursor
   if (IS_PC && mouseOn && !GAME.ap) { const mx = W / 2 + IN.mx * M.min(W, H) * .42, my = H / 2 + IN.my * M.min(W, H) * .42; oc.strokeStyle = '#ffffff99'; oc.lineWidth = 1.4; oc.beginPath(); oc.arc(mx, my, 6, 0, TAU); oc.stroke(); oc.globalAlpha = .25; oc.beginPath(); oc.arc(W / 2, H / 2, M.min(W, H) * .42 * .07, 0, TAU); oc.stroke() }
@@ -1918,6 +2012,71 @@ function drawRadar() {
   for (const s of SHIPS_LIVE) if (!s.player) dot(s.pos, s.team === 1 ? '#ff5a4a' : s.team === 2 ? '#d8dee6' : '#5fe0ff', s === GAME.tgt ? 3.6 : 2.4);
   for (const k of MISSILES) if (k.tgt === P) dot(k.m.position, '#ffffff', 2);
 }
+
+// ================= cockpit view =================
+let COCK = null, cockCtx = null, cockTex = null, cockT = 0;
+function buildCockpit() {
+  const g = new THREE.Group();
+  const dark = new THREE.MeshStandardMaterial({ color: 0x232c3a, metalness: .65, roughness: .5, normalMap: TEX.metal_n, normalScale: new THREE.Vector2(.4, .4) });
+  const trim = new THREE.MeshStandardMaterial({ color: 0x4a5870, metalness: .85, roughness: .3 });
+  const glowC = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x47d7ff).multiplyScalar(1.6), toneMapped: false });
+  const glowA = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffbf3c).multiplyScalar(1.4), toneMapped: false });
+  // dashboard
+  const dash = new THREE.Mesh(new THREE.BoxGeometry(3.8, .6, 1.2), dark); dash.position.set(0, -1.12, -1.55); dash.rotation.x = -.32; g.add(dash);
+  const lip = new THREE.Mesh(new THREE.BoxGeometry(3.8, .05, .05), glowC); lip.position.set(0, -.83, -1.0); g.add(lip);
+  // the main screen shows shields, hull, speed and the target
+  const c = document.createElement('canvas'); c.width = 768; c.height = 192; cockCtx = c.getContext('2d');
+  cockTex = new THREE.CanvasTexture(c); cockTex.colorSpace = THREE.SRGBColorSpace;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .425), new THREE.MeshBasicMaterial({ map: cockTex, toneMapped: false })); scr.position.set(0, -.86, -1.38); scr.rotation.x = -.5; g.add(scr);
+  const bez = new THREE.Mesh(new THREE.BoxGeometry(1.82, .5, .04), trim); bez.position.set(0, -.875, -1.4); bez.rotation.x = -.5; g.add(bez);
+  // side panels with buttons
+  for (const s of [-1, 1]) {
+    const sp = new THREE.Mesh(new THREE.BoxGeometry(.9, .5, .9), dark); sp.position.set(s * 1.55, -.95, -1.15); sp.rotation.set(-.3, -s * .35, 0); g.add(sp);
+    for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.08, .02, .05), i % 3 === 0 ? glowA : glowC); b.position.set(s * (1.38 + (i % 3) * .13), -.69, -1.05 - M.floor(i / 3) * .14); b.rotation.copy(sp.rotation); g.add(b) }
+    // canopy pillars
+    const p = new THREE.Mesh(new THREE.BoxGeometry(.1, 2.9, .14), trim); p.position.set(s * 1.62, .15, -1.95); p.rotation.set(-.22, 0, s * .36); g.add(p);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(.45, .3, 3.2), dark); sill.position.set(s * 2.05, -.98, -.8); g.add(sill);
+  }
+  // canopy arch and spine
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(2.1, .065, 6, 48, M.PI * .64), trim); arc.position.set(0, -.6, -2.1); arc.rotation.z = M.PI * .18; g.add(arc);
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(.07, .07, 2.3), trim); spine.position.set(0, 1.5, -.95); g.add(spine);
+  // a faint reflection on the glass
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.2), new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: .035, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); glass.position.set(0, .3, -2.12); g.add(glass);
+  g.traverse(o => { if (o.isMesh) { o.renderOrder = 10; o.frustumCulled = false } });
+  g.visible = false; cam.add(g); COCK = g;
+}
+function drawCockScreen() {
+  const x = cockCtx, P = PLAYER; if (!x || !P) return;
+  x.fillStyle = '#04101c'; x.fillRect(0, 0, 768, 192);
+  x.strokeStyle = '#47d7ff55'; x.lineWidth = 2; x.strokeRect(6, 6, 756, 180);
+  const bar = (y, lbl, v, col) => { x.fillStyle = '#8ea3bd'; x.font = '600 22px Barlow'; x.fillText(lbl, 24, y + 18); x.fillStyle = '#ffffff18'; x.fillRect(120, y, 220, 20); x.fillStyle = col; x.fillRect(120, y, 220 * clamp(v, 0, 1), 20) };
+  bar(34, 'SHIELD', P.sh / P.shMax, '#47d7ff'); bar(74, 'HULL', P.hp / P.hpMax, P.hp < P.hpMax * .3 ? '#ff5a4a' : '#6ff0a0'); bar(114, 'BOOST', P.boost, '#ffbf3c');
+  x.fillStyle = '#47d7ff'; x.font = '400 54px "Russo One"'; x.textAlign = 'center'; x.fillText(M.round(P.vel.length()), 450, 100); x.font = '600 20px Barlow'; x.fillStyle = '#8ea3bd'; x.fillText('M/S', 450, 128);
+  const t = GAME.tgt; x.textAlign = 'left';
+  if (t) { const nm = t.pos ? t.name : t.kind === 'shield' ? 'Shield Generator' : t.kind === 'reactor' ? 'Reactor' : 'Turret'; x.fillStyle = '#ff7a6a'; x.font = '400 22px "Russo One"'; x.fillText('TARGET', 560, 48); x.font = '600 20px Barlow'; x.fillStyle = '#fff'; x.fillText(nm.slice(0, 18), 560, 78); x.fillStyle = '#8ea3bd'; x.fillText(fmtD((t.pos || t.wpos).distanceTo(P.pos)), 560, 104); if (P.lockT >= 1) { x.fillStyle = '#ff3a2a'; x.font = '400 22px "Russo One"'; x.fillText('LOCKED', 560, 140) } }
+  else { x.fillStyle = '#4a5a70'; x.font = '600 20px Barlow'; x.fillText('NO TARGET', 560, 90) }
+  x.fillStyle = '#8ea3bd'; x.font = '600 18px Barlow'; x.fillText(`MSL ${P.misN}`, 24, 172);
+  cockTex.needsUpdate = true;
+}
+function cockpitOn() { return SAVE.set.view === 1 && GAME.mode !== 'title' && PLAYER && PLAYER.alive && !GAME.dock }
+function updCockpit(dt) {
+  const on = cockpitOn();
+  if (on && !COCK) buildCockpit();
+  if (COCK) COCK.visible = on;
+  if (PLAYER) PLAYER.m.visible = !on;
+  if (!on) return;
+  const P = PLAYER;
+  // the head lags the ship a touch for a fluid feel
+  camQ.slerp(P.q, 1 - M.exp(-dt * 9));
+  cam.position.copy(_v1.set(0, P.h * .32, P.l * .12).applyQuaternion(P.q).add(P.pos));
+  _v3.set(0, 0, 100).applyQuaternion(camQ).add(cam.position); cam.up.copy(UP).applyQuaternion(camQ); cam.lookAt(_v3);
+  camPos.copy(cam.position); camVel.set(0, 0, 0);
+  const fovT = 74 + (P.boosting ? 8 : 0) + (GAME.lane ? 16 : 0) + (GAME.jump ? M.min(30, GAME.jump.t * 20) : 0);
+  camFov += (fovT - camFov) * (1 - M.exp(-dt * 2.2)); cam.fov = camFov; cam.updateProjectionMatrix();
+  shakeCam(dt);
+  cockT -= dt; if (cockT <= 0) { cockT = .12; drawCockScreen() }
+}
+function toggleView() { SAVE.set.view = SAVE.set.view === 1 ? 0 : 1; save(); sfx('click', .5); banner(SAVE.set.view ? 'Cockpit View' : 'Chase View', ''); if (!SAVE.set.view) snapCam() }
 
 
 // ================= panels =================
@@ -2018,6 +2177,7 @@ function pvDraw() {
 let mapMode = 'sys', mapSel = null, mapItems = [];
 function openMap() { if (GAME.mode !== 'camp' && GAME.mode !== 'battle') return; mapMode = GAME.mode === 'battle' ? 'sys' : mapMode; mapSel = null; show('map', true); drawMap(); }
 $('bMap').onclick = () => { sfx('click', .5); openMap() };
+$('bView').onclick = () => toggleView();
 $('mapX').onclick = () => { sfx('click', .5); show('map', false) };
 $('mapSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || GAME.mode === 'battle') return; mapMode = b.dataset.m; mapSel = null; for (const x of $('mapSeg').children) x.classList.toggle('on', x === b); drawMap() });
 $('mapC').addEventListener('pointerdown', e => {
@@ -2026,7 +2186,7 @@ $('mapC').addEventListener('pointerdown', e => {
   const x = ax - ox, y = ay - oy;
   let best = null, bd = 34;
   for (const it of mapItems) { const d = M.hypot(it.x - x, it.y - y); if (d < bd) { bd = d; best = it } }
-  mapSel = best; sfx('beep', .4); drawMap();
+  mapSel = best; sfx('click', .4); drawMap();
 });
 function drawMap() {
   const c = $('mapC'), w = c.clientWidth, h = c.clientHeight, pr = M.min(2, DPR); c.width = w * pr; c.height = h * pr; const x = c.getContext('2d'); x.setTransform(pr, 0, 0, pr, 0, 0);
@@ -2093,6 +2253,7 @@ function settingsDlg() {
   <div class="setrow"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"></div>
   <div class="setrow"><span>Steering Sensitivity</span><input type="range" min=".5" max="1.5" step=".05" value="${s.sens}" data-r="sens"></div>
   <div class="setrow"><span>Pitch</span>${seg('invert', ['Normal', 'Inverted'])}</div>
+  <div class="setrow"><span>Camera</span>${seg('view', ['Chase', 'Cockpit'])}</div>
   <div class="setrow"><span>Auto Fire</span>${seg('auto', ['Off', 'On'])}</div>
   <div class="setrow"><span>Aim Assist</span>${seg('aim', ['Off', 'On'])}</div>
   <div class="setrow"><span>Screen Shake</span>${seg('shake', ['Off', 'On'])}</div>
@@ -2107,7 +2268,7 @@ function howDlg() {
   dialog('Controls', `<div class="kv"><b>Touch</b><span></span></div>
   <p class="mut" style="font-size:14px">Left side: drag to steer. Your guns fire on their own whenever an enemy is in your sights. Tap an enemy to target it. Right thumb: Missile (keep the target in your sights until it says Locked), Boost (hold), Evade and Repair. Cruise is top left.</p>
   <div class="kv" style="margin-top:6px"><b>Mouse And Keyboard</b><span></span></div>
-  <p class="mut" style="font-size:14px">The mouse cursor steers (like Freelancer). Left click or Space: fire. Right click or E: missile. Shift: boost. W/S: throttle. A/D: roll. X: evade. R: repair. T or Tab: next target. Z: cruise engine. F: dock or exit a lane. M: map. Esc: pause.</p>
+  <p class="mut" style="font-size:14px">The mouse cursor steers (like Freelancer). Left click or Space: fire. Right click or E: missile. Shift: boost. W/S: throttle. A/D: roll. X: evade. R: repair. T or Tab: next target. Z: cruise engine. F: dock or exit a lane. M: map. V: chase or cockpit view. Esc: pause.</p>
   <div class="kv" style="margin-top:6px"><b>Controller</b><span></span></div>
   <p class="mut" style="font-size:14px">Left stick steers, right stick rolls and sets speed. RT fire, RB missile, LT boost, B evade, X repair, LB target, Y cruise, A dock, Back map, Start pause.</p>`, [['Got It', '']]);
 }
@@ -2223,16 +2384,17 @@ function step(dt) {
   gateT += dt; if (CUR) for (const g of CUR.gates) g.disc.material.uniforms.t.value = gateT;
   if (GAME.mode !== 'title') updPlayer(dt);
   for (let i = SHIPS_LIVE.length - 1; i >= 0; i--) { const s = SHIPS_LIVE[i]; if (!s.player && s.ai) { aiThink(s, dt); if (GAME.battle) capCollide(s) } s.hitT && (s.hitT = M.max(0, s.hitT - dt)); if (!s.player && s.shT !== undefined) { s.shT -= dt; if (s.shT <= 0 && s.sh < s.shMax) s.sh = M.min(s.shMax, s.sh + s.shMax * .08 * dt) } }
-  for (const s of SHIPS_LIVE) engineFx(s, dt);
+  for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) }
   updBattle(dt); updCaps(dt); updTurrets(dt);
   updBolts(dt); updMissiles(dt); updFx(dt);
   if (GAME.mode === 'camp') { updMission(dt); updEncounters(dt) }
+  if (GAME.mode !== 'title') updWaypoint(dt); else beacon.visible = false;
   if (GAME.jump) updJump(dt);
   // tutorial raid
   if (GAME.tut === 1 && !SHIPS_LIVE.some(s => s.tag === 'tut')) { GAME.tut = 2; SAVE.cash += 1000; save(); banner('Raid Repelled', '+1,000 credits. Now dock at Haven Station'); voice('v_repair'); GAME.wp = { sys: CUR.id, pos: CUR.stations[0].dock.clone(), label: 'Haven Station', kind: 'st' }; setObj() }
   // death
   if (GAME.deadT > 0) { GAME.deadT -= dt; if (GAME.deadT <= 0) afterDeath() }
-  if (GAME.mode === 'title') updDemoCam(dt); else if (PLAYER && PLAYER.alive) updCam(dt);
+  if (GAME.mode === 'title') { updDemoCam(dt); if (COCK) COCK.visible = false } else if (PLAYER && PLAYER.alive) { if (cockpitOn()) updCockpit(dt); else { updCockpit(dt); updCam(dt) } }
   updDust(PLAYER && PLAYER.alive ? PLAYER.vel : (demoS ? demoS.vel : _v1.set(0, 0, 0)), dt);
   if (GAME.mode !== 'title' && PLAYER) { updHud(dt); drawRadar() }
   updMood(dt);
@@ -2288,7 +2450,9 @@ async function boot() {
     await new Promise(r => setTimeout(r, 30));
     enterSystem('front'); startBattle(true); GAME.battle.demo = true; GAME.mode = 'title';
     for (let i = 0; i < 30; i++) step(1 / 60);
-    renderer.compile(scene, cam); setP(1);
+    // warm up effect shaders so the first hit and kill don't hitch
+    for (const e of SHB) { e.m.visible = true; e.m.position.copy(cam.position).add(V3(0, 0, -50)); e.m.scale.setScalar(.01) } shockwave(cam.position.clone().add(V3(0, 0, -60)), .01, [1, 1, 1]);
+    renderer.compile(scene, cam); for (const e of SHB) e.m.visible = false; setP(1);
   } catch (e) { console.error(e); T.textContent = 'Something failed to load. Check your connection and reload. (' + (e && e.message || e) + ')'; return }
   requestAnimationFrame(t => { last = t; frame(t) });
   setTimeout(() => { $('load').classList.add('off'); show('title', true); show('credits', true); $('tCamp').textContent = SAVE.started ? 'Continue Campaign' : 'Campaign' }, 250);

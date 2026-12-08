@@ -163,15 +163,15 @@ function checkMission() {
 function completeMission() {
   const m = SAVE.mission; if (!m) return; SAVE.cash += m.reward; SAVE.done++; SAVE.mission = null; save();
   banner('Mission Complete', `+${fmt(m.reward)} credits`); sfx('alert', .6); setObj();
-  GAME.ap = null;
+  GAME.ap = null; if (GAME.wp && GAME.wp.kind === 'mis') GAME.wp = null;
 }
 function updMission(dt) {
   const m = SAVE.mission; if (!m || !PLAYER || !PLAYER.alive || m.sys !== CUR.id) return;
   const p = missionPos(m), d = p.distanceTo(PLAYER.pos);
   if (m.kind === 'bounty' && !m.spawned && d < 2600) { m.spawned = true; spawnPack(p, m.n, 'pir', 'mis'); voice('v_hostile'); banner('Targets Located', m.title.replace('Bounty: ', '')) }
   if (m.kind === 'bounty' && m.spawned && !SHIPS_LIVE.some(s => s.tag === 'mis')) completeMission();
-  if (m.kind === 'patrol' && d < 600) {
-    if (m.step < 2) { m.step++; sfx('beep', .5); banner('Nav Point Clear', `Nav point ${m.step + 1} of 3`); setObj() }
+  if (m.kind === 'patrol' && d < 800) {
+    if (m.step < 2) { m.step++; sfx('click', .5); banner('Nav Point Clear', `Nav point ${m.step + 1} of 3`); setObj() }
     else if (!m.spawned) { m.spawned = true; spawnPack(p.clone().add(V3(500, 0, 500)), m.n, 'pir', 'mis'); voice('v_territory'); banner('Ambush!', 'Clear the area') }
   }
 }
@@ -253,7 +253,7 @@ tunnel.rotation.x = M.PI / 2; tunnel.visible = false; tunnel.frustumCulled = fal
 function nearStation() { if (!CUR) return null; let best = null, bd = 1100; for (const s of CUR.stations) { const d = s.dock.distanceTo(PLAYER.pos); if (d < bd) { bd = d; best = s } } return best }
 function startDock(st) {
   if (SHIPS_LIVE.some(s => s.team === 1 && s.pos.distanceTo(PLAYER.pos) < 1500)) { voice('v_denied'); banner('Docking Denied', 'Clear the hostiles first'); return }
-  GAME.dock = { st, t: 0, stage: 0 }; GAME.ap = null; PLAYER.cruise = 0; sfx('beep', .5); banner('Docking', st.st.name);
+  GAME.dock = { st, t: 0, stage: 0 }; GAME.ap = null; PLAYER.cruise = 0; sfx('click', .5); banner('Docking', st.st.name);
 }
 function updDock(dt) {
   const D = GAME.dock, P = PLAYER; D.t += dt;
@@ -302,5 +302,23 @@ function setObj() {
   if (GAME.tut === 2) { t.textContent = 'Head Inside'; s.textContent = 'Fly to Haven Station and dock'; return }
   if (m) { t.textContent = m.title; s.textContent = m.sys !== CUR.id ? `Travel to the ${SYS[m.sys].name} system` : m.kind === 'patrol' ? `Nav point ${M.min(3, (m.step || 0) + 1)} of 3` : m.kind === 'assault' ? 'Destroy the Tyrant' : 'Destroy the targets'; return }
   t.textContent = SYS[CUR.id].name + ' System'; s.textContent = 'Free flight. Open the map to set a course.';
+}
+// nav beacon: a glowing ring and light pillar at the current waypoint
+const beacon = new THREE.Group();
+{ const ring = new THREE.Mesh(new THREE.TorusGeometry(60, 2.4, 8, 64), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffbf3c).multiplyScalar(1.15), toneMapped: false, transparent: true, opacity: .75 })); beacon.add(ring);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(44, 1.2, 6, 48), ring.material); beacon.add(ring2);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 900, 8, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffbf3c).multiplyScalar(1.4), transparent: true, opacity: .22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); beacon.add(beam);
+  beacon.userData = { ring, ring2, beam }; beacon.visible = false; scene.add(beacon) }
+function updWaypoint(dt) {
+  const m = SAVE.mission;
+  if (m && GAME.mode === 'camp' && (!GAME.wp || GAME.wp.kind === 'mis')) { const p = missionPos(m); if (!GAME.wp) GAME.wp = { sys: m.sys, pos: p, label: m.title, kind: 'mis' }; else { GAME.wp.pos.copy(p); GAME.wp.sys = m.sys; GAME.wp.label = m.kind === 'patrol' ? `Nav Point ${M.min(3, (m.step || 0) + 1)}` : m.title } }
+  const w = GAME.wp, P = PLAYER;
+  beacon.visible = !!(w && CUR && w.sys === CUR.id && P && P.alive && !GAME.jump && w.kind !== 'st' && w.kind !== 'gate' && w.kind !== 'lane');
+  if (beacon.visible) {
+    beacon.position.copy(w.pos); beacon.lookAt(P.pos);
+    const t = performance.now() / 1000, u = beacon.userData; u.ring.rotation.z = t * .6; u.ring2.rotation.z = -t * .9; u.beam.rotation.x = 0; u.beam.quaternion.copy(beacon.quaternion).invert();
+    const d = w.pos.distanceTo(P.pos); beacon.scale.setScalar(clamp(d / 3000, .6, 5));
+  }
+  if (w && P && P.alive && CUR && w.sys === CUR.id && w.kind !== 'mis' && !GAME.ap && w.pos.distanceTo(P.pos) < 380) { banner('Waypoint Reached', w.label); sfx('click', .5); GAME.wp = null }
 }
 function setWaypointToMission() { const m = SAVE.mission; if (!m) return; GAME.wp = { sys: m.sys, pos: missionPos(m), label: m.title, kind: 'mis' } }

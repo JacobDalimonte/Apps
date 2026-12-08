@@ -46,7 +46,8 @@ function hitPart(pt, dmg, by, at) {
   const c = pt.cap;
   if (pt.kind === 'reactor' && capShieldsUp(c)) { sparks(at, [.4, .8, 1], 6); if (by && by.player) { HUDS.shielded = .8 } return }
   pt.hp -= dmg; sparks(at, [1, .7, .3], 6);
-  if (by && by.player) { HUDS.hitMark = .15; sfx('beep', .3, 1.2, null, .05) }
+  if (by && by.player) { HUDS.hitMark = .15; sfx('caphit', .55, 1, at, .08) }
+  const IL = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; if (IL.t <= 0) { IL.l.position.copy(at); IL.l.color.set(0xffa050); IL.l.intensity = 1400; IL.l.distance = 220; IL.t = .15 }
   if (pt.hp <= 0) {
     pt.alive = false; capWorld(c, pt.off, _v1);
     boom(_v1, pt.kind === 'reactor' ? 5 : 2.6, true);

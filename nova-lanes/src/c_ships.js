@@ -119,6 +119,9 @@ const boltGeo = new THREE.CylinderGeometry(.28, .28, 9, 6, 1); boltGeo.rotateX(M
 const boltMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 const boltIM = new THREE.InstancedMesh(boltGeo, boltMat, BOLT_MAX); boltIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); boltIM.frustumCulled = false;
 boltIM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(BOLT_MAX * 3), 3); boltIM.count = 0; scene.add(boltIM);
+const haloGeo = new THREE.CylinderGeometry(1.1, 1.1, 12, 8, 1); haloGeo.rotateX(M.PI / 2);
+const haloIM = new THREE.InstancedMesh(haloGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false }), BOLT_MAX);
+haloIM.instanceMatrix = boltIM.instanceMatrix; haloIM.instanceColor = boltIM.instanceColor; haloIM.frustumCulled = false; haloIM.count = 0; scene.add(haloIM);
 const BOLTS = [];
 function fireBolt(pos, dir, spd, team, dmg, owner, col, big) {
   if (BOLTS.length >= BOLT_MAX) BOLTS.shift();
@@ -157,9 +160,9 @@ function updBolts(dt) {
   for (const b of BOLTS) {
     if (n >= BOLT_MAX) break;
     _q1.setFromUnitVectors(FWD, b.d); _m1.compose(b.p, _q1, _v1.set(b.big, b.big, b.big));
-    boltIM.setMatrixAt(n, _m1); col[n * 3] = b.c[0] * 3; col[n * 3 + 1] = b.c[1] * 3; col[n * 3 + 2] = b.c[2] * 3; n++;
+    boltIM.setMatrixAt(n, _m1); const g = b.owner && b.owner.player ? 3.6 : 3; col[n * 3] = b.c[0] * g; col[n * 3 + 1] = b.c[1] * g; col[n * 3 + 2] = b.c[2] * g; n++;
   }
-  boltIM.count = n; boltIM.instanceMatrix.needsUpdate = true; boltIM.instanceColor.needsUpdate = true;
+  boltIM.count = haloIM.count = n; boltIM.instanceMatrix.needsUpdate = true; boltIM.instanceColor.needsUpdate = true;
 }
 
 function shoot(s, aimAt) {
@@ -170,8 +173,11 @@ function shoot(s, aimAt) {
   if (aimAt) dir.copy(aimAt).sub(p).normalize(); else fwdOf(s, dir);
   if (!s.player) { dir.x += rnd(-1, 1) * s.spread; dir.y += rnd(-1, 1) * s.spread; dir.z += rnd(-1, 1) * s.spread; dir.normalize() }
   const col = s.player ? PLAYER_LASER : FAC[s.fac].laser;
-  fireBolt(p, dir, BOLT_V + s.spd, s.team, dm, s, col);
-  flash(p, col, 4);
+  const ck0 = s.player && cockpitOn(); if (ck0) p.addScaledVector(dir, 22);
+  fireBolt(p, dir, BOLT_V + s.spd, s.team, dm, s, col, s.player ? (ck0 ? .8 : 1.25) : 1);
+  const ck = s.player && cockpitOn();
+  if (ck) { flash(p, col, 1.1) } else { flash(p, col, s.player ? 3.4 : 3); if (s.player) emit(p, null, .04, 1.4, 3.2, [1.2, 1.2, 1.2], 1) }
+  if (s.player || p.distanceToSquared(cam.position) < 250000) muzzleFlash(_v3.copy(p).addScaledVector(dir, 4), col);
   if (s.player) sfx('laser', .42, 1, null, .04); else sfx('elaser', .5, 1, s.pos, .05);
 }
 
@@ -217,16 +223,24 @@ function damageShip(s, dmg, by, at) {
   s.hitT = .25; s.shT = 2.8; s.lastHitBy = by;
   if (by && by !== s) { s.lastHit = performance.now(); if (!s.player && (!s.tgt || M.random() < .5) && by.team !== s.team) s.tgt = by }
   let left = dmg;
-  if (s.sh > 0) { const a = M.min(s.sh, left); s.sh -= a; left -= a; sparks(at, [.4, .8, 1], 5); if (s.player) sfx('shield', .5, 1, null, .08) }
-  if (left > 0) { s.hp -= left; sparks(at, [1, .7, .3], 8); if (s.player) { sfx('hull', .55, 1, null, .08); addTrauma(.1); buzz(10) } }
+  if (s.sh > 0) { const a = M.min(s.sh, left); s.sh -= a; left -= a; sparks(at, [.4, .8, 1], 7); shieldFlash(s, at); sfx('shield', s.player ? .5 : .32, s.player ? 1 : 1.25, s.player ? null : at, .06) }
+  if (left > 0) {
+    s.hp -= left; sparks(at, [1, .7, .3], 12); puff(at, [1, .5, .15], 3.5, .35, 6); puff(at, [.15, .13, .12], 4, 1, 4);
+    // the hit knocks the ship a little
+    _q1.setFromEuler(_e1.set(rnd(-.05, .05), rnd(-.05, .05), rnd(-.08, .08))); s.q.multiply(_q1);
+    sfx('hull', s.player ? .55 : .3, s.player ? 1 : 1.3, s.player ? null : at, .06);
+    if (s.player) { addTrauma(.1); buzz(10) }
+  }
+  const IL = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; if (IL.t <= 0) { IL.l.position.copy(at); IL.l.color.set(s.sh > 0 ? 0x66ccff : 0xffa050); IL.l.intensity = 450; IL.l.distance = 140; IL.t = .12 }
   if (s.player) HUDS.dmgFlash = .4;
-  if (by && by.player) { HUDS.hitMark = .15; sfx('beep', .3, 1.4, null, .05) }
+  if (by && by.player) { HUDS.hitMark = .15 }
   if (s.hp <= 0) killShip(s, by);
 }
 function killShip(s, by) {
   if (!s.alive) return; s.alive = false;
-  boom(s.pos, s.l / 9, true);
-  for (let i = 0; i < 6; i++) debris(s.pos, s.vel, s.m);
+  boom(s.pos, s.l / 9, true); shockwave(s.pos, s.l / 9, s.team === 1 ? [1, .6, .3] : [.4, .8, 1]);
+  for (let i = 0; i < 8; i++) debris(s.pos, s.vel, s.m);
+  if (by && by.player) { HUDS.killMark = .5; addTrauma(.12); sfx('kill', .6, rnd(.9, 1.1)) }
   scene.remove(s.m); const i = SHIPS_LIVE.indexOf(s); if (i >= 0) SHIPS_LIVE.splice(i, 1);
   if (s.player) { playerDied(by); return }
   if (by && by.player) onKill(s);

@@ -56,7 +56,7 @@ function sparks(p, c, n = 8) {
 function flash(p, c, s) { emit(p, null, .06, s, s * 1.4, [c[0] * 2, c[1] * 2, c[2] * 2], 1) }
 function puff(p, c, s, life, spread) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(spread || 0); emit(p, _pv, life, s, s * 1.8, c, .8, 1) }
 // explosion lights: a small pool of point lights moved to the latest big blasts
-const BLIGHTS = []; for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffa050, 0, 900, 1.6); scene.add(l); BLIGHTS.push({ l, t: 0 }) }
+const BLIGHTS = []; for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffa050, 0, 900, 1.6); scene.add(l); BLIGHTS.push({ l, t: 0 }) }
 let bli = 0;
 function boom(p, size = 1, ship = true) {
   const s = size;
@@ -64,7 +64,7 @@ function boom(p, size = 1, ship = true) {
   for (let i = 0; i < 16 * M.min(2, s); i++) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(60, 220) * M.sqrt(s)); emit(p, _pv, rnd(.4, 1.1), rnd(1, 2.2), .2, [1.4, .9, .5], 1, 1.2) }
   for (let i = 0; i < 10 * M.min(2, s); i++) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(5, 20) * s); emit(p, _pv, rnd(1.4, 2.6), rnd(10, 18) * s, rnd(30, 50) * s, [.12, .1, .1], .55, .8) }
   emit(p, null, .18, 30 * s, 80 * s, [2, 1.6, 1.2], 1);
-  const L = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; L.l.position.copy(p); L.l.intensity = 2600 * s; L.l.distance = 500 * s + 400; L.t = .5;
+  const L = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; L.l.position.copy(p); L.l.color.set(0xffa050); L.l.intensity = 5200 * s; L.l.distance = 600 * s + 500; L.t = .8;
   const d = p.distanceTo(cam.position);
   if (ship) sfx(s > 3 ? 'bigboom' : 'boom', M.min(1, .45 + s * .15), s > 3 ? 1 : rnd(.9, 1.15), p);
   if (d < 600) addTrauma(clamp((600 - d) / 600 * .5 * M.min(2, s), 0, .6));
@@ -80,7 +80,8 @@ function debris(p, vel, srcMesh) {
 function updFx(dt) {
   updParticles(dt);
   for (let i = DEB.length - 1; i >= 0; i--) { const d = DEB[i]; d.life -= dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.w.x * dt; d.m.rotation.y += d.w.y * dt; if (d.fire && M.random() < .5) puff(d.m.position, [1, .45, .12], 2.4, .5, 1); if (d.life <= 0) { scene.remove(d.m); DEB.splice(i, 1) } }
-  for (const L of BLIGHTS) { if (L.t > 0) { L.t -= dt; L.l.intensity *= M.exp(-dt * 6); if (L.t <= 0) L.l.intensity = 0 } }
+  for (const L of BLIGHTS) { if (L.t > 0) { L.t -= dt; L.l.intensity *= M.exp(-dt * 4.5) * (.85 + M.random() * .3); if (L.t <= 0) L.l.intensity = 0 } }
+  updLights(dt); updShields(dt); updShock(dt);
 }
 // engine trails: called per ship per frame
 function engineFx(s, dt) {
@@ -121,4 +122,61 @@ function updDust(vel, dt) {
     dustPos[i * 6 + 3] = d.x - vel.x * streak; dustPos[i * 6 + 4] = d.y - vel.y * streak; dustPos[i * 6 + 5] = d.z - vel.z * streak;
   }
   dustGeo.attributes.position.needsUpdate = true; dustMat.opacity = clamp(.15 + sp / 600, .15, .7);
+}
+
+// ================= dynamic lighting for fights =================
+// a fixed pool of point lights (fixed count so shaders never recompile mid-fight)
+const BOLT_LIGHTS = []; for (let i = 0; i < (IS_TOUCH ? 4 : 6); i++) { const l = new THREE.PointLight(0xffffff, 0, 140, 2); scene.add(l); BOLT_LIGHTS.push(l) }
+const MUZZLE = new THREE.PointLight(0x66ccff, 0, 90, 2); scene.add(MUZZLE);
+let muzzleT = 0;
+function muzzleFlash(p, c) { MUZZLE.position.copy(p); MUZZLE.color.setRGB(c[0], c[1], c[2]); muzzleT = 1 }
+const _bl = [];
+function updLights(dt) {
+  // muzzle light flickers and fades between shots
+  muzzleT = M.max(0, muzzleT - dt * 14); MUZZLE.intensity = muzzleT * (GAME.mode !== 'title' && cockpitOn() ? 40 : 180) * (.8 + M.random() * .4);
+  // light the bolts nearest the camera (big cannon bolts first), so lasers light up hulls as they pass
+  _bl.length = 0; const c = cam.position;
+  for (let i = 0; i < BOLTS.length; i++) { const b = BOLTS[i]; if (b.life > 1.62) continue; const d = b.p.distanceToSquared(c); if (d > 45 * 45 && d < 900 * 900) _bl.push([d / (b.big * b.big), b]) }
+  _bl.sort((a, b) => a[0] - b[0]);
+  for (let i = 0; i < BOLT_LIGHTS.length; i++) {
+    const L = BOLT_LIGHTS[i], e = _bl[i];
+    if (!e) { L.intensity = 0; continue }
+    const b = e[1]; L.position.copy(b.p); L.color.setRGB(b.c[0], b.c[1], b.c[2]); L.intensity = 320 * b.big; L.distance = 70 + 40 * b.big;
+  }
+}
+
+// ================= shield bubbles: flash around a ship when its shield takes a hit =================
+const shMat = () => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+  uniforms: { a: { value: 0 }, col: { value: new THREE.Color(.15, .5, 1) }, hit: { value: V3() }, t: { value: 0 } },
+  vertexShader: `varying vec3 vN,vV,vP;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);vP=normalize(position);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader: `varying vec3 vN,vV,vP;uniform float a,t;uniform vec3 col,hit;void main(){float f=pow(1.-abs(dot(vN,vV)),2.2);float h=max(dot(vP,normalize(hit)),0.);float ring=smoothstep(.0,.12,abs(fract(h*4.-t*3.)-.5))*.0+1.;float spot=pow(h,6.)*2.2;float hex=step(.82,fract(vP.x*9.+vP.y*5.))+step(.82,fract(vP.y*9.-vP.z*5.));gl_FragColor=vec4(col*(f*.4+spot*.7+hex*.2*spot)*a*.38,1.);}`,
+});
+const SHB = []; const shGeo = new THREE.SphereGeometry(1, 24, 16);
+for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(shGeo, shMat()); m.visible = false; m.frustumCulled = false; scene.add(m); SHB.push({ m, s: null, t: 0 }) }
+function shieldFlash(s, at) {
+  let e = SHB.find(x => x.s === s) || SHB.find(x => x.t <= 0) || SHB[0];
+  e.s = s; e.t = 1; e.m.visible = true; e.m.scale.set(s.w * .7 + 2, s.h * 1.3 + 2, s.l * .62 + 2);
+  _pv.copy(at).sub(s.pos).applyQuaternion(_q2.copy(s.q).invert()); e.m.material.uniforms.hit.value.copy(_pv);
+}
+function updShields(dt) {
+  for (const e of SHB) {
+    if (e.t <= 0) continue; e.t -= dt * 3.2;
+    if (e.t <= 0 || !e.s || !e.s.alive) { e.m.visible = false; e.t = 0; continue }
+    e.m.position.copy(e.s.pos); e.m.quaternion.copy(e.s.q); e.m.material.uniforms.a.value = e.t * e.t; e.m.material.uniforms.t.value += dt;
+  }
+}
+// shockwave rings for kills
+const SW = []; const swGeo = new THREE.RingGeometry(.8, 1, 48);
+function shockwave(p, size, c) {
+  const m = new THREE.Mesh(swGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]).multiplyScalar(1.1), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  m.position.copy(p); m.lookAt(cam.position); m.rotateX(rnd(-.6, .6)); scene.add(m); SW.push({ m, t: 0, size });
+}
+function updShock(dt) { for (let i = SW.length - 1; i >= 0; i--) { const w = SW[i]; w.t += dt / .55; const k = 1 - (1 - w.t) ** 3; w.m.scale.setScalar(w.size * (2 + k * 18)); w.m.material.opacity = .55 * M.max(0, 1 - w.t) ** 2; if (w.t >= 1) { scene.remove(w.m); w.m.material.dispose(); SW.splice(i, 1) } } }
+// damaged ships trail smoke and fire
+function damageFx(s, dt) {
+  if (s.hp > s.hpMax * .45 || cam.position.distanceToSquared(s.pos) > 2500 * 2500) return;
+  const heavy = s.hp < s.hpMax * .2;
+  if (M.random() < dt * (heavy ? 30 : 14)) { _pv.set(rnd(-.3, .3) * s.w, rnd(-.2, .3) * s.h, rnd(-.4, .2) * s.l).applyQuaternion(s.q).add(s.pos); puff(_pv, heavy ? [1, .45, .12] : [.16, .14, .14], heavy ? 3 : 4, heavy ? .45 : 1.1, 2) }
+  if (heavy && M.random() < dt * 6) sparks(_pv, [1, .6, .25], 3);
 }
