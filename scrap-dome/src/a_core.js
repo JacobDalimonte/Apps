@@ -208,7 +208,7 @@ const KEY = 'scrapdome1';
 function retire() { for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i] && i) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 } }
 const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],wOwn:[],wLv:{},uLook:{},wLook:{},lo:{},tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
- set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0,afH:1,afR:1,afB:1,camZ:1,camH:0,steer:1},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
+ set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0,afH:1,afR:1,afB:1,camZ:1,camH:0,steer:1,bsz:1},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
 let S = def0();
 function load() {
  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.owned) { const d = def0(); S = Object.assign(d, j); if (j.set && !j.set.camv) { j.set.cam = j.set.cam === 2 ? 4 : j.set.cam === 0 ? 0 : 2; j.set.camv = 1 } for (const k of ['st','q','set','aq']) S[k] = Object.assign(def0()[k], j[k] || {});

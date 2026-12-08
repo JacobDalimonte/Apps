@@ -19,13 +19,16 @@ function stkPlace(x, y) { const k = $('stick'); STK.cx = x; STK.cy = y; k.style.
 function stickLayout() {
  const ap = $('app'), tab = ap.classList.contains('tab'), k = $('stick'), sz = tab ? 176 : clamp(H * .34, 116, 150); STK.R = sz / 2; k.style.width = k.style.height = sz + 'px';
  STK.rest = [STK.R + (tab ? 50 : 28) + (ROT ? 0 : 0), H - STK.R - (tab ? H * .07 : 18)]; if (STK.id == null) stkPlace(STK.rest[0], STK.rest[1]);
- // right thumb: FIRE in the corner, the special biggest beside it, everything else one thumb-roll away
- const derby = ap.classList.contains('derby'), Fz = tab ? 128 : 104, bz = tab ? 86 : 70, sm = tab ? 70 : 58, gap = tab ? 12 : 8, r1 = Fz / 2 + gap + bz / 2 + 8, r2 = r1 + bz / 2 + gap + sm / 2;
- const put = (id, size, ang, r) => { const b = $(id), a = ang * M.PI / 180; b.style.width = b.style.height = size + 'px'; b.style.right = (r ? Fz / 2 - r * M.cos(a) - size / 2 : 0) + 'px'; b.style.bottom = (r ? Fz / 2 + r * M.sin(a) - size / 2 : 0) + 'px' };
- if (derby) { put('bTurbo', Fz, 0, 0); put('bHb', bz, 135, r1); put('bAoe', bz, 80, r1) }
- else if (S.set.afH !== 0) { put('bSp', Fz, 0, 0); put('bTurbo', bz, 180, r1); put('bRk', bz, 90, r1); put('bAoe', bz, 135, r1); put('bHb', sm, 157.5, r2 - 6) }   // auto fire: no FIRE button, the special is the big one (Nova Lanes)
- else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 180, r1); put('bSp', bz, 135, r1); put('bRk', bz, 90, r1); put('bHb', sm, 157.5, r2 - 6); put('bAoe', sm, 112.5, r2 - 6) }
- $('act').classList.toggle('af', !derby && S.set.afH !== 0); $('act').style.width = $('act').style.height = (Fz / 2 + r2 + sm) + 'px' }
+ // right thumb "wheel" (Xbox touch guide, Apple HIG, Brawl Stars, Wild Rift): the most-used action sits where the thumb rests,
+ // raised off the bottom corner; everything else rings it at one thumb-roll, ranked by use; size setting like Wild Rift's
+ const derby = ap.classList.contains('derby'), af = !derby && S.set.afH !== 0, kz = [.85, 1, 1.18][S.set.bsz ?? 1] || 1;
+ const P = (tab ? 112 : 92) * kz, s1 = (tab ? 76 : 62) * kz, s2 = (tab ? 62 : 52) * kz, gap = (tab ? 14 : 9) * kz, R = P / 2 + gap + s1 / 2;
+ const cx = P / 2 + (tab ? 26 : 14), cy = M.max(P / 2 + (tab ? M.max(30, H * .06) : 14), R * .74 + s2 / 2 + 4);   // high enough that the lower-left of the ring stays on screen   // wheel centre from the corner of #act
+ let ext = 0; const put = (id, size, ang, r) => { const b = $(id), a = ang * M.PI / 180, x = r * M.cos(a), y = r * M.sin(a); b.style.width = b.style.height = size + 'px'; b.style.right = (cx - x - size / 2) + 'px'; b.style.bottom = (cy + y - size / 2) + 'px'; ext = M.max(ext, cx - x + size / 2, cy + y + size / 2) };
+ if (derby) { put('bTurbo', P, 0, 0); put('bAoe', s1, 120, R); put('bHb', s1, 185, R) }
+ else if (af) { put('bTurbo', P, 0, 0); put('bSp', s1 * 1.12, 95, R + s1 * .06); put('bRk', s1, 140, R); put('bAoe', s1, 185, R); put('bHb', s2, 228, R - 2) }   // guns fire themselves: Boost is the thumb's home, the special the big one above it
+ else { put('bFire', P, 0, 0); put('bSp', s1 * 1.12, 95, R + s1 * .06); put('bRk', s1, 140, R); put('bTurbo', s1, 185, R); put('bHb', s2, 228, R - 2); put('bAoe', s2, 118, R + s1 * .95) }
+ $('act').classList.toggle('af', af); $('act').style.width = $('act').style.height = ext + 'px' }
 { const z = $('stickZ'), k = $('stick'), kn = k.querySelector('i');
  const put = e => { const p = appPt(e), R0 = STK.R; let dx = p.x - STK.cx, dy = p.y - STK.cy, d = M.hypot(dx, dy); if (d > R0 * 1.15) { const f = (d - R0 * 1.15) / d; stkPlace(STK.cx + dx * f, STK.cy + dy * f); dx = p.x - STK.cx; dy = p.y - STK.cy; d = M.hypot(dx, dy) }
   inp.sm = M.min(1, d / R0); inp.sx = d ? dx / d : 0; inp.sy = d ? dy / d : 0; const kd = M.min(d, R0 * .62); kn.style.transform = `translate(${inp.sx * kd}px,${inp.sy * kd}px)` };

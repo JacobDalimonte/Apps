@@ -152,17 +152,19 @@ p{margin:3px 0}
 .tab .cb{font-size:11px}.tab #bFire{font-size:15px}.tab #stick{width:176px;height:176px}
 .derby #bFire,.derby #bRk,.derby #bSp{display:none}
 #ctl.noc{display:none}
-.short #spdo{width:54px;top:calc(max(8px,var(--st)) + clamp(84px,13vw,124px) + 8px)}.short #spdo b{font-size:17px}
+.short #spdo{width:52px;top:calc(max(8px,var(--st)) + 50px);right:calc(max(12px,var(--sr)) + clamp(84px,13vw,124px) + 62px)}.short #spdo b{font-size:17px}
 /* crisp control set (Nova Lanes): one filled main button in the thumb corner, the rest flat glass with a coloured ring */
 #bTurbo,#bRk,#bSp,#bAoe,#bHb,#bMine{background:#0b0d11e0!important}
 #bTurbo{--rc:#6fb4ff}#bRk{--rc:#ffb04a}#bAoe{--rc:#5fe0ff}#bHb{--rc:#ffffff66}#bMine{--rc:#cfe08a}#bSp{--rc:var(--sc)}
 #bTurbo svg path{fill:#8fc4ff}#bRk svg path{stroke:#ffc070}
 .cb span{font:400 9.5px 'Russo One',sans-serif;letter-spacing:.08em;margin-top:2px}.tab .cb span{font-size:11px}
 .cb:active{background:#1a1f28f0!important}
-#act.af #bSp{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--sc) 85%,#fff 0%),color-mix(in srgb,var(--sc) 45%,#000))!important;border:1.5px solid color-mix(in srgb,var(--sc) 60%,#fff)}
-#act.af #bSp span{font-size:12px}.tab #act.af #bSp span{font-size:14px}
+#act.af #bTurbo,.derby #bTurbo{background:radial-gradient(circle at 50% 30%,#3d86f0,#0f3c8a)!important;border:1.5px solid #9cc8ff}
+#act.af #bTurbo span,.derby #bTurbo span{font-size:12px}.tab #act.af #bTurbo span{font-size:14px}
+#bSp{border-width:2px}
+#stick{opacity:.5;transition:opacity .15s}#stick.act{opacity:1}
 #act.af #bFire{display:none}
-#afire{position:absolute;right:0;bottom:calc(100% + 4px);font:400 10px 'Russo One';letter-spacing:.14em;color:#ff8a7a;opacity:0;transition:opacity .15s;text-shadow:0 0 6px #000;white-space:nowrap;pointer-events:none}
+#afire{position:absolute;right:0;bottom:calc(100% + 2px);font:400 10px 'Russo One';letter-spacing:.14em;color:#ff8a7a;opacity:0;transition:opacity .15s;text-shadow:0 0 6px #000;white-space:nowrap;pointer-events:none}
 #afire.on{opacity:1}
 
 
@@ -645,7 +647,7 @@ const KEY = 'scrapdome1';
 function retire() { for (const i of CARS.keys()) if (CARS[i].off) { if (S.owned[i] && i) { S.owned[i] = 0; S.money += CARS[i].price } if (S.car === i) S.car = 0; if (S.arcSel === i) S.arcSel = 0 } }
 const def0 = () => ({money:2500,car:0,owned:CARS.map((_, i) => i ? 0 : 1),up:CARS.map(up0),cos:CARS.map((_, i) => cos0(i)),gun:'mg',gunOwn:['mg'],wOwn:[],wLv:{},uLook:{},wLook:{},lo:{},tier:0,ev:{},best:{},
  st:{matches:0,wins:0,wrecks:0,dmg:0,wave:0},q:{mode:'brawl',arena:0,n:5,diff:1},
- set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0,afH:1,afR:1,afB:1,camZ:1,camH:0,steer:1},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
+ set:{sound:1,music:1,voice:1,cam:1,shake:1,q:0,aim:1,fps:0,swap:0,phys:0,camv:1,auto:0,afH:1,afR:1,afB:1,camZ:1,camH:0,steer:1,bsz:1},arc:{},aq:{mode:'brawl',arena:0,n:5,diff:1},sv:CARS.map(sv0),ff:CARS.map(() => 0)});
 let S = def0();
 function load() {
  try { const j = JSON.parse(localStorage.getItem(KEY)); if (j && j.owned) { const d = def0(); S = Object.assign(d, j); if (j.set && !j.set.camv) { j.set.cam = j.set.cam === 2 ? 4 : j.set.cam === 0 ? 0 : 2; j.set.camv = 1 } for (const k of ['st','q','set','aq']) S[k] = Object.assign(def0()[k], j[k] || {});
@@ -3070,7 +3072,7 @@ function settings() {
  const s = S.set, seg = (k, opts) => `<div class="seg">${opts.map(([v, n]) => `<button data-s="${k}" data-v="${v}" class="${s[k] == v ? 'on' : ''}">${n}</button>`).join('')}</div>`;
  modal(`<h2>Settings</h2><div class="setg"><div class="sl"><h4>Sound</h4>${seg('sound', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Music</h4>${seg('music', [[1, 'On'], [0, 'Off']])}</div>
  <div class="sl"><h4>Announcer</h4>${seg('voice', [[1, 'On'], [0, 'Off']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera</h4>${seg('cam', [[0, 'Close'], [1, 'Normal'], [2, 'Far'], [3, 'Very Far'], [4, 'Hood']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera Height</h4>${seg('camH', [[-1, 'Low'], [0, 'Normal'], [1.5, 'High'], [3.5, 'Overhead']])}</div><div class="sl" style="grid-column:1/-1"><h4>Camera Zoom</h4>${seg('camZ', [[.7, 'Closer'], [1, 'Normal'], [1.35, 'Wider'], [1.8, 'Widest']])}<p style="margin:4px 0 0;font-size:12px;color:var(--mut)">In game: mouse wheel or pinch to zoom, drag (or two fingers) to swing round and tilt. Double-click resets.</p></div>
- <div class="sl"><h4>Touch Steering</h4>${seg('steer', [[0, 'Gentle'], [1, 'Normal'], [2, 'Sharp']])}</div><div class="sl"><h4>Handling</h4>${seg('phys', [[0, 'Arcade'], [1, 'Sim']])}</div><div class="sl"><h4>Auto Fire: Hood</h4>${seg('afH', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Auto Fire: Turret</h4>${seg('afR', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Auto Fire: Rear</h4>${seg('afB', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Aim Assist</h4>${seg('aim', [[1, 'Strong'], [0, 'Light']])}</div><div class="sl"><h4>Screen Shake</h4>${seg('shake', [[1, 'Full'], [0, 'Soft']])}</div>
+ <div class="sl"><h4>Touch Steering</h4>${seg('steer', [[0, 'Gentle'], [1, 'Normal'], [2, 'Sharp']])}</div><div class="sl"><h4>Handling</h4>${seg('phys', [[0, 'Arcade'], [1, 'Sim']])}</div><div class="sl"><h4>Button Size</h4>${seg('bsz', [[0, 'Small'], [1, 'Medium'], [2, 'Large']])}</div><div class="sl"><h4>Auto Fire: Hood</h4>${seg('afH', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Auto Fire: Turret</h4>${seg('afR', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Auto Fire: Rear</h4>${seg('afB', [[1, 'On'], [0, 'Off']])}</div><div class="sl"><h4>Aim Assist</h4>${seg('aim', [[1, 'Strong'], [0, 'Light']])}</div><div class="sl"><h4>Screen Shake</h4>${seg('shake', [[1, 'Full'], [0, 'Soft']])}</div>
  <div class="sl"><h4>Graphics</h4>${seg('q', [[0, 'Auto'], [1, 'Fast'], [2, 'Pretty'], [3, 'Ultra']])}</div><div class="sl"><h4>Frame Counter</h4>${seg('fps', [[0, 'Off'], [1, 'On']])}</div></div>
  <div class="sl devs" style="grid-column:1/-1"><h4>Developer Mode</h4>${DEV ? `<div class="devg"><button data-dv="cash">+ $100,000</button><button data-dv="cars">Unlock All Cars</button><button data-dv="wpn">Unlock All Weapons</button><button data-dv="max">Max This Car</button><button data-dv="ff">Final Form</button><button data-dv="god" class="${s.dGod ? 'on' : ''}">No Damage: ${s.dGod ? 'On' : 'Off'}</button><button data-dv="cd" class="${s.dCd ? 'on' : ''}">No Cooldowns: ${s.dCd ? 'On' : 'Off'}</button><button data-dv="lock">Turn Off</button></div>` : `<div class="devg"><input id="devPw" type="password" autocomplete="off" placeholder="Password" aria-label="Password"><button data-dv="try">Unlock</button><span id="devMsg"></span></div>`}</div>
  <p class="mut khint" style="font-size:13px">Keyboard: arrows or WASD drive, F fires the hood guns, Space or E fires the turret (or the special without one), Q rear weapon, Shift boost, X handbrake, B look back, C camera, P pause. Controllers work too.</p>`) }
@@ -3090,7 +3092,7 @@ $('mBody').addEventListener('click', async e => { const d = e.target.closest('[d
  if (k === 'cash') { S.money += 100000; sfx.cash() } else if (k === 'cars') { S.owned = S.owned.map(() => 1) } else if (k === 'wpn') { S.wOwn = WPN.map(w => w.k) } else if (k === 'max') { for (const q of UPG) S.up[i][q.k] = q.max; S.wLv = S.wLv || {}; for (const w of WPN) S.wLv[w.k] = 2 } else if (k === 'ff') { S.sv[i] = [100, 100, 100, 100]; S.ff[i] = 1 } else if (k === 'god') S.set.dGod = S.set.dGod ? 0 : 1; else if (k === 'cd') S.set.dCd = S.set.dCd ? 0 : 1; else if (k === 'lock') { DEV = 0; S.set.dGod = 0; S.set.dCd = 0; try { localStorage.removeItem('sd_dk') } catch (er) {} }
  save(); try { cashChips() } catch (er) {} settings() });
 $('mBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'devPw') { const b = document.querySelector('[data-dv=try]'); if (b) b.click() } });
-$('mBody').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s; S.set[k] = +b.dataset.v; save(); if (k === 'afH') stickLayout(); audio(); sfx.click(); if (k === 'music' || k === 'sound') { if (!S.set.music || !S.set.sound) { if (musEl) musEl.pause() } else { musK = ''; music(G && !G.demo ? 'race' : 'menu') } } if (k === 'q') { QL = 0; RS = 1; applyQ() } settings() });
+$('mBody').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s; S.set[k] = +b.dataset.v; save(); if (k === 'afH' || k === 'bsz') stickLayout(); audio(); sfx.click(); if (k === 'music' || k === 'sound') { if (!S.set.music || !S.set.sound) { if (musEl) musEl.pause() } else { musK = ''; music(G && !G.demo ? 'race' : 'menu') } } if (k === 'q') { QL = 0; RS = 1; applyQ() } settings() });
 const CAMN = ['Close', 'Normal', 'Far', 'Very Far', 'Hood'];
 function camNext() { S.set.cam = (S.set.cam + 1) % 5; save(); sfx.click(); sub('Camera: ' + CAMN[S.set.cam], 1) }
 $('bCam').onclick = () => { audio(); camNext() };
@@ -3159,13 +3161,16 @@ function stkPlace(x, y) { const k = $('stick'); STK.cx = x; STK.cy = y; k.style.
 function stickLayout() {
  const ap = $('app'), tab = ap.classList.contains('tab'), k = $('stick'), sz = tab ? 176 : clamp(H * .34, 116, 150); STK.R = sz / 2; k.style.width = k.style.height = sz + 'px';
  STK.rest = [STK.R + (tab ? 50 : 28) + (ROT ? 0 : 0), H - STK.R - (tab ? H * .07 : 18)]; if (STK.id == null) stkPlace(STK.rest[0], STK.rest[1]);
- // right thumb: FIRE in the corner, the special biggest beside it, everything else one thumb-roll away
- const derby = ap.classList.contains('derby'), Fz = tab ? 128 : 104, bz = tab ? 86 : 70, sm = tab ? 70 : 58, gap = tab ? 12 : 8, r1 = Fz / 2 + gap + bz / 2 + 8, r2 = r1 + bz / 2 + gap + sm / 2;
- const put = (id, size, ang, r) => { const b = $(id), a = ang * M.PI / 180; b.style.width = b.style.height = size + 'px'; b.style.right = (r ? Fz / 2 - r * M.cos(a) - size / 2 : 0) + 'px'; b.style.bottom = (r ? Fz / 2 + r * M.sin(a) - size / 2 : 0) + 'px' };
- if (derby) { put('bTurbo', Fz, 0, 0); put('bHb', bz, 135, r1); put('bAoe', bz, 80, r1) }
- else if (S.set.afH !== 0) { put('bSp', Fz, 0, 0); put('bTurbo', bz, 180, r1); put('bRk', bz, 90, r1); put('bAoe', bz, 135, r1); put('bHb', sm, 157.5, r2 - 6) }   // auto fire: no FIRE button, the special is the big one (Nova Lanes)
- else { put('bFire', Fz, 0, 0); put('bTurbo', bz, 180, r1); put('bSp', bz, 135, r1); put('bRk', bz, 90, r1); put('bHb', sm, 157.5, r2 - 6); put('bAoe', sm, 112.5, r2 - 6) }
- $('act').classList.toggle('af', !derby && S.set.afH !== 0); $('act').style.width = $('act').style.height = (Fz / 2 + r2 + sm) + 'px' }
+ // right thumb "wheel" (Xbox touch guide, Apple HIG, Brawl Stars, Wild Rift): the most-used action sits where the thumb rests,
+ // raised off the bottom corner; everything else rings it at one thumb-roll, ranked by use; size setting like Wild Rift's
+ const derby = ap.classList.contains('derby'), af = !derby && S.set.afH !== 0, kz = [.85, 1, 1.18][S.set.bsz ?? 1] || 1;
+ const P = (tab ? 112 : 92) * kz, s1 = (tab ? 76 : 62) * kz, s2 = (tab ? 62 : 52) * kz, gap = (tab ? 14 : 9) * kz, R = P / 2 + gap + s1 / 2;
+ const cx = P / 2 + (tab ? 26 : 14), cy = M.max(P / 2 + (tab ? M.max(30, H * .06) : 14), R * .74 + s2 / 2 + 4);   // high enough that the lower-left of the ring stays on screen   // wheel centre from the corner of #act
+ let ext = 0; const put = (id, size, ang, r) => { const b = $(id), a = ang * M.PI / 180, x = r * M.cos(a), y = r * M.sin(a); b.style.width = b.style.height = size + 'px'; b.style.right = (cx - x - size / 2) + 'px'; b.style.bottom = (cy + y - size / 2) + 'px'; ext = M.max(ext, cx - x + size / 2, cy + y + size / 2) };
+ if (derby) { put('bTurbo', P, 0, 0); put('bAoe', s1, 120, R); put('bHb', s1, 185, R) }
+ else if (af) { put('bTurbo', P, 0, 0); put('bSp', s1 * 1.12, 95, R + s1 * .06); put('bRk', s1, 140, R); put('bAoe', s1, 185, R); put('bHb', s2, 228, R - 2) }   // guns fire themselves: Boost is the thumb's home, the special the big one above it
+ else { put('bFire', P, 0, 0); put('bSp', s1 * 1.12, 95, R + s1 * .06); put('bRk', s1, 140, R); put('bTurbo', s1, 185, R); put('bHb', s2, 228, R - 2); put('bAoe', s2, 118, R + s1 * .95) }
+ $('act').classList.toggle('af', af); $('act').style.width = $('act').style.height = ext + 'px' }
 { const z = $('stickZ'), k = $('stick'), kn = k.querySelector('i');
  const put = e => { const p = appPt(e), R0 = STK.R; let dx = p.x - STK.cx, dy = p.y - STK.cy, d = M.hypot(dx, dy); if (d > R0 * 1.15) { const f = (d - R0 * 1.15) / d; stkPlace(STK.cx + dx * f, STK.cy + dy * f); dx = p.x - STK.cx; dy = p.y - STK.cy; d = M.hypot(dx, dy) }
   inp.sm = M.min(1, d / R0); inp.sx = d ? dx / d : 0; inp.sy = d ? dy / d : 0; const kd = M.min(d, R0 * .62); kn.style.transform = `translate(${inp.sx * kd}px,${inp.sy * kd}px)` };
