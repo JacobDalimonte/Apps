@@ -18,11 +18,18 @@ try {
 SC = new THREE.Scene();
 CAM = new THREE.PerspectiveCamera(62, 1, .3, 900);
 if (RD) { PMREM = new THREE.PMREMGenerator(RD); ENVT = PMREM.fromScene(new RoomEnvironment(), .04).texture; SC.environment = ENVT }
+// real sky lighting: a small HDR photo per arena (pmndrs/assets, CC0) lights the paint, chrome and glass like the sky would.
+// The studio room above stays until the photo has loaded.
+const ENVC = {}, EXRL = new EXRLoader(); let ENVW = '';
+function envSet(name) { ENVW = name; if (!PMREM) return; if (ENVC[name]) { SC.environment = ENVC[name]; return }
+ EXRL.load('assets/hdri/' + name + '.exr', t => { t.mapping = THREE.EquirectangularReflectionMapping; ENVC[name] = PMREM.fromEquirectangular(t).texture; t.dispose(); if (ENVW === name) SC.environment = ENVC[name] }, undefined, () => {}) }
+const ENVOF = {junk: 'sunset', lot: 'night', ice: 'sunrise', lava: 'sunset', neon: 'warehouse'};
 SUN = new THREE.DirectionalLight(0xffffff, 2.4); SUN.castShadow = false; SUN.shadow.mapSize.set(IS_PHONE ? 512 : IS_PC ? 2048 : 1024, IS_PHONE ? 512 : IS_PC ? 2048 : 1024); SUN.shadow.bias = -.0008; SUN.shadow.normalBias = .03;
 Object.assign(SUN.shadow.camera, {left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 160}); SC.add(SUN); SC.add(SUN.target);
 HEMI = new THREE.HemisphereLight(0xcfe0ff, 0x6a5236, 1); SC.add(HEMI);
 const TL = new THREE.TextureLoader(), TEX = {};
 function tex(n, rep) { const k = n + rep; if (TEX[k]) return TEX[k]; const t = TL.load('assets/tex/' + n + '.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return TEX[k] = t }
+function texN(n, rep) { const k = n + '_n' + rep; if (TEX[k]) return TEX[k]; const t = TL.load('assets/tex/' + n + '_n.webp'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); return TEX[k] = t }
 function cvTex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]) } return t }
 const glowTex = cvTex(64, 64, (g, w) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.25, '#ffffffcc'); r.addColorStop(1, '#fff0'); g.fillStyle = r; g.fillRect(0, 0, 64, 64) });
 const SPONSORS = ['GRAVY-TEK', 'TURBO DINGUS', 'BIG SAUCE DYNAMICS', 'HONK SYSTEMS', 'CRUNCHO 2099', 'NAP KING', 'MEAT TORNADO', 'SOGGY TOAST', 'BUMPER BOYS', 'CHAIR WAX CORP', 'SCRAP DOME', 'DENT CITY'];
@@ -88,7 +95,8 @@ function buildArena(A) {
  ARG = new THREE.Group(); SC.add(ARG); STAT.length = 0; LAVAT = null;
  SC.background = null; ARG.add(sky(A)); SC.fog = new THREE.Fog(A.fog, 70, 300);
  SUN.color.set(A.sunC); SUN.intensity = A.sunI; HEMI.color.set(A.hemi[0]); HEMI.groundColor.set(A.hemi[1]); HEMI.intensity = A.hemi[2];
- SC.environmentIntensity = A.night ? .35 : .7; RD && (RD.toneMappingExposure = A.night ? 1.15 : 1.0);
+ SC.environmentIntensity = A.night ? .45 : .85; RD && (RD.toneMappingExposure = A.night ? 1.15 : 1.0);
+ envSet(A.shape === 'city' ? (A.night ? 'night' : A.tod === 1 ? 'sunset' : 'city') : (ENVOF[A.id] || 'warehouse'));
  if (A.shape === 'city') { cityBuild(A); MINIB = null; return }
  const ext = (A.shape === 'circle' ? A.R : M.max(A.hx, A.hz)) + 40;
  // ground: one displaced grid, the bank rising at the walls

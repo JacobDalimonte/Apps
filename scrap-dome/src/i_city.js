@@ -97,7 +97,7 @@ function cityFlow(i0, j0) { const C = CT.C, w = C.NX + 1, F = new Int16Array(w *
 function cityBuild(A) {
  const T = cityData(), C = T.C, Wm = T.bx1 - T.bx0, Hm = T.bz1 - T.bz0, night = A.night, dm = new THREE.Object3D(), col = new THREE.Color();
  T.sky = ARG.children[0]; SC.fog.near = 55; SC.fog.far = 250;
- const grd = new THREE.Mesh(new THREE.PlaneGeometry(Wm + 400, Hm + 400).rotateX(-M.PI / 2), new THREE.MeshStandardMaterial({map: tex('asphalt_02', 110), color: night ? '#5a5e66' : '#80858c', roughness: .95})); grd.receiveShadow = true; ARG.add(grd);
+ const grd = new THREE.Mesh(new THREE.PlaneGeometry(Wm + 400, Hm + 400).rotateX(-M.PI / 2), new THREE.MeshStandardMaterial({map: tex('asphalt_02', 110), normalMap: texN('asphalt_02', 110), normalScale: new THREE.Vector2(.8, .8), color: night ? '#4e525a' : '#8a8f96', roughness: .9})); grd.receiveShadow = true; ARG.add(grd);
  // sidewalks: one raised concrete slab under every block, a kerb stone round the edge; parks, lots and yards sit inside it
  const blk = T.blocks.filter(b => b.kind !== 'water');
  { const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, KERB * 2, 1), new THREE.MeshStandardMaterial({map: tex('concrete_pavement', 1), roughness: .95}), blk.length), kb = new THREE.InstancedMesh(new THREE.BoxGeometry(1, KERB * 2 + .02, 1), new THREE.MeshStandardMaterial({color: night ? '#77787a' : '#c8c6c0', roughness: .8}), blk.length);
@@ -129,6 +129,18 @@ function cityBuild(A) {
   const mk = (P, I, U, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (U) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; ARG.add(m) };
   mk(yp, yi, null, new THREE.MeshBasicMaterial({color: night ? '#a88a1c' : '#e2b326', polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false}));
   mk(wp, wi, wu, new THREE.MeshBasicMaterial({color: '#f4f4f4', transparent: true, opacity: night ? .45 : .75, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false}));
+  // street detail: manhole covers and patched, broken asphalt (ambientCG decals, CC0), two draw calls for the whole city
+  { let sd = 913; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, MP = [], MU = [], MI = [], PP = [], PU = [], PI = [];
+   const dq = (P, U, I, x, z, s, a) => { const n = P.length / 3, c = M.cos(a) * s / 2, sn = M.sin(a) * s / 2, y = .04;
+    P.push(x - c + sn, y, z - sn - c, x + c + sn, y, z + sn - c, x - c - sn, y, z - sn + c, x + c - sn, y, z + sn + c); U.push(0, 0, 1, 0, 0, 1, 1, 1); I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3) };
+   for (const s of C.segs) { const k = s.hz ? iZ[s.c] : iX[s.c], w = s.hz ? T.wz[k] : T.wx[k], a = (s.hz ? T.X : T.Z)(s.a), b = (s.hz ? T.X : T.Z)(s.b), c = (s.hz ? T.nz : T.nx)[k], len = b - a; if (len < 14) continue;
+    const at = (u, off) => s.hz ? [a + u, c + off] : [c + off, a + u];
+    for (let u = 7; u < len - 7; u += 22 + r() * 18) { const [x, z] = at(u, (r() < .5 ? -1 : 1) * w * .25); dq(MP, MU, MI, x, z, 1.15, r() * 6.3) }
+    for (let u = 5; u < len - 5; u += 9 + r() * 16) if (r() < .55) { const [x, z] = at(u, (r() - .5) * (w - 2)); dq(PP, PU, PI, x, z, 2 + r() * 3.5, r() * 6.3) } }
+   const dm = (P, U, I, n, rough, metal) => { if (!I.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Array(P.length).fill(0).map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
+    const t = TL.load('assets/tex/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({map: t, normalMap: TL.load('assets/tex/' + n + '_n.webp'), transparent: true, alphaTest: .05, roughness: rough, metalness: metal, color: night ? '#7a7e86' : '#ffffff', polygonOffset: true, polygonOffsetFactor: -3, depthWrite: false})); m.receiveShadow = true; m.renderOrder = 1; ARG.add(m) };
+   dm(MP, MU, MI, 'decal_manhole', .55, .6); dm(PP, PU, PI, 'decal_patch', .95, 0) }
   const zt = cvTex(32, 8, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#f4f4f4'; g.fillRect(0, 0, w * .55, h) }); zt.wrapS = THREE.RepeatWrapping;
   mk(zp, zi, zu, new THREE.MeshBasicMaterial({map: zt, transparent: true, opacity: night ? .45 : .8, alphaTest: .3, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false}));
   const med = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .3, 1), new THREE.MeshStandardMaterial({map: tex('leafy_grass', 2), color: night ? '#5a8a52' : '#8fcf7a', roughness: 1}), C.med.length);

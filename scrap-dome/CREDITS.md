@@ -12,7 +12,7 @@ Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution
 Muzzle flash, tracer, smoke, flame, lightning and spark textures from the Kenney Particle Pack (kenney.nl), CC0 (fx/KENNEY-LICENSE.txt). Gun, impact, crash and special-weapon sounds are generated for this game by src/sfx_gen.py.
 
 ## Sound, Textures, Fonts, Code
-Impact sounds by Kenney (kenney.nl), CC0. Ground textures from Poly Haven, CC0. Russo One and Barlow, SIL Open Font License 1.1. three.js, MIT licence (lib/THREE-LICENSE.txt).
+Impact sounds by Kenney (kenney.nl), CC0. Ground textures and sky lighting (HDRI) from Poly Haven, CC0. Asphalt and street decal textures from ambientCG, CC0. Russo One and Barlow, SIL Open Font License 1.1. three.js, MIT licence (lib/THREE-LICENSE.txt).
 
 Explosion flipbooks and painted fire, smoke, flash and dust puffs: Kenney Explosion Pack and Smoke Particles (kenney.nl), CC0 (fx/kx_*.webp).
 Parked town cars: light versions of base-fleet cars (shared with Crumple Zone).
