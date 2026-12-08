@@ -536,17 +536,21 @@ function ignite(n){
 // ---------- particles, rockets, meteors, force fields ----------
 function addP(x,y,vx,vy,ty,li,cc){if(np>=PMAX)return;PX[np]=x;PY[np]=y;PVX[np]=vx;PVY[np]=vy;PT[np]=ty;PL[np]=li;PC[np]=cc;np++;}
 function killP(k){np--;PX[k]=PX[np];PY[k]=PY[np];PVX[k]=PVX[np];PVY[k]=PVY[np];PT[k]=PT[np];PL[k]=PL[np];PC[k]=PC[np];}
-function landP(k,x,y){
- const ty=PT[k];if(ty===SPARKLE)return;
+function landP(k,x,y){ // returns false if there was nowhere to land, so the grain keeps flying instead of vanishing
+ const ty=PT[k];if(ty===SPARKLE)return true;
  let cx=Math.floor(x),cy=Math.floor(y);
  if(cx<0)cx=0;if(cx>=W)cx=W-1;if(cy>=H)cy=H-1;
- if(cy<0)return;
+ if(cy<0)return false;
  for(let s=0;s<4&&cy-s>=0;s++){let i=(cy-s)*W+cx;if(t[i]===E){
   if(kind[ty]===1){ // poured solids roll down the heap before they settle
    let x=cx,y=cy-s;for(let r=0;r<60&&y+1<H;r++){const j=(y+1)*W+x;if(t[j]===E){y++;continue;}const d=rnd()<.5?-1:1;
     if(x+d>=0&&x+d<W&&t[j+d]===E&&t[y*W+x+d]===E){x+=d;y++;continue;}if(x-d>=0&&x-d<W&&t[j-d]===E&&t[y*W+x-d]===E){x-=d;y++;continue;}break;}
    i=y*W+x;}
-  t[i]=ty;c[i]=PC[k]&15;l[i]=PL[k];u[i]=fs;TP[i]=TDEF[ty];if((ty===FISH||ty===ANT)&&!l[i])l[i]=1;return;}}
+  t[i]=ty;c[i]=PC[k]&15;l[i]=PL[k];u[i]=fs;TP[i]=TDEF[ty];if((ty===FISH||ty===ANT||ty===SHARK)&&!l[i])l[i]=1;return true;}}
+ for(let r=1;r<=10;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){ // packed spot: look outward for the nearest gap
+  if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x2=cx+dx,y2=cy+dy;if(x2<0||y2<0||x2>=W||y2>=H)continue;const i=y2*W+x2;
+  if(t[i]===E){t[i]=ty;c[i]=PC[k]&15;l[i]=PL[k];u[i]=fs;TP[i]=TDEF[ty];if((ty===FISH||ty===ANT||ty===SHARK)&&!l[i])l[i]=1;return true;}}
+ return false;
 }
 let eaten=0;
 function stepP(){
@@ -576,7 +580,7 @@ function stepP(){
    if(sy>=0){const i=Math.floor(sy)*W+Math.floor(sx);const tt=t[i];if(tt!==E&&kind[tt]!==5&&!(kind[tt]===4&&kd!==4)){hit=true;break;}}
    lx=sx;ly=sy;
   }
-  if(hit||(kd===4&&Math.abs(PVX[k])+Math.abs(PVY[k])<.35&&!FIELDS.length)){if(!(ty===FIRE&&rnd()<.5))landP(k,lx,ly);killP(k);k--;continue;}
+  if(hit||(kd===4&&Math.abs(PVX[k])+Math.abs(PVY[k])<.35&&!FIELDS.length)){if(!(ty===FIRE&&rnd()<.5)&&!landP(k,lx,ly)){PX[k]=lx;PY[k]=ly-1;PVX[k]*=.3;PVY[k]=-.4*Q;continue;}killP(k);k--;continue;}
   PX[k]=lx;PY[k]=ly;
  }
  // rockets
