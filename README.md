@@ -7,6 +7,7 @@
 - [Scrap Dome](https://jacobdalimonte.github.io/Apps/scrap-dome/) — 3D car combat and demolition derby in arenas
 - [Nova Lanes](https://jacobdalimonte.github.io/Apps/nova-lanes/) — 3D space dogfights, fleet battles and star system travel
 - [Flag Forge](https://jacobdalimonte.github.io/Apps/flag-forge/) — a random flag maker with 3D waving flags
+- [Pixel Mix](https://jacobdalimonte.github.io/Apps/pixel-mix/) — falling-sand mixing sandbox: pour, burn, grow, zap and discover 54 mixes
 - [Vaughan Homes](https://jacobdalimonte.github.io/Apps/vaughan-homes/) — 3+ bed Vaughan listings with payment estimates
 
 ## App Store
