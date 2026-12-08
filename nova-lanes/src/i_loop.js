@@ -65,7 +65,7 @@ function step(dt) {
   flameBegin(); for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) } flameEnd(dt); trailsDraw();
   updBattle(dt); updCaps(dt); updTurrets(dt);
   updBolts(dt); updMissiles(dt); updWeapons(dt); updBases(dt); updFx(dt); updPods(dt); updRocks(dt);
-  if (GAME.mode === 'camp') { updMission(dt); updMission2(dt); updEncounters(dt); updEvents(dt) }
+  if (GAME.mode === 'camp') { updMission(dt); updMission2(dt); updEncounters(dt); updEvents(dt); updRep(dt) }
   if (GAME.mode !== 'title') updWaypoint(dt); else beacon.visible = false;
   if (GAME.jump) updJump(dt);
   // tutorial raid

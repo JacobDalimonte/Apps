@@ -57,7 +57,7 @@ function stTabSet(t) {
   if (t === 'mis') {
     const cur = SAVE.mission;
     B.innerHTML = `${cur ? `<div class="mis act" style="margin-bottom:10px"><h3>Active: ${cur.title}</h3><p>${cur.desc}</p><div class="row"><span class="pay">${fmt(cur.reward)} cr</span><button class="btn alt sm" id="mAb">Abandon</button></div></div>` : ''}
-    <div class="grid2 misg">${MIS_LIST.map((m, i) => `<div class="mis${m.story !== undefined ? ' story' : ''}"><h3>${m.title}</h3><p>${m.desc}</p><div class="row"><span><span class="pay">${fmt(m.reward)} cr</span> <span class="risk">${m.risk}</span></span>${m.rank && rankOf() < m.rank ? `<button class="btn sm alt" disabled>Rank ${m.rank}</button>` : `<button class="btn sm ${cur && cur.id === m.id ? 'alt' : 'am'}" data-i="${i}" ${cur ? 'disabled' : ''}>${cur && cur.id === m.id ? 'Active' : 'Accept'}</button>`}</div></div>`).join('')}</div>`;
+    <div class="grid2 misg">${MIS_LIST.map((m, i) => `<div class="mis${m.story !== undefined ? ' story' : ''}"><h3>${m.title}</h3><p>${m.desc}</p><div class="row"><span><span class="pay">${fmt(m.reward)} cr</span> <span class="risk">${m.risk}</span></span>${m.rank && rankOf() < m.rank ? `<button class="btn sm alt" disabled>Rank ${m.rank}</button>` : !repOk(m) ? `<button class="btn sm alt" disabled>Needs ${repTierAt(repNeeds(m)[1])[1]}: Navy</button>` : `<button class="btn sm ${cur && cur.id === m.id ? 'alt' : 'am'}" data-i="${i}" ${cur ? 'disabled' : ''}>${cur && cur.id === m.id ? 'Active' : 'Accept'}</button>`}</div></div>`).join('')}</div>`;
     B.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { acceptMission(MIS_LIST[+b.dataset.i]); stTabSet('mis') });
     const ab = $('mAb'); if (ab) ab.onclick = () => { SAVE.mission = null; save(); stTabSet('mis') };
   } else if (t === 'yard') {
@@ -83,7 +83,7 @@ function stTabSet(t) {
     B.innerHTML = `<div class="upg">${U.map(([k, n, d]) => { const l = SAVE.upg[k]; return `<div class="up"><h3>${n}<span class="mut">Lv ${l}/5</span></h3><div class="pips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><p>${d}</p>${l < 5 ? `<button class="btn sm am" data-k="${k}" ${SAVE.cash < cost(l, k) ? 'disabled' : ''}>Upgrade · ${fmt(cost(l, k))} cr</button>` : '<button class="btn sm alt" disabled>Maxed</button>'}</div>` }).join('')}</div><p class="mut" style="font-size:13px;margin-top:10px">Upgrades belong to you, not the ship, so they carry over when you buy a new one.</p>`;
     B.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, c = cost(SAVE.upg[k], k); if (SAVE.cash < c) return; SAVE.cash -= c; SAVE.upg[k]++; save(); sfx('alert', .5); say('upgrade', true); stTabSet('upg') });
   } else if (t === 'trade') {
-    const mk = MARKET[STN.st.id] || { pay: {}, sell: {} }, price = (k, sell) => M.round(COM[k].p * (sell ? (mk.sell[k] || 1.25) : (mk.pay[k] || 1)));
+    const mk = MARKET[STN.st.id] || { pay: {}, sell: {} }, price = (k, sell) => M.round(COM[k].p * (sell ? (mk.sell[k] || 1.25) : (mk.pay[k] || 1)) * repPrice(sell));
     const have = Object.entries(SAVE.cargo).filter(([, q]) => q > 0);
     const tot = have.reduce((a, [k, q]) => a + price(k) * q, 0);
     B.innerHTML = `<div class="grid2"><div class="mis"><h3>Sell Cargo <span class="mut" style="font-family:'Exo 2';font-size:13px">· Hold ${cargoUsed()}/${cargoCap()}</span></h3>${have.length ? have.map(([k, q]) => `<div class="kv"><span>${COM[k].n} ×${q}${(mk.pay[k] || 1) > 1.1 ? ' <span class="grn">▲ high demand</span>' : (mk.pay[k] || 1) < .95 ? ' <span class="red">▼</span>' : ''}</span><span><b class="am">${price(k)} cr</b> <button class="btn sm alt" data-sell="${k}">Sell</button></span></div>`).join('') + `<div class="row"><span class="pay">${fmt(tot)} cr</span><button class="btn sm am" id="sellAll">Sell All</button></div>` : '<p>Your hold is empty. Loot wrecks and mine asteroids, then sell here.</p>'}</div>
@@ -92,6 +92,8 @@ function stTabSet(t) {
     B.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => { sellK(b.dataset.sell, SAVE.cargo[b.dataset.sell]); stTabSet('trade') });
     const sa = $('sellAll'); if (sa) sa.onclick = () => { for (const [k, q] of have) sellK(k, q); say('sold'); stTabSet('trade') };
     B.querySelectorAll('[data-buy],[data-buy5]').forEach(b => b.onclick = () => { const k = b.dataset.buy || b.dataset.buy5, q = b.dataset.buy5 ? 5 : 1; if (SAVE.cash < price(k, 1) * q || cargoUsed() + q > cargoCap()) return; SAVE.cash -= price(k, 1) * q; SAVE.cargo[k] = (SAVE.cargo[k] || 0) + q; save(); sfx('click', .5); stTabSet('trade') });
+  } else if (t === 'rep') {
+    B.innerHTML = repHTML();
   } else if (t === 'sup') {
     const row = (k, n, d, price) => `<div class="up"><h3>${n}<span class="mut">${SAVE[k]}/6</span></h3><p>${d}</p><button class="btn sm am" data-s="${k}" data-p="${price}" ${SAVE.cash < price || SAVE[k] >= 6 ? 'disabled' : ''}>Buy · ${price} cr</button></div>`;
     B.innerHTML = `<div class="upg">${row('nano', 'Nanobots', 'Repair half your hull in flight. Press Repair.', 300)}${row('bat', 'Shield Batteries', 'Refill your shields in flight. Used when the hull is fine.', 250)}<div class="up"><h3>Repairs</h3><p>Your ship is fully repaired and re-armed for free every time you dock.</p></div></div>`;

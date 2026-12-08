@@ -269,6 +269,7 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
 .wrow b{font:600 14px 'Exo 2'}.wrow small{display:block;color:var(--mut);font:500 12.5px/1.3 'Exo 2';margin-top:1px}.wrow.on b{color:#7fe6ff}
 .wb{display:flex;gap:6px;flex:none}.pips.sm{display:inline-flex;gap:3px;margin-left:6px;vertical-align:1px}.pips.sm i{width:7px;height:7px;border-radius:50%;background:#ffffff22}.pips.sm i.on{background:var(--am)}
 #station.side .ldg{grid-template-columns:1fr}
+#heroBtn{position:absolute;left:50%;bottom:calc(max(14px,var(--sb)) + 56px);transform:translateX(-50%);pointer-events:auto;min-width:150px;padding:7px 14px 9px;background:#070d19c4;border:1px solid #47d7ff55;border-radius:6px;font:600 13px 'Exo 2';color:#9fb3c8;text-align:center;overflow:hidden;cursor:pointer}#heroBtn i{position:absolute;left:0;bottom:0;height:3px;background:#47d7ff;width:0}#heroBtn.ready{color:#04121c;background:linear-gradient(180deg,#ffd86b,#f2a93b);border-color:#ffd86b;animation:heroP 1.1s ease-in-out infinite}#heroBtn.ready i{display:none}@keyframes heroP{50%{box-shadow:0 0 18px #ffbf3c99}}.repbar{position:relative;height:6px;border-radius:3px;margin-top:8px;background:linear-gradient(90deg,#ff5a4a,#ff9a5a 30%,#c8d2de 50%,#7fe08a 75%,#47d7ff)}.repbar i{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;box-shadow:0 0 0 2px #070d19}
 </style>
 </head>
 <body>
@@ -293,6 +294,7 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
   <div id="feed"></div>
   <div id="hint" class="hide"></div>
   <button id="ctxB" class="btn am hide">Dock</button>
+  <div id="heroBtn" class="hide"><span>Hero 0%</span><i></i></div>
   <div id="lock" class="hide">Missile Lock</div>
 </div>
 <div id="ctl" class="off">
@@ -336,7 +338,7 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
 </div>
 <div id="station" class="pnl hide"><div class="card">
   <div class="chead"><h2 id="stNm">Haven Station</h2><span class="sys" id="stSys">Haven System</span><span id="stCash" class="am rz" style="font-size:18px">0 cr</span></div>
-  <div class="tabs" id="stTabs"><button data-t="mis" class="on">Missions</button><button data-t="yard">Shipyard</button><button data-t="load">Loadout</button><button data-t="upg">Upgrades</button><button data-t="trade">Trade</button><button data-t="sup">Supplies</button></div>
+  <div class="tabs" id="stTabs"><button data-t="mis" class="on">Missions</button><button data-t="yard">Shipyard</button><button data-t="load">Loadout</button><button data-t="upg">Upgrades</button><button data-t="trade">Trade</button><button data-t="sup">Supplies</button><button data-t="rep">Standing</button></div>
   <div class="cbody" id="stBody"></div>
   <div class="cfoot"><button class="btn alt sm" id="stSave">‹ Hangar</button><button class="btn am" id="stLaunch">Launch</button></div>
 </div></div>
@@ -385,7 +387,7 @@ const QS = new URLSearchParams(location.search);
 
 // ================= save =================
 const SKEY = 'novalanes1';
-const DEF_SAVE = () => ({ v: 1, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0, cargo: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1, view: 0, copilot: 1 } });
+const DEF_SAVE = () => ({ v: 1, rep: { coal: 15, trd: 10, pir: -50, dom: -70 }, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0, cargo: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1, view: 0, copilot: 1 } });
 let SAVE;
 try { SAVE = JSON.parse(localStorage.getItem(SKEY)) || DEF_SAVE() } catch (e) { SAVE = DEF_SAVE() }
 SAVE = Object.assign(DEF_SAVE(), SAVE); SAVE.set = Object.assign(DEF_SAVE().set, SAVE.set || {}); SAVE.upg = Object.assign(DEF_SAVE().upg, SAVE.upg || {});
@@ -434,7 +436,7 @@ const KEY = {}, IN = { pitch: 0, yaw: 0, roll: 0, fire: false, boost: false, slo
 const PRESS = new Set(); // one-shot actions
 addEventListener('keydown', e => {
   if (e.repeat) return; KEY[e.code] = true; if (DEV === 'pad' || DEV === 'touch') DEV = IS_PC ? 'mouse' : DEV;
-  const map = { KeyE: 'mis', KeyQ: 'mis', KeyX: 'evade', KeyR: 'rep', KeyT: 'tgt', Tab: 'tgt', KeyZ: 'cruise', KeyF: 'ctx', KeyM: 'map', KeyV: 'view', Escape: 'pause', KeyP: 'pause', Enter: 'ctx', KeyC: 'evade' };
+  const map = { KeyE: 'mis', KeyQ: 'mis', KeyX: 'evade', KeyR: 'rep', KeyH: 'hero', KeyT: 'tgt', Tab: 'tgt', KeyZ: 'cruise', KeyF: 'ctx', KeyM: 'map', KeyV: 'view', Escape: 'pause', KeyP: 'pause', Enter: 'ctx', KeyC: 'evade' };
   if (map[e.code]) { PRESS.add(map[e.code]); e.preventDefault() }
   if (e.code === 'Space') e.preventDefault();
 });
@@ -459,7 +461,7 @@ const TB = {};
 function holdBtn(id, key) { const el = $(id); el.addEventListener('pointerdown', e => { TB[key] = true; el.classList.add('on'); el.setPointerCapture(e.pointerId); unlockAudio(); e.preventDefault() }); const up = () => { TB[key] = false; el.classList.remove('on') }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up) }
 function tapBtn(id, act) { const el = $(id); el.addEventListener('pointerdown', e => { PRESS.add(act); el.classList.add('on'); unlockAudio(); e.preventDefault(); setTimeout(() => el.classList.remove('on'), 140) }) }
 holdBtn('bBoost', 'boost');
-tapBtn('bMis', 'mis'); tapBtn('bEvade', 'evade'); tapBtn('bRep', 'rep'); tapBtn('bCruise', 'cruise');
+tapBtn('bMis', 'mis'); tapBtn('bEvade', 'evade'); tapBtn('bRep', 'rep'); tapBtn('bCruise', 'cruise'); tapBtn('heroBtn', 'hero');
 // tap an enemy on screen to target it
 let tapAt = null;
 cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; const [x, y] = toApp(e.clientX, e.clientY); tapAt = [x, y]; unlockAudio() });
@@ -1203,7 +1205,7 @@ function damageShip(s, dmg, by, at) {
   if (s.player && GAME.god) return;
   if (s.evadeT > 0) dmg *= .5;
   s.hitT = .25; s.shT = 2.8; s.lastHitBy = by;
-  if (by && by !== s) { s.lastHit = performance.now(); if (!s.player && (!s.tgt || M.random() < .5) && by.team !== s.team) s.tgt = by }
+  if (by && by !== s) { s.lastHit = performance.now(); if (by.player) s.provoked = true; if (!s.player && (!s.tgt || M.random() < .5) && by.team !== s.team) s.tgt = by }
   let left = dmg;
   if (s.sh > 0) { const a = M.min(s.sh, left); s.sh -= a; left -= a; sparks(at, [.4, .8, 1], 7); shieldFlash(s, at); sfx('shield', s.player ? .5 : .32, s.player ? 1 : 1.25, s.player ? null : at, .06) }
   if (left > 0) {
@@ -1235,7 +1237,7 @@ const ST = { pitch: 0, yaw: 0, dot: 0, dist: 0 };
 function nearestFoe(s, range) {
   let best = null, bd = range * range;
   for (const o of SHIPS_LIVE) {
-    if (o.team === s.team || !o.alive) continue; if (o.team === 2 && !s.hostileTrd) continue; if (s.team === 2) continue;
+    if (o.team === s.team || !o.alive) continue; if (o.team === 2 && !s.hostileTrd) continue; if (s.team === 2) continue; if (o.player && s.fac === 'pir' && !s.provoked && pirFriendly()) continue;
     let d = o.pos.distanceToSquared(s.pos); if (o.player) d *= .55 / (GAME.aggro || 1); if (d < bd) { bd = d; best = o }
   }
   if (!best && s.team === 1 && GAME.capPartsFor) { const p = GAME.capPartsFor(s); if (p) return p }
@@ -2128,7 +2130,7 @@ function updEvents(dt) {
     }
     if (EV.stage === 0 && EV.trap && d < 380) { EV.stage = 2; EV.label = null; const pk = spawnPack(P.pos.clone().add(V3(rnd(-400, 400), 60, rnd(-400, 400))), 4, 'pir', 'evp', .65); EV.ships.push(...pk); banner("It's A Trap", 'The signal was bait'); say('ev_trap', true) }
     if (EV.stage === 1 && !EV.ships.some(s => s.tag === 'evp' && s.alive)) {
-      if (EV.frt.alive) { evReward(M.round(rnd(1500, 2600) / 100) * 100, 150, `${EV.name} Saved`); say('ev_thanks', true) } else banner('Too Late', `The ${EV.name} is lost`);
+      if (EV.frt.alive) { evReward(M.round(rnd(1500, 2600) / 100) * 100, 150, `${EV.name} Saved`); say('ev_thanks', true); repAdd({ trd: 6, coal: 2 }) } else banner('Too Late', `The ${EV.name} is lost`);
       if (EV.frt.alive) { EV.frt.ai = true; EV.frt.state = 'trade' } EV.ships = EV.ships.filter(s => s !== EV.frt); EV.stage = 3; evLater(8000)
     }
     if (EV.stage === 2 && !EV.ships.some(s => s.tag === 'evp' && s.alive)) { EV.stage = 3; evReward(600, 120, 'Ambush Survived'); evLater(6000) }
@@ -2139,7 +2141,7 @@ function updEvents(dt) {
       const pk = spawnPack(EV.pos.clone().add(V3(-200, 60, 200)), 3 + (M.random() < .5 ? 1 : 0), 'pir', 'evp', .55); for (const s of pk) { s.tgt = pick(EV.ships); EV.ships.push(s) }
     }
     if (EV.stage === 1) { const tr = EV.ships.filter(s => s.tag === 'evf' && s.alive); if (tr.length) EV.pos.copy(tr[0].pos)
-      if (!EV.ships.some(s => s.tag === 'evp' && s.alive)) { EV.stage = 3; if (tr.length) { evReward(1200 + 700 * tr.length, 140, 'Convoy Saved'); say('ev_thanks', true) } else banner('Convoy Lost', 'Nobody made it'); evLater(8000) }
+      if (!EV.ships.some(s => s.tag === 'evp' && s.alive)) { EV.stage = 3; if (tr.length) { evReward(1200 + 700 * tr.length, 140, 'Convoy Saved'); say('ev_thanks', true); repAdd({ trd: 6, coal: 2 }) } else banner('Convoy Lost', 'Nobody made it'); evLater(8000) }
     }
   } else if (EV.kind === 'derelict') {
     if (EV.obj) EV.obj.rotation.y += dt * .05;
@@ -2227,7 +2229,7 @@ function baseHit(pt, dmg, by, at) {
 function baseDestroyed(B) {
   B.alive = false; B.dying = 3.2; SAVE.bases = SAVE.bases || {}; SAVE.bases[B.b.id] = Date.now();
   const big = B.b.big, cash = big ? 9000 : 3500;
-  SAVE.cash += cash; gainXP(big ? 1500 : 600); save();
+  SAVE.cash += cash; gainXP(big ? 1500 : 600); repAdd({ pir: big ? -15 : -10, coal: big ? 12 : 8 }); save();
   if (SAVE.mission && SAVE.mission.kind === 'raid' && SAVE.mission.base === B.b.id) setTimeout(completeMission, 2500);
   banner(`${B.b.name} Destroyed`, `+${fmt(cash)} credits · grab the loot`); say('cruiser_kill', true);
   for (let i = 0; i < (big ? 8 : 5); i++) dropPod(B.b.pos, 'com', { k: pick(['arms', 'parts', 'data', 'lux', 'gold']), q: 2 + M.floor(M.random() * 4) });
@@ -2280,7 +2282,7 @@ function baseTargets(out) { if (CUR && CUR.bases) for (const B of CUR.bases) if 
 
 
 // ================= D.E.N.N.I.S. (the Dennis System), the co-pilot (I Think You Should Leave energy; original lines) =================
-const DEN = {"i":{"intro":[[0.0,5.573],[5.773,5.957]],"launch":[[11.93,4.679],[16.809,5.295],[22.304,4.227]],"hostile":[[26.731,3.937],[30.868,4.505],[35.573,5.284],[41.057,4.111]],"lock":[[45.368,2.102],[47.67,3.759],[51.628,2.241]],"missile_in":[[54.07,3.282],[57.552,4.25],[62.002,4.946]],"kill":[[67.148,3.503],[70.851,3.692],[74.743,4.331],[79.274,4.505],[83.979,3.843],[88.022,5.051],[93.274,3.958],[97.432,4.354]],"streak":[[101.986,4.384],[106.57,4.494]],"shields_low":[[111.263,3.426],[114.889,5.422]],"hull_low":[[120.511,5.063],[125.774,5.341]],"death":[[131.315,4.25],[135.765,4.854]],"respawn":[[140.818,5.484],[146.503,4.505]],"repair":[[151.208,2.833],[154.242,4.192]],"lane":[[158.633,3.694],[162.527,6.051],[168.779,4.598]],"lane_exit":[[173.577,3.182],[176.959,4.865]],"jump":[[182.024,4.305],[186.529,4.343]],"dock":[[191.071,3.472],[194.743,5.179]],"denied":[[200.122,4.83],[205.152,5.14]],"mission":[[210.492,3.356],[214.048,4.134]],"mission_done":[[218.382,3.565],[222.147,3.785]],"nav":[[226.132,5.864],[232.196,5.991]],"ambush":[[238.387,5.713],[244.3,5.504]],"shields_down":[[250.004,3.414],[253.618,4.689]],"cruiser_kill":[[258.506,3.948],[262.654,4.478]],"cruise":[[267.332,4.714],[272.247,5.817]],"loot":[[278.264,4.056],[282.52,4.11]],"mod":[[286.831,5.45],[292.48,3.542]],"mine":[[296.222,4.235],[300.657,4.111],[304.967,3.43]],"volatile":[[308.597,5.225],[314.022,4.018]],"chain":[[318.24,5.631],[324.071,5.109]],"sold":[[329.38,3.913],[333.493,3.936]],"full":[[337.63,4.61]],"buy_ship":[[342.439,3.762]],"upgrade":[[346.402,4.261]],"idle":[[350.863,5.933],[356.996,4.424],[361.62,5.678],[367.498,5.272],[372.97,5.399],[378.569,5.848]],"combat":[[384.617,3.878],[388.696,3.159],[392.054,4.174],[396.428,3.321],[399.949,5.179],[405.328,3.828],[409.356,5.353],[414.909,3.145],[418.254,2.968],[421.422,3.658],[425.28,4.227],[429.706,3.449]],"raid_win":[[433.355,4.563]],"hit":[[438.118,5.502],[443.82,3.426],[447.446,3.432]],"ace":[[451.078,5.585]],"ev_distress":[[456.863,6.444],[463.507,5.643]],"ev_derelict":[[469.35,5.852],[475.402,6.154]],"ev_convoy":[[481.756,3.925],[485.881,5.993]],"ev_storm":[[492.074,7.965]],"ev_trap":[[500.239,4.18],[504.619,5.632]],"ev_thanks":[[510.451,4.772]],"ev_hole":[[515.424,5.086]]},"t":{"intro":["Dennis online! That's the Dennis System. I'm Dennis. I'm also the system. It's a whole thing.","Hi! Dennis here. The Dennis System. Yes, I named it after myself. Somebody had to!"],"launch":["Okay, we're launching! Nobody touch anything! I just wiped that!","Undocking! And that docking fee was not my fault. I need everyone to know that.","Engines on! I've been ready for like an hour! You just didn't ask!"],"hostile":["Hostiles! Oh, they look smug! Why do they always look so smug?","Pirates! With the flame decals! They think they're so cool! They're not!","Bad guys! Bad guys! I can tell because they're being rude on the radio!","Contacts! Coming in hot! Way hotter than they need to! Calm down!"],"lock":["Locked! Locked! Let it fly!","Got a lock! Send it! Send it right into his whole deal!","Lock! Do the missile! Do it now!"],"missile_in":["Missile! Missile! Do the roll thing! The roll thing!","Incoming! Okay, that's a missile. That's a real missile! Evade!","Missile on us! Why are they always so fast? It's not fair!"],"kill":["Got him! Got him! That's what you get for having an ugly ship!","Yes! And he saw that coming! He's lying if he says he didn't!","Another one! Somebody write that down! No, a real pen!","Boom! Oh, he's gonna be thinking about that one in the shower for years!","Splashed him! I'm not crying! That's coolant! It's coolant!","Down he goes! Tell your friends! Actually don't, they'll come here!","Scratch one! I'm scratching it! On the dashboard! With a key!","He's toast! Space toast! Which is just regular toast, but sadder!"],"streak":["Three in a row! I'm putting that on my profile! I have a profile!","We're on a streak! Don't talk to me! Don't even look at me! We're on a streak!"],"shields_low":["Shields are low! I'm not freaking out! You're freaking out!","Shields are almost gone! Totally normal! Super normal amount of shields!"],"hull_low":["Hull's critical! This is fine! I've been in way worse ships! That's a lie, I haven't!","We're falling apart! Use a nanobot! Use all the nanobots! I'll explain later!"],"death":["We blew up. Okay. I'm choosing to see that as a learning experience.","Well. That ship is gone. Let's never mention it. It was a bad ship anyway."],"respawn":["New ship! Same us! Let's go get revenge! Petty revenge! The best kind!","We're back! And I'm only a little bit mad about it! A medium amount!"],"repair":["Nanobots in! They're tiny! Don't step on them!","Repairs done! Good as new! Better than new! New was kind of bad!"],"lane":["Trade lane! Hold on to something! Not me! Something else!","Here we go! Nobody sneeze! Last time someone sneezed in a lane, I don't want to talk about it!","Lane engaged! Pretty fast, huh? I designed it. I didn't design it."],"lane_exit":["And we're out! I didn't scream! That was the engine!","Lane exit. Smooth. Very smooth. I hit my head, but smooth."],"jump":["Jumping! Jumping! If I see my ex's ship over there, I'm hiding!","Jump gate! My stomach is fine! I don't have a stomach! It's fine!"],"dock":["Docking! Act natural! They can smell fear in here!","Docking clamps on! We're in! Nobody touch anything, I just cleaned in here!"],"denied":["They won't let us in! Because of the pirates! Not because of me! I didn't do anything!","Docking denied! Rude! Write down their names! Somebody write down their names!"],"mission":["New job! Love a job! Hate the pay! Love it though!","Contract accepted! I read the whole thing. I didn't read the whole thing."],"mission_done":["Mission complete! Let's get paid and never talk about any of it!","Job done! Pay us! Pay us now, while we're still cool!"],"nav":["Nav point clear! Nothing here! Real waste of a nav point, honestly!","Nav point. Checked it. Very empty. Suspiciously empty. Why is it so empty?"],"ambush":["It's an ambush! I knew it! I said what if ambush, like, four times!","Ambush! Okay, nobody panic! I'm already panicking, so you don't have to!"],"shields_down":["Shields are down on the big guy! Look at him! He's so embarrassed!","Shield generators are toast! Go for the reactor! The back! The butt of the ship!"],"cruiser_kill":["We got the Tyrant! Everybody saw that, right? Somebody tell my mom!","The big one's going down! I want a medal! A real one! Not a sticker!"],"cruise":["Cruise engines. Okay. Smooth like butter. Expensive butter.","Cruising. This is my favorite part. Nobody's shooting. I can finally breathe. I don't breathe."],"loot":["Ooh! Free stuff! Nobody owns that! It's ours now!","Tractoring it in! Finders keepers! That's the law! I checked!"],"mod":["New gear! Bolting it on! Don't read the instructions, I already lost them!","Oh, that's a good one! That's going right on the ship! Right on it!"],"mine":["Rock's cracked! Grab the ore! It's shiny! I love shiny!","Mining! Look at us! Honest work! Kind of boring! But honest!","Smash it! Smash the rock! The rock had it coming!"],"volatile":["Whoa! That rock was volatile! Why was it volatile? Who made it volatile?","That one exploded! Rocks aren't supposed to do that! Do it again!"],"chain":["Chain reaction! Oh no! Oh yes! Oh no! Oh yes!","They're all going off! This is the best day of my life! Also the scariest!"],"sold":["Sold! I would've haggled, but I panic when people look at me!","Cha-ching! That's the sound of money! I made it with my mouth!"],"full":["Cargo hold is full! Like, full full! We have to sell something! Not me!"],"buy_ship":["New ship smell! Don't open the windows! I want to keep it!"],"upgrade":["Upgrade installed! We're better now! I can feel it in my circuits!"],"idle":["You ever think about how space is just a big parking lot with no lines? Because I do. Constantly.","I'm not saying I'm the best co-pilot. I'm saying nobody's proven I'm not.","Fun fact. I once won an argument with a toaster. It wasn't close. It was a little close.","If anybody asks, I have always been this good at math. Always. Since birth.","Do you think the pirates have a group chat? I bet they have a group chat. I bet it's mean.","The Dennis System. Some people say it in all capitals. Those people are me. I say it like that."],"combat":["Watch your six! Your six is behind you! That's where it is!","He's on our tail! Shake him! Shake him like you're mad at him!","Shoot the red ones! The red ones are bad! That's how colors work!","Stay on him! Don't let him go to his little pirate friends!","Lead your shots! Aim where he's going! Not where he was! He's not there anymore!","He's turning! Turn too! Turn more than him! Out-turn him!","Okay, he's shooting at us. Rude. Shoot back. Equally rude. More rude.","Boost! Boost out of there! I don't like it there!","There's two of them now! Who invited the second guy?","Get him in the circle! The little circle! Put him in the circle!","I'm doing math! I'm doing combat math! It says shoot him!","Don't fly straight! Straight is how they get you! Be wiggly!"],"raid_win":["Raid repelled! The station owes us! I'm gonna remind them! A lot!"],"hit":["We're hit! We're hit! Okay, we're fine. We're hit, but we're fine!","Ow! I felt that! I don't have nerves and I felt that!","That one hurt! Who's shooting? Oh, it's him. It's always him."],"ace":["That's the ace! The famous one! Be cool! Be really cool! I'm not being cool!"],"ev_distress":["Distress call! Someone needs help! Or it's a trap. It's usually a trap. Let's go anyway!","Mayday signal! Okay, okay, we're the good guys. We help. That's our whole brand!"],"ev_derelict":["There's a dead ship out there. Just floating. Not creepy at all. Let's go take its stuff.","Derelict on scanners! Fly close and hold still. I'll do the salvage. I'm great at salvage."],"ev_convoy":["Traders are getting jumped! Go! Go help them! They might have snacks!","Convoy under attack! If we save them, they'll pay us. If we don't, I'll feel bad forever!"],"ev_storm":["Ion storm ahead! Radar's gonna go fuzzy and shields are gonna drain. But there's crystals in there! Shiny crystals!"],"ev_trap":["It's a trap! I said it might be a trap! Nobody listens to the system!","No freighter! Just pirates! Pirates pretending to be a freighter! That's so rude!"],"ev_thanks":["They're thanking us! Act humble! Act humble! Okay, now take the money!"],"ev_hole":["A jump hole! A secret one! Nobody tell anyone. Except me. I already know."]}};
+const DEN = {"i":{"intro":[[0.0,6.313],[6.513,4.923]],"launch":[[11.636,4.002],[15.839,4.522],[20.561,3.704]],"hostile":[[24.465,4.064],[28.729,4.749],[33.678,3.913],[37.791,3.263]],"lock":[[41.254,2.787],[44.241,3.983],[48.424,2.439]],"missile_in":[[51.062,3.565],[54.827,4.031],[59.058,3.379]],"kill":[[62.638,2.403],[65.24,3.263],[68.703,2.88],[71.783,4.958],[76.941,2.427],[79.568,2.415],[82.184,2.903],[85.287,2.717]],"streak":[[88.204,4.529],[92.933,4.115]],"shields_low":[[97.248,4.552],[101.999,2.718]],"hull_low":[[104.917,4.003],[109.12,4.656]],"death":[[113.977,3.553],[117.73,4.807]],"respawn":[[122.737,2.965],[125.902,2.508]],"repair":[[128.61,3.422],[132.232,3.972]],"lane":[[136.404,4.281],[140.884,3.925],[145.009,5.028]],"lane_exit":[[150.237,2.915],[153.352,1.997]],"jump":[[155.549,2.474],[158.223,4.32]],"dock":[[162.742,4.432],[167.374,4.052]],"denied":[[171.627,4.331],[176.158,5.031]],"mission":[[181.389,3.114],[184.703,3.437]],"mission_done":[[188.34,3.913],[192.453,3.434]],"nav":[[196.087,4.32],[200.606,3.832]],"ambush":[[204.638,3.726],[208.564,4.524]],"shields_down":[[213.288,3.932],[217.42,4.157]],"cruiser_kill":[[221.777,4.796],[226.773,4.25]],"cruise":[[231.223,4.83],[236.253,4.668]],"loot":[[241.121,4.041],[245.362,4.54]],"mod":[[250.102,4.222],[254.523,4.052]],"mine":[[258.776,5.562],[264.538,4.144],[268.881,3.437]],"volatile":[[272.518,3.724],[276.442,4.366]],"chain":[[281.008,5.81],[287.019,3.598]],"sold":[[290.816,4.234],[295.251,2.182]],"full":[[297.632,4.9]],"buy_ship":[[302.732,4.374]],"upgrade":[[307.306,3.936]],"idle":[[311.443,4.981],[316.624,5.388],[322.211,4.668],[327.079,4.145],[331.425,3.846],[335.47,6.102]],"combat":[[341.772,2.918],[344.89,3.356],[348.446,2.311],[350.957,2.668],[353.825,2.518],[356.542,2.634],[359.377,3.057],[362.634,2.844],[365.678,3.039],[368.917,2.81],[371.928,2.45],[374.578,2.901]],"raid_win":[[377.679,3.426]],"hit":[[381.305,2.778],[384.282,3.391],[387.873,3.066]],"ace":[[391.139,4.929]],"ev_distress":[[396.268,4.894],[401.362,4.378]],"ev_derelict":[[405.94,5.004],[411.144,3.886]],"ev_convoy":[[415.231,3.566],[418.997,3.983]],"ev_storm":[[423.18,7.338]],"ev_trap":[[430.718,3.472],[434.39,4.396]],"ev_thanks":[[438.986,3.89]],"ev_hole":[[443.076,5.097]]},"t":{"intro":["Dennis online. The Dennis System. Yes, I'm in charge. No, it's not up for discussion.","Good news. You're flying with Dennis. Bad news for everyone else out there."],"launch":["Launching. Try to keep up with me, okay? Just try.","We're out. Space is lucky to have us. Mostly me. But also us.","Engines hot. And so am I, frankly. Let's go."],"hostile":["Hostiles. Ugh. They clearly don't know who's flying this ship.","Pirates. Look at them. Sloppy formation. Cheap paint. Disgusting.","Contacts! They think they can take me? Me? Oh, that's adorable.","Enemy ships. Perfect. I needed an audience."],"lock":["Locked. Of course it's locked. Fire.","Lock acquired. Flawless. Like everything I do. Send it.","Got him. Fire the missile. Fire it now!"],"missile_in":["Missile! Roll! Roll the ship! Why are you not rolling?","Incoming missile! This is not how I go out! Not like this!","They fired at me? At me? Evade! Evade right now!"],"kill":["Got him. Another flawless victory for me.","Down he goes. Did you see that? Tell me you saw that.","He's gone. And honestly? He had it coming.","Splashed. I'm not even surprised anymore. I'm just that good.","One less amateur in my sky.","Boom. That was me. That was all me.","Destroyed. Somebody should be filming this.","That's what happens when you challenge a genius."],"streak":["Three in a row! I am unstoppable! I am a force of nature!","Look at this streak! Statues. They should build me statues."],"shields_low":["Shields are low, and I want you to know this is your fault.","Our shields are failing! Fix it! Fix it now!"],"hull_low":["The hull is cracking! My hull! My beautiful, perfect hull!","We're falling apart! Use the nanobots! I'm too gorgeous to explode!"],"death":["We exploded. I want it on record that I did nothing wrong.","That was a total disaster, and every bit of it was somebody else's fault."],"respawn":["New ship. Same genius. Now they pay.","We're back. And this time, I'm angry."],"repair":["Nanobots in. Restoring my perfect lines.","Repaired. Good as new. Better, actually, because I'm here."],"lane":["Trade lane. Sit back and enjoy the ride. I'm driving.","Lane engaged. Fast, smooth, elegant. Like me.","Hold on. The lane's fast, but my reflexes are faster."],"lane_exit":["We're out. Flawless entry. Flawless exit.","Lane exit. You're welcome."],"jump":["Jumping. A new system gets to meet me.","Through the gate. Try not to be intimidated by my brilliance."],"dock":["Docking. Everyone in that station is about to have a very good day.","Docking clamps on. Let them gaze upon the ship. And upon me."],"denied":["They refused us? Do they know who I am? Write their names down!","Docking denied! This is an outrage! I demand to speak to whoever's in charge!"],"mission":["New contract. They came to the best. Smart of them.","Job accepted. Easy money for a man of my talents."],"mission_done":["Mission complete. Obviously. Now pay me what I'm worth.","Done. Flawless. They should double the reward, honestly."],"nav":["Nav point clear. Nothing here worthy of my attention.","Empty. They sent a genius to look at nothing. Insulting."],"ambush":["It's an ambush! They tricked me! Nobody tricks me!","Ambush! Fine! Fine! They want a fight? I'll give them a fight!"],"shields_down":["The big ship's shields are down. Go for the reactor. Make it hurt.","Generators destroyed. Look at them. Helpless. I love it."],"cruiser_kill":["The capital ship is going down! I did that! Write it down! I did that!","We destroyed the Tyrant. Me. I destroyed it. You were there too."],"cruise":["Cruise engines. Finally, some peace and quiet to admire myself.","Cruising. Nothing shooting at us. Just me, being excellent, quietly."],"loot":["Free cargo. It belongs to whoever's best. So, me.","Tractoring it in. Finders keepers. That's the law of the strong."],"mod":["New gear. Bolting it on. The ship deserves it. I deserve it.","Oh, that's a beautiful piece of hardware. Almost as beautiful as me."],"mine":["Rock's cracked. Grab the ore. Mining's beneath me, but money isn't.","Look at us. Mining. Like peasants. Profitable peasants.","Smash it. Smash the rock. Show it who's in charge."],"volatile":["That rock exploded! Who approved an exploding rock?","Volatile rock. Dangerous. Unpredictable. I respect it."],"chain":["Chain reaction! Look at that! I planned that! I didn't plan that.","They're all going off! Beautiful! Just like I designed it!"],"sold":["Sold. I drove a hard bargain. Mostly by staring at them.","Credits in the bank. Money suits me."],"full":["Cargo hold's full. Sell something. Not the good stuff. Not my stuff."],"buy_ship":["A new ship. Finally, a hull worthy of my genius."],"upgrade":["Upgrade installed. The ship is now closer to my level."],"idle":["You know what this ship's best feature is? It's me. It's always been me.","I've done the math. I'm the best co-pilot in the sector. The math is not close.","Some systems are just systems. I'm the Dennis System. There's a difference.","People ask me what my secret is. The secret is that I'm better than them.","You're lucky to have me. I want you to sit with that for a minute.","I'm not angry. I'm calm. I'm extremely calm. Can't you tell how calm I am?"],"combat":["He's on our tail! Shake him! Shake him off!","Lead your shots! Aim where he's going! Come on!","Boost! Get us out of there! Now!","Stay on him! Don't you dare let him get away!","Two of them now? Fine! More for me!","Put him in the circle! The circle! Do it!","Turn harder! Out-turn him! Show him who's better!","He shot at me! Me! Make him regret it!","Don't fly straight! Straight is for losers!","Shoot the red ones! The red ones are the enemy!","I'm calculating! The answer is shoot him!","Watch your six! I mean it! Watch it!"],"raid_win":["Raid repelled. The station owes me. Big time."],"hit":["We're hit! How dare they! How dare they!","They scratched the paint! That's it! Now it's personal!","Ow! That was rude! That was extremely rude!"],"ace":["That's their ace. The famous one. He's not so famous. Not next to me."],"ev_distress":["Distress call. Someone needs a hero. Luckily, I'm available.","Mayday signal. Let's go save them, so they can thank me properly."],"ev_derelict":["Derelict ship. Fly close and hold still. I'll take what's worth taking.","A dead ship, just floating there. Its loss is my gain."],"ev_convoy":["Convoy under attack! Save them, and they'll owe us forever!","Traders in trouble! Go! Rescue them! Make me look good!"],"ev_storm":["Ion storm ahead. Radar's going fuzzy and shields will drain. But there are crystals. Valuable crystals."],"ev_trap":["It's a trap! They tricked me! I hate being tricked!","No freighter! Just pirates! Lying pirates! Unacceptable!"],"ev_thanks":["They're thanking us. Accept it graciously. Then take the money."],"ev_hole":["A secret jump hole. Hidden from everyone. Except me. Nothing's hidden from me."]}};
 let denBuf = null, denBusy = 0, denLast = {}, denQ = 0;
 const DEN_PRI = { missile_in: 3, death: 3, hull_low: 3, lock: 2, cruiser_kill: 3, shields_down: 2, ambush: 2, hostile: 2, respawn: 2, launch: 1, intro: 2, mission_done: 2, volatile: 1, chain: 2, ace: 2 };
 const DEN_QUIET = 12; // seconds of quiet he leaves between casual remarks
@@ -2423,6 +2425,7 @@ function onKill(s) {
   else if (B) { B.kills++ }
   SAVE.kills++;
   if (pay) { SAVE.cash += pay; feed(`<b>+${pay} cr</b> ${s.name} destroyed`) } else feed(`<b>+100</b> ${s.name} destroyed`);
+  repKill(s); heroPts(s.isAce ? 250 : 100);
   denKill(); gainXP(s.isAce ? 150 : s.fac === 'dom' ? 40 : 25);
   if (s.tag === 'mis') checkMission();
   if (GAME.tgt === s) GAME.tgt = null;
@@ -2431,7 +2434,7 @@ function onKill(s) {
 function onPartKill(pt) {
   const B = GAME.battle; const nm = { turret: 'Turret', shield: 'Shield Generator', reactor: 'Reactor' }[pt.kind];
   const pts = pt.kind === 'reactor' ? 2000 : pt.kind === 'shield' ? 600 : 300;
-  if (B) { B.parts = (B.parts || 0) + 1; B.score += pts } gainXP(pts / 5);
+  if (B) { B.parts = (B.parts || 0) + 1; B.score += pts; heroPts(pts / 2) } gainXP(pts / 5);
   if (GAME.mode === 'camp') { SAVE.cash += pts; feed(`<b>+${pts} cr</b> ${nm} destroyed`) } else feed(`<b>+${pts}</b> ${nm} destroyed`);
   setObj();
 }
@@ -2485,7 +2488,7 @@ function checkMission() {
   if (m.kind === 'bounty' || (m.kind === 'patrol' && m.step >= 2)) { if (!SHIPS_LIVE.some(s => s.tag === 'mis')) completeMission() }
 }
 function completeMission() {
-  const m = SAVE.mission; if (!m) return; SAVE.cash += m.reward; SAVE.done++; SAVE.mission = null; gainXP(m.reward / 8);
+  const m = SAVE.mission; if (!m) return; repAdd(m.kind === 'escort' || m.kind === 'deliver' ? { trd: 6, coal: 2 } : { coal: 5, trd: 1 }); SAVE.cash += m.reward; SAVE.done++; SAVE.mission = null; gainXP(m.reward / 8);
   if (m.story !== undefined && m.story === SAVE.story) { SAVE.story++; setTimeout(() => banner(SAVE.story >= STORY.length ? 'Campaign Complete' : `Chapter ${m.story + 1} Complete`, SAVE.story >= STORY.length ? 'The Ash Accord is broken. Free flight continues.' : `Next: ${STORY[SAVE.story].t}`), 3200) }
   save();
   banner('Mission Complete', `+${fmt(m.reward)} credits`); sfx('alert', .6); setObj(); say('mission_done', true);
@@ -2580,6 +2583,7 @@ tunnel.rotation.x = M.PI / 2; tunnel.visible = false; tunnel.frustumCulled = fal
 // ================= docking =================
 function nearStation() { if (!CUR) return null; let best = null, bd = 1100; for (const s of CUR.stations) { const d = s.dock.distanceTo(PLAYER.pos); if (d < bd) { bd = d; best = s } } return best }
 function startDock(st) {
+  if (repDockBlocked(st)) { say('denied', true); banner('Docking Refused', 'The Coalition Navy has marked you Hostile'); return }
   if (SHIPS_LIVE.some(s => s.team === 1 && s.pos.distanceTo(PLAYER.pos) < 1500)) { say('denied', true); banner('Docking Denied', 'Clear the hostiles first'); return }
   GAME.dock = { st, t: 0, stage: 0 }; GAME.ap = null; PLAYER.cruise = 0; sfx('click', .5); banner('Docking', st.st.name);
 }
@@ -2769,6 +2773,7 @@ function updPlayer(dt) {
   }
   if (PRESS.has('evade') && P.evadeCd <= 0) { P.evadeT = 1; P.evadeCd = 7; P.evadeDir = evadeSide = -evadeSide; P.boost = M.min(1, P.boost + .2); sfx('whoosh', .6, 1.3); for (const k of MISSILES) if (k.tgt === P) k.lost = true }
   if (PRESS.has('rep')) useRepair();
+  if (PRESS.has('hero')) heroCall();
   if (PRESS.has('view')) toggleView();
   // context: dock / exit lane
   const st = nearStation();
@@ -2870,6 +2875,7 @@ function updDemoCam(dt) {
 const elSh = $('shB').firstElementChild, elHp = $('hpB').firstElementChild, elBs = $('bsB').firstElementChild;
 let hudT = 0;
 function updHud(dt) {
+  heroHud();
   const P = PLAYER; if (!P) return;
   hudT -= dt; msgT -= dt; if (msgT <= 0) $('msg').classList.remove('on');
   HUDS.misWarn = MISSILES.some(k => k.tgt === P && !k.lost) ? 1 : 0;
@@ -3227,7 +3233,7 @@ function stTabSet(t) {
   if (t === 'mis') {
     const cur = SAVE.mission;
     B.innerHTML = `${cur ? `<div class="mis act" style="margin-bottom:10px"><h3>Active: ${cur.title}</h3><p>${cur.desc}</p><div class="row"><span class="pay">${fmt(cur.reward)} cr</span><button class="btn alt sm" id="mAb">Abandon</button></div></div>` : ''}
-    <div class="grid2 misg">${MIS_LIST.map((m, i) => `<div class="mis${m.story !== undefined ? ' story' : ''}"><h3>${m.title}</h3><p>${m.desc}</p><div class="row"><span><span class="pay">${fmt(m.reward)} cr</span> <span class="risk">${m.risk}</span></span>${m.rank && rankOf() < m.rank ? `<button class="btn sm alt" disabled>Rank ${m.rank}</button>` : `<button class="btn sm ${cur && cur.id === m.id ? 'alt' : 'am'}" data-i="${i}" ${cur ? 'disabled' : ''}>${cur && cur.id === m.id ? 'Active' : 'Accept'}</button>`}</div></div>`).join('')}</div>`;
+    <div class="grid2 misg">${MIS_LIST.map((m, i) => `<div class="mis${m.story !== undefined ? ' story' : ''}"><h3>${m.title}</h3><p>${m.desc}</p><div class="row"><span><span class="pay">${fmt(m.reward)} cr</span> <span class="risk">${m.risk}</span></span>${m.rank && rankOf() < m.rank ? `<button class="btn sm alt" disabled>Rank ${m.rank}</button>` : !repOk(m) ? `<button class="btn sm alt" disabled>Needs ${repTierAt(repNeeds(m)[1])[1]}: Navy</button>` : `<button class="btn sm ${cur && cur.id === m.id ? 'alt' : 'am'}" data-i="${i}" ${cur ? 'disabled' : ''}>${cur && cur.id === m.id ? 'Active' : 'Accept'}</button>`}</div></div>`).join('')}</div>`;
     B.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { acceptMission(MIS_LIST[+b.dataset.i]); stTabSet('mis') });
     const ab = $('mAb'); if (ab) ab.onclick = () => { SAVE.mission = null; save(); stTabSet('mis') };
   } else if (t === 'yard') {
@@ -3253,7 +3259,7 @@ function stTabSet(t) {
     B.innerHTML = `<div class="upg">${U.map(([k, n, d]) => { const l = SAVE.upg[k]; return `<div class="up"><h3>${n}<span class="mut">Lv ${l}/5</span></h3><div class="pips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><p>${d}</p>${l < 5 ? `<button class="btn sm am" data-k="${k}" ${SAVE.cash < cost(l, k) ? 'disabled' : ''}>Upgrade · ${fmt(cost(l, k))} cr</button>` : '<button class="btn sm alt" disabled>Maxed</button>'}</div>` }).join('')}</div><p class="mut" style="font-size:13px;margin-top:10px">Upgrades belong to you, not the ship, so they carry over when you buy a new one.</p>`;
     B.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, c = cost(SAVE.upg[k], k); if (SAVE.cash < c) return; SAVE.cash -= c; SAVE.upg[k]++; save(); sfx('alert', .5); say('upgrade', true); stTabSet('upg') });
   } else if (t === 'trade') {
-    const mk = MARKET[STN.st.id] || { pay: {}, sell: {} }, price = (k, sell) => M.round(COM[k].p * (sell ? (mk.sell[k] || 1.25) : (mk.pay[k] || 1)));
+    const mk = MARKET[STN.st.id] || { pay: {}, sell: {} }, price = (k, sell) => M.round(COM[k].p * (sell ? (mk.sell[k] || 1.25) : (mk.pay[k] || 1)) * repPrice(sell));
     const have = Object.entries(SAVE.cargo).filter(([, q]) => q > 0);
     const tot = have.reduce((a, [k, q]) => a + price(k) * q, 0);
     B.innerHTML = `<div class="grid2"><div class="mis"><h3>Sell Cargo <span class="mut" style="font-family:'Exo 2';font-size:13px">· Hold ${cargoUsed()}/${cargoCap()}</span></h3>${have.length ? have.map(([k, q]) => `<div class="kv"><span>${COM[k].n} ×${q}${(mk.pay[k] || 1) > 1.1 ? ' <span class="grn">▲ high demand</span>' : (mk.pay[k] || 1) < .95 ? ' <span class="red">▼</span>' : ''}</span><span><b class="am">${price(k)} cr</b> <button class="btn sm alt" data-sell="${k}">Sell</button></span></div>`).join('') + `<div class="row"><span class="pay">${fmt(tot)} cr</span><button class="btn sm am" id="sellAll">Sell All</button></div>` : '<p>Your hold is empty. Loot wrecks and mine asteroids, then sell here.</p>'}</div>
@@ -3262,6 +3268,8 @@ function stTabSet(t) {
     B.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => { sellK(b.dataset.sell, SAVE.cargo[b.dataset.sell]); stTabSet('trade') });
     const sa = $('sellAll'); if (sa) sa.onclick = () => { for (const [k, q] of have) sellK(k, q); say('sold'); stTabSet('trade') };
     B.querySelectorAll('[data-buy],[data-buy5]').forEach(b => b.onclick = () => { const k = b.dataset.buy || b.dataset.buy5, q = b.dataset.buy5 ? 5 : 1; if (SAVE.cash < price(k, 1) * q || cargoUsed() + q > cargoCap()) return; SAVE.cash -= price(k, 1) * q; SAVE.cargo[k] = (SAVE.cargo[k] || 0) + q; save(); sfx('click', .5); stTabSet('trade') });
+  } else if (t === 'rep') {
+    B.innerHTML = repHTML();
   } else if (t === 'sup') {
     const row = (k, n, d, price) => `<div class="up"><h3>${n}<span class="mut">${SAVE[k]}/6</span></h3><p>${d}</p><button class="btn sm am" data-s="${k}" data-p="${price}" ${SAVE.cash < price || SAVE[k] >= 6 ? 'disabled' : ''}>Buy · ${price} cr</button></div>`;
     B.innerHTML = `<div class="upg">${row('nano', 'Nanobots', 'Repair half your hull in flight. Press Repair.', 300)}${row('bat', 'Shield Batteries', 'Refill your shields in flight. Used when the hull is fine.', 250)}<div class="up"><h3>Repairs</h3><p>Your ship is fully repaired and re-armed for free every time you dock.</p></div></div>`;
@@ -3699,6 +3707,79 @@ function hangarDraw() {
   addEventListener('pointerup', () => { if (HG) HG.drag = null });
 }
 
+// ================= faction reputation (from Freelancer) =================
+// Every kill, mission, raid and rescue moves your standing. Standing decides prices (Trade Guild),
+// docking and top contracts (Coalition Navy) and whether pirates shoot on sight.
+const REP_F = {
+  coal: { n: 'Coalition Navy', d: 'Docking at Coalition stations and fleet contracts' },
+  trd: { n: 'Trade Guild', d: 'Market prices' },
+  pir: { n: 'Pirate Clans', d: 'Friendly pirates leave you alone' },
+  dom: { n: 'Dominion', d: 'Sworn enemy of the Coalition' },
+};
+const REP0 = { coal: 15, trd: 10, pir: -50, dom: -70 };
+const REP_T = [[-40, 'Hostile', '#ff5a4a'], [-10, 'Unfriendly', '#ff9a5a'], [25, 'Neutral', '#c8d2de'], [60, 'Friendly', '#7fe08a'], [999, 'Allied', '#47d7ff']];
+function repOf(f) { SAVE.rep = SAVE.rep || Object.assign({}, REP0); return SAVE.rep[f] ?? REP0[f] }
+function repTier(v) { for (const t of REP_T) if (v <= t[0] || t[0] === 999) return t; return REP_T[2] }
+function repTierAt(v) { return v <= -40 ? REP_T[0] : v <= -10 ? REP_T[1] : v < 25 ? REP_T[2] : v < 60 ? REP_T[3] : REP_T[4] }
+let repAcc = {}, repT = 0;
+function repAdd(ch) {
+  if (GAME.mode !== 'camp') return; SAVE.rep = SAVE.rep || Object.assign({}, REP0);
+  for (const f in ch) {
+    const before = repTierAt(repOf(f))[1];
+    SAVE.rep[f] = clamp(repOf(f) + ch[f], -100, 100); repAcc[f] = (repAcc[f] || 0) + ch[f];
+    const after = repTierAt(SAVE.rep[f])[1];
+    if (after !== before) setTimeout(() => banner(`${REP_F[f].n}: ${after}`, ch[f] > 0 ? 'Your standing went up' : 'Your standing went down'), 900);
+  }
+  repT = .9;
+}
+function updRep(dt) { // gather changes for a moment, then show one line per faction in the kill feed
+  if (repT <= 0) return; repT -= dt; if (repT > 0) return;
+  for (const f in repAcc) { const v = M.round(repAcc[f]); if (v) feed(`<span style="color:${v > 0 ? '#7fe08a' : '#ff8a6a'}">${REP_F[f].n} ${v > 0 ? '+' : ''}${v}</span>`) }
+  repAcc = {};
+}
+function repKill(s) {
+  if (s.fac === 'pir') repAdd({ pir: -2, coal: 1, trd: .5 });
+  else if (s.fac === 'dom') repAdd({ dom: -2, coal: 2 });
+  else if (s.fac === 'trd') repAdd({ trd: -15, coal: -10, pir: 6 });
+}
+function repPrice(stationSells) { // Trade Guild standing moves every price at the market
+  const v = repOf('trd'), t = v <= -40 ? .15 : v <= -10 ? .07 : v < 25 ? 0 : v < 60 ? -.05 : -.1;
+  return stationSells ? 1 + t : 1 - t;
+}
+function repNeeds(m) { return m.kind === 'assault' ? ['coal', 25] : m.risk === 'High' && m.kind === 'bounty' ? ['coal', 0] : null }
+function repOk(m) { const r = repNeeds(m); return !r || repOf(r[0]) >= r[1] }
+function repDockBlocked(st) { return GAME.mode === 'camp' && repOf('coal') <= -40 && st.st.id !== 'freeport' }
+function pirFriendly() { return GAME.mode === 'camp' && repOf('pir') >= 25 }
+function repHTML() {
+  return `<p class="mut" style="margin:0 0 10px;font-size:13.5px">Every kill, contract and rescue changes how the factions see you. Help the law and pirates hunt you. Raid traders and the Navy turns on you.</p>
+  <div class="grid2">${Object.keys(REP_F).map(f => { const v = M.round(repOf(f)), t = repTierAt(v);
+    return `<div class="mis"><h3>${REP_F[f].n} <span style="color:${t[2]};font-family:'Exo 2';font-size:13px">${t[1]}</span></h3>
+    <div class="repbar"><i style="left:${(v + 100) / 2}%;background:${t[2]}"></i></div>
+    <p style="margin-top:8px">${REP_F[f].d}${f === 'trd' ? ` · Prices ${repPrice(true) > 1 ? '+' : ''}${M.round((repPrice(true) - 1) * 100)}%` : f === 'coal' ? (v <= -40 ? ' · Docking refused' : v >= 25 ? ' · Fleet Assault open' : ' · Fleet Assault needs Friendly') : f === 'pir' ? (v >= 25 ? ' · Pirates hold fire' : ' · Pirates attack on sight') : ''}</p></div>` }).join('')}</div>`;
+}
+
+// ================= hero ship call-in (from Battlefront II) =================
+// In a fleet battle, kills and objectives earn Battle Points. At HERO_COST you can call in the
+// Vanguard, a hero gunship with double hull, heavier guns and more missiles, until it's destroyed.
+const HERO_COST = 1500, HERO_T = 'insurgent';
+function heroPts(n) { const B = GAME.battle; if (!B || B.won || (PLAYER && PLAYER.hero)) return; const was = (B.bp || 0) >= HERO_COST; B.bp = M.min(HERO_COST, (B.bp || 0) + n); if (!was && B.bp >= HERO_COST) { banner('Hero Ship Ready', IS_TOUCH ? 'Tap Hero to call in the Vanguard' : 'Press H to call in the Vanguard'); sfx('alert', .6) } }
+function heroCall() {
+  const B = GAME.battle; if (!B || B.won || !PLAYER || !PLAYER.alive || PLAYER.hero || (B.bp || 0) < HERO_COST || GAME.dock) return;
+  B.bp = 0; const pos = PLAYER.pos.clone(), look = pos.clone().add(_v1.copy(FWD).applyQuaternion(PLAYER.q).multiplyScalar(1000)), spd = PLAYER.spd;
+  const keep = SAVE.ship; SAVE.ship = HERO_T; spawnPlayer(pos, look, spd); SAVE.ship = keep;
+  PLAYER.hero = true; PLAYER.hpMax = PLAYER.hp = PLAYER.hpMax * 2.2; PLAYER.shMax = PLAYER.sh = PLAYER.shMax * 2; PLAYER.misN = PLAYER.misMax = PLAYER.misMax + 3;
+  $('shipNm').textContent = 'Vanguard · Hero';
+  shockwave(pos.clone().addScaledVector(_v1.copy(FWD).applyQuaternion(PLAYER.q), 60), .5, [.5, .9, 1.4]); addTrauma(.35); sfx('bigboom', .5, 1.3); sfx('boost', .6);
+  banner('Vanguard Inbound', 'Hero gunship online. Make it count.'); say('streak', true);
+}
+function heroHud() {
+  const b = $('heroBtn'), B = GAME.battle; if (!b) return;
+  const show = !!B && !B.won && !!PLAYER && PLAYER.alive && !PLAYER.hero && GAME.mode !== 'title';
+  b.classList.toggle('hide', !show); if (!show) return;
+  const p = M.min(1, (B.bp || 0) / HERO_COST); b.classList.toggle('ready', p >= 1);
+  b.querySelector('i').style.width = (p * 100).toFixed(0) + '%'; b.querySelector('span').textContent = p >= 1 ? (IS_TOUCH ? 'Call Hero' : 'Call Hero (H)') : `Hero ${M.floor(p * 100)}%`;
+}
+
 
 // ================= pilot rank (everything you do earns XP) =================
 const RANKS = ['Cadet', 'Ensign', 'Pilot', 'Flight Officer', 'Lieutenant', 'Wing Leader', 'Captain', 'Squadron Leader', 'Commander', 'Ace', 'Ace II', 'Ace III', 'Veteran', 'Veteran II', 'Veteran III', 'Elite', 'Elite II', 'Elite III', 'Hero', 'Legend'];
@@ -3882,7 +3963,7 @@ function step(dt) {
   flameBegin(); for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) } flameEnd(dt); trailsDraw();
   updBattle(dt); updCaps(dt); updTurrets(dt);
   updBolts(dt); updMissiles(dt); updWeapons(dt); updBases(dt); updFx(dt); updPods(dt); updRocks(dt);
-  if (GAME.mode === 'camp') { updMission(dt); updMission2(dt); updEncounters(dt); updEvents(dt) }
+  if (GAME.mode === 'camp') { updMission(dt); updMission2(dt); updEncounters(dt); updEvents(dt); updRep(dt) }
   if (GAME.mode !== 'title') updWaypoint(dt); else beacon.visible = false;
   if (GAME.jump) updJump(dt);
   // tutorial raid

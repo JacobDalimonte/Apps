@@ -105,6 +105,7 @@ function onKill(s) {
   else if (B) { B.kills++ }
   SAVE.kills++;
   if (pay) { SAVE.cash += pay; feed(`<b>+${pay} cr</b> ${s.name} destroyed`) } else feed(`<b>+100</b> ${s.name} destroyed`);
+  repKill(s); heroPts(s.isAce ? 250 : 100);
   denKill(); gainXP(s.isAce ? 150 : s.fac === 'dom' ? 40 : 25);
   if (s.tag === 'mis') checkMission();
   if (GAME.tgt === s) GAME.tgt = null;
@@ -113,7 +114,7 @@ function onKill(s) {
 function onPartKill(pt) {
   const B = GAME.battle; const nm = { turret: 'Turret', shield: 'Shield Generator', reactor: 'Reactor' }[pt.kind];
   const pts = pt.kind === 'reactor' ? 2000 : pt.kind === 'shield' ? 600 : 300;
-  if (B) { B.parts = (B.parts || 0) + 1; B.score += pts } gainXP(pts / 5);
+  if (B) { B.parts = (B.parts || 0) + 1; B.score += pts; heroPts(pts / 2) } gainXP(pts / 5);
   if (GAME.mode === 'camp') { SAVE.cash += pts; feed(`<b>+${pts} cr</b> ${nm} destroyed`) } else feed(`<b>+${pts}</b> ${nm} destroyed`);
   setObj();
 }
@@ -167,7 +168,7 @@ function checkMission() {
   if (m.kind === 'bounty' || (m.kind === 'patrol' && m.step >= 2)) { if (!SHIPS_LIVE.some(s => s.tag === 'mis')) completeMission() }
 }
 function completeMission() {
-  const m = SAVE.mission; if (!m) return; SAVE.cash += m.reward; SAVE.done++; SAVE.mission = null; gainXP(m.reward / 8);
+  const m = SAVE.mission; if (!m) return; repAdd(m.kind === 'escort' || m.kind === 'deliver' ? { trd: 6, coal: 2 } : { coal: 5, trd: 1 }); SAVE.cash += m.reward; SAVE.done++; SAVE.mission = null; gainXP(m.reward / 8);
   if (m.story !== undefined && m.story === SAVE.story) { SAVE.story++; setTimeout(() => banner(SAVE.story >= STORY.length ? 'Campaign Complete' : `Chapter ${m.story + 1} Complete`, SAVE.story >= STORY.length ? 'The Ash Accord is broken. Free flight continues.' : `Next: ${STORY[SAVE.story].t}`), 3200) }
   save();
   banner('Mission Complete', `+${fmt(m.reward)} credits`); sfx('alert', .6); setObj(); say('mission_done', true);
@@ -262,6 +263,7 @@ tunnel.rotation.x = M.PI / 2; tunnel.visible = false; tunnel.frustumCulled = fal
 // ================= docking =================
 function nearStation() { if (!CUR) return null; let best = null, bd = 1100; for (const s of CUR.stations) { const d = s.dock.distanceTo(PLAYER.pos); if (d < bd) { bd = d; best = s } } return best }
 function startDock(st) {
+  if (repDockBlocked(st)) { say('denied', true); banner('Docking Refused', 'The Coalition Navy has marked you Hostile'); return }
   if (SHIPS_LIVE.some(s => s.team === 1 && s.pos.distanceTo(PLAYER.pos) < 1500)) { say('denied', true); banner('Docking Denied', 'Clear the hostiles first'); return }
   GAME.dock = { st, t: 0, stage: 0 }; GAME.ap = null; PLAYER.cruise = 0; sfx('click', .5); banner('Docking', st.st.name);
 }

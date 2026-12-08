@@ -260,7 +260,7 @@ function damageShip(s, dmg, by, at) {
   if (s.player && GAME.god) return;
   if (s.evadeT > 0) dmg *= .5;
   s.hitT = .25; s.shT = 2.8; s.lastHitBy = by;
-  if (by && by !== s) { s.lastHit = performance.now(); if (!s.player && (!s.tgt || M.random() < .5) && by.team !== s.team) s.tgt = by }
+  if (by && by !== s) { s.lastHit = performance.now(); if (by.player) s.provoked = true; if (!s.player && (!s.tgt || M.random() < .5) && by.team !== s.team) s.tgt = by }
   let left = dmg;
   if (s.sh > 0) { const a = M.min(s.sh, left); s.sh -= a; left -= a; sparks(at, [.4, .8, 1], 7); shieldFlash(s, at); sfx('shield', s.player ? .5 : .32, s.player ? 1 : 1.25, s.player ? null : at, .06) }
   if (left > 0) {
@@ -292,7 +292,7 @@ const ST = { pitch: 0, yaw: 0, dot: 0, dist: 0 };
 function nearestFoe(s, range) {
   let best = null, bd = range * range;
   for (const o of SHIPS_LIVE) {
-    if (o.team === s.team || !o.alive) continue; if (o.team === 2 && !s.hostileTrd) continue; if (s.team === 2) continue;
+    if (o.team === s.team || !o.alive) continue; if (o.team === 2 && !s.hostileTrd) continue; if (s.team === 2) continue; if (o.player && s.fac === 'pir' && !s.provoked && pirFriendly()) continue;
     let d = o.pos.distanceToSquared(s.pos); if (o.player) d *= .55 / (GAME.aggro || 1); if (d < bd) { bd = d; best = o }
   }
   if (!best && s.team === 1 && GAME.capPartsFor) { const p = GAME.capPartsFor(s); if (p) return p }

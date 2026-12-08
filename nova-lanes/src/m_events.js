@@ -65,7 +65,7 @@ function updEvents(dt) {
     }
     if (EV.stage === 0 && EV.trap && d < 380) { EV.stage = 2; EV.label = null; const pk = spawnPack(P.pos.clone().add(V3(rnd(-400, 400), 60, rnd(-400, 400))), 4, 'pir', 'evp', .65); EV.ships.push(...pk); banner("It's A Trap", 'The signal was bait'); say('ev_trap', true) }
     if (EV.stage === 1 && !EV.ships.some(s => s.tag === 'evp' && s.alive)) {
-      if (EV.frt.alive) { evReward(M.round(rnd(1500, 2600) / 100) * 100, 150, `${EV.name} Saved`); say('ev_thanks', true) } else banner('Too Late', `The ${EV.name} is lost`);
+      if (EV.frt.alive) { evReward(M.round(rnd(1500, 2600) / 100) * 100, 150, `${EV.name} Saved`); say('ev_thanks', true); repAdd({ trd: 6, coal: 2 }) } else banner('Too Late', `The ${EV.name} is lost`);
       if (EV.frt.alive) { EV.frt.ai = true; EV.frt.state = 'trade' } EV.ships = EV.ships.filter(s => s !== EV.frt); EV.stage = 3; evLater(8000)
     }
     if (EV.stage === 2 && !EV.ships.some(s => s.tag === 'evp' && s.alive)) { EV.stage = 3; evReward(600, 120, 'Ambush Survived'); evLater(6000) }
@@ -76,7 +76,7 @@ function updEvents(dt) {
       const pk = spawnPack(EV.pos.clone().add(V3(-200, 60, 200)), 3 + (M.random() < .5 ? 1 : 0), 'pir', 'evp', .55); for (const s of pk) { s.tgt = pick(EV.ships); EV.ships.push(s) }
     }
     if (EV.stage === 1) { const tr = EV.ships.filter(s => s.tag === 'evf' && s.alive); if (tr.length) EV.pos.copy(tr[0].pos)
-      if (!EV.ships.some(s => s.tag === 'evp' && s.alive)) { EV.stage = 3; if (tr.length) { evReward(1200 + 700 * tr.length, 140, 'Convoy Saved'); say('ev_thanks', true) } else banner('Convoy Lost', 'Nobody made it'); evLater(8000) }
+      if (!EV.ships.some(s => s.tag === 'evp' && s.alive)) { EV.stage = 3; if (tr.length) { evReward(1200 + 700 * tr.length, 140, 'Convoy Saved'); say('ev_thanks', true); repAdd({ trd: 6, coal: 2 }) } else banner('Convoy Lost', 'Nobody made it'); evLater(8000) }
     }
   } else if (EV.kind === 'derelict') {
     if (EV.obj) EV.obj.rotation.y += dt * .05;

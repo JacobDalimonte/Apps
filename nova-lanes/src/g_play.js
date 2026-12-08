@@ -83,6 +83,7 @@ function updPlayer(dt) {
   }
   if (PRESS.has('evade') && P.evadeCd <= 0) { P.evadeT = 1; P.evadeCd = 7; P.evadeDir = evadeSide = -evadeSide; P.boost = M.min(1, P.boost + .2); sfx('whoosh', .6, 1.3); for (const k of MISSILES) if (k.tgt === P) k.lost = true }
   if (PRESS.has('rep')) useRepair();
+  if (PRESS.has('hero')) heroCall();
   if (PRESS.has('view')) toggleView();
   // context: dock / exit lane
   const st = nearStation();
@@ -184,6 +185,7 @@ function updDemoCam(dt) {
 const elSh = $('shB').firstElementChild, elHp = $('hpB').firstElementChild, elBs = $('bsB').firstElementChild;
 let hudT = 0;
 function updHud(dt) {
+  heroHud();
   const P = PLAYER; if (!P) return;
   hudT -= dt; msgT -= dt; if (msgT <= 0) $('msg').classList.remove('on');
   HUDS.misWarn = MISSILES.some(k => k.tgt === P && !k.lost) ? 1 : 0;
