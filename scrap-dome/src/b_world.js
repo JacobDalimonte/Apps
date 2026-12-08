@@ -77,7 +77,7 @@ function crowdTex(night) {
    for (let x = 2; x < w; x += 7 + M.random() * 3) { if (M.random() < .12) continue; const cs = ['#e3261b','#ffd23f','#f2f2f2','#2f7ff0','#3fae4a','#ff7a1a','#8e44d9','#c9a27a','#6a4a30','#e8c4a0'];
     g.fillStyle = pick(cs); g.fillRect(x, r * 16 + 5, 5, 7); g.fillStyle = pick(['#e8c4a0','#c9946a','#8a5a3a','#5a3a24','#f0d0b0']); g.beginPath(); g.arc(x + 2.5, r * 16 + 3.5, 2.6, 0, 7); g.fill() } } }, [8, 1]) }
 function bannerTex(A) {
- return cvTex(1024, 64, (g, w, h) => { g.fillStyle = A.wall2; g.fillRect(0, 0, w, h); g.font = 'italic 900 38px "Russo One",Impact,sans-serif'; g.textBaseline = 'middle'; let x = 10;
+ return cvTex(1024, 64, (g, w, h) => { g.fillStyle = A.wall2; g.fillRect(0, 0, w, h); g.font = 'italic 900 38px "Teko",Impact,sans-serif'; g.textBaseline = 'middle'; let x = 10;
   for (let i = 0; i < 5; i++) { const t = SPONSORS[(i * 3 + A.id.length) % SPONSORS.length]; g.fillStyle = i % 2 ? A.wall : '#ffffff'; if (A.wall2 === '#ffffff' || A.wall2 === '#e9e2d2') g.fillStyle = i % 2 ? A.wall : '#16181b'; g.fillText(t, x, h / 2 + 2); x += g.measureText(t).width + 40 } }, [1, 1]) }
 function barrierTex(A) {
  return cvTex(256, 128, (g, w, h) => { g.fillStyle = '#b9b6ae'; g.fillRect(0, 0, w, h); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${M.random() < .5 ? '0,0,0' : '255,255,255'},${rnd(.03, .08)})`; g.fillRect(rnd(w), rnd(h), rnd(1, 4), rnd(1, 4)) }

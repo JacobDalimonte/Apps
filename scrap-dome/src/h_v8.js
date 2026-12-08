@@ -223,7 +223,7 @@ function puIcon(g, k, bg) {
  else if (k === 'boost') { g.beginPath(); g.moveTo(18, -90); g.lineTo(-50, 12); g.lineTo(-6, 12); g.lineTo(-22, 90); g.lineTo(52, -18); g.lineTo(6, -18); g.closePath(); g.fill() }
  else if (k === 'hover') { g.beginPath(); g.ellipse(0, -22, 78, 26, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(0, -44, 36, 24, 0, M.PI, TAU); g.fill(); g.lineWidth = 12; for (const x of [-44, 0, 44]) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x * 1.25, 78); g.stroke() } }
  else if (k === 'tread') { g.lineWidth = 14; for (let i = 0; i < 3; i++) { g.save(); g.rotate(i * M.PI / 3); g.beginPath(); g.moveTo(0, -84); g.lineTo(0, 84); g.stroke(); for (const s2 of [-1, 1]) { g.beginPath(); g.moveTo(-22, s2 * 68); g.lineTo(0, s2 * 46); g.lineTo(22, s2 * 68); g.stroke() } g.restore() } }
- else if (k === 'cash') { g.font = '900 170px "Russo One",Arial Black,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 0, 10) } }
+ else if (k === 'cash') { g.font = '900 170px "Teko",Arial Black,Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', 0, 10) } }
 const puFace = {};
 function puTexOf(k) { if (puFace[k]) return puFace[k]; const col = PUK[k][0]; return puFace[k] = cvTex(256, 256, (g) => { const c = new THREE.Color(col), bg = '#' + c.clone().multiplyScalar(.62).getHexString();
   g.fillStyle = '#101216'; g.fillRect(0, 0, 256, 256); g.fillStyle = bg; g.fillRect(14, 14, 228, 228); g.strokeStyle = col; g.lineWidth = 10; g.strokeRect(14, 14, 228, 228);

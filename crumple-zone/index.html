@@ -16,12 +16,12 @@
 /* VOICE: a garage-built driving simulator, gritty but friendly; same family as Wreck Rally
    IDEA: a 3D island sandbox where every car bends, dents and loses parts when it hits things
    PICTURE: the live 3D world itself (a demo car drives around town behind the title)
-   COLOUR and TYPE: gunmetal ground, hot red hero car and buttons, bone white text; Russo One + Barlow
+   COLOUR and TYPE: gunmetal ground, hot red hero car and buttons, bone white text; Titillium Web + Barlow
    LAYOUT: full-screen 3D view, pedals on the right, steering on the left, menus as stacked cards */
 :root{color-scheme:dark;--bg:#16181b;--pan:#22262b;--pan2:#2e343a;--ink:#f1ece1;--mut:#a3abb3;--red:#e3261b;--red2:#96140c;--cash:#8fdc6a;--gold:#ffd84a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);font:500 17px/1.4 Barlow,system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
-h1,h2,h3,.rz,.btn,.cb,.tabs button{font-family:"Russo One",Impact,"Arial Black",sans-serif;font-weight:400;margin:0}
+h1,h2,h3,.rz,.btn,.cb,.tabs button{font-family:"Titillium Web",Impact,"Arial Black",sans-serif;font-weight:400;margin:0}
 p{margin:4px 0}
 #app{position:fixed;top:0;left:0;width:100%;height:100%;transform-origin:0 0;overflow:hidden;--vh:7px;--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--st:env(safe-area-inset-top);--sb:env(safe-area-inset-bottom)}
 #app.rot{--sl:env(safe-area-inset-top);--sr:env(safe-area-inset-bottom);--st:env(safe-area-inset-right);--sb:env(safe-area-inset-left)}
@@ -35,21 +35,21 @@ p{margin:4px 0}
 .cash{color:var(--cash)}.mut{color:var(--mut)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #bSt{pointer-events:auto;margin-top:6px;padding:7px 16px;border-radius:20px;border:2px solid #fff6;background:#000a;color:#fff;font:600 14px var(--f,inherit);letter-spacing:.04em;text-transform:uppercase}
-#sModal .panel>#mBody,#sModal .panel>#mClose,#mBody>.stg{grid-column:1/-1}#sModal .panel:has(.stg){width:min(100%,720px)}.stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;justify-self:stretch}.stc{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0d;color:#fff;min-height:84px}.stc b{font-size:15px}.stc span{font-size:12px;color:var(--mut);line-height:1.25}.stc i{font-style:normal;font-size:12px;color:#ffd257;margin-top:auto}.stc:active{background:#ffffff22}
+#sModal .panel>#mBody,#sModal .panel>#mClose,#mBody>.stg{grid-column:1/-1}#sModal .panel:has(.stg){width:min(100%,720px)}.stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;justify-self:stretch}.stc{display:flex;flex-direction:column;gap:3px;text-align:left;padding:10px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0d;color:#fff;min-height:84px}.stc b{font-size:15px}.stc span{font-size:13px;color:var(--mut);line-height:1.25}.stc i{font-style:normal;font-size:13px;color:#ffd257;margin-top:auto}.stc:active{background:#ffffff22}
 @media (max-height:520px){.stc span{display:none}.stc{min-height:58px}}
 .pn{display:flex;align-items:center;gap:10px;grid-column:1/-1}.pn h3{margin:0;white-space:nowrap}.pn input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid #ffffff33;background:#0006;color:#fff;font:600 16px var(--f,inherit)}
-.short #mBody:has(#pnIn){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important}.short #sModal .panel:has(#pnIn){width:min(100%,780px)}.short #mBody:has(#pnIn) .btn{min-height:34px;font-size:13px;padding:2px 6px}.short #mBody:has(#pnIn) h2{margin:0;font-size:22px}.short #mBody:has(#pnIn) .pn input{padding:6px 10px}.short #mBody:has(#pnIn) .sl.mini{padding:2px 8px;min-height:0}.short #mBody:has(#pnIn) .sl.mini h3{font-size:11px;margin:0}.short #sModal:has(#pnIn){padding-top:max(8px,var(--st));padding-bottom:max(8px,var(--sb))}.short #sModal .panel:has(#pnIn){padding-top:10px;padding-bottom:10px;gap:6px}.short #mBody:has(#pnIn) .pn{grid-column:1/3}
+.short #mBody:has(#pnIn){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important}.short #sModal .panel:has(#pnIn){width:min(100%,780px)}.short #mBody:has(#pnIn) .btn{min-height:34px;font-size:13px;padding:2px 6px}.short #mBody:has(#pnIn) h2{margin:0;font-size:22px}.short #mBody:has(#pnIn) .pn input{padding:6px 10px}.short #mBody:has(#pnIn) .sl.mini{padding:2px 8px;min-height:0}.short #mBody:has(#pnIn) .sl.mini h3{font-size:13px;margin:0}.short #sModal:has(#pnIn){padding-top:max(8px,var(--st));padding-bottom:max(8px,var(--sb))}.short #sModal .panel:has(#pnIn){padding-top:10px;padding-bottom:10px;gap:6px}.short #mBody:has(#pnIn) .pn{grid-column:1/3}
 #czLoad{position:absolute;inset:0;z-index:30;display:grid;background:#0b0c0e;transition:opacity .45s ease}#czLoad.fade,#czLoad.out{opacity:0}#czLoad.out{pointer-events:none}
 #clArt{position:absolute;inset:0;background:center/cover no-repeat;opacity:.6;transform:scale(1.08);transition:transform 7s linear}#czLoad:not(.fade) #clArt{transform:scale(1)}
 #czLoad::after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#0b0c0ef2 0%,#0b0c0e99 42%,#0b0c0e10 100%);pointer-events:none}
 #czLoad .lb{position:relative;z-index:1;align-self:end;justify-self:start;margin:0 0 max(8vh,calc(var(--sb) + 18px)) max(6vw,calc(var(--sl) + 18px));width:min(84%,620px)}
-#clMode{display:block;color:var(--red,#e3261b);font:700 14px "Russo One",sans-serif;letter-spacing:.12em;text-transform:uppercase}#clName{font-size:clamp(30px,calc(var(--vh)*9),60px);line-height:1.05;margin:2px 0 0}
+#clMode{display:block;color:var(--red,#e3261b);font:700 14px "Titillium Web",sans-serif;letter-spacing:.12em;text-transform:uppercase}#clName{font-size:clamp(30px,calc(var(--vh)*9),60px);line-height:1.05;margin:2px 0 0}
 #czLoad .bar{height:7px;background:#ffffff18;margin-top:14px;overflow:hidden;border-radius:4px}#czLoad .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e3261b,#ffc233);transition:width .35s}
 #clT{color:#9aa3ad;margin-top:8px!important;font-size:13px}#clTip{margin-top:12px!important;color:#d6dbe0;font-size:15px;border-left:3px solid #ffc233;padding-left:10px;min-height:2.4em}
 #czVeil{position:absolute;inset:0;z-index:40;background:#0b0c0e;opacity:0;pointer-events:none;transition:opacity .22s ease}#czVeil.on{opacity:1;pointer-events:auto}
 </style>
 <script>window.__bootWait=new Promise(r=>window.__bootGo=r)</script>
-<style id="bootCss">#bootL{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,22px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(120% 90% at 50% 35%,#3b2a08 0%,#0d0f12 70%);color:#fff;font-family:"Russo One",Barlow,system-ui,sans-serif;text-align:center;transition:opacity .45s ease,visibility .45s;-webkit-user-select:none;user-select:none;touch-action:none}
+<style id="bootCss">#bootL{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,22px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(120% 90% at 50% 35%,#3b2a08 0%,#0d0f12 70%);color:#fff;font-family:"Titillium Web",Barlow,system-ui,sans-serif;text-align:center;transition:opacity .45s ease,visibility .45s;-webkit-user-select:none;user-select:none;touch-action:none}
 #bootL.out{opacity:0;visibility:hidden}
 #bootL img{width:clamp(84px,22vmin,150px);height:auto;border-radius:24%;box-shadow:0 10px 40px #0008,0 0 0 2px #ffffff14;animation:bootP 1.6s ease-in-out infinite}
 #bootL h1{margin:0;font-size:clamp(30px,8vmin,58px);line-height:1;letter-spacing:.02em;text-shadow:0 4px 0 #0006}
@@ -104,7 +104,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 #wheel svg{width:100%;height:100%;filter:drop-shadow(0 3px 6px #000a)}
 #act{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #act div{display:flex;gap:8px;align-items:flex-end}
-.cb{width:clamp(42px,calc(var(--vh)*10.5),58px);height:clamp(42px,calc(var(--vh)*10.5),58px);border-radius:50%;border:1.5px solid #ffffff40;background:linear-gradient(180deg,#1d2025d9,#0b0c0fd9);box-shadow:0 5px 14px #0007,inset 0 1px 0 #ffffff22;color:#fff;font-size:10px;font-weight:700;letter-spacing:0;line-height:1.1;transition:transform .08s,box-shadow .12s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;overflow:hidden;padding:0;touch-action:none}
+.cb{width:clamp(42px,calc(var(--vh)*10.5),58px);height:clamp(42px,calc(var(--vh)*10.5),58px);border-radius:50%;border:1.5px solid #ffffff40;background:linear-gradient(180deg,#1d2025d9,#0b0c0fd9);box-shadow:0 5px 14px #0007,inset 0 1px 0 #ffffff22;color:#fff;font-size:13px;font-weight:700;letter-spacing:0;line-height:1.1;transition:transform .08s,box-shadow .12s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;overflow:hidden;padding:0;touch-action:none}
 .pd{border-radius:14px;width:clamp(50px,calc(var(--vh)*13),74px);height:clamp(72px,calc(var(--vh)*21),116px);font-size:14px}
 #bGas{background:repeating-linear-gradient(0deg,#0002 0 3px,#0000 3px 11px),linear-gradient(180deg,#3fae52e6,#1f6b2de6);height:clamp(84px,calc(var(--vh)*24),130px);border-color:#9ff0ab66}
 #bBrake{background:repeating-linear-gradient(0deg,#0002 0 3px,#0000 3px 11px),linear-gradient(180deg,#f0453ae6,#99170fe6);border-color:#ffb3ad66}
@@ -116,16 +116,16 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .vt{position:relative;display:flex;flex-direction:column;padding:0;border:0;border-radius:6px;overflow:hidden;background:#20242a;color:#fff;text-align:left;box-shadow:0 2px 8px #0006;transition:transform .12s,box-shadow .12s}
 .vt img{width:100%;aspect-ratio:500/250;object-fit:cover;background:linear-gradient(#f1f2f4,#cfd3d9);display:block}
 .vt .vn{display:block;padding:6px 8px 7px;font-size:clamp(11px,1.15vw,13px);font-weight:700;letter-spacing:.2px;background:#22262c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:44px}
-.vt .vb{position:absolute;right:6px;bottom:6px;font-size:10px;font-weight:700;color:#cfd3d9;background:#ffffff14;border-radius:4px;padding:2px 5px}
+.vt .vb{position:absolute;right:6px;bottom:6px;font-size:13px;font-weight:700;color:#cfd3d9;background:#ffffff14;border-radius:4px;padding:2px 5px}
 .vt .vfav{position:absolute;left:6px;top:5px;color:#f4c430;font-style:normal;text-shadow:0 1px 3px #0008}
 .vt:active{transform:scale(.98)}.vt.on{box-shadow:0 0 0 2px var(--red),0 4px 14px #e3261b55}.vt.on .vn{background:var(--red)}
 .vpan{min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
-.vpan h4{margin:6px 0 2px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#9aa0a8;font-weight:700}
+.vpan h4{margin:6px 0 2px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:#9aa0a8;font-weight:700}
 .vcur{background:#1b1e23;border:1px solid #ffffff14;border-radius:10px;padding:10px 12px}
 .vct{display:flex;align-items:center;justify-content:space-between;gap:8px}.vct h3{margin:0;font-size:clamp(16px,1.9vw,21px)}.vct .fav{position:static;width:34px;height:34px}
-.vcur .mut{margin:2px 0 6px;font-size:12px}.spec.sm{margin:4px 0 8px;padding:6px 10px}.spec.sm dt,.spec.sm dd{font-size:12px}
+.vcur .mut{margin:2px 0 6px;font-size:13px}.spec.sm{margin:4px 0 8px;padding:6px 10px}.spec.sm dt,.spec.sm dd{font-size:13px}
 .vbtn{display:grid;grid-template-columns:1fr 1fr;gap:6px}.vbtn .btn{margin:0;padding:9px 6px;font-size:13px}
-.vcount{font-size:11px;margin:4px 0 0}
+.vcount{font-size:13px;margin:4px 0 0}
 .vgrid{grid-auto-rows:max-content}.vgrid .vt{height:auto;min-height:0;max-height:none;flex:none}.vpan>*{flex:none}.vpan .chips{margin:0}
 /* iPad: bigger pedals and wheel, and invisible touch areas that run to the screen edges so a thumb that misses still counts */
 #steer{--S:clamp(118px,calc(var(--vh)*31),210px)}
@@ -168,14 +168,14 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .sub{font-size:19px;margin-bottom:8px;text-shadow:0 2px 4px #000}
 .gh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .gh h2{font-size:34px;color:var(--red);margin-right:auto}
-.chip{background:var(--pan);border-radius:10px;padding:8px 14px;font-family:"Russo One",sans-serif;white-space:nowrap}
+.chip{background:var(--pan);border-radius:10px;padding:8px 14px;font-family:"Titillium Web",sans-serif;white-space:nowrap}
 .tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto}
 .tabs button{flex:1 0 auto;font-size:17px;color:var(--mut);background:var(--pan);border:0;border-radius:10px;padding:12px 16px;min-height:50px}
 .tabs button.on{background:var(--ink);color:#16181b}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
 .card{background:var(--pan);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:2px}
 .card h3{font-size:24px}.card .btn{margin-top:auto}.card p:last-of-type{margin-bottom:12px}
-.tag{align-self:flex-start;font:400 13px "Russo One",sans-serif;padding:3px 10px;border-radius:6px;background:var(--cash);color:#10210a;margin-bottom:6px}
+.tag{align-self:flex-start;font:400 13px "Titillium Web",sans-serif;padding:3px 10px;border-radius:6px;background:var(--cash);color:#10210a;margin-bottom:6px}
 .tag.t1{background:var(--gold)}.tag.t2{background:var(--red);color:#fff}.tag.t3{background:#b9c2ca}.tag.t4{background:#111;color:#fff;border:1px solid #fff6}
 .bty{color:var(--gold)}
 .row{display:flex;align-items:center;gap:14px;background:var(--pan);border-radius:14px;padding:12px 16px;margin-bottom:10px}
@@ -189,7 +189,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .cpick{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 4px;border-radius:22px;background:var(--pan);font-size:15px}.cpick input{width:36px;height:36px;border:0;padding:0;background:none;border-radius:50%}
 .vrow .dot{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid #fff4}.vrow.on{box-shadow:inset 0 0 0 2px var(--red)}
 .vname{font:inherit;font-size:18px;background:#0006;color:#fff;border:1px solid #fff3;border-radius:10px;padding:8px 10px;min-width:0;flex:1}
-.hb3{display:flex;gap:8px;margin-bottom:10px}.hb3 .cb{width:clamp(40px,calc(var(--vh)*9),50px);height:clamp(40px,calc(var(--vh)*9),50px);font-size:10px}
+.hb3{display:flex;gap:8px;margin-bottom:10px}.hb3 .cb{width:clamp(40px,calc(var(--vh)*9),50px);height:clamp(40px,calc(var(--vh)*9),50px);font-size:13px}
 .cb.lit{border-color:var(--amb,#e3261b);box-shadow:0 0 12px var(--amb,#e3261b)}
 
 /* ---- garage: everything on one screen ---- */
@@ -203,7 +203,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .ev{background:linear-gradient(180deg,#25282e,#1c1e22);border:1px solid #ffffff12;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden}
 .ev h3{font-size:20px;line-height:1.1}.ev p{font-size:14px;color:var(--mut);line-height:1.3}.ev .btn{margin-top:auto;min-height:44px;font-size:17px}.ev .faces img{width:22px;height:22px}
 .vsel{display:grid;grid-template-columns:1.45fr 1fr;grid-template-rows:1fr auto;gap:10px 16px}
-.pvc{touch-action:none;cursor:grab;width:100%;height:100%}.pvc:active{cursor:grabbing}.pvhint{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:11px;color:#cfd6df;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:99px;pointer-events:none}
+.pvc{touch-action:none;cursor:grab;width:100%;height:100%}.pvc:active{cursor:grabbing}.pvhint{position:absolute;left:50%;top:10px;transform:translateX(-50%);font-size:13px;color:#cfd6df;background:rgba(0,0,0,.45);padding:3px 10px;border-radius:99px;pointer-events:none}
 .vhero{position:relative;background:radial-gradient(ellipse at 50% 70%,#2a2e35,#16181b 70%);border-radius:18px;overflow:hidden;min-height:0;display:flex}
 .hero{width:100%;height:100%;object-fit:contain;min-height:0}
 .vcap{position:absolute;left:14px;bottom:10px;text-shadow:0 2px 6px #000}.vcap h3{font-size:30px;line-height:1}.vcap p{font-size:14px}
@@ -213,7 +213,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .strip{grid-column:1/-1;display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;-webkit-overflow-scrolling:touch;padding:2px 2px 6px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
 .sc{flex:none;width:132px;background:#1f2226;border:2px solid transparent;border-radius:12px;padding:4px 4px 6px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}
 .sc img{width:100%;aspect-ratio:520/228;object-fit:cover;border-radius:8px;background:#16181b}.sc.on{border-color:var(--red);box-shadow:0 0 14px #e3261b55}
-.pnt{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}.pside{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}.pside .chips{margin-top:0}.pside h4{font:400 15px "Russo One",sans-serif;color:var(--mut);letter-spacing:.04em}
+.pnt{display:grid;grid-template-columns:1.25fr 1fr;gap:16px}.pside{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:hidden}.pside .chips{margin-top:0}.pside h4{font:400 15px "Titillium Web",sans-serif;color:var(--mut);letter-spacing:.04em}
 .pside .sw{gap:8px}.pside .sw button{width:38px;height:38px}.pside .cpick{height:38px}
 .vars{display:flex;flex-wrap:wrap;gap:6px}.vchip{display:flex;align-items:center;gap:8px;background:#ffffff0d;border:1px solid #ffffff22;color:#fff;border-radius:20px;padding:6px 12px;min-height:38px;font-size:15px}.vchip.on{border-color:var(--red);background:#e3261b22}.vchip .dot{width:16px;height:16px;border-radius:50%;border:2px solid #fff5}.vchip.add{border-style:dashed}
 .vedit{display:flex;gap:8px;align-items:center}.vedit .btn{min-height:42px;font-size:16px}
@@ -224,26 +224,26 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .recg{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:8px}.rec{display:flex;justify-content:space-between;align-items:center;background:#ffffff09;border-radius:12px;padding:12px 16px;font-size:16px}
 .short #sGar .gh{margin-bottom:4px}.short #sGar .gh h2{font-size:22px}.short #sGar .gh .btn{min-height:38px;padding:4px 14px;font-size:16px}.short #sGar .chip{padding:5px 10px;font-size:14px}
 .short #sGar .tabs{margin-bottom:6px}.short #sGar .tabs button{min-height:36px;padding:4px 8px;font-size:14px}
-.short .ev{padding:8px 10px;gap:2px}.short .ev h3{font-size:16px}.short .ev p{font-size:12px;line-height:1.2}.short .ev .btn{min-height:34px;font-size:15px;padding:4px 10px}.short .ev .tag{font-size:11px;padding:1px 7px;margin-bottom:2px}.short .ev .faces{display:none}
-.short .vside .blurb{display:none}.short .vside .spec{font-size:13px;padding:6px 10px;gap:1px 10px}.short .chips button{padding:3px 9px;font-size:12px;min-height:28px}.short .sc{width:104px;font-size:11px}.short .vcap h3{font-size:22px}
-.short .pside h4{display:none}.short .pside{gap:6px}.short .pside .sw{gap:6px}.short .pside .sw button{width:28px;height:28px}.short .pside .cpick{height:30px;font-size:12px}.short .vchip{min-height:30px;font-size:13px;padding:3px 10px}.short .vname{font-size:15px;padding:5px 8px}.short .vedit .btn{min-height:34px}
+.short .ev{padding:8px 10px;gap:2px}.short .ev h3{font-size:16px}.short .ev p{font-size:13px;line-height:1.2}.short .ev .btn{min-height:34px;font-size:15px;padding:4px 10px}.short .ev .tag{font-size:13px;padding:1px 7px;margin-bottom:2px}.short .ev .faces{display:none}
+.short .vside .blurb{display:none}.short .vside .spec{font-size:13px;padding:6px 10px;gap:1px 10px}.short .chips button{padding:3px 9px;font-size:13px;min-height:28px}.short .sc{width:104px;font-size:13px}.short .vcap h3{font-size:22px}
+.short .pside h4{display:none}.short .pside{gap:6px}.short .pside .sw{gap:6px}.short .pside .sw button{width:28px;height:28px}.short .pside .cpick{height:30px;font-size:13px}.short .vchip{min-height:30px;font-size:13px;padding:3px 10px}.short .vname{font-size:15px;padding:5px 8px}.short .vedit .btn{min-height:34px}
 .short .ptile{padding:4px 10px}.short .ptile h3{font-size:14px}.short .ptile.wide p{display:none}.short .ptile p{line-height:1}.short .ptile .pips{font-size:14px}.short .ptile .pm .btn{min-height:32px;min-width:38px;font-size:16px}.short .ptile.wide .pm .btn{font-size:14px}
-.short .pspec .spec{font-size:12px;gap:0 8px}.short .pspec h3{font-size:14px!important}.short .tgrid .sl{padding:6px 10px}.short .tgrid .sl p{display:none}.short .rec{padding:7px 12px;font-size:14px}
+.short .pspec .spec{font-size:13px;gap:0 8px}.short .pspec h3{font-size:14px!important}.short .tgrid .sl{padding:6px 10px}.short .tgrid .sl p{display:none}.short .rec{padding:7px 12px;font-size:14px}
 @media (max-aspect-ratio:4/3){.evg{grid-template-columns:repeat(3,1fr)}}
 .seg3{display:flex;background:#ffffff0d;border-radius:12px;padding:3px;gap:3px}.seg3 button{flex:1;border:0;background:transparent;color:var(--mut);border-radius:9px;padding:7px 4px;font-size:15px;font-weight:600}.seg3 button.on{background:var(--ink);color:#16181b}
 .sl.mini{padding:6px 10px;margin:0;gap:0 8px;background:#ffffff09}.sl.mini h3{font-size:14px}.sl.mini output{font-size:13px}.sl.mini input{height:26px}
 .bgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.scrolly{overflow-y:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding-right:2px}
 .vhero .empty{display:grid;place-items:center;width:100%;color:var(--mut);font-size:17px;text-align:center;padding:20px}.chips.slots button{font-size:13px}
-.short .seg3 button{padding:4px;font-size:13px}.short .sl.mini{padding:3px 8px}.short .sl.mini h3{font-size:12px}.short .sl.mini input{height:22px}
+.short .seg3 button{padding:4px;font-size:13px}.short .sl.mini{padding:3px 8px}.short .sl.mini h3{font-size:13px}.short .sl.mini input{height:22px}
 .card canvas,.card .thumb{width:100%;aspect-ratio:320/140;object-fit:cover;background:#16181b;border-radius:10px;margin-bottom:8px}
 .st{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px;font-size:15px;color:var(--mut)}
 .st i{height:8px;border-radius:4px;background:linear-gradient(90deg,var(--red) var(--v),#3a4047 var(--v))}
 .lad{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:6px}
 .lad li{display:grid;grid-template-columns:44px 1fr auto;gap:10px;background:var(--pan);border-radius:10px;padding:9px 14px;align-items:center}
-.lad li.me{background:var(--red);font-weight:700}.lad li b{font-family:"Russo One",sans-serif;font-weight:400}
+.lad li.me{background:var(--red);font-weight:700}.lad li b{font-family:"Titillium Web",sans-serif;font-weight:400}
 .earn{width:100%;border-collapse:collapse;margin:10px 0 16px;text-align:left}
 .earn td{padding:5px 2px;border-bottom:1px solid #fff2}.earn td:last-child{text-align:right;white-space:nowrap}
-.earn tr:last-child td{border:0;font-family:"Russo One",sans-serif;font-size:22px}
+.earn tr:last-child td{border:0;font-family:"Titillium Web",sans-serif;font-size:22px}
 .panel{background:var(--pan);border-radius:18px;padding:22px;width:min(100%,460px);display:grid;gap:12px;text-align:center}
 .panel h2{font-size:36px;color:var(--red)}
 .panel ul{text-align:left;margin:0;padding-left:20px;display:grid;gap:6px}
@@ -251,11 +251,11 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px 18px}.drv{display:flex;gap:12px;align-items:center;background:var(--pan);border-radius:12px;padding:8px 12px;margin-bottom:8px}.drv.me{background:var(--red2)}.drv p{margin:0;font-size:15px}.face{width:52px;height:52px;image-rendering:pixelated;border-radius:8px;border:2px solid #000;flex:none}.faces{display:flex;gap:6px;flex-wrap:wrap}.faces .face{width:36px;height:36px}.sec{font-size:19px;margin:8px 0;color:var(--mut)}.foot{display:flex;gap:12px;justify-content:flex-end;margin-top:14px}.btn.sel{background:var(--cash);color:#10210a;box-shadow:0 5px 0 #3c7a2a}
 .seg{display:flex;gap:8px;flex-wrap:wrap}
 #sPre{display:flex;flex-direction:column}#sPre.hide{display:none}#preBody{flex:1;display:flex;flex-direction:column;min-height:0}#preBody .grid2{flex:1;min-height:0;align-content:start}#preBody .foot{margin-top:auto;padding-top:10px}
-.short #preBody .gh{margin-bottom:4px}.short #preBody .grid2{grid-template-columns:1fr 1fr;gap:4px 14px}.short .drv{padding:3px 8px;margin-bottom:4px;gap:8px}.short .drv .face{width:26px;height:26px}.short .drv p{font-size:12px;line-height:1.1}.short .drv b{font-size:14px}
+.short #preBody .gh{margin-bottom:4px}.short #preBody .grid2{grid-template-columns:1fr 1fr;gap:4px 14px}.short .drv{padding:3px 8px;margin-bottom:4px;gap:8px}.short .drv .face{width:26px;height:26px}.short .drv p{font-size:13px;line-height:1.1}.short .drv b{font-size:14px}
 .short .sec{font-size:14px;margin:2px 0 4px}.short .seg .btn{min-height:38px;font-size:15px;padding:4px 10px;min-width:70px}.short #preBody .foot .btn{min-height:42px}
 .short #mBody{grid-template-columns:1fr 1fr;gap:8px!important}.short #mBody>h2,.short #mBody>p,.short #mBody>ul{grid-column:1/-1}.short #mBody .btn{min-height:40px;font-size:15px;padding:4px 10px}.short #sModal .panel{width:min(100%,640px)}.short #mBody p.mut{display:none}.short #sModal .panel{padding:12px 16px;gap:8px}.seg .btn{flex:1;min-width:110px;font-size:17px}
 .sl{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;background:var(--pan);border-radius:14px;padding:12px 16px;margin-bottom:10px}
-.sl h3{font-size:19px}.sl output{font-family:"Russo One",sans-serif;color:var(--gold)}
+.sl h3{font-size:19px}.sl output{font-family:"Titillium Web",sans-serif;color:var(--gold)}
 .sl input{grid-column:1/-1;width:100%;height:36px;accent-color:var(--red);touch-action:pan-x}
 .sl p{grid-column:1/-1;margin:0;font-size:15px;color:var(--mut)}
 #load{font-size:15px;color:var(--mut)}
@@ -1835,7 +1835,7 @@ function contact(c,px,py,pz,nx,ny,nz,pen,o,e,mu,def,om){
  if(tl>1e-3){const jt=M.min(tl/k,mu*j*(hard?3.1:1));applyImp(c,rx,ry,rz,-tx/tl*jt,-ty/tl*jt,-tz/tl*jt);if(o)applyImp(o,orx,ory,orz,tx/tl*jt,ty/tl*jt,tz/tl*jt);CR.jt=jt}else CR.jt=0;
  if(!hard){const pc=M.min(pen,.25)*.45;if(o){c.p.x+=nx*pc*.5;c.p.y+=ny*pc*.5;c.p.z+=nz*pc*.5;o.p.x-=nx*pc*.5;o.p.y-=ny*pc*.5;o.p.z-=nz*pc*.5}else{c.p.x+=nx*pc;c.p.y+=ny*pc;c.p.z+=nz*pc}}
  CR.tl=tl;CR.hard=hard;CR.j=j;return CR}
-let SHK=0,HSt=0;const RMO=matchMedia('(prefers-reduced-motion: reduce)');function noteImp(c,v,lx,ly,lz,kind){if(v>4&&SES)c.hitT=SES.t;if(SES&&c===SES.player&&v>3){if(!RMO.matches){SHK=M.max(SHK,M.min(1,(v-3)/14));if(v>9)HSt=M.max(HSt,performance.now()+M.min(100,40+(v-9)*5))}buzz(v>12?3:v>6?2:1)}if(v>c.imp.v){c.imp.v=v;c.imp.x=lx;c.imp.y=ly;c.imp.z=lz;c.imp.k=kind}}
+let SHK=0,HSt=0;const RMQ=matchMedia('(prefers-reduced-motion: reduce)'),RMO={get matches(){return !!(S.set&&S.set.rmo)||RMQ.matches}};function noteImp(c,v,lx,ly,lz,kind){if(v>4&&SES)c.hitT=SES.t;if(SES&&c===SES.player&&v>3){if(!RMO.matches){SHK=M.max(SHK,M.min(1,(v-3)/14));if(v>9)HSt=M.max(HSt,performance.now()+M.min(100,40+(v-9)*5))}buzz(v>12?3:v>6?2:1)}if(v>c.imp.v){c.imp.v=v;c.imp.x=lx;c.imp.y=ly;c.imp.z=lz;c.imp.k=kind}}
 
 // ================= CAR STEP =================
 function engineForce(c,dt){const d=c.d,e=c.e;if(d.ev)return evForce(c,dt);const g=e.g,ratio=g<0?(d.rev||3.3):d.gears[g-1],tot=ratio*c.fd;
@@ -2703,16 +2703,16 @@ async function swapCar(i){if(!SES||!SES.player)return;const p=SES.player,pose=[p
  S.car=i;save();startSession(o);if(SES&&SES.player){placeCar(SES.player,pose[0],pose[1],pose[2],pose[3]);snapCam=1}applyCtl();say(CARS[i].name,1.6)}
 $('mClose').onclick=()=>{$('sModal').classList.add('hide');if(SES&&SES.stM){SES.stM=0;paused=false;show(null);for(const k in hc)delete hc[k]}applyCtl()};
 function pName(){return((S&&S.name)||'').trim()||'You'}
-function settings(){const s=S.set;modal(`<h2>Settings</h2><label class="pn"><h3>Driver Name</h3><input id="pnIn" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="You" autocapitalize="words" spellcheck="false" value="${esc((S.name||'').trim())}"></label><label class="sl mini"><h3>Steering Speed</h3><output>${M.round((s.steerK||1)*100)}%</output><input type="range" data-r="steerK" min="0.6" max="1.6" step="0.1" value="${s.steerK||1}"></label><label class="sl mini"><h3>Control Size</h3><output>${M.round((s.csz||1)*100)}%</output><input type="range" data-r="csz" min="0.8" max="1.3" step="0.05" value="${s.csz||1}"></label><button class="btn alt" data-s="swap">Controls: ${s.swap?'Pedals Left':'Pedals Right'}</button><button class="btn alt" data-s="tick">Button Clicks: ${s.tick?'On':'Off'}</button><button class="btn alt" data-s="haptic">Haptics: ${s.haptic===0?'Off':'On'}</button><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='slide'?'Slide':s.ctl==='wheel'?'Big Wheel':s.ctl==='tilt'?'Tilt':'Touch Wheel'}</button>${s.ctl==='tilt'?`<button class="btn alt" data-s="tiltRev">Tilt Direction: ${s.tiltRev?'Reversed':'Normal'}</button>`:''}<button class="btn alt" data-s="autoGas">Auto Gas: ${s.autoGas?'On':'Off'}</button><button class="btn alt" data-s="hand">Handling: ${s.hand==="sim"?"Sim":"Hybrid"}</button><button class="btn alt" data-s="assist">Driving Assists: ${s.assist==='off'?'Off':s.assist==='light'?'Light':'Full'}</button><button class="btn alt" data-s="gear">Gearbox: ${s.gear==='manual'?'Manual':'Automatic'}</button><button class="btn alt" data-s="units">Speed: ${s.units==='mph'?'mph':'km/h'}</button><button class="btn alt" data-s="gfx">Graphics: ${s.gfx==='high'?'High':'Fast'}</button><button class="btn alt" data-s="traffic">Free Roam Traffic: ${s.traffic?'On':'Off'}</button><p class="mut">Touch Wheel: drag the wheel, or press anywhere left or right of it. Big Wheel: one large wheel to drag. Tilt: turn the iPad like a steering wheel; it centres itself each time you start or resume (Home Screen version only). Auto Gas keeps the throttle down so you only steer and brake. Assists help with grip, braking and slides: Full is easiest, Off is pure. Manual gearbox adds shift buttons. Fast graphics turns off shadows for older devices.</p><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
+function settings(){const s=S.set;modal(`<h2>Settings</h2><label class="pn"><h3>Driver Name</h3><input id="pnIn" maxlength="14" autocomplete="off" enterkeyhint="done" placeholder="You" autocapitalize="words" spellcheck="false" value="${esc((S.name||'').trim())}"></label><label class="sl mini"><h3>Steering Speed</h3><output>${M.round((s.steerK||1)*100)}%</output><input type="range" data-r="steerK" min="0.6" max="1.6" step="0.1" value="${s.steerK||1}"></label><label class="sl mini"><h3>Control Size</h3><output>${M.round((s.csz||1)*100)}%</output><input type="range" data-r="csz" min="0.8" max="1.3" step="0.05" value="${s.csz||1}"></label><button class="btn alt" data-s="swap">Controls: ${s.swap?'Pedals Left':'Pedals Right'}</button><button class="btn alt" data-s="tick">Button Clicks: ${s.tick?'On':'Off'}</button><button class="btn alt" data-s="haptic">Haptics: ${s.haptic===0?'Off':'On'}</button><button class="btn alt" data-s="sound">Sound: ${s.sound?'On':'Off'}</button><button class="btn alt" data-s="music">Music: ${s.music?'On':'Off'}</button><button class="btn alt" data-s="rmo">Reduce Motion: ${s.rmo?'On':'Off'}</button><button class="btn alt" data-s="ctl">Steering: ${s.ctl==='slide'?'Slide':s.ctl==='wheel'?'Big Wheel':s.ctl==='tilt'?'Tilt':'Touch Wheel'}</button>${s.ctl==='tilt'?`<button class="btn alt" data-s="tiltRev">Tilt Direction: ${s.tiltRev?'Reversed':'Normal'}</button>`:''}<button class="btn alt" data-s="autoGas">Auto Gas: ${s.autoGas?'On':'Off'}</button><button class="btn alt" data-s="hand">Handling: ${s.hand==="sim"?"Sim":"Hybrid"}</button><button class="btn alt" data-s="assist">Driving Assists: ${s.assist==='off'?'Off':s.assist==='light'?'Light':'Full'}</button><button class="btn alt" data-s="gear">Gearbox: ${s.gear==='manual'?'Manual':'Automatic'}</button><button class="btn alt" data-s="units">Speed: ${s.units==='mph'?'mph':'km/h'}</button><button class="btn alt" data-s="gfx">Graphics: ${s.gfx==='high'?'High':'Fast'}</button><button class="btn alt" data-s="traffic">Free Roam Traffic: ${s.traffic?'On':'Off'}</button><p class="mut">Touch Wheel: drag the wheel, or press anywhere left or right of it. Big Wheel: one large wheel to drag. Tilt: turn the iPad like a steering wheel; it centres itself each time you start or resume (Home Screen version only). Auto Gas keeps the throttle down so you only steer and brake. Assists help with grip, braking and slides: Full is easiest, Off is pure. Manual gearbox adds shift buttons. Fast graphics turns off shadows for older devices.</p><button class="btn alt" data-s="reset">Erase Saved Game</button>`)}
 ['keydown','keyup'].forEach(ev=>$('mBody').addEventListener(ev,e=>{if(e.target.id==='pnIn')e.stopPropagation()}));
 let wipe=0;
 $('mBody').addEventListener('input',e=>{const el=e.target;if(el.id==='pnIn'){S.name=el.value.replace(/[<>]/g,'').slice(0,14);save();return}if(!el.dataset||!el.dataset.r)return;S.set[el.dataset.r]=+el.value;el.previousElementSibling.textContent=M.round(el.value*100)+'%';save();applyCtl()});
 $('mBody').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const k=b.dataset.s,s=S.set;
  if(k==='reset'){if(!wipe){wipe=1;b.textContent='Tap Again To Erase Everything';return}const keep=S.set;S=def0();S.set=keep;linkVars();offers=null;wipe=0;save();$('sModal').classList.add('hide');toTitle();return}
- wipe=0;if(k==='swap'){s.swap=s.swap?0:1}else if(k==='tick'){s.tick=s.tick?0:1}else if(k==='haptic'){s.haptic=s.haptic===0?1:0;if(s.haptic)buzz(2)}else if(k==='ctl'){s.ctl=s.ctl==='slide'?'arrows':s.ctl==='arrows'?'wheel':s.ctl==='wheel'&&tiltOK()?'tilt':'slide';if(s.ctl==='tilt')tiltStart()}else if(k==='hand')s.hand=s.hand==='sim'?'arcade':'sim';else if(k==='assist')s.assist=s.assist==='off'?'full':s.assist==='light'?'off':'light';else if(k==='gear')s.gear=s.gear==='manual'?'auto':'manual';else if(k==='units')s.units=s.units==='mph'?'kmh':'mph';else if(k==='gfx'){s.gfx=s.gfx==='high'?'low':'high';applyGfx()}else s[k]=s[k]?0:1;
+ wipe=0;if(k==='swap'){s.swap=s.swap?0:1}else if(k==='tick'){s.tick=s.tick?0:1}else if(k==='rmo'){s.rmo=s.rmo?0:1}else if(k==='haptic'){s.haptic=s.haptic===0?1:0;if(s.haptic)buzz(2)}else if(k==='ctl'){s.ctl=s.ctl==='slide'?'arrows':s.ctl==='arrows'?'wheel':s.ctl==='wheel'&&tiltOK()?'tilt':'slide';if(s.ctl==='tilt')tiltStart()}else if(k==='hand')s.hand=s.hand==='sim'?'arcade':'sim';else if(k==='assist')s.assist=s.assist==='off'?'full':s.assist==='light'?'off':'light';else if(k==='gear')s.gear=s.gear==='manual'?'auto':'manual';else if(k==='units')s.units=s.units==='mph'?'kmh':'mph';else if(k==='gfx'){s.gfx=s.gfx==='high'?'low':'high';applyGfx()}else s[k]=s[k]?0:1;
  save();applyCtl();if(k==='sound'){if(s.sound)audio();else engAudio(null,0)}if(k==='music'||k==='sound')music(SES&&SES.player&&!SES.shown);settings()});
 function applyGfx(){const hi=S.set.gfx==='high';renderer.shadowMap.enabled=hi;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;dprCap=hi?1.6:1;scene.traverse(o=>{if(o.material){for(const m of[].concat(o.material))m.needsUpdate=true}});resize()}
-const HOW=`<h2>How To Play</h2><ul><li><b>Gas</b> and <b>Brake</b> are on the right. Hold Brake when stopped to back up.</li><li>Steer with the arrows, or switch to a steering wheel in Settings.</li><li><b>E-Brake</b> locks the back wheels for slides and hairpins.</li><li><b>Camera</b> cycles chase, far chase, hood, dashboard and orbit. Drag on the screen to look around.</li><li><b>Recover</b> repairs the car and puts it back on its wheels.</li><li><b>Horn</b> honks while held. <b>Radio</b> changes station; hold it for the next song. <b>Lights</b> changes the cabin light colour.</li><li>Every car bends where it gets hit. Big hits break glass and lights, knock off bumpers, mirrors and wheels, bend the suspension and can kill the engine.</li><li>Every car is free. Make variations of each one with their own paint, parts, tuning and a gas or electric powertrain. A roll cage makes the body dent less.</li><li>Keyboard: arrows or WASD, Space for the E-Brake, C camera, R recover, H horn, M radio station, N next song, Q and E to shift, P to pause.</li></ul><p class="mut" style="margin-top:10px;font-size:13px">Radio music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Cars: low-poly models by Daniel Zhabotinsky, "Generic Sedan Car" by Márcio Meireles and "V12 Goblin" by ollitei (Sketchfab), all CC BY 4.0, adapted for this game. Road, ground and wall surface photos: Poly Haven (CC0). City, nature and impact sounds by Kenney (CC0).</p><p class="mut" style="margin-top:8px;font-size:12px">Car models from Sketchfab, licensed CC BY 4.0 (converted, resized and renamed for this game): Asti Stradale '89, Compact '07, Conquer '89 Pickup, Coupe '33 Hotrod #1, Duke '69, Fairheaven LT '80, Fairheaven SW '84, Hazer Turbo '81, Illinois '90, Kiri '10, Kiri '86, LCT 3000 '95, Lightbody Lifted '85, Milano '95, Phoenix 455 '71, Saba V12 '95, Sigil '07, Tiara GT '83 Tuned, Kiri '94, Cheetah '84, Thunderbolt '96, Urban '10 Cop Enforcer, LCT 3000 '07, Shvan '92 by Daniel Zhabotinsky; 2015 Audi TT Convertible, 2015 Hyundai Tucson by razor24; 2015 Dodge Challenger SRT Hellcat by ChoochooLi; 2017 Audi S5 by supercarmodels; 2018 chevrolet silverado centennial edition, dodge ram 1500 rebel, tesla model s by amogusstrikesback2; 2018 Ford F-150 Raptor, 2020 Audi RS 6 Avant, 2023 Chevrolet Corvette C8 Z06 Z07 Perf Pack by Galaxy Car Showroom; 2019 Porsche 911 GT2 RS Clubsport (991.2) by DisneyCars; 2020 Koenigsegg Jesko, 2020 McLaren GT by Ddiaz Design; 2022 | Koenigsegg CC850 by kevin (ケビン); 2022 Lotus Emira GT4 by Kaleemullah; Calgary Police Ford Explorer by valvetin; Dodge Charger Police NYPD, Tesla Model 3 by David_Holiday; Mercedes Benz G-class W263, Nissan Z Proto by Lexyc16; Hyundai Ioniq 5 - Lowpoly by andikapratamaw; Rettungswagen / Krankenwagen /  Ambulance by GRIP420; Tesla Cybertruck by PolyDucky; Honda Civic 2022 (Free Download) by Ricy; Range Rover Evoque by minghauLoh; Toyota Camry 2020 by ItsDiyor; GMC SIERRA HD2500 by 01; Fictional supercar - V12 Goblin by ollitei; Generic Sedan Car by Márcio Meireles. Electric pickup: 2024 Silverado EV RST by Ddiaz Design (CC BY 4.0). Names, logos and badges are the property of their owners; this game is not affiliated with any car maker.</p>`;
+const HOW=`<h2>How To Play</h2><ul><li><b>Gas</b> and <b>Brake</b> are on the right. Hold Brake when stopped to back up.</li><li>Steer with the arrows, or switch to a steering wheel in Settings.</li><li><b>E-Brake</b> locks the back wheels for slides and hairpins.</li><li><b>Camera</b> cycles chase, far chase, hood, dashboard and orbit. Drag on the screen to look around.</li><li><b>Recover</b> repairs the car and puts it back on its wheels.</li><li><b>Horn</b> honks while held. <b>Radio</b> changes station; hold it for the next song. <b>Lights</b> changes the cabin light colour.</li><li>Every car bends where it gets hit. Big hits break glass and lights, knock off bumpers, mirrors and wheels, bend the suspension and can kill the engine.</li><li>Every car is free. Make variations of each one with their own paint, parts, tuning and a gas or electric powertrain. A roll cage makes the body dent less.</li><li>Keyboard: arrows or WASD, Space for the E-Brake, C camera, R recover, H horn, M radio station, N next song, Q and E to shift, P to pause.</li></ul><p class="mut" style="margin-top:10px;font-size:13px">Radio music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Cars: low-poly models by Daniel Zhabotinsky, "Generic Sedan Car" by Márcio Meireles and "V12 Goblin" by ollitei (Sketchfab), all CC BY 4.0, adapted for this game. Road, ground and wall surface photos: Poly Haven (CC0). City, nature and impact sounds by Kenney (CC0).</p><p class="mut" style="margin-top:8px;font-size:13px">Car models from Sketchfab, licensed CC BY 4.0 (converted, resized and renamed for this game): Asti Stradale '89, Compact '07, Conquer '89 Pickup, Coupe '33 Hotrod #1, Duke '69, Fairheaven LT '80, Fairheaven SW '84, Hazer Turbo '81, Illinois '90, Kiri '10, Kiri '86, LCT 3000 '95, Lightbody Lifted '85, Milano '95, Phoenix 455 '71, Saba V12 '95, Sigil '07, Tiara GT '83 Tuned, Kiri '94, Cheetah '84, Thunderbolt '96, Urban '10 Cop Enforcer, LCT 3000 '07, Shvan '92 by Daniel Zhabotinsky; 2015 Audi TT Convertible, 2015 Hyundai Tucson by razor24; 2015 Dodge Challenger SRT Hellcat by ChoochooLi; 2017 Audi S5 by supercarmodels; 2018 chevrolet silverado centennial edition, dodge ram 1500 rebel, tesla model s by amogusstrikesback2; 2018 Ford F-150 Raptor, 2020 Audi RS 6 Avant, 2023 Chevrolet Corvette C8 Z06 Z07 Perf Pack by Galaxy Car Showroom; 2019 Porsche 911 GT2 RS Clubsport (991.2) by DisneyCars; 2020 Koenigsegg Jesko, 2020 McLaren GT by Ddiaz Design; 2022 | Koenigsegg CC850 by kevin (ケビン); 2022 Lotus Emira GT4 by Kaleemullah; Calgary Police Ford Explorer by valvetin; Dodge Charger Police NYPD, Tesla Model 3 by David_Holiday; Mercedes Benz G-class W263, Nissan Z Proto by Lexyc16; Hyundai Ioniq 5 - Lowpoly by andikapratamaw; Rettungswagen / Krankenwagen /  Ambulance by GRIP420; Tesla Cybertruck by PolyDucky; Honda Civic 2022 (Free Download) by Ricy; Range Rover Evoque by minghauLoh; Toyota Camry 2020 by ItsDiyor; GMC SIERRA HD2500 by 01; Fictional supercar - V12 Goblin by ollitei; Generic Sedan Car by Márcio Meireles. Electric pickup: 2024 Silverado EV RST by Ddiaz Design (CC BY 4.0). Names, logos and badges are the property of their owners; this game is not affiliated with any car maker.</p>`;
 $('tPlay').onclick=()=>{audio();sfx.click();try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}garage(S.gtab||'drive')};$('tFree').onclick=()=>{audio();sfx.click();preRace({mode:'free',spot:S.spot||0})};$('tGarage').onclick=()=>{audio();sfx.click();garage('cars')};$('tHow').onclick=()=>{audio();modal(HOW)};$('tSet').onclick=()=>{audio();settings()};$('tClose').onclick=closeGame;
 $('gMenu').onclick=toTitle;$('pauseB').onclick=pause;$('pResume').onclick=()=>{audio();resume()};$('pRestart').onclick=()=>{audio();go(SES.o)};$('pSt').onclick=()=>{audio();stationPicker()};$('bSt').onclick=()=>{audio();stationPicker()};$('pFix').onclick=()=>{audio();repairPlayer();resume()};$('pCar').onclick=()=>{audio();carPicker()};$('pSet').onclick=settings;$('pQuit').onclick=()=>garage('drive');$('pClose').onclick=closeGame;
 $('cAgain').onclick=()=>{audio();toTitle()};
@@ -2910,32 +2910,46 @@ window.__cz={sbSet:v=>{SBON=v},warmCrash,warmGone,CITY,PATHS,hwD,placeCar,LODS,P
 .ttl{background:linear-gradient(90deg,#08090bf2 0,#08090bd9 30%,#08090b55 52%,#0000 70%);padding:0;overflow:hidden}
 .tside{height:100%;width:min(440px,46%);display:flex;flex-direction:column;justify-content:center;gap:max(10px,calc(var(--vh)*2));padding:max(20px,var(--st)) 24px max(16px,var(--sb)) max(30px,calc(var(--sl) + 24px))}
 .tlogo{display:flex;flex-direction:column;line-height:.86;position:relative;padding-bottom:12px;margin-bottom:4px}
-.tlogo .t1{font:400 clamp(34px,calc(var(--vh)*10),66px) "Russo One",sans-serif;color:#fff;letter-spacing:.02em;font-style:italic}
-.tlogo .t2{font:400 clamp(34px,calc(var(--vh)*10),66px) "Russo One",sans-serif;color:var(--red);letter-spacing:.24em;font-style:italic}
+.tlogo .t1{font:400 clamp(34px,calc(var(--vh)*10),66px) "Titillium Web",sans-serif;color:#fff;letter-spacing:.02em;font-style:italic}
+.tlogo .t2{font:400 clamp(34px,calc(var(--vh)*10),66px) "Titillium Web",sans-serif;color:var(--red);letter-spacing:.24em;font-style:italic}
 .tlogo i{position:absolute;left:0;bottom:0;width:62%;height:4px;background:linear-gradient(90deg,var(--red),#e3261b00)}
 .tmenu{display:flex;flex-direction:column;gap:2px}
 .tmenu button{display:grid;grid-template-columns:30px 1fr;align-items:center;column-gap:12px;text-align:left;background:transparent;border:0;border-left:3px solid transparent;color:#e9e6df;padding:clamp(6px,calc(var(--vh)*1.4),12px) 14px;border-radius:0 10px 10px 0;transition:background .15s,border-color .15s,transform .15s}
 .tmenu button svg{width:26px;height:26px;grid-row:1/3;color:#cfd3d9}
-.tmenu button b{font:400 clamp(17px,calc(var(--vh)*3.6),24px) "Russo One",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.tmenu button b{font:400 clamp(17px,calc(var(--vh)*3.6),24px) "Titillium Web",sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .tmenu button small{font-size:13px;color:#9aa3ad;grid-column:2}
 .tmenu button:hover,.tmenu button:focus-visible{background:linear-gradient(90deg,#e3261b2a,#e3261b00);border-left-color:var(--red);transform:translateX(4px)}
 .tmenu button:hover svg{color:var(--red)}
 .tmenu #tPlay{background:linear-gradient(90deg,#e3261b38,#e3261b00);border-left-color:var(--red)}.tmenu #tPlay svg{color:var(--red)}
 .tmenu button:disabled{opacity:.6}
 .tsep{height:1px;background:linear-gradient(90deg,#ffffff26,#fff0);margin:6px 0 6px 14px}
-.tver{font-size:12px;color:#7d8590;letter-spacing:.14em;text-transform:uppercase;padding-left:17px}
+.tver{font-size:13px;color:#7d8590;letter-spacing:.14em;text-transform:uppercase;padding-left:17px}
 .short .tmenu button small,.short .tver{display:none}.short .tside{gap:6px}.short .tlogo .t1,.short .tlogo .t2{font-size:clamp(26px,calc(var(--vh)*9),44px)}
+/* Checklist pass (Dec 8): Title Case, 46px+ targets, Play dominant, readable small text */
+.tlogo .t1,.tlogo .t2{font-weight:900}
+.tmenu button{min-height:46px}
+.tmenu button b{font-weight:700;letter-spacing:.02em;text-transform:none}
+.tmenu #tPlay{min-height:58px;background:linear-gradient(90deg,#e3261bcc,#e3261b22)}
+.tmenu #tPlay b{font-size:clamp(22px,calc(var(--vh)*4.8),30px)}
+.tmenu #tPlay svg{color:#fff}
+.tver{font-size:13px;letter-spacing:.02em;text-transform:none}
+.short .tmenu{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.short .tmenu #tPlay,.short .tmenu #tFree,.short .tmenu #tGarage{grid-column:1/-1}
+.short .tmenu .tsep{display:none}
+.short .tmenu #tSet,.short .tmenu #tHow,.short .tmenu #tClose{grid-template-columns:22px auto;column-gap:6px;padding:6px 8px;border-radius:10px;background:#ffffff10;justify-content:center}
+.short .tmenu #tSet svg,.short .tmenu #tHow svg,.short .tmenu #tClose svg{width:20px;height:20px}
+.short .tmenu #tSet b,.short .tmenu #tHow b,.short .tmenu #tClose b{font-size:15px;white-space:nowrap}
 .cfgl{display:grid;gap:6px}
 .cfgr{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 8px;text-align:left;background:linear-gradient(160deg,#2a2e35,#1d2025);border:1px solid #ffffff14;border-radius:12px;padding:7px 10px;color:#fff}
 .cfgr.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
-.cfgr .tag{margin:0;grid-row:1/3}.cfgr b{font:400 16px "Russo One",sans-serif}.cfgr small{color:var(--mut);font-size:12px;grid-column:2}.cfgr em{display:none;font-style:normal;font-size:12px;color:var(--mut);grid-column:1/-1}.cfgr.on em{display:block}
+.cfgr .tag{margin:0;grid-row:1/3}.cfgr b{font:400 16px "Titillium Web",sans-serif}.cfgr small{color:var(--mut);font-size:13px;grid-column:2}.cfgr em{display:none;font-style:normal;font-size:13px;color:var(--mut);grid-column:1/-1}.cfgr.on em{display:block}
 .cfgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;overflow-y:auto;touch-action:pan-y;align-content:start}
 .cfg{position:relative;background:linear-gradient(160deg,#2a2e35,#1a1c20 70%);border:1px solid #ffffff14;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .cfg.on{border-color:var(--red);box-shadow:0 0 0 1px var(--red),0 8px 20px #e3261b33}
 .cfg h3{font-size:20px}.cfg p{font-size:13px;line-height:1.25;margin:0}.cfg .spec{font-size:13px;margin:4px 0}.cfg .btn{margin-top:auto;min-height:40px;font-size:15px}
 .vhero .fav{position:absolute;right:12px;top:10px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid #ffffff30;background:#0b0c0fb0;color:#8b929b;font-size:20px;display:grid;place-items:center}.vhero .fav.on{color:var(--gold);border-color:var(--gold)}
 .vhero .nav{position:absolute;top:50%;z-index:3;width:38px;height:54px;margin-top:-27px;border:0;border-radius:12px;background:#0b0c0f80;color:#fff;font-size:30px;line-height:1}.vhero .nav.l{left:8px}.vhero .nav.r{right:8px}
-.sw8{touch-action:pan-y}.srt{align-items:center}.srt .mut{font-size:12px;text-transform:uppercase;letter-spacing:.1em;margin-right:4px}
+.sw8{touch-action:pan-y}.srt{align-items:center}.srt .mut{font-size:13px;text-transform:uppercase;letter-spacing:.1em;margin-right:4px}
 .hr{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #mini{width:clamp(84px,calc(var(--vh)*20),132px);height:clamp(84px,calc(var(--vh)*20),132px);border-radius:50%;box-shadow:0 6px 16px #0007;pointer-events:none}
 #dmgPop{font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:linear-gradient(90deg,#c41a10,#e3261b);padding:3px 10px;border-radius:8px;opacity:0;pointer-events:none}
@@ -2948,9 +2962,9 @@ window.__cz={sbSet:v=>{SBON=v},warmCrash,warmGone,CITY,PATHS,hwD,placeCar,LODS,P
 .wgrp{border:1px solid #ffffff14;border-radius:14px;padding:8px 10px;background:#ffffff06;display:grid;gap:6px;transition:opacity .15s,border-color .15s}
 .wgrp.act{border-color:#e3261b88;background:linear-gradient(180deg,#e3261b14,#ffffff05)}
 .wgrp:not(.act) .chips button,.wgrp:not(.act) .sw button{opacity:.75}
-.wgt{font:400 14px "Russo One",sans-serif;letter-spacing:.06em;text-transform:uppercase;display:flex;flex-direction:column;gap:1px}
+.wgt{font:400 14px "Titillium Web",sans-serif;letter-spacing:.06em;text-transform:uppercase;display:flex;flex-direction:column;gap:1px}
 .wgt small{font:500 12px Barlow,sans-serif;letter-spacing:0;text-transform:none;color:var(--mut)}
-.wsub{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin-top:2px}
+.wsub{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin-top:2px}
 .pside{overflow-y:auto;touch-action:pan-y}
 .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:min(60vh,calc(var(--vh)*60));overflow-y:auto;touch-action:pan-y;padding:2px}
 #sModal .panel{width:min(100%,760px)}
@@ -2984,11 +2998,11 @@ window.__cz={sbSet:v=>{SBON=v},warmCrash,warmGone,CITY,PATHS,hwD,placeCar,LODS,P
 #hud .box,#dmg,#pauseB,#spdBox{background:linear-gradient(180deg,#14171bd9,#0b0c0fd9);border:1px solid #ffffff16;box-shadow:0 6px 16px #0006}
 #pos{letter-spacing:.03em}
 #spd{font-variant-numeric:tabular-nums;letter-spacing:.02em}
-#unit{text-transform:uppercase;letter-spacing:.12em;font-size:11px}
+#unit{text-transform:uppercase;letter-spacing:.12em;font-size:13px}
 #gearL{background:linear-gradient(180deg,#f2392d,#b3160d);border:2px solid #fff;box-shadow:0 3px 10px #0008}
 .cb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-transform:uppercase;letter-spacing:.04em;font-size:8px}
 .cb svg.ic{width:46%;height:46%;flex:none}
-.cb.pd{font-size:12px;letter-spacing:.06em}
+.cb.pd{font-size:13px;letter-spacing:.06em}
 
 #act>div:first-child{position:relative;z-index:3}
 #peds{z-index:1}
@@ -3017,7 +3031,7 @@ window.__cz={sbSet:v=>{SBON=v},warmCrash,warmGone,CITY,PATHS,hwD,placeCar,LODS,P
 .short .pd{font-size:9px!important;letter-spacing:0!important;white-space:nowrap}.short .pd svg.ic{width:18px!important;height:18px!important}
 .short #spdBox{transform:translateX(-50%) scale(.8);transform-origin:50% 100%}
 .short #hud .box{transform:scale(.86);transform-origin:0 0}
-.short #slide::after{bottom:auto;top:18%;font-size:11px}
+.short #slide::after{bottom:auto;top:18%;font-size:13px}
 .short #sPause .panel{padding:10px 14px;gap:6px;grid-template-columns:1fr 1fr 1fr;max-height:calc(100% - 12px)}
 .short #sPause .panel>h2{grid-column:1/-1;font-size:22px;margin:0}
 .short #sPause .panel .btn{padding:7px 8px;font-size:12.5px;min-height:34px}
