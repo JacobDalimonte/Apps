@@ -238,7 +238,7 @@ function edgeArrow(x, y, behind, col, label, sz = 1, al = 1) {
   const pad = 40 + 6 * sz, a = M.atan2(dy, dx), mx = W / 2 - pad, my = H / 2 - pad - H * .04;
   const ex = cx + M.cos(a) * mx * .94, ey = cy + M.sin(a) * my * .9;
   oc.globalAlpha = al; oc.save(); oc.translate(ex, ey); oc.rotate(a); oc.scale(sz, sz); oc.fillStyle = col; oc.beginPath(); oc.moveTo(14, 0); oc.lineTo(-6, -9); oc.lineTo(-2, 0); oc.lineTo(-6, 9); oc.closePath(); oc.fill(); oc.strokeStyle = '#000a'; oc.lineWidth = 1.2 / sz; oc.stroke(); oc.restore();
-  if (label) { oc.fillStyle = col; oc.font = '600 13px Barlow'; oc.textAlign = 'center'; const lx = ex - M.cos(a) * (22 + 8 * sz), ly = ey - M.sin(a) * (22 + 8 * sz) + 4; if (labFree(label, lx, ly)) { oc.shadowColor = '#000d'; oc.shadowBlur = 4; oc.fillText(label, lx, ly); oc.shadowColor = 'transparent'; oc.shadowBlur = 0 } }
+  if (label) { oc.fillStyle = col; oc.font = '600 13px "Exo 2"'; oc.textAlign = 'center'; const lx = ex - M.cos(a) * (22 + 8 * sz), ly = ey - M.sin(a) * (22 + 8 * sz) + 4; if (labFree(label, lx, ly)) { oc.shadowColor = '#000d'; oc.shadowBlur = 4; oc.fillText(label, lx, ly); oc.shadowColor = 'transparent'; oc.shadowBlur = 0 } }
   oc.globalAlpha = 1; return a;
 }
 const arrowAngs = [], LABS = [];
@@ -250,7 +250,7 @@ const inFocus = (x, y) => M.hypot(x - W / 2, y - H / 2) < M.min(W, H) * .2;
 function podLabel(o) { return o.kind === 'wpn' ? WPN[o.data.k].n : o.kind === 'cash' ? `${o.data.v} cr` : o.kind === 'mod' ? o.data.name : COM[o.data.k].n }
 // points of interest, loot and rocks worth shooting
 function drawMarks(P) {
-  oc.font = '600 13px Barlow'; oc.textAlign = 'center';
+  oc.font = '600 13px "Exo 2"'; oc.textAlign = 'center';
   if (EV && EV.label && EV.kind !== 'storm' || (EV && EV.kind === 'storm' && EV.pos.distanceTo(P.pos) > EV.storm.R)) { // random event marker: always labelled
     const d = EV.pos.distanceTo(P.pos), [x, y, on, bh] = proj(EV.pos), lab = `${EV.label || 'Signal'} · ${fmtD(d)}`, pul = .6 + .4 * M.sin(performance.now() / 200);
     if (on) { oc.strokeStyle = '#ffbf3c'; oc.lineWidth = 2; oc.globalAlpha = pul; oc.beginPath(); oc.moveTo(x, y - 11); oc.lineTo(x + 11, y); oc.lineTo(x, y + 11); oc.lineTo(x - 11, y); oc.closePath(); oc.stroke(); oc.globalAlpha = 1; tagText(lab, x, y - 17, '#ffbf3c') }
@@ -310,7 +310,7 @@ function drawOverlay() {
   const P = PLAYER; if (!P || GAME.mode === 'title') return;
   if (HUDS.dmgFlash > 0) { const g = oc.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .8); g.addColorStop(0, 'rgba(255,40,30,0)'); g.addColorStop(1, `rgba(255,40,30,${HUDS.dmgFlash * .45})`); oc.fillStyle = g; oc.fillRect(0, 0, W, H) }
   if (!P.alive || GAME.jump || GAME.dock) return;
-  oc.lineWidth = 1.6; oc.font = '600 12px Barlow'; oc.textAlign = 'center';
+  oc.lineWidth = 1.6; oc.font = '600 12px "Exo 2"'; oc.textAlign = 'center';
   arrowAngs.length = 0; LABS.length = 0;
   drawMarks(P);
   // other ships; hostiles off screen get edge arrows, nearest one labelled
@@ -341,7 +341,7 @@ function drawOverlay() {
       const s = p.kind === 'turret' ? 7 : 11;
       oc.beginPath(); oc.moveTo(x, y - s); oc.lineTo(x + s, y); oc.lineTo(x, y + s); oc.lineTo(x - s, y); oc.closePath(); oc.stroke();
       if (p.kind !== 'turret' || d < 1600) { oc.fillStyle = '#0008'; oc.fillRect(x - 18, y + s + 4, 36, 4); oc.fillStyle = col; oc.fillRect(x - 18, y + s + 4, 36 * p.hp / p.hpMax, 4) }
-      if (p.kind !== 'turret' && d < 3200) { oc.fillStyle = col; oc.fillText((p.kind === 'shield' ? 'SHIELD GEN' : capShieldsUp(c) ? 'REACTOR (SHIELDED)' : 'REACTOR') + ' · ' + fmtD(d), x, y - s - 6) }
+      if (p.kind !== 'turret' && d < 3200 && p !== GAME.tgt) { oc.fillStyle = col; oc.fillText((p.kind === 'shield' ? 'Shield Gen' : capShieldsUp(c) ? 'Reactor (Shielded)' : 'Reactor') + ' · ' + fmtD(d), x, y - s - 6) }
     }
   }
   // waypoint
@@ -364,9 +364,9 @@ function drawOverlay() {
       oc.strokeStyle = col; oc.lineWidth = 2;
       for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { oc.beginPath(); oc.moveTo(x + sx * r, y + sy * (r - 7)); oc.lineTo(x + sx * r, y + sy * r); oc.lineTo(x + sx * (r - 7), y + sy * r); oc.stroke() }
       // lock ring
-      if (P.lockT > 0) { const lk = M.min(1, P.lockT); oc.strokeStyle = lk >= 1 ? '#ff2a2a' : '#ffbf3c'; oc.beginPath(); oc.arc(x, y, r + 26 * (1 - lk) + 6, 0, TAU); oc.stroke(); if (lk >= 1) { oc.fillStyle = '#ff2a2a'; oc.font = '400 12px "Russo One"'; oc.fillText('LOCKED', x, y + r + 34) } }
+      if (P.lockT > 0) { const lk = M.min(1, P.lockT); oc.strokeStyle = lk >= 1 ? '#ff2a2a' : '#ffbf3c'; oc.beginPath(); oc.arc(x, y, r + 26 * (1 - lk) + 6, 0, TAU); oc.stroke(); if (lk >= 1) { oc.fillStyle = '#ff2a2a'; oc.font = '400 12px Orbitron'; oc.fillText('LOCKED', x, y + r + 34) } }
       // name and bars
-      oc.font = '600 12px Barlow'; oc.fillStyle = '#fff';
+      oc.font = '600 12px "Exo 2"'; oc.fillStyle = '#fff';
       const nm = t.isRock ? t.name : t.pos ? t.name : t.kind === 'turret' ? 'Turret' : t.kind === 'shield' ? 'Shield Generator' : 'Reactor';
       oc.fillText(`${nm} · ${fmtD(d)}`, x, y - r - 18);
       if (t.shMax) { oc.fillStyle = '#0009'; oc.fillRect(x - 30, y - r - 13, 60, 7); oc.fillStyle = '#5fe0ff'; oc.fillRect(x - 30, y - r - 13, 60 * t.sh / t.shMax, 3); oc.fillStyle = '#8ff0b0'; oc.fillRect(x - 30, y - r - 9, 60 * M.max(0, t.hp) / t.hpMax, 3) }
@@ -401,7 +401,7 @@ function drawRadar() {
   rx.beginPath(); rx.moveTo(R, R - 8); rx.lineTo(R + 5, R + 5); rx.lineTo(R - 5, R + 5); rx.closePath(); rx.fillStyle = '#bff0ff'; rx.fill();
   if (GAME.jam) { // ion storm: radar shows static
     for (let i = 0; i < 60; i++) { rx.fillStyle = `rgba(160,180,255,${M.random() * .5})`; const a = M.random() * TAU, r = M.sqrt(M.random()) * (R - 4); rx.fillRect(R + M.cos(a) * r, R + M.sin(a) * r, 2, 2) }
-    rx.fillStyle = '#9fb4ff'; rx.font = '600 11px Barlow'; rx.textAlign = 'center'; rx.fillText('NO SIGNAL', R, R + 22); return;
+    rx.fillStyle = '#9fb4ff'; rx.font = '600 11px "Exo 2"'; rx.textAlign = 'center'; rx.fillText('NO SIGNAL', R, R + 22); return;
   }
   _q2.copy(P.q).invert();
   const dot = (p, col, sz) => {
@@ -453,13 +453,13 @@ function drawCockScreen() {
   const x = cockCtx, P = PLAYER; if (!x || !P) return;
   x.fillStyle = '#04101c'; x.fillRect(0, 0, 768, 192);
   x.strokeStyle = '#47d7ff55'; x.lineWidth = 2; x.strokeRect(6, 6, 756, 180);
-  const bar = (y, lbl, v, col) => { x.fillStyle = '#8ea3bd'; x.font = '600 22px Barlow'; x.fillText(lbl, 24, y + 18); x.fillStyle = '#ffffff18'; x.fillRect(120, y, 220, 20); x.fillStyle = col; x.fillRect(120, y, 220 * clamp(v, 0, 1), 20) };
+  const bar = (y, lbl, v, col) => { x.fillStyle = '#8ea3bd'; x.font = '600 22px "Exo 2"'; x.fillText(lbl, 24, y + 18); x.fillStyle = '#ffffff18'; x.fillRect(120, y, 220, 20); x.fillStyle = col; x.fillRect(120, y, 220 * clamp(v, 0, 1), 20) };
   bar(34, 'SHIELD', P.sh / P.shMax, '#47d7ff'); bar(74, 'HULL', P.hp / P.hpMax, P.hp < P.hpMax * .3 ? '#ff5a4a' : '#6ff0a0'); bar(114, 'BOOST', P.boost, '#ffbf3c');
-  x.fillStyle = '#47d7ff'; x.font = '400 54px "Russo One"'; x.textAlign = 'center'; x.fillText(M.round(P.vel.length()), 450, 100); x.font = '600 20px Barlow'; x.fillStyle = '#8ea3bd'; x.fillText('M/S', 450, 128);
+  x.fillStyle = '#47d7ff'; x.font = '400 54px Orbitron'; x.textAlign = 'center'; x.fillText(M.round(P.vel.length()), 450, 100); x.font = '600 20px "Exo 2"'; x.fillStyle = '#8ea3bd'; x.fillText('M/S', 450, 128);
   const t = GAME.tgt; x.textAlign = 'left';
-  if (t) { const nm = t.pos ? t.name : t.kind === 'shield' ? 'Shield Generator' : t.kind === 'reactor' ? 'Reactor' : 'Turret'; x.fillStyle = '#ff7a6a'; x.font = '400 22px "Russo One"'; x.fillText('TARGET', 560, 48); x.font = '600 20px Barlow'; x.fillStyle = '#fff'; x.fillText(nm.slice(0, 18), 560, 78); x.fillStyle = '#8ea3bd'; x.fillText(fmtD((t.pos || t.wpos).distanceTo(P.pos)), 560, 104); if (P.lockT >= 1) { x.fillStyle = '#ff3a2a'; x.font = '400 22px "Russo One"'; x.fillText('LOCKED', 560, 140) } }
-  else { x.fillStyle = '#4a5a70'; x.font = '600 20px Barlow'; x.fillText('NO TARGET', 560, 90) }
-  x.fillStyle = '#8ea3bd'; x.font = '600 18px Barlow'; x.fillText(`MSL ${P.misN}`, 24, 172);
+  if (t) { const nm = t.pos ? t.name : t.kind === 'shield' ? 'Shield Generator' : t.kind === 'reactor' ? 'Reactor' : 'Turret'; x.fillStyle = '#ff7a6a'; x.font = '400 22px Orbitron'; x.fillText('TARGET', 560, 48); x.font = '600 20px "Exo 2"'; x.fillStyle = '#fff'; x.fillText(nm.slice(0, 18), 560, 78); x.fillStyle = '#8ea3bd'; x.fillText(fmtD((t.pos || t.wpos).distanceTo(P.pos)), 560, 104); if (P.lockT >= 1) { x.fillStyle = '#ff3a2a'; x.font = '400 22px Orbitron'; x.fillText('LOCKED', 560, 140) } }
+  else { x.fillStyle = '#4a5a70'; x.font = '600 20px "Exo 2"'; x.fillText('NO TARGET', 560, 90) }
+  x.fillStyle = '#8ea3bd'; x.font = '600 18px "Exo 2"'; x.fillText(`MSL ${P.misN}`, 24, 172);
   cockTex.needsUpdate = true;
 }
 function cockpitOn() { return SAVE.set.view === 1 && GAME.mode !== 'title' && PLAYER && PLAYER.alive && !GAME.dock }
