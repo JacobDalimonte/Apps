@@ -75,13 +75,13 @@ function updPods(dt) {
     if (P) {
       const d = o.m.position.distanceTo(P.pos);
       const full = o.kind === 'com' && cargoUsed() >= cargoCap();
-      if (!o.pull && d < 260 + SAVE.upg.eng * 20 && !full) { o.pull = true; if (tractorSndT <= 0) { sfx('tractor', .35); tractorSndT = 1.2 } }
+      if (!o.pull && d < 260 + SAVE.upg.eng * 20 && !full) { o.pull = true; if (tractorSndT <= 0) { sfx('tractor', .35); tractorSndT = 1.2; say('loot') } }
       if (o.pull) {
         _v1.copy(P.pos).sub(o.m.position).normalize(); o.v.lerp(_v1.multiplyScalar(60 + (260 - M.min(260, d)) * 1.2 + P.spd), 1 - M.exp(-dt * 4));
         if (lines < 16) { trBuf.set([P.pos.x, P.pos.y - P.h * .3, P.pos.z, o.m.position.x, o.m.position.y, o.m.position.z], lines * 6); lines++ }
         if (d < P.r + 3) { collect(o); scene.remove(o.m); PODS.splice(i, 1); continue }
       } else o.v.multiplyScalar(M.exp(-dt * .4));
-      if (full && d < 200 && !o.warned) { o.warned = true; banner('Cargo Hold Full', 'Sell at a station or upgrade your ship') }
+      if (full && d < 200 && !o.warned) { o.warned = true; banner('Cargo Hold Full', 'Sell at a station or upgrade your ship'); say('full') }
     }
     o.m.position.addScaledVector(o.v, dt);
     if (M.random() < dt * 3) emit(o.m.position, null, .5, 3.5, 5, [o.c[0] * .9, o.c[1] * .9, o.c[2] * .9], .5);

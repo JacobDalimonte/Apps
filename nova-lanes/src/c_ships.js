@@ -214,7 +214,7 @@ function fireMissile(s, tgt) {
   const m = new THREE.Mesh(misGeo, misMat); m.position.copy(s.pos).addScaledVector(_v1.copy(UP).applyQuaternion(s.q), -s.h * .4); m.quaternion.copy(s.q); scene.add(m);
   MISSILES.push({ m, tgt, owner: s, team: s.team, v: s.spd + 60, life: 7, dmg: s.player ? 90 * (1 + SAVE.upg.mis * .2 + modPct('mis')) : 45 * DIFF().dmg, lost: false });
   sfx('missile', s.player ? .55 : .5, 1, s.player ? null : s.pos);
-  if (tgt && tgt.player) { sfx('alarm', .6); HUDS.misWarn = 2 }
+  if (tgt && tgt.player) { sfx('alarm', .6); HUDS.misWarn = 2; say('missile_in') }
 }
 function updMissiles(dt) {
   for (let i = MISSILES.length - 1; i >= 0; i--) {

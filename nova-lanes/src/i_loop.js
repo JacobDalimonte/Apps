@@ -32,7 +32,7 @@ function updEncounters(dt) {
     GAME.encT = rnd(55, 95);
     if (!nearSt && M.random() < S.hostile && SHIPS_LIVE.filter(s => s.team === 1).length < 3) {
       const fw = fwdOf(PLAYER, _v4); const c = PLAYER.pos.clone().addScaledVector(fw, 1700).add(V3(rnd(-500, 500), rnd(-150, 150), rnd(-500, 500)));
-      spawnPack(c, 2 + (M.random() < S.hostile * .6 ? 1 : 0), 'pir', 'enc'); voice('v_hostile'); banner('Pirates Inbound', 'They want your cargo');
+      spawnPack(c, 2 + (M.random() < S.hostile * .6 ? 1 : 0), 'pir', 'enc'); say('hostile'); banner('Pirates Inbound', 'They want your cargo');
     }
   }
   for (const F of CUR.fields) {
@@ -69,13 +69,13 @@ function step(dt) {
   if (GAME.mode !== 'title') updWaypoint(dt); else beacon.visible = false;
   if (GAME.jump) updJump(dt);
   // tutorial raid
-  if (GAME.tut === 1 && !SHIPS_LIVE.some(s => s.tag === 'tut')) { GAME.tut = 2; SAVE.cash += 1000; save(); banner('Raid Repelled', '+1,000 credits. Now dock at Haven Station'); voice('v_repair'); GAME.wp = { sys: CUR.id, pos: CUR.stations[0].dock.clone(), label: 'Haven Station', kind: 'st' }; setObj() }
+  if (GAME.tut === 1 && !SHIPS_LIVE.some(s => s.tag === 'tut')) { GAME.tut = 2; SAVE.cash += 1000; save(); banner('Raid Repelled', '+1,000 credits. Now dock at Haven Station'); say('raid_win', true); GAME.wp = { sys: CUR.id, pos: CUR.stations[0].dock.clone(), label: 'Haven Station', kind: 'st' }; setObj() }
   // death
   if (GAME.deadT > 0) { GAME.deadT -= dt; if (GAME.deadT <= 0) afterDeath() }
   if (GAME.mode === 'title') { updDemoCam(dt); if (COCK) COCK.visible = false } else if (PLAYER && PLAYER.alive) { if (cockpitOn()) updCockpit(dt); else { updCockpit(dt); updCam(dt) } }
   updDust(PLAYER && PLAYER.alive ? PLAYER.vel : (demoS ? demoS.vel : _v1.set(0, 0, 0)), dt);
   if (GAME.mode !== 'title' && PLAYER) { updHud(dt); drawRadar() }
-  updMood(dt);
+  updMood(dt); denTick(dt);
   flybys();
   if (PLAYER && PLAYER.alive) engineHum(GAME.mode !== 'title' && !GAME.docked, PLAYER.spd / 200, PLAYER.boosting || !!GAME.lane); else engineHum(false, 0, false);
 }
@@ -122,7 +122,7 @@ async function boot() {
     n = 0; await Promise.all(mods.map(k => loadModel(k).then(g => { MODELS[k] = g.scene; setP(.35 + ++n / mods.length * .3) })));
     for (const k of ['turret_Laser_Quad', 'turret_Laser_Doble']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .7; o.material.roughness = .4 } });
     T.textContent = 'Loading sound…';
-    RAW = await loadSfx(p => setP(.65 + p * .2));
+    RAW = await loadSfx(p => setP(.65 + p * .2)); denLoad();
     if (AC) for (const k in RAW) AC.decodeAudioData(RAW[k].slice(0)).then(b => BUF[k] = b).catch(() => { });
     makeMats();
     T.textContent = 'Detailing hulls…'; for (const k of tex) { shipMat(k); await new Promise(r => setTimeout(r, 0)) }

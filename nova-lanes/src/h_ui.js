@@ -22,7 +22,7 @@ function openStation(st) {
   show('hud', false); $('ctl').classList.add('off'); show('station', true);
   // park the camera on a view of the station
   cam.position.copy(st.st.pos).add(V3(700, 180, 900)); cam.up.set(0, 1, 0); cam.lookAt(st.st.pos); cam.fov = 55; cam.updateProjectionMatrix();
-  setTimeout(() => voice('v_repair'), 600);
+  setTimeout(() => say('dock', true), 400);
   stTabSet('mis');
 }
 function stTabSet(t) {
@@ -42,7 +42,7 @@ function stTabSet(t) {
     const U = [['gun', 'Laser Cannons', 'More damage per bolt (+15% each level).'], ['shd', 'Shield Generator', 'Stronger shields (+15% each level).'], ['hull', 'Armour Plating', 'Tougher hull (+15% each level).'], ['eng', 'Engines', 'More speed, turning and cruise speed.'], ['mis', 'Missile Rack', 'Harder-hitting missiles. Extra missile at levels 3 and 5.']];
     const cost = l => [2000, 4500, 8000, 13000, 21000][l];
     B.innerHTML = `<div class="upg">${U.map(([k, n, d]) => { const l = SAVE.upg[k]; return `<div class="up"><h3>${n}<span class="mut">Lv ${l}/5</span></h3><div class="pips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><p>${d}</p>${l < 5 ? `<button class="btn sm am" data-k="${k}" ${SAVE.cash < cost(l) ? 'disabled' : ''}>Upgrade · ${fmt(cost(l))} cr</button>` : '<button class="btn sm alt" disabled>Maxed</button>'}</div>` }).join('')}</div><p class="mut" style="font-size:13px;margin-top:10px">Upgrades belong to you, not the ship, so they carry over when you buy a new one.</p>`;
-    B.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, c = cost(SAVE.upg[k]); if (SAVE.cash < c) return; SAVE.cash -= c; SAVE.upg[k]++; save(); sfx('alert', .5); stTabSet('upg') });
+    B.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, c = cost(SAVE.upg[k]); if (SAVE.cash < c) return; SAVE.cash -= c; SAVE.upg[k]++; save(); sfx('alert', .5); say('upgrade', true); stTabSet('upg') });
   } else if (t === 'trade') {
     const mk = MARKET[STN.st.id] || { pay: {}, sell: {} }, price = (k, sell) => M.round(COM[k].p * (sell ? (mk.sell[k] || 1.25) : (mk.pay[k] || 1)));
     const have = Object.entries(SAVE.cargo).filter(([, q]) => q > 0);
@@ -67,7 +67,7 @@ function launch() {
   const st = STN;
   spawnPlayer(st.dock.clone(), st.dock.clone().add(V3(0, 0, 1000)), 70);
   show('hud', true); $('ctl').classList.toggle('off', !IS_TOUCH); setStickHome();
-  setWaypointToMission(); setObj(); sfx('boost', .6, .8); banner('Launch', st.st.name);
+  setWaypointToMission(); setObj(); sfx('boost', .6, .8); banner('Launch', st.st.name); setTimeout(() => say('launch', true), 700);
 }
 // shipyard preview (its own little renderer; turns only when dragged)
 let pvR = null, pvS = null, pvC = null, pvM = null, yardIdx = 0, pvRot = .6, pvDrag = null, pvRaf = 0;
@@ -80,7 +80,7 @@ function yardShow() {
   $('yStats').innerHTML = `<p class="mut" style="margin:0 0 6px;font-size:14px">${d.blurb}</p>${bar('Speed', d.spd, mx.spd, me.spd)}${bar('Agility', +(d.trn * 10).toFixed(0), mx.trn * 10, +(me.trn * 10).toFixed(0))}${bar('Shields', d.sh, mx.sh, me.sh)}${bar('Hull', d.hp, mx.hp, me.hp)}${bar('Guns', d.dmg, mx.dmg, me.dmg)}${bar('Missiles', d.mis, mx.mis, me.mis)}${bar('Cargo', SHIP_CARGO[k], 60, SHIP_CARGO[SAVE.ship])}
     <div style="margin-top:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${cur ? '<button class="btn alt sm" disabled>Current Ship</button>' : owned ? '<button class="btn sm" id="yUse">Fly This Ship</button>' : `<span class="am rz" style="font-size:18px">${fmt(d.price)} cr</span><button class="btn am sm" id="yBuy" ${SAVE.cash < d.price ? 'disabled' : ''}>Buy</button>`}</div>`;
   const u = $('yUse'); if (u) u.onclick = () => { SAVE.ship = k; save(); sfx('alert', .5); yardShow() };
-  const b = $('yBuy'); if (b) b.onclick = () => { if (SAVE.cash < d.price) return; dialog('Buy ' + d.name + '?', `<p>${fmt(d.price)} credits. You keep your current ships and upgrades.</p>`, [['Buy', 'am', () => { SAVE.cash -= d.price; SAVE.owned.push(k); SAVE.ship = k; save(); sfx('alert', .6); stTabSet('yard') }], ['Cancel', 'alt']]) };
+  const b = $('yBuy'); if (b) b.onclick = () => { if (SAVE.cash < d.price) return; dialog('Buy ' + d.name + '?', `<p>${fmt(d.price)} credits. You keep your current ships and upgrades.</p>`, [['Buy', 'am', () => { SAVE.cash -= d.price; SAVE.owned.push(k); SAVE.ship = k; save(); sfx('alert', .6); GAME.mode = 'camp'; setTimeout(() => say('buy_ship', true), 200); stTabSet('yard') }], ['Cancel', 'alt']]) };
   pvShow(k);
 }
 function pvShow(k) {
@@ -183,6 +183,7 @@ function settingsDlg() {
   <div class="setrow"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"></div>
   <div class="setrow"><span>Steering Sensitivity</span><input type="range" min=".5" max="1.5" step=".05" value="${s.sens}" data-r="sens"></div>
   <div class="setrow"><span>Pitch</span>${seg('invert', ['Normal', 'Inverted'])}</div>
+  <div class="setrow"><span>Co-Pilot (Dennis)</span>${seg('copilot', ['Off', 'On'])}</div>
   <div class="setrow"><span>Camera</span>${seg('view', ['Chase', 'Cockpit'])}</div>
   <div class="setrow"><span>Auto Fire</span>${seg('auto', ['Off', 'On'])}</div>
   <div class="setrow"><span>Aim Assist</span>${seg('aim', ['Off', 'On'])}</div>
@@ -204,7 +205,7 @@ function howDlg() {
 }
 function creditsDlg() {
   dialog('Credits', `<p style="font-size:14px"><b>Nova Lanes</b> is an original game. Gameplay ideas inspired by classic space combat and space trading games.</p>
-  <p class="mut" style="font-size:13px"><b>Ships, turrets:</b> Quaternius Ultimate Spaceships and Turret Pack (quaternius.com), CC0.<br><b>Hull textures:</b> ambientCG MetalPlates013 and Metal032, CC0.<br><b>Sound effects:</b> from the Sonniss GDC game audio bundles (royalty-free): Rescopic Sound, BluezoneCorp, David Dumais, Chupapsound, CB Sounddesign, 344 Audio, Mechanical Wave, InMotionAudio, Justsoundeffects, Doex Studio.<br><b>Music:</b> Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Dreams Become Real, Wallpaper, Meditation Impromptu 01, Chill, Hitman, Volatile Reaction, Cut And Run, Shiny Tech, Cipher, Aurea Carmina.<br><b>Code:</b> three.js (MIT). <b>Fonts:</b> Russo One and Barlow (SIL OFL).</p>`, [['Close', '']]);
+  <p class="mut" style="font-size:13px"><b>Ships, turrets:</b> Quaternius Ultimate Spaceships and Turret Pack (quaternius.com), CC0.<br><b>Hull textures:</b> ambientCG MetalPlates013 and Metal032, CC0.<br><b>Sound effects:</b> from the Sonniss GDC game audio bundles (royalty-free): Rescopic Sound, BluezoneCorp, David Dumais, Chupapsound, CB Sounddesign, 344 Audio, Mechanical Wave, InMotionAudio, Justsoundeffects, Doex Studio.<br><b>Co-pilot voice:</b> original lines, voiced with Piper TTS and the LibriTTS voice model (CC BY 4.0).<br><b>Music:</b> Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Dreams Become Real, Wallpaper, Meditation Impromptu 01, Chill, Hitman, Volatile Reaction, Cut And Run, Shiny Tech, Cipher, Aurea Carmina.<br><b>Code:</b> three.js (MIT). <b>Fonts:</b> Russo One and Barlow (SIL OFL).</p>`, [['Close', '']]);
 }
 $('credits').onclick = () => creditsDlg();
 $('tSet').onclick = () => { sfx('click', .5); settingsDlg() };
@@ -223,7 +224,7 @@ function startMode(mode) {
       enterSystem('front'); clearShips(); clearCaps(); GAME.frontWon = 0; startBattle(true);
       const c = GAME.battle.ally; capWorld(c, c.hangar, _v1); spawnPlayer(V3(-150, -60, -1500), V3(0, 0, 2600), 110);
       show('hud', true); $('ctl').classList.toggle('off', !IS_TOUCH); setStickHome(); setObj();
-      setTimeout(() => { banner('Fleet Assault', 'Take down the Tyrant\'s shield generators'); voice('v_territory') }, 700);
+      setTimeout(() => { banner('Fleet Assault', 'Take down the Tyrant\'s shield generators'); say('hostile', true) }, 700);
     } else {
       const first = !SAVE.started; SAVE.started = 1; save();
       const sys = SAVE.sys && SYS[SAVE.sys] && !SYS[SAVE.sys].battle ? SAVE.sys : stationSys(SAVE.st);
@@ -234,7 +235,7 @@ function startMode(mode) {
         STN = st; spawnPlayer(st.dock.clone(), st.dock.clone().add(V3(0, 0, 1000)), 70);
         show('hud', true); $('ctl').classList.toggle('off', !IS_TOUCH); setStickHome();
         GAME.tut = 1; const raid = spawnPack(st.dock.clone().add(V3(300, 60, 1500)), 3, 'pir', 'tut', .25); for (const r of raid) { r.def = Object.assign({}, r.def); r.hp = r.hpMax = r.hp * .6; r.sh = r.shMax = r.sh * .5 }
-        setObj(); setTimeout(() => { voice('v_hostile'); banner('Pirate Raid', IS_TOUCH ? 'Steer with your left thumb. Your guns fire on their own' : 'Steer with the mouse, click to fire') }, 900);
+        setObj(); setTimeout(() => { say('hostile', true); banner('Pirate Raid', IS_TOUCH ? 'Steer with your left thumb. Your guns fire on their own' : 'Steer with the mouse, click to fire') }, 900);
       } else openStation(st);
     }
   });

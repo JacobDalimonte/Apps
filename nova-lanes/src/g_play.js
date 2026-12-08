@@ -36,7 +36,7 @@ function updPlayer(dt) {
   }
   // cruise engine (Freelancer): charges, then 450+ m/s until you fight
   if (PRESS.has('cruise')) { if (P.cruise) { P.cruise = 0; banner('Cruise Off', '') } else startCruise() }
-  if (P.cruise === 1) { P.cruiseCh += dt; if (P.cruiseCh > 1.4) { P.cruise = 2; P.cruiseSpd = 480 + SAVE.upg.eng * 25; sfx('whoosh', .55, .8) } }
+  if (P.cruise === 1) { P.cruiseCh += dt; if (P.cruiseCh > 1.4) { P.cruise = 2; say('cruise'); P.cruiseSpd = 480 + SAVE.upg.eng * 25; sfx('whoosh', .55, .8) } }
   if (P.cruise && (IN.fire || P.hitT > 0 || IN.boost)) { P.cruise = 0; if (P.hitT > 0) banner('Cruise Disrupted', '') }
   P.cruiseSpdUse = P.cruise === 2;
   const saved = P.cruise; if (P.cruise !== 2) P.cruise = 0;
@@ -63,7 +63,7 @@ function updPlayer(dt) {
   // missiles: lock on by keeping the target near the crosshair
   const t = GAME.tgt; let lockable = false;
   if (t && P.misN > 0) { const tp = t.pos || t.wpos; _v1.copy(tp).sub(P.pos); const d = _v1.length(); if (d < 1900 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.26)) lockable = true }
-  if (lockable) { const was = P.lockT; P.lockT += dt; if (was < 1 && P.lockT >= 1) { voice('v_target'); sfx('click', .5) } } else P.lockT = 0;
+  if (lockable) { const was = P.lockT; P.lockT += dt; if (was < 1 && P.lockT >= 1) { say('lock'); sfx('click', .5) } } else P.lockT = 0;
   if (PRESS.has('mis')) {
     if (P.misN > 0) { P.misN--; fireMissile(P, P.lockT >= 1 ? t : null); P.lockT = 0 } else sfx('click', .4);
   }
@@ -96,7 +96,7 @@ function startCruise() { const P = PLAYER; if (hostileNear(1200)) { banner('Crui
 function hostileNear(r) { for (const s of SHIPS_LIVE) if (s.team === 1 && s.pos.distanceTo(PLAYER.pos) < r) return true; return false }
 function useRepair() {
   const P = PLAYER;
-  if (SAVE.nano > 0 && P.hp < P.hpMax * .85) { SAVE.nano--; P.hp = M.min(P.hpMax, P.hp + P.hpMax * .5); voice('v_repair'); banner('Nanobots', 'Hull repaired'); save() }
+  if (SAVE.nano > 0 && P.hp < P.hpMax * .85) { SAVE.nano--; P.hp = M.min(P.hpMax, P.hp + P.hpMax * .5); say('repair'); banner('Nanobots', 'Hull repaired'); save() }
   else if (SAVE.bat > 0 && P.sh < P.shMax * .7) { SAVE.bat--; P.sh = P.shMax; sfx('shield', .7, .7); banner('Shield Battery', 'Shields restored'); save() }
   else sfx('click', .4);
 }

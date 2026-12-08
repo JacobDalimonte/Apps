@@ -59,11 +59,11 @@ function startBattle(solo) {
   B.foe = buildCap({ team: 1, pos: V3(300, 150, 2700), look: V3(-300, 150, -2700), name: 'Dominion Warship Tyrant' });
   GAME.leash = { c: V3(0, 0, 0), r: 4800 };
   for (let i = 0; i < 6; i++) spawnFighter(0); for (let i = 0; i < 8; i++) spawnFighter(1);
-  GAME.onShieldsDown = c => { if (c.team === 1) { B.phase = 1; banner('Shields Down', 'Hit the reactor at the stern'); voice('v_target'); setObj() } };
+  GAME.onShieldsDown = c => { if (c.team === 1) { B.phase = 1; banner('Shields Down', 'Hit the reactor at the stern'); say('shields_down', true); setObj() } };
   GAME.onCapDie = (c, by) => {
     if (c.team === 1) {
       B.won = true; GAME.frontWon = performance.now(); setObj();
-      banner('Tyrant Destroyed', 'The Dominion fleet is falling back'); sfx('bigboom', 1);
+      banner('Tyrant Destroyed', 'The Dominion fleet is falling back'); sfx('bigboom', 1); say('cruiser_kill', true);
       for (const s of SHIPS_LIVE) if (s.fac === 'dom') { s.tgt = null; s.wp = c.pos.clone().add(V3(0, 0, 8000)); s.cap = 160 }
       setTimeout(() => { for (const s of [...SHIPS_LIVE]) if (s.fac === 'dom') killShip(s, null) }, 7000);
       const pay = B.solo ? 0 : 15000; if (pay) { SAVE.cash += pay; feed(`<b>+${fmt(pay)} cr</b> Fleet victory`) }
@@ -103,6 +103,7 @@ function onKill(s) {
   else if (B) { B.kills++ }
   SAVE.kills++;
   if (pay) { SAVE.cash += pay; feed(`<b>+${pay} cr</b> ${s.name} destroyed`) } else feed(`<b>+100</b> ${s.name} destroyed`);
+  denKill();
   if (s.tag === 'mis') checkMission();
   if (GAME.tgt === s) GAME.tgt = null;
   save();
@@ -116,7 +117,7 @@ function onPartKill(pt) {
 }
 function playerDied(by) {
   boom(PLAYER.pos, 3, true); addTrauma(1); buzz(60);
-  GAME.deadT = 2.4; HUDS.dmgFlash = 1;
+  GAME.deadT = 2.4; HUDS.dmgFlash = 1; say('death', true);
   if (GAME.battle) GAME.battle.deaths++;
   PLAYER.cruise = 0; GAME.lane = null; GAME.ap = null;
 }
@@ -124,7 +125,7 @@ function afterDeath() {
   if (GAME.mode === 'battle') {
     if (GAME.battle && GAME.battle.won) return;
     const c = GAME.battle.ally; capWorld(c, c.hangar, _v1);
-    spawnPlayer(_v1.clone().add(V3(0, -40, 60)), V3(0, -100, 2000), 60); banner('Back In The Fight', 'Launching from the Resolute'); return;
+    spawnPlayer(_v1.clone().add(V3(0, -40, 60)), V3(0, -100, 2000), 60); banner('Back In The Fight', 'Launching from the Resolute'); setTimeout(() => say('respawn', true), 800); return;
   }
   const lost = SAVE.set.diff === 0 ? 0 : M.round(SAVE.cash * .05);
   dialog('Ship Destroyed', `<p>Your escape pod made it back to <b>${stationName(SAVE.st)}</b>.</p>${lost ? `<p class="mut">Ship recovery fee: <span class="am">${fmt(lost)} cr</span></p>` : '<p class="mut">Easy mode: no recovery fee.</p>'}`,
@@ -155,24 +156,24 @@ function genMissions(stId) {
   return list;
 }
 function missionPos(m) { if (m.kind === 'patrol') { const p = m.pts[M.min(m.step || 0, 2)]; return V3(p.x, p.y, p.z) } if (m.kind === 'assault') return V3(0, 150, 2400); return V3(m.pos.x, m.pos.y, m.pos.z) }
-function acceptMission(m) { SAVE.mission = Object.assign({}, m, { step: 0, spawned: false }); save(); setObj(); sfx('alert', .5) }
+function acceptMission(m) { SAVE.mission = Object.assign({}, m, { step: 0, spawned: false }); save(); setObj(); sfx('alert', .5); say('mission', true) }
 function checkMission() {
   const m = SAVE.mission; if (!m) return;
   if (m.kind === 'bounty' || (m.kind === 'patrol' && m.step >= 2)) { if (!SHIPS_LIVE.some(s => s.tag === 'mis')) completeMission() }
 }
 function completeMission() {
   const m = SAVE.mission; if (!m) return; SAVE.cash += m.reward; SAVE.done++; SAVE.mission = null; save();
-  banner('Mission Complete', `+${fmt(m.reward)} credits`); sfx('alert', .6); setObj();
+  banner('Mission Complete', `+${fmt(m.reward)} credits`); sfx('alert', .6); setObj(); say('mission_done', true);
   GAME.ap = null; if (GAME.wp && GAME.wp.kind === 'mis') GAME.wp = null;
 }
 function updMission(dt) {
   const m = SAVE.mission; if (!m || !PLAYER || !PLAYER.alive || m.sys !== CUR.id) return;
   const p = missionPos(m), d = p.distanceTo(PLAYER.pos);
-  if (m.kind === 'bounty' && !m.spawned && d < 2600) { m.spawned = true; spawnPack(p, m.n, 'pir', 'mis'); voice('v_hostile'); banner('Targets Located', m.title.replace('Bounty: ', '')) }
+  if (m.kind === 'bounty' && !m.spawned && d < 2600) { m.spawned = true; spawnPack(p, m.n, 'pir', 'mis'); say('hostile', true); banner('Targets Located', m.title.replace('Bounty: ', '')) }
   if (m.kind === 'bounty' && m.spawned && !SHIPS_LIVE.some(s => s.tag === 'mis')) completeMission();
   if (m.kind === 'patrol' && d < 800) {
-    if (m.step < 2) { m.step++; sfx('click', .5); banner('Nav Point Clear', `Nav point ${m.step + 1} of 3`); setObj() }
-    else if (!m.spawned) { m.spawned = true; spawnPack(p.clone().add(V3(500, 0, 500)), m.n, 'pir', 'mis'); voice('v_territory'); banner('Ambush!', 'Clear the area') }
+    if (m.step < 2) { m.step++; sfx('click', .5); banner('Nav Point Clear', `Nav point ${m.step + 1} of 3`); setObj(); say('nav') }
+    else if (!m.spawned) { m.spawned = true; spawnPack(p.clone().add(V3(500, 0, 500)), m.n, 'pir', 'mis'); say('ambush', true); banner('Ambush!', 'Clear the area') }
   }
 }
 
@@ -188,7 +189,7 @@ function laneCheck() {
         const ld = _v2.copy(L.dir).multiplyScalar(dir); if (fw.dot(ld) < .4) continue;
         const along = dir > 0 ? i / (n - 1) * L.len : (1 - (n - 1 - i) / (n - 1)) * L.len;
         GAME.lane = { L, dir, s: dir > 0 ? along : L.len - along, v: PLAYER.spd, t: 0 };
-        sfx('lane', .9); voice('v_await'); Music.set('epic'); GAME.mood = 'epic'; addTrauma(.35); buzz(25);
+        sfx('lane', .9); say('lane'); Music.set('epic'); GAME.mood = 'epic'; addTrauma(.35); buzz(25);
         PLAYER.cruise = 0; banner(L.ln.name, 'Trade lane engaged'); return;
       }
     }
@@ -206,7 +207,7 @@ function updLane(dt) {
 function exitLane(end) {
   const P = PLAYER, ld = _v2.copy(GAME.lane.L.dir).multiplyScalar(GAME.lane.dir);
   P.spd = P.def.spd; P.vel.copy(ld).multiplyScalar(P.spd); GAME.lane = null; GAME.moodHold = 3;
-  sfx('whoosh', .6); banner(end ? 'Lane Exit' : 'Lane Disengaged', ''); addTrauma(.2);
+  sfx('whoosh', .6); banner(end ? 'Lane Exit' : 'Lane Disengaged', ''); addTrauma(.2); say('lane_exit');
 }
 function gateCheck() {
   for (const G of CUR.gates) {
@@ -218,7 +219,7 @@ function gateCheck() {
 }
 function startJump(to, name) {
   GAME.jump = { to, t: 0, built: false }; GAME.ap && GAME.ap.sys === CUR.id && (GAME.ap = null);
-  sfx('vortex', 1); Music.set('epic'); GAME.mood = 'epic'; buzz(40);
+  sfx('vortex', 1); Music.set('epic'); GAME.mood = 'epic'; buzz(40); say('jump', true);
   $('hyS').textContent = 'Jumping To'; $('hyB').textContent = SYS[to].name;
 }
 function updJump(dt) {
@@ -233,7 +234,7 @@ function updJump(dt) {
       spawnPlayer(g.gt.pos.clone().addScaledVector(g.n, 160), g.gt.pos.clone().addScaledVector(g.n, 2000), 420);
       renderer.compile(scene, cam);
       J.built = true; J.t = 2.2; $('veil').classList.remove('on');
-      if (SYS[J.to].battle && !GAME.battle.quiet) { setTimeout(() => voice('v_territory'), 1800) }
+      if (SYS[J.to].battle && !GAME.battle.quiet) { setTimeout(() => say('hostile', true), 1800) }
       setObj();
     }
   }
@@ -252,7 +253,7 @@ tunnel.rotation.x = M.PI / 2; tunnel.visible = false; tunnel.frustumCulled = fal
 // ================= docking =================
 function nearStation() { if (!CUR) return null; let best = null, bd = 1100; for (const s of CUR.stations) { const d = s.dock.distanceTo(PLAYER.pos); if (d < bd) { bd = d; best = s } } return best }
 function startDock(st) {
-  if (SHIPS_LIVE.some(s => s.team === 1 && s.pos.distanceTo(PLAYER.pos) < 1500)) { voice('v_denied'); banner('Docking Denied', 'Clear the hostiles first'); return }
+  if (SHIPS_LIVE.some(s => s.team === 1 && s.pos.distanceTo(PLAYER.pos) < 1500)) { say('denied', true); banner('Docking Denied', 'Clear the hostiles first'); return }
   GAME.dock = { st, t: 0, stage: 0 }; GAME.ap = null; PLAYER.cruise = 0; sfx('click', .5); banner('Docking', st.st.name);
 }
 function updDock(dt) {
