@@ -1288,7 +1288,7 @@ function init3D(){
     let made=0;for(let n=n0;n<=n1;n++){if(!chunks.has(n)){if(made>0&&chunks.size>6)continue;const c=makeChunk(n);chunks.set(n,c);made++;}const ch=chunks.get(n),zz=-((n*5-wd)*U+3);ch.grp.position.z=zz;if(ch.det){const v=zz>-125;if(ch.detV!==v){ch.detV=v;for(const o of ch.det)o.visible=v;}}}
     updateDest();
     /* season or scenery change: old pieces fade out while the new ones fade in, far to near */
-    if(clock-(swapT||0)>0.45){let far=null;for(const[n,c]of chunks)if((c.sea!==season||c.zone!==zoneOf(n))&&!c.fade&&!c.special&&TURN.state==='none'&&(far===null||n>far))far=n;
+    if(clock-(swapT||0)>0.45){let far=null;for(const[n,c]of chunks)if((c.sea!==season||c.zone!==zoneOf(n))&&!c.fade&&!c.special&&TURN.state==='none'&&!(DEST.kind&&Math.abs(n-DEST.key)<=1)&&(far===null||n>far))far=n;
       if(far!==null){swapT=clock;const old=chunks.get(far);fadeMats(old.grp,1);leaving.push({c:old,t0:clock,n:far});const c=build(far);c.fade=clock;fadeMats(c.grp,0);c.grp.position.z=old.grp.position.z;chunks.set(far,c);}}
     const ease=p=>p<0.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
     for(const[n,c]of chunks)if(c.fade){const p=Math.min(1,(clock-c.fade)/1.6);setFade(c.grp,ease(p));if(p>=1){c.fade=0;unfade(c.grp);}}
