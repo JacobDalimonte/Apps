@@ -16,4 +16,8 @@ Original top-down air combat shooter. Gameplay inspired by classic 90s vertical 
 From the Sonniss GDC game audio bundles (royalty-free, commercial use), trimmed and loudness-matched (shared with Nova Lanes).
 
 ## Code And Fonts
-three.js (MIT, lib/THREE-LICENSE.txt). Russo One and Barlow (SIL Open Font License 1.1).
+three.js and its post-processing and EXR loader add-ons (MIT, lib/THREE-LICENSE.txt). Audiowide and Rajdhani (SIL Open Font License 1.1, via Fontsource).
+
+## Textures And Lighting
+Ground, road, roof, concrete, metal and rust surfaces: ambientCG (CC0) — Grass004, Grass005, Ground031, Ground037, Ground111, Gravel043, Road007, RoofingTiles014A, CorrugatedSteel005, Concrete034, MetalPlates006, Rust009 (colour and normal maps, resized).
+Sky lighting (HDRI): sunset and sky from @pmndrs/assets (CC0).

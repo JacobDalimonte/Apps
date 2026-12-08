@@ -10,7 +10,7 @@ function startMission(sec, idx, mode = 'mission') {
   G.bspd = [0, .82, 1, 1.12][S.set.diff] * (1 + (G.diff - 1) * .08); G.dmgK = .9 + G.diff * .15;
   clearEnemies(); clearFx(); PICKS.length = 0; TIMERS.length = 0; if (G.bossObj) { scene.remove(G.bossObj); G.bossObj = null }
   const biome = mode === 'gauntlet' ? ['coast', 'desert', 'arctic'][rint(0, 2)] : SECTORS[sec].biome;
-  W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0;
+  W.spd = 7; W.seaT = m.boss === 'levi' ? m.len * 7 - 80 : 1e9; W.bias = m.obj.k === 'boats' ? -.12 : 0; W.landT = m.boss === 'crown' ? m.len * 7 - 60 : 1e9;
   resetWorld(biome, 11 + sec * 7 + idx * 3 + (mode === 'gauntlet' ? rint(0, 999) : 0), 0);
   for (const ch of W.chunks) populate(ch.t0);
   spawnPlayer();
@@ -37,14 +37,29 @@ function populate(t0) {
       spawnGround(type, x, tz, { mv: type === 'boat' ? 3 : type === 'cargo' ? 1 : 1.8, dir: (r() < .5 ? 0 : PI) + rnd(-.4, .4) }); placed++;
     } else {
       if (M.abs(x) > PW / 2 / FIELD.k + 4) continue;
-      const q = r();
-      let type = q < .3 ? 'aa' : q < .45 ? 'tank' : q < .55 ? 'bunker' : q < .65 ? 'radar' : q < .85 ? 'fuel' : 'quad';
+      if (G.mis.obj.k === 'fuel' && r() < .3) { spawnGround('fuel', x, tz); placed++; continue }
+      const q = r(); let type = q < .32 ? 'aa' : q < .5 ? 'tank' : q < .6 ? 'bunker' : q < .7 ? 'radar' : q < .82 ? 'fuel' : q < .9 ? 'depot' : 'quad';
       if (type === 'quad' && dK < 1.3) type = 'aa';
-      if (G.mis.obj.k === 'fuel' && r() < .3) type = 'fuel';
-      if (type === 'fuel') { for (let i = 0; i < 3; i++) { const fx = x + (i - 1) * 2.8, ft = tz + (r() - .5) * 2; if (!isWater(fx, ft)) spawnGround('fuel', fx, ft) } placed += 2; continue }
+      if (W.biome === 'arctic' && r() < .3) type = 'mech';
       spawnGround(type, x, tz); placed++;
     }
   }
+  // a base: a few buildings grouped on flat land, guarded (Raptor's bases, silos and refineries)
+  if (r() < .55 + dK * .1) {
+    for (let k = 0; k < 10; k++) {
+      const cx = (r() - .5) * (PW - 6) / FIELD.k, ct = t0 + 6 + r() * (CL - 12);
+      let ok = true; for (const [ox, ot] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [0, 0]]) if (isWater(cx + ox, ct + ot) || M.abs(cx + ox - roadX(ct + ot)) < 4) { ok = false; break }
+      if (!ok) continue;
+      const kind = pick(W.biome === 'desert' ? ['refinery', 'refinery', 'outpost', 'armor'] : W.biome === 'arctic' ? ['outpost', 'airbase', 'armor'] : ['airbase', 'outpost', 'refinery', 'armor']);
+      const at = (t, dx, dt) => spawnGround(t, cx + dx, ct + dt);
+      if (kind === 'airbase') { at('hangar', 0, 0); at('aa', -6, 4); at('aa', 6, -4); at('fuel', 6, 4); at('truck', -5, -5).m.rotation.y = PI / 2 }
+      else if (kind === 'refinery') { at('factory', -2, 0); at('fuel', 5.5, 3); at('fuel', 5.5, -3); at('silo', -7, -5); if (dK > 1.3) at('quad', 3, 7); else at('aa', 3, 7) }
+      else if (kind === 'outpost') { at('bunker', 0, 0); at('depot', -6, 2); at('radar', 6, 3); at('aa', 0, -6) }
+      else { for (let i = 0; i < 3; i++) at(W.biome === 'arctic' && i === 1 ? 'mech' : 'tank', (i - 1) * 4.5, (i % 2) * 3); at('truck', 0, -5) }
+      break;
+    }
+  }
+  if (r() < .25) { const x = (r() - .5) * (PW + 10) / FIELD.k, tz = t0 + r() * CL; if (!isWater(x, tz) && M.abs(x - roadX(tz)) > 4) spawnGround(W.biome === 'desert' ? 'silo' : 'wind', x, tz) }
   // boat missions: make sure there are boats wherever there is open water
   if (G.mis.obj.k === 'boats') for (let k = 0, n = 0; k < 24 && n < 3; k++) {
     const x = (r() - .5) * PW * .9 / FIELD.k, tz = t0 + r() * CL;
@@ -96,7 +111,7 @@ function onKill(e) {
   const cm = 1 + M.min(G.combo, 50) * .02, val = e.val * .35 * (1 + G.sec * .5) * P.st.cr * [0, .8, 1, 1.25][S.set.diff] * cm;
   G.score += M.round(e.val * (1 + G.combo * .1)); G.xp += e.xp * .6;
   G.cr += M.round(val * .55);
-  const coins = M.min(6, 1 + M.floor(e.val / 120)), each = M.round(val * .45 / coins);
+  const coins = M.min(3, 1 + M.floor(e.val / 250)), each = M.round(val * .45 / coins);
   for (let i = 0; i < coins; i++) dropPick('cr', e.sx, e.sz, each);
   const q = M.random(), rare = e.r > 2.3 ? 3 : 1;
   if (q < .025 * rare) dropPick('shield', e.sx, e.sz); else if (q < .045 * rare) dropPick('power', e.sx, e.sz); else if (q < .055 * rare) dropPick('bomb', e.sx, e.sz); else if (q < .065 * rare) dropPick('hull', e.sx, e.sz);
@@ -116,9 +131,9 @@ function spawnBoss(kind) {
   const B = { kind, t: 0, x: 0, z: -FIELD.hz - 30, parts: [], core: null, ground: kind !== 'vex', name: SECTORS[G.sec].boss, ph: 0, dead: false };
   const root = new THREE.Group(); scene.add(root); G.bossObj = root; B.root = root;
   const hpK = .8 + G.diff * .35;
-  const turret = (lx, lz, model, hp, s = 3) => { const p = propProto(model, s, 'y'); const m = p.g.clone(true); m.traverse(o => { if (o.isMesh) o.material = shipMat('insurgent_red') }); m.position.set(lx, 0, lz); root.add(m); const pt = mkPart({ lx, lz, m, hp: hp * hpK, hpMax: hp * hpK, r: 1.8 }); m.traverse(o => { if (o.isMesh) pt.mats.push([o, o.material]) }); B.parts.push(pt); return pt };
+  const turret = (lx, lz, model, hp, s = 3) => { const p = propProto(model, s, 'y'); const m = p.g.clone(true); m.traverse(o => { if (o.isMesh) { o.material = shipMat('insurgent_red'); o.castShadow = true } }); m.position.set(lx, 0, lz); root.add(m); const pt = mkPart({ lx, lz, m, hp: hp * hpK, hpMax: hp * hpK, r: 1.8 }); m.traverse(o => { if (o.isMesh) pt.mats.push([o, o.material]) }); B.parts.push(pt); return pt };
   if (kind === 'levi') {
-    const hull = propProto('ship_large', 34).g.clone(true); hull.rotation.y = PI; root.add(hull); const hy = propProto('ship_large', 34).s.y * .55;
+    const hull = skinModel(propProto('ship_large', 34).g.clone(true), 'ship'); hull.rotation.y = PI; root.add(hull); const hy = propProto('ship_large', 34).s.y * .55;
     for (const [lx, lz] of [[-2.6, -9], [2.6, -9], [-2.6, 3], [2.6, 3], [0, 10]]) { const t = turret(lx, lz, lz === 10 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 160); t.m.position.y = hy; t.y = hy }
     B.core = mkPart({ lx: 0, lz: -3, hp: 900 * hpK, hpMax: 900 * hpK, r: 3.5, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = 0;
   } else if (kind === 'vex') {
@@ -126,12 +141,18 @@ function spawnBoss(kind) {
     const wl = mkPart({ lx: -8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 }), wr = mkPart({ lx: 8, lz: 0, hp: 380 * hpK, hpMax: 380 * hpK, r: 2.8 });
     B.parts.push(wl, wr); B.core = mkPart({ lx: 0, lz: 2, hp: 1300 * hpK, hpMax: 1300 * hpK, r: 4.2, on: false, m: hull }); hull.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.y = AIR + .5;
   } else {
-    const A = gmat(0x7c8894, .5, .5), D = gmat(0x3a4048, .5, .5);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(14, 16, 3, 6), A); base.position.y = 1.5; root.add(base);
-    const ring2 = new THREE.Mesh(new THREE.CylinderGeometry(8, 9, 2.4, 6), D); ring2.position.y = 4.2; root.add(ring2);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(4.6, 20, 12, 0, TAU, 0, PI / 2), gmat(0xc83a2a, .6, .3)); dome.position.y = 5.4; root.add(dome);
-    for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + PI / 6; const t = turret(M.sin(a) * 11, M.cos(a) * 11, i % 2 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 220); t.m.position.y = 3; t.y = 3 }
-    B.core = mkPart({ lx: 0, lz: 0, hp: 1500 * hpK, hpMax: 1500 * hpK, r: 4.5, on: false, m: dome }); B.core.mats.push([dome, dome.material]); B.core.y = 5.4; B.y = 0;
+    // the fortress: KayKit base modules in a ring around a domed command core, a gun on every module
+    const core = skinModel(propProto('g_kk_basemodule_E', 13).g.clone(true), 'bld'); root.add(core);
+    const ch = new THREE.Box3().setFromObject(core).max.y;
+    for (let i = 0; i < 6; i++) {
+      const a = i * TAU / 6 + PI / 6, lx = M.sin(a) * 11, lz = M.cos(a) * 11;
+      const mod = skinModel(propProto(i % 2 ? 'g_kk_basemodule_C' : 'g_kk_basemodule_A', 7).g.clone(true), 'bld'); mod.position.set(lx, 0, lz); mod.rotation.y = a; root.add(mod);
+      const my = new THREE.Box3().setFromObject(mod).max.y;
+      const link = skinModel(propProto('g_kk_structure_low', 4).g.clone(true), 'bld'); link.position.set(lx * .55, 0, lz * .55); link.rotation.y = a; root.add(link);
+      const t = turret(lx, lz, i % 2 ? 'turret_Laser_Quad' : 'turret_Laser_Doble', 220, 3.2); t.m.position.y = my; t.y = my;
+    }
+    for (const [x, z] of [[-17, -4], [17, -4], [0, 17]]) { const c = skinModel(propProto('g_kk_containers_A', 5).g.clone(true), 'veh'); c.position.set(x, 0, z); root.add(c) }
+    B.core = mkPart({ lx: 0, lz: 0, hp: 1500 * hpK, hpMax: 1500 * hpK, r: 4.8, on: false, m: core }); core.traverse(o => { if (o.isMesh) B.core.mats.push([o, o.material]) }); B.core.y = ch; B.y = 0;
   }
   B.hpMax = B.parts.reduce((a, p) => a + p.hpMax, 0) + B.core.hpMax;
   G.boss = B; G.bossDue = false;
@@ -203,7 +224,7 @@ function hitPart(B, pt, d) {
 }
 function bossDown() {
   const B = G.boss; B.dead = true; $('boss').style.display = 'none';
-  msg('TARGET DESTROYED', B.name, 2.4); sfx('bigboom', 1, .7); addTrauma(1); buzz(3);
+  msg('TARGET DESTROYED', B.name, 2.4); sfx('nuke', 1); addTrauma(1); buzz(3);
   for (let i = 0; i < 14; i++) setTimeoutG(() => { const k = B.ground ? FIELD.k : 1; boom(B.x / k + rnd(-10, 10), B.y + 1, B.z / k + rnd(-8, 8), rnd(1, 2.2), B.ground ? 1 : 0); sfx('boom', .5, rnd(.7, 1.1), .02); addTrauma(.2) }, i * .14);
   G.score += 20000; G.cr += M.round(2500 * P.st.cr * (1 + G.sec * .5)); G.xp += 400 + G.sec * 200;
   for (let i = 0; i < 16; i++) dropPick('cr', B.x + rnd(-6, 6), B.z + rnd(-4, 4), M.round(80 * P.st.cr));

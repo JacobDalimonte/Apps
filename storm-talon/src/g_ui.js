@@ -57,7 +57,7 @@ async function launch(mode, sec, idx) {
   // warm up: draw a few frames hidden behind the loading screen so the first fight doesn't hitch
   for (const s of ['boom', 'bigboom', 'cannon', 'laser']) if (!SFX[s]) await loadSfx(s);
   renderer.compile(scene, camera); $('ldBar').style.width = '70%';
-  for (let i = 0; i < 6; i++) { renderer.render(scene, camera); await new Promise(r => requestAnimationFrame(r)) }
+  for (let i = 0; i < 6; i++) { renderMain(); await new Promise(r => requestAnimationFrame(r)) }
   $('ldBar').style.width = '100%'; await new Promise(r => setTimeout(r, 380));
   for (const e of document.querySelectorAll('.scr')) e.classList.toggle('on', e.id === 'hud' || e.id === 'load'); SCREEN = 'hud';
   ld.classList.add('off'); setTimeout(() => { ld.classList.remove('on'); ld.style.display = '' }, 420);
@@ -138,29 +138,9 @@ $('hangar').addEventListener('click', e => {
   else if (d.bomb !== undefined) { if (S.cr >= BOMB_COST) { S.cr -= BOMB_COST; S.bombs++; save(); sfx('pickup', .5); renderHangar() } }
   else if (d.perk) { const [b, k] = d.perk.split(':'), p = PERKS[b].list.find(x => x.k === k); if (S.pts > 0 && perk(k) < p.max && branchPts(b) >= p.req) { S.perks[k] = perk(k) + 1; S.pts--; save(); sfx('pickup', .5, 1.2); renderHangar() } }
 });
-// hangar 3D: the jet on a pad, turned only by dragging (never spins on its own)
-const HS = new THREE.Scene(), HC = new THREE.PerspectiveCamera(32, 1, .5, 200);
-HS.environment = scene.environment; HS.background = new THREE.Color(0x0c1219);
-HS.add(new THREE.HemisphereLight(0xcfe0ff, 0x223040, 1.2)); { const l = new THREE.DirectionalLight(0xffffff, 2.6); l.position.set(-6, 12, 8); HS.add(l); const l2 = new THREE.DirectionalLight(0xffb347, 1.2); l2.position.set(8, 3, -6); HS.add(l2) }
-{ const g = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, .3, 48), new THREE.MeshStandardMaterial({ color: 0x1b2633, metalness: .6, roughness: .35 })); g.position.y = -1.4; HS.add(g); const r = new THREE.Mesh(new THREE.TorusGeometry(4.45, .05, 6, 64), new THREE.MeshBasicMaterial({ color: 0xffb347 })); r.rotation.x = PI / 2; r.position.y = -1.24; HS.add(r);
-  const grid = new THREE.GridHelper(60, 30, 0x24384c, 0x16222e); grid.position.y = -1.55; HS.add(grid) }
-HC.position.set(0, 7, 14); HC.lookAt(0, -.6, 0);
-let hgModel = null, hgKey = '', hgRot = -.6, hgOn = false;
-function setHangarJet(k) {
-  if (hgKey === k) return; hgKey = k; if (hgModel) HS.remove(hgModel);
-  hgModel = jetMesh(k); hgModel.scale.setScalar(6.6 / JETS[k].len); hgModel.rotation.y = hgRot; HS.add(hgModel);
-  const j = JETS[k]; $('hgName').textContent = j.name; $('hgCls').textContent = j.cls;
-}
+function setHangarJet(k) { hgSetJet(k) }
+let hgOn = false;
 function hangarScene(on) { hgOn = on }
-{ let dragX = null; const v = $('hgView'); v.addEventListener('pointerdown', e => { dragX = e.clientX; v.setPointerCapture(e.pointerId) }); v.addEventListener('pointermove', e => { if (dragX === null) return; hgRot += (e.clientX - dragX) * .012; dragX = e.clientX; if (hgModel) hgModel.rotation.y = hgRot }); const up = () => dragX = null; v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up) }
-function renderHangar3D() {
-  const r = $('hgView').getBoundingClientRect(), W0 = window.innerWidth, H0 = window.innerHeight;
-  renderer.setScissorTest(false); renderer.setClearColor(0x0a0e13); renderer.clear();
-  if (r.width < 10 || r.height < 10) return;
-  renderer.setScissorTest(true); renderer.setViewport(r.left, H0 - r.bottom, r.width, r.height); renderer.setScissor(r.left, H0 - r.bottom, r.width, r.height);
-  HC.aspect = r.width / r.height; HC.position.set(0, 7, 14).multiplyScalar(HC.aspect < 1.1 ? 1.15 / M.max(.5, HC.aspect) : 1); HC.lookAt(0, -.6, 0); HC.updateProjectionMatrix();
-  renderer.render(HS, HC); renderer.setScissorTest(false); renderer.setViewport(0, 0, W0, H0);
-}
 
 // ================= settings =================
 function openSettings() {

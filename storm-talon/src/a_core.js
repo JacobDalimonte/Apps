@@ -2,6 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ================= utils =================
 const M = Math, PI = M.PI, TAU = PI * 2;
@@ -32,14 +38,47 @@ const canvas = $('gl');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = .82;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(40, 1, 1, 600);
 camera.rotation.order = 'YXZ';
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-const hemi = new THREE.HemisphereLight(0xcfe6ff, 0x4a5a3a, .75); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xfff1d6, 2.1); sun.position.set(-30, 80, -20); scene.add(sun);
+// style guide: low late-afternoon sun from the upper left, warm key, cool sky fill, real shadows
+const hemi = new THREE.HemisphereLight(0x8fb2d9, 0x3a3428, .55); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe2b0, 3.2); sun.position.set(-34, 60, -40); scene.add(sun); scene.add(sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; sun.shadow.radius = 3;
+const ENVS = {};
+async function loadEnv(n) { const t = await new EXRLoader().loadAsync('env/' + n + '.exr'); t.mapping = THREE.EquirectangularReflectionMapping; ENVS[n] = pmrem.fromEquirectangular(t).texture; t.dispose() }
+function fitShadow() { // shadow box covers the visible field plus room for things just off screen
+  const c = sun.shadow.camera, hw = FIELD.vw / 2 + 14, hh = FIELD.vh / 2 + 14;
+  const D = new THREE.Vector3().copy(sun.position).normalize();
+  sun.target.position.set(0, 0, 0); sun.position.copy(D.multiplyScalar(120));
+  // the light looks down a slant, so widen the box along the slant
+  c.left = -hw - 12; c.right = hw + 12; c.top = hh + 12; c.bottom = -hh - 12; c.near = 20; c.far = 260; c.updateProjectionMatrix();
+}
+// post: bloom on hot things only, then ACES, then the grade and vignette from the style guide
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .7, .5, 1.35); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const GRADE = { tDiffuse: { value: null }, uCon: { value: 1.12 }, uSat: { value: .94 }, uVig: { value: .3 }, uWarm: { value: new THREE.Color(1.04, 1.0, .93) }, uCool: { value: new THREE.Color(.9, .97, 1.06) }, uT: { value: 0 }, uAsp: { value: 1 } };
+const gradePass = new ShaderPass({ uniforms: GRADE,
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uCon, uSat, uVig, uT, uAsp; uniform vec3 uWarm, uCool; varying vec2 vUv;
+  float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+  void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+    float l = dot(c, vec3(.2126,.7152,.0722));
+    c = mix(vec3(l), c, uSat);                         // saturation
+    c = (c - .5) * uCon + .5;                          // contrast
+    c *= mix(uCool, uWarm, smoothstep(.15, .75, l));   // split tone: cool shadows, warm highlights
+    vec2 q = (vUv - .5) * vec2(uAsp, 1.); float v = smoothstep(.95, .25, length(q) * .9); c *= mix(1. - uVig, 1., v);
+    c += (h(vUv * 911. + uT) - .5) * .018;             // light film grain
+    gl_FragColor = vec4(clamp(c, 0., 1.), 1.); }` });
+composer.addPass(gradePass);
+let POST = true;
+function renderMain() { if (POST) { GRADE.uT.value = (GRADE.uT.value + .37) % 100; composer.render() } else renderer.render(scene, camera) }
 const SUN_OFF = { x: .9, z: .55 }; // where air units' shadows fall on the ground (from sun direction)
 
 // play field: fixed width; height comes from the screen shape
@@ -49,6 +88,7 @@ let PR = M.min(window.devicePixelRatio || 1, 2), PR_CAP = PR;
 function resize() {
   const w = window.innerWidth, h = window.innerHeight, a = w / h;
   renderer.setPixelRatio(PR); renderer.setSize(w, h, false);
+  composer.setPixelRatio(PR); composer.setSize(w, h); bloom.resolution.set(w * PR / 2, h * PR / 2); GRADE.uAsp.value = a;
   camera.aspect = a;
   const t = M.tan(camera.fov * PI / 360);
   const dW = (PW / 2 + 1) / (t * a);       // whole width fits
@@ -58,7 +98,7 @@ function resize() {
   FIELD.h = M.min(FIELD.vh, 96); FIELD.hz = FIELD.h / 2; FIELD.land = a > .9;
   FIELD.k = d / (d + AIR); // ground point x maps to air-plane x*k (as seen by the camera)
   camera.position.set(0, AIR + d, 0); camera.rotation.set(-PI / 2, 0, 0);
-  camera.far = d + 200; camera.updateProjectionMatrix();
+  camera.far = d + 200; camera.updateProjectionMatrix(); fitShadow();
   if (window.onField) window.onField();
 }
 window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 200));
@@ -69,6 +109,15 @@ const gltfL = new GLTFLoader(), texL = new THREE.TextureLoader();
 const MODELS = {}, TEX = {};
 async function loadShip(k) { const j = await (await fetch('models/' + k + '.json')).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
 async function loadGlb(path) { const g = await gltfL.loadAsync(path); return g.scene }
+async function loadGround(n) { const t = await texL.loadAsync('tex/ground/' + n + (n === 'road' ? '.png' : '.webp')); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; TEX['g_' + n] = t; return t }
+async function loadJsonGlb(path) { const j = await (await fetch(path)).json(); const b = atob(j.glb), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Promise((res, rej) => gltfL.parse(u.buffer, '', g => res(g.scene), rej)) }
+async function loadPbr(n) { // ambientCG colour + normal pair from tex/pbr; avg = mean colour, so detail can be applied around 1.0
+  const [c, nm] = await Promise.all([texL.loadAsync('tex/pbr/' + n + '_c.webp'), texL.loadAsync('tex/pbr/' + n + '_n.webp')]);
+  c.colorSpace = THREE.SRGBColorSpace; for (const t of [c, nm]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8 }
+  const cv = document.createElement('canvas'); cv.width = cv.height = 8; const x = cv.getContext('2d'); x.drawImage(c.image, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data;
+  let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2] } const k = 64 * 255, lin = v => M.pow(v / k, 2.2);
+  TEX['p_' + n] = c; TEX['pn_' + n] = nm; TEX['pa_' + n] = new THREE.Color(lin(r), lin(g), lin(b)); return c;
+}
 async function loadTex(n) { const t = await texL.loadAsync('tex/' + n + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; TEX[n] = t; return t }
 
 // ================= save =================
