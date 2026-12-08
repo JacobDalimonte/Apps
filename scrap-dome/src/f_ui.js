@@ -1,10 +1,11 @@
+let BOOT = 1;   // start-up load in progress: only the start-up loader moves the load bar
 
 // ================= SCREENS =================
 const SCRS = ['sTitle', 'sCareer', 'sQuick', 'sGar', 'sArc', 'sPause', 'sRes', 'sModal'];
 function hideAll() { for (const s of SCRS) $(s).classList.add('hide'); garOn = 0; arcOn = 0 }
 function show(id) { hideAll(); $(id).classList.remove('hide'); cashChips() }
 function cashChips() { for (const k of ['tCash', 'cCash', 'qCash', 'gCash']) $(k).textContent = fmt(S.money) }
-function showLoad(f, t, force) { const l = $('load'); if (G && G.demo && !force && l.classList.contains('out')) return; l.classList.remove('out', 'hide'); $('ldI').style.width = (f * 100) + '%'; if (t) $('ldT').textContent = t }
+function showLoad(f, t, force) { const l = $('load'); if (BOOT && !force) return; if (G && G.demo && !force && l.classList.contains('out')) return; l.classList.remove('out', 'hide'); $('ldI').style.width = (f * 100) + '%'; if (t) $('ldT').textContent = t }
 function hideLoad() { HOLD = 0; $('load').classList.add('out'); clearInterval(tipT) }
 // loading screens: the place you are heading, a tip, a bar; faded in before the heavy work starts and out once the first frames are drawn
 const TIPS = ['Ride the bowl rim straight up and let gravity bring you back down.', 'Near misses, drifts and big air fill your boost in the city.', 'Pick-ups fly to you once you are close. No need to stop.', 'Every wreck drops salvage. Grab it: the parts stay on your car for good.',
@@ -45,7 +46,7 @@ function toTitle() {
  $('tStat').textContent = `${S.st.wins} wins · ${S.st.wrecks} wrecks`; if (!G || !G.demo) demo(); music('menu');
  if (S.imported && !S.impShown) { S.impShown = 1; save(); setTimeout(() => modal(`<h2>Garage Imported</h2><p>Your Wreck Rally garage came along: <b>${S.imported}</b> car${S.imported > 1 ? 's' : ''} and every paint job. Money and upgrades start fresh here.</p>`), 600) }
 }
-function demo() { const a = M.random() * ARENAS.length | 0; startMatch({mode: 'brawl', arena: a, n: IS_PHONE ? 4 : 5, tier: M.random() * 3 | 0, demo: 1}) }
+function demo() { const a = M.random() * ARENAS.length | 0; return startMatch({mode: 'brawl', arena: a, n: IS_PHONE ? 4 : 5, tier: M.random() * 3 | 0, demo: 1}) }
 
 // ---------- career ----------
 let cTier = 0;
@@ -149,7 +150,28 @@ function carPage() {
 addEventListener('resize', () => { if (garOn && gTab === 'cars') setTimeout(carPage, 120) });
 let thumbQ = [];
 function thumbs() { thumbQ = [...$('gBody').querySelectorAll('canvas[data-th]')] }
-function thumbStep() { if (!thumbQ.length || !(garOn || arcOn)) return; const cvs = thumbQ[0], k = +cvs.dataset.th; const o = arcOn ? aObj(k) : gObj(k); if (W3.ready(o)) { const g2 = cvs.getContext('2d'); g2.clearRect(0, 0, 200, 96); if (W3.draw(g2, 200, 96, o, {yaw: -2.4, fit: 1, bloom: false})) thumbQ.shift() } else { thumbQ.push(thumbQ.shift()) } }
+// garage and arcade thumbnails are drawn once and kept, so paging through the cars is instant
+const THC = new Map(), thKey = (k, o) => k + '|' + JSON.stringify(o);
+function thumbMake(k, o) { const c = document.createElement('canvas'); c.width = 200; c.height = 96; if (!W3.ready(o) || !W3.draw(c.getContext('2d'), 200, 96, o, {yaw: -2.4, fit: 1, bloom: false})) return null; THC.set(thKey(k, o), c); return c }
+function thumbStep() { if (!thumbQ.length || !(garOn || arcOn)) return; const cvs = thumbQ[0], k = +cvs.dataset.th; const o = arcOn ? aObj(k) : gObj(k); const hit = THC.get(thKey(k, o)) || (W3.ready(o) && thumbMake(k, o));
+ if (hit) { const g2 = cvs.getContext('2d'); g2.clearRect(0, 0, 200, 96); g2.drawImage(hit, 0, 0); thumbQ.shift(); if (thumbQ.length) thumbStep() } else { thumbQ.push(thumbQ.shift()) } }
+// start-up: everything loads behind the load screen (parts, skies, the cars on the first garage page with their thumbnails,
+// the arena behind the menu), then the menu fades in ready to go. The rest of the cars load quietly afterwards.
+async function bootLoad() {
+ const nap = () => new Promise(r => setTimeout(r, 0)), t0 = performance.now(), lg = m => console.log('boot', m, ((performance.now() - t0) / 1000).toFixed(1) + 's');
+ showLoad(.04, 'Loading weapons and parts', true); await W3.loadParts(); lg('parts');
+ showLoad(.12, 'Loading skies', true); for (const n of new Set([...Object.values(ENVOF), 'night', 'sunset', 'city'])) { await envPre(n); await nap() } lg('skies');
+ for (const a of ARENAS) { const im = new Image(); im.src = `shots/${a.id}.jpg` }
+ const keep = [...new Set([S.car, S.arcSel ?? S.car, ...IDS.slice(0, 15), ...IDS.filter(i => S.owned[i])])], N = keep.length;
+ for (let j = 0; j < N; j++) { const k = keep[j]; showLoad(.2 + .6 * j / N, `Loading cars ${j + 1} of ${N}`, true);
+  try { await W3.loadCar(CARS[k].name); thumbMake(k, gObj(k)); thumbMake(k, aObj(k)) } catch (e) {} await nap() }
+ lg('cars');
+ showLoad(.85, 'Building the arena', true); try { await demo() } catch (e) {} lg('arena');
+ showLoad(1, 'Ready', true); try { RD.compile(SC, CAM) } catch (e) {} BOOT = 0;
+ bgCars(IDS.filter(i => !keep.includes(i))) }
+// the rest of the fleet: one car at a time while on the menus, never during a real match; keep the thumbnails, drop the models
+function bgCars(list) { if (!list.length) return; if (G && !G.demo) return setTimeout(() => bgCars(list), 3000);
+ const k = list.shift(); W3.loadCar(CARS[k].name).then(() => { thumbMake(k, gObj(k)); thumbMake(k, aObj(k)); if (k !== S.car && !S.owned[k]) W3.drop(CARS[k].name) }).catch(() => {}).finally(() => setTimeout(() => bgCars(list), 120)) }
 // drag to spin the car in the garage
 { const h = $('gCv'); let on = 0, lx = 0; h.addEventListener('pointerdown', e => { on = 1; lx = ROT ? e.clientY : e.clientX; try { h.setPointerCapture(e.pointerId) } catch (_) {} }); h.addEventListener('pointermove', e => { if (!on) return; const x = ROT ? e.clientY : e.clientX; gYaw += (x - lx) * .012; lx = x }); for (const v of ['pointerup', 'pointercancel']) h.addEventListener(v, () => on = 0) }
 let gT = 0;

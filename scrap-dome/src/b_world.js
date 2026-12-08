@@ -23,6 +23,8 @@ if (RD) { PMREM = new THREE.PMREMGenerator(RD); ENVT = PMREM.fromScene(new RoomE
 const ENVC = {}, EXRL = new EXRLoader(); let ENVW = '';
 function envSet(name) { ENVW = name; if (!PMREM) return; if (ENVC[name]) { SC.environment = ENVC[name]; return }
  EXRL.load('assets/hdri/' + name + '.exr', t => { t.mapping = THREE.EquirectangularReflectionMapping; ENVC[name] = PMREM.fromEquirectangular(t).texture; t.dispose(); if (ENVW === name) SC.environment = ENVC[name] }, undefined, () => {}) }
+// load a sky ahead of time so the first match in that arena doesn't wait for it
+function envPre(name) { return new Promise(res => { if (!PMREM || ENVC[name]) return res(); EXRL.load('assets/hdri/' + name + '.exr', t => { t.mapping = THREE.EquirectangularReflectionMapping; ENVC[name] = ENVC[name] || PMREM.fromEquirectangular(t).texture; t.dispose(); res() }, undefined, () => res()) }) }
 const ENVOF = {junk: 'sunset', lot: 'night', ice: 'sunrise', lava: 'sunset', neon: 'warehouse'};
 SUN = new THREE.DirectionalLight(0xffffff, 2.4); SUN.castShadow = false; SUN.shadow.mapSize.set(IS_PHONE ? 512 : IS_PC ? 2048 : 1024, IS_PHONE ? 512 : IS_PC ? 2048 : 1024); SUN.shadow.bias = -.0008; SUN.shadow.normalBias = .03;
 Object.assign(SUN.shadow.camera, {left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 160}); SC.add(SUN); SC.add(SUN.target);

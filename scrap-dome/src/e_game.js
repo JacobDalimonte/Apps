@@ -41,7 +41,7 @@ async function startMatch(o) {
    const L = (md.root.userData.meta.L || 2.5) * .9; for (const s of [-1, 1]) STAT.push({x: x + M.cos(h) * L * .5 * s, z: z - M.sin(h) * L * .5 * s, r: 1.15, h: 2}); SC.add(md.root); G.hulks.push(md.root); break } }
  drawMiniBase(); buildProps(A); buildPickups(guns);
  G.camYaw = G.me ? G.me.h : 0; cam.x = 0; cam.y = 30; cam.z = 60;
- if (G.demo) hideLoad(); else loadDone(); $('app').classList.toggle('derby', !guns);
+ if (G.demo) { if (!BOOT) hideLoad() } else loadDone(); $('app').classList.toggle('derby', !guns);
  if (!G.demo) { $('hud').classList.remove('hide'); $('ctl').classList.toggle('hide', false); stickLayout(); introCard(1, o, A); music('race'); S.st.matches++; save() }
  else { G.state = 'run'; for (const c of G.cars) c.ai && (c.ai.calm = 1) }
  tagsBuild();

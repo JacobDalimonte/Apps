@@ -96,6 +96,10 @@ const QH = {gat: ['Body_SMG_1', 'Barrel_Single'], mini: ['Body_AR_1', 'Barrel_AR
 const QHL = {gat: .7, mini: .8, hmg: .78, shred: .74, laser: .7, beam: .9, rail: .98, flame: .74, tesla: .62, acid: .74};
 const QTY = Math.PI / 2;   // the Quaternius turret guns point along +z: turn them to face +x
 const WCOL = {gat: '#ffb020', mini: '#ffa020', hmg: '#e8e8e8', shred: '#ff7a3a', laser: '#ff2a4a', beam: '#c04bff', rail: '#2fd0ff', flame: '#ff6a1a', tesla: '#7fd8ff', acid: '#7dff3a', tgun: '#5fff7a', lturret: '#2fe0ff', flak: '#ffd23f', mortar: '#ffb020', rkpod: '#ff5a2a', swarm: '#ff7a1a', fworks: '#ff5ad0', tcoil: '#9fe8ff', rgun: '#ffd040', rmsl: '#ff5a2a'};
+const loadDone = path => { const p = load(path); return p.then(v => (p.done = v)) };   // marked done so have() sees it at once
+W3.loadCar = n => loadDone('car_' + W3.slug(n) + '.json');
+W3.loadParts = () => Promise.allSettled(PARTS.map(p => loadDone('p_' + p + '.json')));
+W3.drop = n => { delete files['car_' + W3.slug(n) + '.json'] };   // forget a parsed model (it reloads from the browser's cache when needed)
 W3.preload = names => { for (const n of names) load('car_' + W3.slug(n) + '.json').catch(() => {}); for (const p of PARTS) load('p_' + p + '.json').catch(() => {}) };
 function have(path) { const p = files[path]; if (!p) { load(path).catch(() => {}); return null } return p.done || (p.then(v => p.done = v), null) }
 
