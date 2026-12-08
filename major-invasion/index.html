@@ -68,7 +68,7 @@ const PBR=(n,rep,o={})=>new THREE.MeshStandardMaterial({map:T(n+'_c',rep,true),n
 
 // --- environment light from HDRI
 const pm=new THREE.PMREMGenerator(R);
-new EXRLoader().load('assets/hdri/night.exr',t=>{S.environment=pm.fromEquirectangular(t).texture;S.environmentIntensity=0.55;t.dispose();});
+new EXRLoader().load('../crumple-zone/assets/hdri/night.exr',t=>{S.environment=pm.fromEquirectangular(t).texture;S.environmentIntensity=0.55;t.dispose();});
 
 // --- street
 const road=new THREE.Mesh(new THREE.PlaneGeometry(80,14),PBR('Asphalt031',[16,2.8],{r:1,extra:{roughness:0.9}}));
@@ -110,7 +110,7 @@ const ufo=new THREE.SpotLight(0x3cffd2,70,40,0.3,0.7,1.4);ufo.position.set(6,18,
 
 // --- loaders
 const GL=new GLTFLoader();GL.setMeshoptDecoder(MeshoptDecoder);
-let nDone=0;const nTot=10;async function loadJSON(path){const txt=await (await fetch(path)).text();nDone++;document.getElementById('lbar').style.width=(nDone/nTot*100)+'%';return new Promise((ok,er)=>GL.parse(txt,'',ok,er))}
+let nDone=0;const nTot=10;async function loadJSON(path){if(path.endsWith('.glb')){const g=await GL.loadAsync(path);nDone++;document.getElementById('lbar')&&(document.getElementById('lbar').style.width=(nDone/nTot*100)+'%');return g}const txt=await (await fetch(path)).text();nDone++;document.getElementById('lbar').style.width=(nDone/nTot*100)+'%';return new Promise((ok,er)=>GL.parse(txt,'',ok,er))}
 function prep(root,{shadow=true}={}){root.traverse(o=>{if(o.isMesh){o.castShadow=shadow;o.receiveShadow=true;if(o.material){o.material.envMapIntensity=1}}})}
 
 const mixers=[];
@@ -122,16 +122,16 @@ async function char(path,{x,z,ry,clip,t=0,scale=1,h}){
   const box2=new THREE.Box3().setFromObject(m,true);m.position.set(x,-box2.min.y,z);m.rotation.y=ry;S.add(m);
   console.log('SIZE',path,hh.toFixed(2),s.toFixed(3),JSON.stringify(box2.min),JSON.stringify(box2.max));
   return m}
-async function car(n,{x,z,ry,tilt=0,dirt=0.35}){const g=await loadJSON('assets/cars/dz_'+n+'.json');const m=g.scene;prep(m);
+async function car(n,{x,z,ry,tilt=0,dirt=0.35}){const g=await loadJSON('../crumple-zone/assets/cars/dz_'+n+'.json');const m=g.scene;prep(m);
   m.traverse(o=>{if(o.isMesh&&o.material){const mm=o.material;mm.color&&mm.color.lerp(new THREE.Color(0x3a3f44),dirt);mm.roughness=Math.min(1,(mm.roughness??0.5)+0.2)}});
   const box=new THREE.Box3().setFromObject(m);m.position.set(x,-box.min.y,z);m.rotation.set(0,ry,tilt);S.add(m);return m}
 
 const [hero,swat,grunt,grunt2,heavy]=await Promise.all([
-  char('assets/chars/hero.json',{x:-4.1,z:2.0,ry:Math.PI/2-0.3,clip:'Pistol_Shoot',t:0.03,h:1.82}),
-  char('assets/chars/swat.json',{x:-6.0,z:-1.6,ry:Math.PI/2-0.1,clip:'Pistol_Idle_Loop',t:0.4,h:1.8}),
-  char('assets/chars/grunt.json',{x:4.4,z:0.4,ry:-Math.PI/2+0.5,t:2.0,h:2.05}),
-  char('assets/chars/grunt.json',{x:7.0,z:-2.0,ry:-Math.PI/2+0.3,t:6.5,h:2.0}),
-  char('assets/chars/heavy.json',{x:5.6,z:-4.9,ry:-Math.PI/2+0.4,clip:'Pose3',t:0,h:2.35}),
+  char('assets/chars/hero.glb',{x:-4.1,z:2.0,ry:Math.PI/2-0.3,clip:'Pistol_Shoot',t:0.03,h:1.82}),
+  char('assets/chars/swat.glb',{x:-6.0,z:-1.6,ry:Math.PI/2-0.1,clip:'Pistol_Idle_Loop',t:0.4,h:1.8}),
+  char('assets/chars/grunt.glb',{x:4.4,z:0.4,ry:-Math.PI/2+0.5,t:2.0,h:2.05}),
+  char('assets/chars/grunt.glb',{x:7.0,z:-2.0,ry:-Math.PI/2+0.3,t:6.5,h:2.0}),
+  char('assets/chars/heavy.glb',{x:5.6,z:-4.9,ry:-Math.PI/2+0.4,clip:'Pose3',t:0,h:2.35}),
   car('kiri86',{x:-2.2,z:1.7,ry:0.1}),
   car('md84',{x:2.0,z:-1.9,ry:1.35,tilt:0.03}),
   car('urban',{x:7.6,z:1.6,ry:-0.25}),
