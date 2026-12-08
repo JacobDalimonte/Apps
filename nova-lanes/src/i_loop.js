@@ -62,7 +62,7 @@ function step(dt) {
   gateT += dt; if (CUR) for (const g of CUR.gates) g.disc.material.uniforms.t.value = gateT;
   if (GAME.mode !== 'title') updPlayer(dt);
   for (let i = SHIPS_LIVE.length - 1; i >= 0; i--) { const s = SHIPS_LIVE[i]; if (!s.player && s.ai) { aiThink(s, dt); if (GAME.battle) capCollide(s) } s.hitT && (s.hitT = M.max(0, s.hitT - dt)); if (!s.player && s.shT !== undefined) { s.shT -= dt; if (s.shT <= 0 && s.sh < s.shMax) s.sh = M.min(s.shMax, s.sh + s.shMax * .08 * dt) } }
-  for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) }
+  flameBegin(); for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) } flameEnd(dt);
   updBattle(dt); updCaps(dt); updTurrets(dt);
   updBolts(dt); updMissiles(dt); updFx(dt);
   if (GAME.mode === 'camp') { updMission(dt); updEncounters(dt) }
@@ -76,6 +76,7 @@ function step(dt) {
   updDust(PLAYER && PLAYER.alive ? PLAYER.vel : (demoS ? demoS.vel : _v1.set(0, 0, 0)), dt);
   if (GAME.mode !== 'title' && PLAYER) { updHud(dt); drawRadar() }
   updMood(dt);
+  flybys();
   if (PLAYER && PLAYER.alive) engineHum(GAME.mode !== 'title' && !GAME.docked, PLAYER.spd / 200, PLAYER.boosting || !!GAME.lane); else engineHum(false, 0, false);
 }
 
@@ -124,6 +125,7 @@ async function boot() {
     RAW = await loadSfx(p => setP(.65 + p * .2));
     if (AC) for (const k in RAW) AC.decodeAudioData(RAW[k].slice(0)).then(b => BUF[k] = b).catch(() => { });
     makeMats();
+    T.textContent = 'Detailing hulls…'; for (const k of tex) { shipMat(k); await new Promise(r => setTimeout(r, 0)) }
     T.textContent = 'Building the sector…';
     await new Promise(r => setTimeout(r, 30));
     enterSystem('front'); startBattle(true); GAME.battle.demo = true; GAME.mode = 'title';

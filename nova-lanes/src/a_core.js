@@ -147,7 +147,7 @@ function gatherInput(dt) {
 
 // ================= audio =================
 let AC = null, SFXG = null, MUSG = null; const BUF = {};
-const SFX_LIST = ['laser', 'elaser', 'cannon', 'missile', 'boom', 'bigboom', 'crash', 'flyby', 'plasmaby', 'boost', 'vortex', 'lane', 'whoosh', 'shield', 'hull', 'alarm', 'click', 'beep', 'alert', 'beam', 'v_hostile', 'v_territory', 'v_target', 'v_denied', 'v_repair', 'v_await', 'caphit', 'kill'];
+const SFX_LIST = ['laser', 'elaser', 'cannon', 'missile', 'boom', 'bigboom', 'crash', 'flyby', 'plasmaby', 'boost', 'vortex', 'lane', 'whoosh', 'shield', 'hull', 'alarm', 'click', 'beep', 'alert', 'beam', 'v_hostile', 'v_territory', 'v_target', 'v_denied', 'v_repair', 'v_await', 'caphit', 'kill', 'engloop', 'humloop', 'cruiseon', 'uiswoosh', 'pickup', 'tractor', 'droidui', 'zoom'];
 async function loadSfx(onp) {
   let n = 0; const raw = {};
   await Promise.all(SFX_LIST.map(async k => { try { raw[k] = await (await fetch('sfx/' + k + '.mp3')).arrayBuffer() } catch (e) { } onp && onp(++n / SFX_LIST.length) }));
@@ -178,24 +178,28 @@ function sfx(k, vol = 1, rate = 1, pos = null, minGap = 0) {
 }
 let voiceBusy = 0;
 function voice(k) { if (performance.now() < voiceBusy) return; voiceBusy = performance.now() + 4500; sfx(k, 1.1) }
-// engine hum (synth, low, continuous)
+// engine: recorded sci-fi engine loop + electromagnetic hum, pitched and filtered by speed; boost opens it up
 let eng = null;
 function engineHum(on, level, boost) {
-  if (!AC) return;
+  if (!AC || !BUF.engloop || !BUF.humloop) return;
   if (!eng) {
-    const o1 = AC.createOscillator(), o2 = AC.createOscillator(), n = AC.createBufferSource(), nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = M.random() * 2 - 1;
-    n.buffer = nb; n.loop = true; o1.type = 'sawtooth'; o2.type = 'triangle'; o1.frequency.value = 55; o2.frequency.value = 110;
-    const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 2;
-    const nf = AC.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 700; nf.Q.value = .6;
-    const g = AC.createGain(); g.gain.value = 0; const ng = AC.createGain(); ng.gain.value = .5;
-    o1.connect(f); o2.connect(f); n.connect(nf); nf.connect(ng); ng.connect(f); f.connect(g); g.connect(SFXG); o1.start(); o2.start(); n.start();
-    eng = { o1, o2, f, g, nf };
+    const mk = (b, g0) => { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; const g = AC.createGain(); g.gain.value = g0; s.connect(g); s.start(); return { s, g } };
+    const e = mk(BUF.engloop, 0), h = mk(BUF.humloop, 0);
+    const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = .7;
+    e.g.connect(f); h.g.connect(f); f.connect(SFXG); eng = { e, h, f };
   }
-  const t = AC.currentTime;
-  eng.g.gain.setTargetAtTime(on ? .05 + level * .05 + (boost ? .05 : 0) : 0, t, .12);
-  eng.o1.frequency.setTargetAtTime(45 + level * 30 + (boost ? 25 : 0), t, .2); eng.o2.frequency.setTargetAtTime(90 + level * 60 + (boost ? 50 : 0), t, .2);
-  eng.f.frequency.setTargetAtTime(260 + level * 500 + (boost ? 900 : 0), t, .15); eng.nf.frequency.setTargetAtTime(500 + level * 800 + (boost ? 1400 : 0), t, .2);
+  const t = AC.currentTime, L = clamp(level, 0, 1.6);
+  eng.e.g.gain.setTargetAtTime(on ? .16 + L * .12 + (boost ? .1 : 0) : 0, t, .25);
+  eng.h.g.gain.setTargetAtTime(on ? .05 + (boost ? .06 : 0) : 0, t, .3);
+  eng.e.s.playbackRate.setTargetAtTime(.78 + L * .22 + (boost ? .18 : 0), t, .35);
+  eng.h.s.playbackRate.setTargetAtTime(.9 + L * .1 + (boost ? .25 : 0), t, .35);
+  eng.f.frequency.setTargetAtTime(700 + L * 1400 + (boost ? 2600 : 0), t, .25);
+}
+// fly-bys: a whoosh when a ship screams past close
+const FLYBY = new Map();
+function flybys() {
+  if (!PLAYER || !PLAYER.alive || !AC) return; const now = performance.now();
+  for (const s of SHIPS_LIVE) { if (s.player) continue; const d = s.pos.distanceTo(PLAYER.pos); if (d > 90) continue; const rel = _v1.copy(s.vel).sub(PLAYER.vel).length(); if (rel < 70) continue; if (now - (FLYBY.get(s.id) || 0) < 4000) continue; FLYBY.set(s.id, now); sfx(M.random() < .5 ? 'flyby' : 'plasmaby', .55, rnd(.9, 1.15), s.pos) }
 }
 
 // ================= music: follows what you're doing =================

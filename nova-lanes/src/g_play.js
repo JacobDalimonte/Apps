@@ -36,7 +36,7 @@ function updPlayer(dt) {
   }
   // cruise engine (Freelancer): charges, then 450+ m/s until you fight
   if (PRESS.has('cruise')) { if (P.cruise) { P.cruise = 0; banner('Cruise Off', '') } else startCruise() }
-  if (P.cruise === 1) { P.cruiseCh += dt; if (P.cruiseCh > 1.4) { P.cruise = 2; P.cruiseSpd = 480 + SAVE.upg.eng * 25; sfx('boost', .5, .7) } }
+  if (P.cruise === 1) { P.cruiseCh += dt; if (P.cruiseCh > 1.4) { P.cruise = 2; P.cruiseSpd = 480 + SAVE.upg.eng * 25; sfx('whoosh', .55, .8) } }
   if (P.cruise && (IN.fire || P.hitT > 0 || IN.boost)) { P.cruise = 0; if (P.hitT > 0) banner('Cruise Disrupted', '') }
   P.cruiseSpdUse = P.cruise === 2;
   const saved = P.cruise; if (P.cruise !== 2) P.cruise = 0;
@@ -92,7 +92,7 @@ function bump(P, c, rr, d) {
   const vn = P.vel.dot(_v1); if (vn < 0) { P.vel.addScaledVector(_v1, -vn * 1.7); P.spd *= .5; if (-vn > 30) { damageShip(P, M.min(50, -vn * .3), null, P.pos); sfx('crash', .5, 1.2, null, .5); addTrauma(.4) } }
   P.cruise = 0;
 }
-function startCruise() { const P = PLAYER; if (hostileNear(1200)) { banner('Cruise Blocked', 'Hostiles nearby'); return } P.cruise = 1; P.cruiseCh = 0; sfx('beam', .25, 1.4) }
+function startCruise() { const P = PLAYER; if (hostileNear(1200)) { banner('Cruise Blocked', 'Hostiles nearby'); return } P.cruise = 1; P.cruiseCh = 0; sfx('cruiseon', .6) }
 function hostileNear(r) { for (const s of SHIPS_LIVE) if (s.team === 1 && s.pos.distanceTo(PLAYER.pos) < r) return true; return false }
 function useRepair() {
   const P = PLAYER;

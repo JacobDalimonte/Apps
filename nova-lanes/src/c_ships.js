@@ -27,7 +27,32 @@ const PACE = { spd: .8, trn: .85 }, BOLT_V = 760;
 
 // ----- model prep -----
 const SHIPMAT = {};
-function shipMat(tex) { return SHIPMAT[tex] || (SHIPMAT[tex] = new THREE.MeshStandardMaterial({ map: TEX[tex], metalness: .3, roughness: .5, envMapIntensity: 1.4, emissive: 0xffffff, emissiveMap: TEX[tex], emissiveIntensity: .06 })) }
+// panel detail from the paint itself: a normal map from the texture's brightness (panel lines and plates catch the light)
+// and a roughness map (light paint is glossy, dark metal is rough)
+function detailMaps(img) {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.drawImage(img, 0, 0, S, S);
+  const src = x.getImageData(0, 0, S, S).data, L = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) L[i] = (src[i * 4] * .3 + src[i * 4 + 1] * .59 + src[i * 4 + 2] * .11) / 255;
+  const n = x.createImageData(S, S), r = x.createImageData(S, S), k = 2.6;
+  for (let y = 0; y < S; y++) for (let X = 0; X < S; X++) {
+    const at = (a, b) => L[((y + b + S) % S) * S + ((X + a + S) % S)];
+    const dx = (at(1, -1) + 2 * at(1, 0) + at(1, 1)) - (at(-1, -1) + 2 * at(-1, 0) + at(-1, 1)), dy = (at(-1, 1) + 2 * at(0, 1) + at(1, 1)) - (at(-1, -1) + 2 * at(0, -1) + at(1, -1));
+    let nx = -dx * k, ny = dy * k, nz = 1; const l = M.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    const i = (y * S + X) * 4; n.data[i] = (nx * .5 + .5) * 255; n.data[i + 1] = (ny * .5 + .5) * 255; n.data[i + 2] = (nz * .5 + .5) * 255; n.data[i + 3] = 255;
+    const lum = L[y * S + X], ro = clamp(.78 - lum * .55 + (M.abs(dx) + M.abs(dy)) * .4, .18, .95) * 255; r.data[i] = r.data[i + 1] = r.data[i + 2] = ro; r.data[i + 3] = 255;
+  }
+  const mk = d => { const cc = document.createElement('canvas'); cc.width = cc.height = S; cc.getContext('2d').putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cc); t.flipY = false; t.anisotropy = 4; return t };
+  return { n: mk(n), r: mk(r) };
+}
+const RIM = { value: new THREE.Color(.4, .7, 1) };
+function shipMat(tex) {
+  if (SHIPMAT[tex]) return SHIPMAT[tex];
+  const t = TEX[tex], dm = t.image ? detailMaps(t.image) : null;
+  const m = new THREE.MeshPhysicalMaterial({ map: t, metalness: .42, roughness: 1, roughnessMap: dm && dm.r, normalMap: dm && dm.n, normalScale: new THREE.Vector2(.9, .9), clearcoat: .35, clearcoatRoughness: .28, envMapIntensity: 1.05, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .02 });
+  // rim light: a thin glow of nebula colour around the silhouette so ships pop off the background
+  m.onBeforeCompile = sh => { sh.uniforms.rimCol = RIM; sh.fragmentShader = 'uniform vec3 rimCol;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimF = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);\n totalEmissiveRadiance += rimCol * rimF * .28;') };
+  return SHIPMAT[tex] = m;
+}
 const PROTO = {}; // per model: normalised group + geometry info
 function prepModel(key, len) {
   const src = MODELS['ship_' + key]; const g = src.clone(true);

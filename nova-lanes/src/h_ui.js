@@ -49,7 +49,7 @@ function stTabSet(t) {
     B.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s, p = +b.dataset.p; if (SAVE.cash < p || SAVE[k] >= 6) return; SAVE.cash -= p; SAVE[k]++; save(); sfx('click', .5); stTabSet('sup') });
   }
 }
-$('stTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sfx('click', .5); stTabSet(b.dataset.t) } });
+$('stTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sfx('droidui', .4); stTabSet(b.dataset.t) } });
 $('stLaunch').onclick = () => { sfx('click', .5); launch() };
 $('stSave').onclick = () => settingsDlg();
 function launch() {
@@ -95,7 +95,7 @@ function pvDraw() {
 
 // ================= map =================
 let mapMode = 'sys', mapSel = null, mapItems = [];
-function openMap() { if (GAME.mode !== 'camp' && GAME.mode !== 'battle') return; mapMode = GAME.mode === 'battle' ? 'sys' : mapMode; mapSel = null; show('map', true); drawMap(); }
+function openMap() { if (GAME.mode !== 'camp' && GAME.mode !== 'battle') return; sfx('zoom', .5); mapMode = GAME.mode === 'battle' ? 'sys' : mapMode; mapSel = null; show('map', true); drawMap(); }
 $('bMap').onclick = () => { sfx('click', .5); openMap() };
 $('bView').onclick = () => toggleView();
 $('mapX').onclick = () => { sfx('click', .5); show('map', false) };

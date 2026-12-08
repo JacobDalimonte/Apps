@@ -411,7 +411,7 @@ function gatherInput(dt) {
 
 // ================= audio =================
 let AC = null, SFXG = null, MUSG = null; const BUF = {};
-const SFX_LIST = ['laser', 'elaser', 'cannon', 'missile', 'boom', 'bigboom', 'crash', 'flyby', 'plasmaby', 'boost', 'vortex', 'lane', 'whoosh', 'shield', 'hull', 'alarm', 'click', 'beep', 'alert', 'beam', 'v_hostile', 'v_territory', 'v_target', 'v_denied', 'v_repair', 'v_await', 'caphit', 'kill'];
+const SFX_LIST = ['laser', 'elaser', 'cannon', 'missile', 'boom', 'bigboom', 'crash', 'flyby', 'plasmaby', 'boost', 'vortex', 'lane', 'whoosh', 'shield', 'hull', 'alarm', 'click', 'beep', 'alert', 'beam', 'v_hostile', 'v_territory', 'v_target', 'v_denied', 'v_repair', 'v_await', 'caphit', 'kill', 'engloop', 'humloop', 'cruiseon', 'uiswoosh', 'pickup', 'tractor', 'droidui', 'zoom'];
 async function loadSfx(onp) {
   let n = 0; const raw = {};
   await Promise.all(SFX_LIST.map(async k => { try { raw[k] = await (await fetch('sfx/' + k + '.mp3')).arrayBuffer() } catch (e) { } onp && onp(++n / SFX_LIST.length) }));
@@ -442,24 +442,28 @@ function sfx(k, vol = 1, rate = 1, pos = null, minGap = 0) {
 }
 let voiceBusy = 0;
 function voice(k) { if (performance.now() < voiceBusy) return; voiceBusy = performance.now() + 4500; sfx(k, 1.1) }
-// engine hum (synth, low, continuous)
+// engine: recorded sci-fi engine loop + electromagnetic hum, pitched and filtered by speed; boost opens it up
 let eng = null;
 function engineHum(on, level, boost) {
-  if (!AC) return;
+  if (!AC || !BUF.engloop || !BUF.humloop) return;
   if (!eng) {
-    const o1 = AC.createOscillator(), o2 = AC.createOscillator(), n = AC.createBufferSource(), nb = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = nb.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = M.random() * 2 - 1;
-    n.buffer = nb; n.loop = true; o1.type = 'sawtooth'; o2.type = 'triangle'; o1.frequency.value = 55; o2.frequency.value = 110;
-    const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 400; f.Q.value = 2;
-    const nf = AC.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 700; nf.Q.value = .6;
-    const g = AC.createGain(); g.gain.value = 0; const ng = AC.createGain(); ng.gain.value = .5;
-    o1.connect(f); o2.connect(f); n.connect(nf); nf.connect(ng); ng.connect(f); f.connect(g); g.connect(SFXG); o1.start(); o2.start(); n.start();
-    eng = { o1, o2, f, g, nf };
+    const mk = (b, g0) => { const s = AC.createBufferSource(); s.buffer = b; s.loop = true; const g = AC.createGain(); g.gain.value = g0; s.connect(g); s.start(); return { s, g } };
+    const e = mk(BUF.engloop, 0), h = mk(BUF.humloop, 0);
+    const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = .7;
+    e.g.connect(f); h.g.connect(f); f.connect(SFXG); eng = { e, h, f };
   }
-  const t = AC.currentTime;
-  eng.g.gain.setTargetAtTime(on ? .05 + level * .05 + (boost ? .05 : 0) : 0, t, .12);
-  eng.o1.frequency.setTargetAtTime(45 + level * 30 + (boost ? 25 : 0), t, .2); eng.o2.frequency.setTargetAtTime(90 + level * 60 + (boost ? 50 : 0), t, .2);
-  eng.f.frequency.setTargetAtTime(260 + level * 500 + (boost ? 900 : 0), t, .15); eng.nf.frequency.setTargetAtTime(500 + level * 800 + (boost ? 1400 : 0), t, .2);
+  const t = AC.currentTime, L = clamp(level, 0, 1.6);
+  eng.e.g.gain.setTargetAtTime(on ? .16 + L * .12 + (boost ? .1 : 0) : 0, t, .25);
+  eng.h.g.gain.setTargetAtTime(on ? .05 + (boost ? .06 : 0) : 0, t, .3);
+  eng.e.s.playbackRate.setTargetAtTime(.78 + L * .22 + (boost ? .18 : 0), t, .35);
+  eng.h.s.playbackRate.setTargetAtTime(.9 + L * .1 + (boost ? .25 : 0), t, .35);
+  eng.f.frequency.setTargetAtTime(700 + L * 1400 + (boost ? 2600 : 0), t, .25);
+}
+// fly-bys: a whoosh when a ship screams past close
+const FLYBY = new Map();
+function flybys() {
+  if (!PLAYER || !PLAYER.alive || !AC) return; const now = performance.now();
+  for (const s of SHIPS_LIVE) { if (s.player) continue; const d = s.pos.distanceTo(PLAYER.pos); if (d > 90) continue; const rel = _v1.copy(s.vel).sub(PLAYER.vel).length(); if (rel < 70) continue; if (now - (FLYBY.get(s.id) || 0) < 4000) continue; FLYBY.set(s.id, now); sfx(M.random() < .5 ? 'flyby' : 'plasmaby', .55, rnd(.9, 1.15), s.pos) }
 }
 
 // ================= music: follows what you're doing =================
@@ -757,6 +761,7 @@ function buildSystem(id) {
   buildSky(sys, ({ haven: 1.3, cinder: 7.7, front: 3.1, veil: 12.4 })[id]);
   if (!SUN) { SUN = new THREE.DirectionalLight(0xffffff, 3); scene.add(SUN, SUN.target); HEMI = new THREE.HemisphereLight(0xffffff, 0x000000, 1.35); scene.add(HEMI) }
   SUN.color.set(sys.sun[0]); SUN.position.copy(sys.sun[1]).normalize().multiplyScalar(1000); SUN.intensity = 3.2;
+  RIM.value.setRGB(...sys.neb[1]).lerp(new THREE.Color(.6, .8, 1), .4);
   HEMI.color.set(sys.amb).lerp(new THREE.Color(0xffffff), .35); HEMI.groundColor.set(sys.neb[1][0] * 80 << 16 | sys.neb[1][1] * 80 << 8 | sys.neb[1][2] * 80);
   if (!FILL) { FILL = new THREE.DirectionalLight(0xbfd8ff, 1.3); cam.add(FILL); FILL.position.set(0, 2, 1); FILL.target.position.set(0, 0, -10); cam.add(FILL.target) }
   CUR = { id, sys, stations: sys.stations.map(buildStation), gates: sys.gates.map(buildGate), lanes: sys.lanes.map(buildLane), fields: sys.fields.map(f => buildField(f)), planet: sys.planet ? buildPlanet(sys.planet) : null };
@@ -792,7 +797,32 @@ const PACE = { spd: .8, trn: .85 }, BOLT_V = 760;
 
 // ----- model prep -----
 const SHIPMAT = {};
-function shipMat(tex) { return SHIPMAT[tex] || (SHIPMAT[tex] = new THREE.MeshStandardMaterial({ map: TEX[tex], metalness: .3, roughness: .5, envMapIntensity: 1.4, emissive: 0xffffff, emissiveMap: TEX[tex], emissiveIntensity: .06 })) }
+// panel detail from the paint itself: a normal map from the texture's brightness (panel lines and plates catch the light)
+// and a roughness map (light paint is glossy, dark metal is rough)
+function detailMaps(img) {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.drawImage(img, 0, 0, S, S);
+  const src = x.getImageData(0, 0, S, S).data, L = new Float32Array(S * S);
+  for (let i = 0; i < S * S; i++) L[i] = (src[i * 4] * .3 + src[i * 4 + 1] * .59 + src[i * 4 + 2] * .11) / 255;
+  const n = x.createImageData(S, S), r = x.createImageData(S, S), k = 2.6;
+  for (let y = 0; y < S; y++) for (let X = 0; X < S; X++) {
+    const at = (a, b) => L[((y + b + S) % S) * S + ((X + a + S) % S)];
+    const dx = (at(1, -1) + 2 * at(1, 0) + at(1, 1)) - (at(-1, -1) + 2 * at(-1, 0) + at(-1, 1)), dy = (at(-1, 1) + 2 * at(0, 1) + at(1, 1)) - (at(-1, -1) + 2 * at(0, -1) + at(1, -1));
+    let nx = -dx * k, ny = dy * k, nz = 1; const l = M.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    const i = (y * S + X) * 4; n.data[i] = (nx * .5 + .5) * 255; n.data[i + 1] = (ny * .5 + .5) * 255; n.data[i + 2] = (nz * .5 + .5) * 255; n.data[i + 3] = 255;
+    const lum = L[y * S + X], ro = clamp(.78 - lum * .55 + (M.abs(dx) + M.abs(dy)) * .4, .18, .95) * 255; r.data[i] = r.data[i + 1] = r.data[i + 2] = ro; r.data[i + 3] = 255;
+  }
+  const mk = d => { const cc = document.createElement('canvas'); cc.width = cc.height = S; cc.getContext('2d').putImageData(d, 0, 0); const t = new THREE.CanvasTexture(cc); t.flipY = false; t.anisotropy = 4; return t };
+  return { n: mk(n), r: mk(r) };
+}
+const RIM = { value: new THREE.Color(.4, .7, 1) };
+function shipMat(tex) {
+  if (SHIPMAT[tex]) return SHIPMAT[tex];
+  const t = TEX[tex], dm = t.image ? detailMaps(t.image) : null;
+  const m = new THREE.MeshPhysicalMaterial({ map: t, metalness: .42, roughness: 1, roughnessMap: dm && dm.r, normalMap: dm && dm.n, normalScale: new THREE.Vector2(.9, .9), clearcoat: .35, clearcoatRoughness: .28, envMapIntensity: 1.05, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .02 });
+  // rim light: a thin glow of nebula colour around the silhouette so ships pop off the background
+  m.onBeforeCompile = sh => { sh.uniforms.rimCol = RIM; sh.fragmentShader = 'uniform vec3 rimCol;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimF = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);\n totalEmissiveRadiance += rimCol * rimF * .28;') };
+  return SHIPMAT[tex] = m;
+}
 const PROTO = {}; // per model: normalised group + geometry info
 function prepModel(key, len) {
   const src = MODELS['ship_' + key]; const g = src.clone(true);
@@ -1157,13 +1187,20 @@ function updFx(dt) {
 }
 // engine trails: called per ship per frame
 function engineFx(s, dt) {
-  const b = s.boosting ? 1.6 : 1, c = s.player ? [.45, .75, 1.2] : s.team === 1 ? [1.2, .45, .3] : s.team === 2 ? [1, .8, .5] : [.5, .8, 1.2];
-  if (s.cruise > 0 || GAME.lane) { c[0] *= 1.2; c[1] *= 1.1 }
-  const d = cam.position.distanceToSquared(s.pos); if (d > 4000 * 4000) return;
+  const boost = s.boosting || s.cruise === 2 || (s.player && GAME.lane), thr = clamp(s.spd / (s.def.spd * .9), .25, 1.4);
+  const c = s.player ? [.35, .7, 1.25] : s.team === 1 ? [1.25, .38, .22] : s.team === 2 ? [1.1, .75, .4] : [.4, .75, 1.25];
+  if (boost) { c[0] *= 1.15; c[1] *= 1.15 }
+  if (s.player && cockpitOn()) return;
+  const d = cam.position.distanceToSquared(s.pos); if (d > 4500 * 4500) return;
+  const r = M.max(.55, s.w * .085), len = r * (2.2 + thr * 3.2 + (boost ? 4.5 : 0)) * (.9 + M.random() * .2);
   for (const e of s.eng) {
     _pv.copy(e).applyQuaternion(s.q).add(s.pos);
-    emit(_pv, null, .05, s.w * .12 * b + 1.2, s.w * .1 * b, [c[0] * 1.3, c[1] * 1.3, c[2] * 1.3], 1);
-    if (d < 1800 * 1800) { _pv2.copy(s.vel).multiplyScalar(.15); emit(_pv, _pv2, .22 * b, s.w * .08 * b + .6, .2, c, .55, 0) }
+    flameAdd(_pv, s.q, r, len, c);
+    emit(_pv, null, .03, r * 1.5 * (boost ? 1.4 : 1), r * 1.2, [c[0] * .7, c[1] * .7, c[2] * .7], .55);
+    if (d < 2200 * 2200) { // continuous ribbon: fill the gap the ship covered this frame
+      const life = (s.player ? .6 : .35) * (boost ? 1.4 : 1), n = s.player ? 3 : 1;
+      for (let k = 0; k < n; k++) { _pv2.copy(_pv).addScaledVector(s.vel, -dt * k / n); emit(_pv2, null, life, r * 1.25, .1, [c[0] * .55, c[1] * .55, c[2] * .55], .45, 0) }
+    }
   }
 }
 
@@ -1252,6 +1289,25 @@ function damageFx(s, dt) {
   if (M.random() < dt * (heavy ? 30 : 14)) { _pv.set(rnd(-.3, .3) * s.w, rnd(-.2, .3) * s.h, rnd(-.4, .2) * s.l).applyQuaternion(s.q).add(s.pos); puff(_pv, heavy ? [1, .45, .12] : [.16, .14, .14], heavy ? 3 : 4, heavy ? .45 : 1.1, 2) }
   if (heavy && M.random() < dt * 6) sparks(_pv, [1, .6, .25], 3);
 }
+
+// ================= engine flames: one instanced draw for every engine in the sky =================
+const FLAME_MAX = 160;
+const flameGeo = new THREE.ConeGeometry(1, 1, 16, 6, true); flameGeo.rotateX(-M.PI / 2); flameGeo.translate(0, 0, -.5); // base at origin, tip toward -Z
+const flameMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  uniforms: { t: { value: 0 } },
+  vertexShader: `attribute vec3 fcol;varying vec3 vC;varying float vL,vR;varying vec3 vN,vV;uniform float t;
+    void main(){vC=fcol;vL=-position.z;vec3 p=position;float w=sin(t*40.+float(gl_InstanceID)*3.1+vL*9.)*.06;p.xy*=1.+w;
+    vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);vN=normalize(normalMatrix*mat3(instanceMatrix)*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader: `varying vec3 vC;varying float vL;varying vec3 vN,vV;void main(){float core=pow(abs(dot(vN,vV)),1.6);float along=1.-vL;float a=pow(along,1.6)*(.25+core*.95);
+    vec3 col=mix(vC,vec3(1.,.97,.92),pow(along,6.)*core*.45)*1.15;a*=smoothstep(0.,.12,vL);gl_FragColor=vec4(col*a,a);}`,
+});
+const flameIM = new THREE.InstancedMesh(flameGeo, flameMat, FLAME_MAX); flameIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); flameIM.frustumCulled = false;
+const flameCol = new THREE.InstancedBufferAttribute(new Float32Array(FLAME_MAX * 3), 3); flameCol.setUsage(THREE.DynamicDrawUsage); flameGeo.setAttribute('fcol', flameCol); flameIM.count = 0; scene.add(flameIM);
+let flameN = 0; const _fs = V3(), _fq = new THREE.Quaternion();
+function flameBegin() { flameN = 0 }
+function flameAdd(p, q, r, len, c) { if (flameN >= FLAME_MAX) return; _fs.set(r, r, len); _m1.compose(p, q, _fs); flameIM.setMatrixAt(flameN, _m1); flameCol.setXYZ(flameN, c[0], c[1], c[2]); flameN++ }
+function flameEnd(dt) { flameIM.count = flameN; flameIM.instanceMatrix.needsUpdate = true; flameCol.needsUpdate = true; flameMat.uniforms.t.value += dt }
 
 
 // ================= capital ships (fleet battle) =================
@@ -1763,7 +1819,7 @@ function updPlayer(dt) {
   }
   // cruise engine (Freelancer): charges, then 450+ m/s until you fight
   if (PRESS.has('cruise')) { if (P.cruise) { P.cruise = 0; banner('Cruise Off', '') } else startCruise() }
-  if (P.cruise === 1) { P.cruiseCh += dt; if (P.cruiseCh > 1.4) { P.cruise = 2; P.cruiseSpd = 480 + SAVE.upg.eng * 25; sfx('boost', .5, .7) } }
+  if (P.cruise === 1) { P.cruiseCh += dt; if (P.cruiseCh > 1.4) { P.cruise = 2; P.cruiseSpd = 480 + SAVE.upg.eng * 25; sfx('whoosh', .55, .8) } }
   if (P.cruise && (IN.fire || P.hitT > 0 || IN.boost)) { P.cruise = 0; if (P.hitT > 0) banner('Cruise Disrupted', '') }
   P.cruiseSpdUse = P.cruise === 2;
   const saved = P.cruise; if (P.cruise !== 2) P.cruise = 0;
@@ -1819,7 +1875,7 @@ function bump(P, c, rr, d) {
   const vn = P.vel.dot(_v1); if (vn < 0) { P.vel.addScaledVector(_v1, -vn * 1.7); P.spd *= .5; if (-vn > 30) { damageShip(P, M.min(50, -vn * .3), null, P.pos); sfx('crash', .5, 1.2, null, .5); addTrauma(.4) } }
   P.cruise = 0;
 }
-function startCruise() { const P = PLAYER; if (hostileNear(1200)) { banner('Cruise Blocked', 'Hostiles nearby'); return } P.cruise = 1; P.cruiseCh = 0; sfx('beam', .25, 1.4) }
+function startCruise() { const P = PLAYER; if (hostileNear(1200)) { banner('Cruise Blocked', 'Hostiles nearby'); return } P.cruise = 1; P.cruiseCh = 0; sfx('cruiseon', .6) }
 function hostileNear(r) { for (const s of SHIPS_LIVE) if (s.team === 1 && s.pos.distanceTo(PLAYER.pos) < r) return true; return false }
 function useRepair() {
   const P = PLAYER;
@@ -2158,7 +2214,7 @@ function stTabSet(t) {
     B.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const k = b.dataset.s, p = +b.dataset.p; if (SAVE.cash < p || SAVE[k] >= 6) return; SAVE.cash -= p; SAVE[k]++; save(); sfx('click', .5); stTabSet('sup') });
   }
 }
-$('stTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sfx('click', .5); stTabSet(b.dataset.t) } });
+$('stTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sfx('droidui', .4); stTabSet(b.dataset.t) } });
 $('stLaunch').onclick = () => { sfx('click', .5); launch() };
 $('stSave').onclick = () => settingsDlg();
 function launch() {
@@ -2204,7 +2260,7 @@ function pvDraw() {
 
 // ================= map =================
 let mapMode = 'sys', mapSel = null, mapItems = [];
-function openMap() { if (GAME.mode !== 'camp' && GAME.mode !== 'battle') return; mapMode = GAME.mode === 'battle' ? 'sys' : mapMode; mapSel = null; show('map', true); drawMap(); }
+function openMap() { if (GAME.mode !== 'camp' && GAME.mode !== 'battle') return; sfx('zoom', .5); mapMode = GAME.mode === 'battle' ? 'sys' : mapMode; mapSel = null; show('map', true); drawMap(); }
 $('bMap').onclick = () => { sfx('click', .5); openMap() };
 $('bView').onclick = () => toggleView();
 $('mapX').onclick = () => { sfx('click', .5); show('map', false) };
@@ -2413,7 +2469,7 @@ function step(dt) {
   gateT += dt; if (CUR) for (const g of CUR.gates) g.disc.material.uniforms.t.value = gateT;
   if (GAME.mode !== 'title') updPlayer(dt);
   for (let i = SHIPS_LIVE.length - 1; i >= 0; i--) { const s = SHIPS_LIVE[i]; if (!s.player && s.ai) { aiThink(s, dt); if (GAME.battle) capCollide(s) } s.hitT && (s.hitT = M.max(0, s.hitT - dt)); if (!s.player && s.shT !== undefined) { s.shT -= dt; if (s.shT <= 0 && s.sh < s.shMax) s.sh = M.min(s.shMax, s.sh + s.shMax * .08 * dt) } }
-  for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) }
+  flameBegin(); for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) } flameEnd(dt);
   updBattle(dt); updCaps(dt); updTurrets(dt);
   updBolts(dt); updMissiles(dt); updFx(dt);
   if (GAME.mode === 'camp') { updMission(dt); updEncounters(dt) }
@@ -2427,6 +2483,7 @@ function step(dt) {
   updDust(PLAYER && PLAYER.alive ? PLAYER.vel : (demoS ? demoS.vel : _v1.set(0, 0, 0)), dt);
   if (GAME.mode !== 'title' && PLAYER) { updHud(dt); drawRadar() }
   updMood(dt);
+  flybys();
   if (PLAYER && PLAYER.alive) engineHum(GAME.mode !== 'title' && !GAME.docked, PLAYER.spd / 200, PLAYER.boosting || !!GAME.lane); else engineHum(false, 0, false);
 }
 
@@ -2475,6 +2532,7 @@ async function boot() {
     RAW = await loadSfx(p => setP(.65 + p * .2));
     if (AC) for (const k in RAW) AC.decodeAudioData(RAW[k].slice(0)).then(b => BUF[k] = b).catch(() => { });
     makeMats();
+    T.textContent = 'Detailing hulls…'; for (const k of tex) { shipMat(k); await new Promise(r => setTimeout(r, 0)) }
     T.textContent = 'Building the sector…';
     await new Promise(r => setTimeout(r, 30));
     enterSystem('front'); startBattle(true); GAME.battle.demo = true; GAME.mode = 'title';

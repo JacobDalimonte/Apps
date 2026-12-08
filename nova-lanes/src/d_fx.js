@@ -85,13 +85,20 @@ function updFx(dt) {
 }
 // engine trails: called per ship per frame
 function engineFx(s, dt) {
-  const b = s.boosting ? 1.6 : 1, c = s.player ? [.45, .75, 1.2] : s.team === 1 ? [1.2, .45, .3] : s.team === 2 ? [1, .8, .5] : [.5, .8, 1.2];
-  if (s.cruise > 0 || GAME.lane) { c[0] *= 1.2; c[1] *= 1.1 }
-  const d = cam.position.distanceToSquared(s.pos); if (d > 4000 * 4000) return;
+  const boost = s.boosting || s.cruise === 2 || (s.player && GAME.lane), thr = clamp(s.spd / (s.def.spd * .9), .25, 1.4);
+  const c = s.player ? [.35, .7, 1.25] : s.team === 1 ? [1.25, .38, .22] : s.team === 2 ? [1.1, .75, .4] : [.4, .75, 1.25];
+  if (boost) { c[0] *= 1.15; c[1] *= 1.15 }
+  if (s.player && cockpitOn()) return;
+  const d = cam.position.distanceToSquared(s.pos); if (d > 4500 * 4500) return;
+  const r = M.max(.55, s.w * .085), len = r * (2.2 + thr * 3.2 + (boost ? 4.5 : 0)) * (.9 + M.random() * .2);
   for (const e of s.eng) {
     _pv.copy(e).applyQuaternion(s.q).add(s.pos);
-    emit(_pv, null, .05, s.w * .12 * b + 1.2, s.w * .1 * b, [c[0] * 1.3, c[1] * 1.3, c[2] * 1.3], 1);
-    if (d < 1800 * 1800) { _pv2.copy(s.vel).multiplyScalar(.15); emit(_pv, _pv2, .22 * b, s.w * .08 * b + .6, .2, c, .55, 0) }
+    flameAdd(_pv, s.q, r, len, c);
+    emit(_pv, null, .03, r * 1.5 * (boost ? 1.4 : 1), r * 1.2, [c[0] * .7, c[1] * .7, c[2] * .7], .55);
+    if (d < 2200 * 2200) { // continuous ribbon: fill the gap the ship covered this frame
+      const life = (s.player ? .6 : .35) * (boost ? 1.4 : 1), n = s.player ? 3 : 1;
+      for (let k = 0; k < n; k++) { _pv2.copy(_pv).addScaledVector(s.vel, -dt * k / n); emit(_pv2, null, life, r * 1.25, .1, [c[0] * .55, c[1] * .55, c[2] * .55], .45, 0) }
+    }
   }
 }
 
@@ -180,3 +187,22 @@ function damageFx(s, dt) {
   if (M.random() < dt * (heavy ? 30 : 14)) { _pv.set(rnd(-.3, .3) * s.w, rnd(-.2, .3) * s.h, rnd(-.4, .2) * s.l).applyQuaternion(s.q).add(s.pos); puff(_pv, heavy ? [1, .45, .12] : [.16, .14, .14], heavy ? 3 : 4, heavy ? .45 : 1.1, 2) }
   if (heavy && M.random() < dt * 6) sparks(_pv, [1, .6, .25], 3);
 }
+
+// ================= engine flames: one instanced draw for every engine in the sky =================
+const FLAME_MAX = 160;
+const flameGeo = new THREE.ConeGeometry(1, 1, 16, 6, true); flameGeo.rotateX(-M.PI / 2); flameGeo.translate(0, 0, -.5); // base at origin, tip toward -Z
+const flameMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+  uniforms: { t: { value: 0 } },
+  vertexShader: `attribute vec3 fcol;varying vec3 vC;varying float vL,vR;varying vec3 vN,vV;uniform float t;
+    void main(){vC=fcol;vL=-position.z;vec3 p=position;float w=sin(t*40.+float(gl_InstanceID)*3.1+vL*9.)*.06;p.xy*=1.+w;
+    vec4 mv=modelViewMatrix*instanceMatrix*vec4(p,1.);vN=normalize(normalMatrix*mat3(instanceMatrix)*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader: `varying vec3 vC;varying float vL;varying vec3 vN,vV;void main(){float core=pow(abs(dot(vN,vV)),1.6);float along=1.-vL;float a=pow(along,1.6)*(.25+core*.95);
+    vec3 col=mix(vC,vec3(1.,.97,.92),pow(along,6.)*core*.45)*1.15;a*=smoothstep(0.,.12,vL);gl_FragColor=vec4(col*a,a);}`,
+});
+const flameIM = new THREE.InstancedMesh(flameGeo, flameMat, FLAME_MAX); flameIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); flameIM.frustumCulled = false;
+const flameCol = new THREE.InstancedBufferAttribute(new Float32Array(FLAME_MAX * 3), 3); flameCol.setUsage(THREE.DynamicDrawUsage); flameGeo.setAttribute('fcol', flameCol); flameIM.count = 0; scene.add(flameIM);
+let flameN = 0; const _fs = V3(), _fq = new THREE.Quaternion();
+function flameBegin() { flameN = 0 }
+function flameAdd(p, q, r, len, c) { if (flameN >= FLAME_MAX) return; _fs.set(r, r, len); _m1.compose(p, q, _fs); flameIM.setMatrixAt(flameN, _m1); flameCol.setXYZ(flameN, c[0], c[1], c[2]); flameN++ }
+function flameEnd(dt) { flameIM.count = flameN; flameIM.instanceMatrix.needsUpdate = true; flameCol.needsUpdate = true; flameMat.uniforms.t.value += dt }
