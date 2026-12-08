@@ -11,10 +11,13 @@ Original space combat and space travel game. Gameplay ideas inspired by classic 
 From the Sonniss GDC game audio bundles (royalty-free, commercial use): Rescopic Sound, BluezoneCorp, David Dumais, Chupapsound, CB Sounddesign, 344 Audio, Mechanical Wave, InMotionAudio, Justsoundeffects, Doex Studio. Trimmed and loudness-matched.
 
 ## Co-Pilot Voice
-DENNIS's lines are original writing for this game, voiced with Piper TTS (rhasspy/piper, MIT) using the LibriTTS "high" voice model (training data LibriTTS, openslr.org/60, CC BY 4.0), processed with ffmpeg into cockpit radio chatter.
+D.E.N.N.I.S.'s lines are original writing for this game, voiced with Piper TTS (rhasspy/piper, MIT) using the LibriTTS "high" voice model (training data LibriTTS, openslr.org/60, CC BY 4.0), processed with ffmpeg into cockpit radio chatter.
 
 ## Music
-Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Calm: Dreams Become Real, Wallpaper, Meditation Impromptu 01, Chill. Combat: Hitman, Volatile Reaction, Cut And Run, Shiny Tech, Cipher. Epic: Aurea Carmina. Bundled in `music/`.
+- Tanner Helland (github.com/tannerhelland/free-music), licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): Deeper, From Here, Daybreak, Defiance, Syntheticity, Assault on Mist Castle, Cyaron's Gate, Retribution, Destiny, Dark Knight, Now or Never. Re-encoded.
+- "Out There" by yd (OpenGameArt), CC0 public domain.
+- "Space Music" (space shooter loop) by mrpoly (OpenGameArt), CC0 public domain.
+- Kevin MacLeod (incompetech.com), CC BY 4.0: Cipher, Shiny Tech.
 
 ## Code And Fonts
 three.js (MIT, lib/THREE-LICENSE.txt). Russo One and Barlow (SIL Open Font License 1.1).

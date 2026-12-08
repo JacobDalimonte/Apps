@@ -68,15 +68,23 @@ h1,h2,h3,.rz,.btn,.tabs button,.seg button,.cbtn{font-family:"Russo One",Impact,
 
 /* ---------- HUD ---------- */
 #hud{position:absolute;inset:0;z-index:5;pointer-events:none}
-#stat{position:absolute;left:max(12px,var(--sl));top:max(10px,var(--st));width:clamp(180px,25vw,290px);background:linear-gradient(90deg,#060b16e0,#060b1680);padding:7px 12px 9px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);border-left:2px solid var(--cy)}
-#stat .nm{font:400 13px 'Russo One';letter-spacing:.08em;display:flex;justify-content:space-between;gap:8px;text-transform:uppercase}#stat .nm span{color:var(--mut);font-family:Barlow;font-weight:600}
-.bar{position:relative;height:9px;margin-top:5px;background:#ffffff14;overflow:hidden}
+#stat{position:absolute;left:max(12px,var(--sl));top:max(10px,var(--st));width:clamp(200px,24vw,280px);background:linear-gradient(90deg,#060b16e8,#060b1690);padding:7px 14px 8px 11px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%);border-left:2px solid var(--cy)}
+#stat .nm{font:400 13px 'Russo One';letter-spacing:.08em;display:flex;justify-content:space-between;align-items:baseline;gap:8px;text-transform:uppercase;margin-bottom:3px;white-space:nowrap}#stat .nm b{font-weight:400;overflow:hidden;text-overflow:ellipsis}#stat .nm span{color:var(--mut);font:600 12px Barlow;letter-spacing:.06em}
+#stat .row{display:grid;grid-template-columns:34px 1fr 28px;align-items:center;gap:6px;margin-top:4px}
+#stat .row em{font:400 9.5px 'Russo One';font-style:normal;letter-spacing:.1em;color:var(--mut)}
+#stat .row u{text-decoration:none;font:400 11px 'Russo One';text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+#stat .sh em{color:#7fe6ff}#stat .hp em{color:#8ff0b0}#stat .bs em{color:#ffd77a}
+.bar{position:relative;height:8px;background:#ffffff17;overflow:hidden;border-radius:2px}
 .bar i{position:absolute;inset:0;transform-origin:left;transition:transform .15s}
 #shB i{background:linear-gradient(90deg,#1e86c9,#7fe6ff);box-shadow:0 0 8px #47d7ff}
-#hpB i{background:linear-gradient(90deg,#2fa65a,#8ff0b0)}#hpB.low i{background:linear-gradient(90deg,#b31a12,#ff6a5a);animation:blink .7s infinite}
-#bsB{height:4px}#bsB i{background:linear-gradient(90deg,#c97a00,#ffd77a)}
+#hpB i{background:linear-gradient(90deg,#2fa65a,#8ff0b0)}#hpB.low i{background:linear-gradient(90deg,#b31a12,#ff6a5a);animation:blink .7s infinite}#stat .hp.low u,#stat .hp.low em{color:#ff6a5a}
+#bsB{height:4px}#bsB i{background:linear-gradient(90deg,#c97a00,#ffd77a)}#stat .bs{margin-top:5px}
 @keyframes blink{50%{opacity:.5}}
-#stat .kit{display:flex;gap:8px;margin-top:6px;font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}.short #stat .kit{font-size:11px;gap:6px;margin-top:4px}.short #stat{padding:5px 10px 6px}#stat .kit b{color:var(--ink)}
+#stat .kit{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:4px;margin-top:7px;padding-top:6px;border-top:1px solid #ffffff14}
+#stat .kit span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#stat .kit svg{width:14px;height:14px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#stat .kit b{font:400 12px 'Russo One';color:var(--ink);font-variant-numeric:tabular-nums}
+.short #stat{padding:5px 12px 6px 9px;width:200px}.short #stat .nm{font-size:12px;margin-bottom:1px}.short #stat .row{margin-top:3px;grid-template-columns:30px 1fr 26px}.short #stat .bar{height:7px}.short #stat #bsB{height:3px}.short #stat .kit{margin-top:5px;padding-top:4px}.short #stat .kit b{font-size:11px}
 #obj{position:absolute;left:50%;top:max(8px,var(--st));transform:translateX(-50%);text-align:center;max-width:46vw;background:#060b16b0;padding:5px 16px;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 100%,0 100%)}
 #obj b{display:block;font:400 clamp(12px,1.5vw,15px) 'Russo One';letter-spacing:.06em;color:var(--am);text-transform:uppercase}#obj span{font-size:13px;color:var(--ink);font-weight:600}
 #topR{position:absolute;right:max(10px,var(--sr));top:max(8px,var(--st));display:flex;gap:7px;align-items:center;pointer-events:auto}
@@ -90,7 +98,7 @@ h1,h2,h3,.rz,.btn,.tabs button,.seg button,.cbtn{font-family:"Russo One",Impact,
 #spd.cruise{color:var(--am)}
 #msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);text-align:center;font:400 clamp(16px,2.6vw,26px) 'Russo One';text-transform:uppercase;letter-spacing:.06em;text-shadow:0 0 14px #000,0 2px 0 #000;opacity:0;transition:opacity .3s;white-space:nowrap}
 #msg.on{opacity:1}#msg small{display:block;font:600 14px Barlow;letter-spacing:0;text-transform:none;color:var(--mut)}
-#sub{position:absolute;left:50%;top:calc(max(8px,var(--st)) + 62px);transform:translateX(-50%);max-width:min(62vw,640px);text-align:center;font:600 15px/1.3 Barlow;color:#fff;background:#060b16cc;border:1px solid #ffbf3c55;padding:6px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none}#sub.on{opacity:1}#sub b{font:400 11px 'Russo One';letter-spacing:.14em;color:var(--am);margin-right:8px}.short #sub{top:calc(max(6px,var(--st)) + 48px);font-size:13px}
+#sub{position:absolute;left:50%;bottom:calc(max(8px,var(--sb)) + 100px);transform:translateX(-50%);max-width:min(62vw,640px);text-align:center;font:600 15px/1.3 Barlow;color:#fff;background:#060b16cc;border:1px solid #ffbf3c55;padding:6px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none}#sub.on{opacity:1}#sub b{font:400 11px 'Russo One';letter-spacing:.14em;color:var(--am);margin-right:8px}.short #sub{bottom:calc(max(6px,var(--sb)) + 104px);font-size:13px;max-width:46vw}.touch #sub{max-width:44vw}
 #feed{position:absolute;right:calc(max(10px,var(--sr)) + clamp(108px,13.5vw,150px));top:calc(max(8px,var(--st)) + 56px);display:flex;flex-direction:column;align-items:flex-end;gap:3px}
 #feed div{font:400 13px 'Russo One';background:#060b16b0;padding:3px 10px;animation:fin .25s ease-out;letter-spacing:.03em}
 #feed div b{color:var(--am)}
@@ -123,10 +131,10 @@ h1,h2,h3,.rz,.btn,.tabs button,.seg button,.cbtn{font-family:"Russo One",Impact,
 #bBoost{right:calc(max(16px,var(--sr)) + clamp(100px,12.4vw,124px));bottom:calc(max(16px,var(--sb)) + 4px);width:clamp(64px,8vw,76px);height:clamp(64px,8vw,76px)}
 #bEvade{right:calc(max(16px,var(--sr)) + 16px);bottom:calc(max(16px,var(--sb)) + clamp(100px,12.4vw,124px));width:clamp(60px,7.4vw,70px);height:clamp(60px,7.4vw,70px)}
 #bRep{right:calc(max(16px,var(--sr)) + clamp(92px,11.4vw,112px));bottom:calc(max(16px,var(--sb)) + clamp(86px,10.6vw,104px));width:52px;height:52px;font-size:9px}
-#bCruise{left:max(16px,var(--sl));top:calc(max(10px,var(--st)) + 96px);width:56px;height:56px;font-size:9px}
+#bCruise{left:max(16px,var(--sl));top:calc(max(10px,var(--st)) + 132px);width:56px;height:56px;font-size:9px}
 #afire{position:absolute;right:calc(max(16px,var(--sr)) + 6px);bottom:calc(max(16px,var(--sb)) + clamp(176px,21.5vw,206px));font:400 10px 'Russo One';letter-spacing:.14em;text-transform:uppercase;color:#ff8a7a;opacity:0;transition:opacity .15s;text-shadow:0 0 6px #000}
 #afire.on{opacity:1}
-.short #bCruise{top:calc(max(8px,var(--st)) + 86px)}
+.short #bCruise{top:calc(max(8px,var(--st)) + 112px)}
 
 /* ---------- panels ---------- */
 .pnl{position:absolute;inset:0;z-index:22;display:flex;align-items:center;justify-content:center;padding:max(10px,var(--st)) max(14px,var(--sr)) max(10px,var(--sb)) max(14px,var(--sl));background:#02040ab0;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
@@ -183,7 +191,7 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
 .short .btn{min-height:42px;font-size:15px}
 .short .mis{padding:6px 10px;gap:3px}.short .mis h3{font-size:13px}.short .mis p{font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.short .grid2{gap:6px}.short .mis .btn.sm{min-height:32px;padding:3px 13px}
 .short .upg{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.short .up{padding:6px 9px;gap:4px}.short .up p{display:none}.short .up h3{font-size:12.5px}.short .up .btn.sm{min-height:32px;font-size:12.5px;padding:3px 10px}
-.short #radar{width:86px}.short #spd{top:calc(max(8px,var(--st)) + 58px);right:calc(max(10px,var(--sr)) + 94px);width:auto}.short #sub{position:absolute;left:50%;top:calc(max(8px,var(--st)) + 62px);transform:translateX(-50%);max-width:min(62vw,640px);text-align:center;font:600 15px/1.3 Barlow;color:#fff;background:#060b16cc;border:1px solid #ffbf3c55;padding:6px 14px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none}#sub.on{opacity:1}#sub b{font:400 11px 'Russo One';letter-spacing:.14em;color:var(--am);margin-right:8px}.short #sub{top:calc(max(6px,var(--st)) + 48px);font-size:13px}
+.short #radar{width:86px}.short #spd{top:calc(max(8px,var(--st)) + 58px);right:calc(max(10px,var(--sr)) + 94px);width:auto}
 #feed{right:calc(max(10px,var(--sr)) + 96px);top:calc(max(8px,var(--st)) + 80px)}
 .short .misg{grid-template-columns:repeat(3,minmax(0,1fr))}.short .misg .mis p{-webkit-line-clamp:3;font-size:12px}.short .misg .pay{font-size:14px}
 .short .tabs button{padding:7px 10px 6px;font-size:13px}.short .chead h2{font-size:17px}.short .mis.act p{-webkit-line-clamp:1}
@@ -195,8 +203,10 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
 <canvas id="ov"></canvas>
 <div id="hud" class="hide">
   <div id="stat"><div class="nm"><b id="shipNm">Striker</b><span id="sysNm">Haven</span></div>
-    <div class="bar" id="shB"><i></i></div><div class="bar" id="hpB"><i></i></div><div class="bar" id="bsB"><i></i></div>
-    <div class="kit"><span>Missiles <b id="kMis">2</b></span><span>Nanobots <b id="kNano">2</b></span><span>Batteries <b id="kBat">2</b></span><span>Cargo <b id="kCar">0</b></span></div></div>
+    <div class="row sh"><em>SHD</em><div class="bar" id="shB"><i></i></div><u id="shV">100</u></div>
+    <div class="row hp"><em>HULL</em><div class="bar" id="hpB"><i></i></div><u id="hpV">100</u></div>
+    <div class="row bs"><em>BST</em><div class="bar" id="bsB"><i></i></div><u></u></div>
+    <div class="kit"><span title="Missiles"><svg viewBox="0 0 24 24"><path d="M5 19l4-4M14 4l6 6-8 8-6-6zM16 2l6 6"/></svg><b id="kMis">2</b></span><span title="Nanobots"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg><b id="kNano">2</b></span><span title="Batteries"><svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg><b id="kBat">2</b></span><span title="Cargo"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg><b id="kCar">0</b></span></div></div>
   <div id="obj"><b id="objT">Free Flight</b><span id="objS"></span></div>
   <div id="topR"><span id="cash">0 cr</span>
     <button class="ib" id="bView" aria-label="Switch view"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>

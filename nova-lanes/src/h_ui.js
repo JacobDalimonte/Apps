@@ -68,7 +68,7 @@ function launch() {
   const st = STN;
   spawnPlayer(st.dock.clone(), st.dock.clone().add(V3(0, 0, 1000)), 70);
   show('hud', true); $('ctl').classList.toggle('off', !IS_TOUCH); setStickHome();
-  setWaypointToMission(); setObj(); sfx('boost', .6, .8); banner('Launch', st.st.name); setTimeout(() => say('launch', true), 700);
+  setWaypointToMission(); setObj(); sfx('boost', .6, .8); banner('Launch', st.st.name); setTimeout(() => { if (!say.intro) { say.intro = 1; say('intro', true) } else say('launch', true) }, 700);
 }
 // shipyard preview (its own little renderer; turns only when dragged)
 let pvR = null, pvS = null, pvC = null, pvM = null, yardIdx = 0, pvRot = .6, pvDrag = null, pvRaf = 0;
@@ -184,7 +184,7 @@ function settingsDlg() {
   <div class="setrow"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"></div>
   <div class="setrow"><span>Steering Sensitivity</span><input type="range" min=".5" max="1.5" step=".05" value="${s.sens}" data-r="sens"></div>
   <div class="setrow"><span>Pitch</span>${seg('invert', ['Normal', 'Inverted'])}</div>
-  <div class="setrow"><span>Co-Pilot (Dennis)</span>${seg('copilot', ['Off', 'On'])}</div>
+  <div class="setrow"><span>Co-Pilot (D.E.N.N.I.S.)</span>${seg('copilot', ['Off', 'On'])}</div>
   <div class="setrow"><span>Camera</span>${seg('view', ['Chase', 'Cockpit'])}</div>
   <div class="setrow"><span>Auto Fire</span>${seg('auto', ['Off', 'On'])}</div>
   <div class="setrow"><span>Aim Assist</span>${seg('aim', ['Off', 'On'])}</div>
@@ -206,7 +206,7 @@ function howDlg() {
 }
 function creditsDlg() {
   dialog('Credits', `<p style="font-size:14px"><b>Nova Lanes</b> is an original game. Gameplay ideas inspired by classic space combat and space trading games.</p>
-  <p class="mut" style="font-size:13px"><b>Ships, turrets:</b> Quaternius Ultimate Spaceships and Turret Pack (quaternius.com), CC0.<br><b>Hull textures:</b> ambientCG MetalPlates013 and Metal032, CC0.<br><b>Sound effects:</b> from the Sonniss GDC game audio bundles (royalty-free): Rescopic Sound, BluezoneCorp, David Dumais, Chupapsound, CB Sounddesign, 344 Audio, Mechanical Wave, InMotionAudio, Justsoundeffects, Doex Studio.<br><b>Co-pilot voice:</b> original lines, voiced with Piper TTS and the LibriTTS voice model (CC BY 4.0).<br><b>Music:</b> Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0. Dreams Become Real, Wallpaper, Meditation Impromptu 01, Chill, Hitman, Volatile Reaction, Cut And Run, Shiny Tech, Cipher, Aurea Carmina.<br><b>Code:</b> three.js (MIT). <b>Fonts:</b> Russo One and Barlow (SIL OFL).</p>`, [['Close', '']]);
+  <p class="mut" style="font-size:13px"><b>Ships, turrets:</b> Quaternius Ultimate Spaceships and Turret Pack (quaternius.com), CC0.<br><b>Hull textures:</b> ambientCG MetalPlates013 and Metal032, CC0.<br><b>Sound effects:</b> from the Sonniss GDC game audio bundles (royalty-free): Rescopic Sound, BluezoneCorp, David Dumais, Chupapsound, CB Sounddesign, 344 Audio, Mechanical Wave, InMotionAudio, Justsoundeffects, Doex Studio.<br><b>Co-pilot voice:</b> original lines, voiced with Piper TTS and the LibriTTS voice model (CC BY 4.0).<br><b>Music:</b> Tanner Helland (github.com/tannerhelland/free-music), CC BY 4.0: Deeper, From Here, Daybreak, Defiance, Syntheticity, Assault on Mist Castle, Cyaron's Gate, Retribution, Destiny, Dark Knight, Now or Never. "Out There" by yd and "Space Music" by mrpoly (OpenGameArt), CC0. Kevin MacLeod (incompetech.com), CC BY 4.0: Cipher, Shiny Tech.<br><b>Code:</b> three.js (MIT). <b>Fonts:</b> Russo One and Barlow (SIL OFL).</p>`, [['Close', '']]);
 }
 $('credits').onclick = () => creditsDlg();
 $('tSet').onclick = () => { sfx('click', .5); settingsDlg() };

@@ -202,8 +202,9 @@ function buildField(f, tint) {
     }
     im.computeBoundingSphere(); WORLD.add(im);
   }
-  const F = { f, rocks }; markRich(F);
-  for (const rk of rocks) { rk.pos = rk.p; rk.r = rk.s; rk.alive = true; rk.isRock = true; rk.name = rk.rich ? 'Ore-Rich Asteroid' : 'Asteroid' }
+  const F = { f, rocks }; markRich(F); markVolatile(F);
+  for (const o of OBST) if (o.rock && o.rock.vol) o.r = o.rock.s * .95;
+  for (const rk of rocks) { rk.pos = rk.p; rk.r = rk.s; rk.alive = true; rk.isRock = true; rk.name = rk.vol ? 'Volatile Asteroid' : rk.rich ? 'Ore-Rich Asteroid' : 'Asteroid' }
   return F;
 }
 
@@ -238,7 +239,7 @@ function buildPlanet(p) {
 
 function clearWorld() {
   WORLD.traverse(o => { if (o.geometry && !(ROCK_GEOS || []).includes(o.geometry) && !o.userData.keepGeo) o.geometry.dispose(); if (o.material && o.material.map && o.material.map.isCanvasTexture && o.material !== ROCK_MAT && !Object.values(MAT).includes(o.material)) o.material.map.dispose() });
-  WORLD.clear(); OBST.length = 0;
+  WORLD.clear(); OBST.length = 0; clearChunks();
 }
 
 function buildSystem(id) {

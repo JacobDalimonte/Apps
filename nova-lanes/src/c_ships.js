@@ -168,7 +168,7 @@ function updBolts(dt) {
     for (let j = 0; j < SHIPS_LIVE.length && !hit; j++) {
       const s = SHIPS_LIVE[j]; if (s.team === b.team || s === b.owner || !s.alive) continue;
       if (b.team !== 0 && s.team === 2 && b.owner && !b.owner.hostileTrd) continue;
-      const t = segSphere(b.p, b.d, step, s.pos, s.r * (s.player ? .8 : 1.15));
+      const t = segSphere(b.p, b.d, step, s.pos, s.r * (s.player ? .8 : b.owner && b.owner.player ? 1.45 : 1.15));
       if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); damageShip(s, b.dmg, b.owner, _v2); hit = true }
     }
     // capital ship parts and station turrets
@@ -229,12 +229,13 @@ function updMissiles(dt) {
       _q1.setFromUnitVectors(fw, _v2); _q2.identity().slerp(_q1, turn); m.quaternion.premultiply(_q2);
       if (m.position.distanceTo(tp) < (t.r || 20) + 4) {
         if (t.pos) damageShip(t, k.dmg, k.owner, m.position); else hitPart(t, k.dmg, k.owner, m.position);
-        boom(m.position, 1.2, false); k.life = 0;
+        boom(m.position, 1.2, false); rockSplash(m.position, 70, k.dmg, k.owner); k.life = 0;
       }
     }
     m.position.addScaledVector(fw, k.v * dt);
+    if (k.life > 0 && k.owner && k.owner.player && missileRock(k)) { boom(m.position, 1.4, true); rockSplash(m.position, 90, k.dmg * 1.6, k.owner); k.life = 0 }
     puff(_v3.copy(m.position).addScaledVector(fw, -1.6), [1, .7, .35], 3.2, .35, 0);
-    if (k.life <= 0) { if (k.life > -1 && !k.done) { } scene.remove(m); MISSILES.splice(i, 1) }
+    if (k.life <= 0) { scene.remove(m); MISSILES.splice(i, 1) }
   }
 }
 
@@ -254,7 +255,7 @@ function damageShip(s, dmg, by, at) {
     // the hit knocks the ship a little
     _q1.setFromEuler(_e1.set(rnd(-.05, .05), rnd(-.05, .05), rnd(-.08, .08))); s.q.multiply(_q1);
     sfx('hull', s.player ? .55 : .3, s.player ? 1 : 1.3, s.player ? null : at, .06);
-    if (s.player) { addTrauma(.1); buzz(10) }
+    if (s.player) { addTrauma(.1); buzz(10); if (left > s.hpMax * .08 && M.random() < .3) say('hit') }
   }
   const IL = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; if (IL.t <= 0) { IL.l.position.copy(at); IL.l.color.set(s.sh > 0 ? 0x66ccff : 0xffa050); IL.l.intensity = 450; IL.l.distance = 140; IL.t = .12 }
   if (s.player) HUDS.dmgFlash = .4;

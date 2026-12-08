@@ -34,6 +34,7 @@ function enterSystem(id, how) {
   if (sys.battle) startBattle(false);
   // traders and patrols bring the lanes to life
   if (!sys.battle) {
+    spawnCaches(id);
     const pts = [...CUR.stations.map(s => s.dock), ...CUR.lanes.flatMap(l => [l.ln.a, l.ln.b]), ...CUR.gates.map(g => g.exit)];
     for (let i = 0; i < 3; i++) { const [t, tx] = pick(FAC.trd.ships); const s = spawnShip({ type: t, tex: tx, fac: 'trd', pos: pick(pts).clone().add(V3(rnd(-300, 300), rnd(-60, 60), rnd(-300, 300))), skill: .3 }); s.route = { pts: pts.slice().sort(() => M.random() - .5), i: 0 }; s.wp = s.route.pts[0]; s.cap = 70 }
     if (id === 'haven' || id === 'veil') for (let i = 0; i < 2; i++) { const [t, tx] = pick(FAC.coal.ships); const c = CUR.stations[0].st.pos; const s = spawnShip({ type: t, tex: tx, fac: 'coal', pos: c.clone().add(V3(rnd(-900, 900), rnd(-100, 100), rnd(-900, 900))), home: c, skill: .55, name: 'Coalition Patrol' }); s.wp = c.clone().add(V3(600, 0, 600)) }

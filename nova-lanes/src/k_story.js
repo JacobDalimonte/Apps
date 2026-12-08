@@ -96,7 +96,7 @@ function updMission2(dt) {
   if (m.kind === 'ace') {
     const p = V3(m.pos.x, m.pos.y, m.pos.z);
     if (!m.spawned && P.pos.distanceTo(p) < 2800) {
-      m.spawned = true; const fac = m.fac || 'pir';
+      m.spawned = true; const fac = m.fac || 'pir'; setTimeout(() => say('ace', true), 1200);
       const ace = spawnShip({ type: fac === 'dom' ? 'insurgent' : 'zenith', tex: fac === 'dom' ? 'insurgent_red' : 'zenith_red', fac, pos: p.clone(), look: P.pos, skill: 1, mul: 2.6 * [.8, 1, 1.15][SAVE.set.diff], name: m.name, bounty: 0 });
       ace.tag = 'ace'; ace.misN = 8; ace.state = 'attack'; ace.tgt = P; ace.isAce = true;
       spawnPack(p.clone().add(V3(200, 0, 0)), 2, fac, 'mis', .7);

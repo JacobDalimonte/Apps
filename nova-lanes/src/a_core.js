@@ -205,9 +205,9 @@ function flybys() {
 // ================= music: follows what you're doing =================
 // calm while cruising and docked, action in combat, epic on trade lanes and jumps
 const MUS = {
-  calm: [['music/dreams-become-real.mp3', 0], ['music/wallpaper.mp3', 0], ['music/meditation-impromptu-01.mp3', 0], ['music/chill.mp3', 0]],
-  combat: [['music/hitman.mp3', 0], ['music/volatile-reaction.mp3', 0], ['music/cut-and-run.mp3', 0], ['music/shiny-tech.mp3', 0], ['music/cipher.mp3', 0]],
-  epic: [['music/aurea-carmina.mp3', 0], ['music/aurea-carmina.mp3', 44], ['music/aurea-carmina.mp3', 96], ['music/aurea-carmina.mp3', 140], ['music/aurea-carmina.mp3', 172]],
+  calm: [['music/out-there.mp3', 0], ['music/deeper.mp3', 0], ['music/from-here.mp3', 0], ['music/daybreak.mp3', 0]],
+  combat: [['music/space-shooter.mp3', 0], ['music/defiance.mp3', 0], ['music/syntheticity.mp3', 0], ['music/assault.mp3', 0], ['music/cyarons-gate.mp3', 0], ['music/retribution.mp3', 0], ['music/cipher.mp3', 0], ['music/shiny-tech.mp3', 0]],
+  epic: [['music/destiny.mp3', 0], ['music/dark-knight.mp3', 0], ['music/now-or-never.mp3', 0]],
 };
 const Music = {
   ch: {}, mood: null, want: 'calm', ready: false,

@@ -39,6 +39,18 @@ function updPlayer(dt) {
   if (P.cruise === 1) { P.cruiseCh += dt; if (P.cruiseCh > 1.4) { P.cruise = 2; say('cruise'); P.cruiseSpd = 480 + SAVE.upg.eng * 25; sfx('whoosh', .55, .8) } }
   if (P.cruise && (IN.fire || P.hitT > 0 || IN.boost)) { P.cruise = 0; if (P.hitT > 0) banner('Cruise Disrupted', '') }
   P.cruiseSpdUse = P.cruise === 2;
+  // aim help: when the target's lead point is near the crosshair, the nose drifts onto it and slows a little (sticky aim)
+  if (SAVE.set.aim && GAME.tgt && !GAME.ap && !window.__bot && !GAME.tgt.isRock && P.cruise !== 2) {
+    const lp = leadPoint(GAME.tgt); _v1.copy(lp).sub(P.pos); const d = _v1.length();
+    if (d < 1700) {
+      _v1.divideScalar(d); const ang = M.acos(M.min(1, fwdOf(P, _v4).dot(_v1)));
+      if (ang < .2) {
+        _v2.copy(_v1).applyQuaternion(_q1.copy(P.q).invert());
+        const k = (DEV === 'mouse' ? .55 : 1) * (1 - ang / .2) * 2.2, sticky = 1 - .25 * (1 - ang / .2);
+        pitch = clamp(pitch * sticky + _v2.y * k * 3, -1, 1); yaw = clamp(yaw * sticky - _v2.x * k * 3, -1, 1);
+      }
+    }
+  }
   const saved = P.cruise; if (P.cruise !== 2) P.cruise = 0;
   fly(P, pitch, yaw, IN.roll, thr, IN.boost && !P.cruiseSpdUse, dt);
   P.cruise = saved;
@@ -51,19 +63,19 @@ function updPlayer(dt) {
   if (tapAt) { let best = null, bd = 70; for (const t of targetables(true)) { const [x, y, on] = proj(t.pos || t.wpos); if (!on) continue; const d = M.hypot(x - tapAt[0], y - tapAt[1]); if (d < bd) { bd = d; best = t } } if (best) { GAME.tgt = best; GAME.tgtAuto = false; sfx('click', .45) } tapAt = null }
   // auto fire: guns open up whenever the target sits in your sights
   P.autoF = false;
-  if (SAVE.set.auto && GAME.tgt && !IN.fire) { const lp = leadPoint(GAME.tgt); _v1.copy(lp).sub(P.pos); const d = _v1.length(); if (d < 1350 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.075)) { IN.fire = true; P.autoF = true } }
+  if (SAVE.set.auto && GAME.tgt && !IN.fire) { const lp = leadPoint(GAME.tgt); _v1.copy(lp).sub(P.pos); const d = _v1.length(); if (d < 1450 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.11)) { IN.fire = true; P.autoF = true } }
   // guns
   fireCd -= dt;
   if (IN.fire && fireCd <= 0 && !GAME.dock) {
     fireCd = P.def.rof; let aim = null;
     const t = GAME.tgt;
-    if (t && SAVE.set.aim) { const lp = leadPoint(t); const fw = fwdOf(P, _v4); _v1.copy(lp).sub(P.pos); const d = _v1.length(); _v1.divideScalar(d); if (fw.dot(_v1) > M.cos(.13) && d < 1600) aim = lp }
+    if (t && SAVE.set.aim) { const lp = leadPoint(t); const fw = fwdOf(P, _v4); _v1.copy(lp).sub(P.pos); const d = _v1.length(); _v1.divideScalar(d); if (fw.dot(_v1) > M.cos(.2) && d < 1800) aim = lp }
     shoot(P, aim);
   }
   // missiles: lock on by keeping the target near the crosshair
   const t = GAME.tgt; let lockable = false;
-  if (t && P.misN > 0) { const tp = t.pos || t.wpos; _v1.copy(tp).sub(P.pos); const d = _v1.length(); if (d < 1900 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.26)) lockable = true }
-  if (lockable) { const was = P.lockT; P.lockT += dt; if (was < 1 && P.lockT >= 1) { say('lock'); sfx('click', .5) } } else P.lockT = 0;
+  if (t && P.misN > 0) { const tp = t.pos || t.wpos; _v1.copy(tp).sub(P.pos); const d = _v1.length(); if (d < 2100 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.36)) lockable = true }
+  if (lockable) { const was = P.lockT; P.lockT = M.min(1.5, P.lockT + dt * 2.4); P.lockGr = .6; if (was < 1 && P.lockT >= 1) { say('lock'); sfx('click', .5) } } else if ((P.lockGr = (P.lockGr || 0) - dt) <= 0 || !t) P.lockT = 0;
   if (PRESS.has('mis')) {
     if (P.misN > 0) { P.misN--; fireMissile(P, P.lockT >= 1 ? t : null); P.lockT = 0 } else sfx('click', .4);
   }
@@ -106,7 +118,8 @@ function leadPoint(t) {
 }
 function targetables(rocks) {
   const out = SHIPS_LIVE.filter(s => s.team === 1 && s.alive);
-  if (rocks && CUR) for (const F of CUR.fields) for (const rk of F.rocks) if (rk.rich && !rk.gone && rk.p.distanceToSquared(PLAYER.pos) < 1600 * 1600) out.push(rk);
+  if (rocks && CUR) for (const F of CUR.fields) { for (const rk of F.rocks) if ((rk.rich || rk.vol) && !rk.gone && rk.p.distanceToSquared(PLAYER.pos) < 1600 * 1600) out.push(rk); }
+  if (rocks) for (const rk of CHUNKS) if (!rk.gone && rk.p.distanceToSquared(PLAYER.pos) < 1200 * 1200) out.push(rk);
   for (const c of CAPS) if (c.team === 1 && c.alive && !c.dying) for (const p of c.parts) if (p.alive && !(p.kind === 'reactor' && capShieldsUp(c))) { capWorld(c, p.off, p.wpos); out.push(p) }
   return out;
 }
@@ -164,7 +177,8 @@ function updHud(dt) {
   HUDS.misWarn = MISSILES.some(k => k.tgt === P && !k.lost) ? 1 : 0;
   $('lock').classList.toggle('hide', !HUDS.misWarn);
   elSh.style.transform = `scaleX(${P.sh / P.shMax})`; elHp.style.transform = `scaleX(${M.max(0, P.hp) / P.hpMax})`; elBs.style.transform = `scaleX(${P.boost})`;
-  $('hpB').classList.toggle('low', P.hp < P.hpMax * .3);
+  const lowHp = P.hp < P.hpMax * .3; $('hpB').classList.toggle('low', lowHp); $('hpB').parentNode.classList.toggle('low', lowHp);
+  $('shV').textContent = M.round(100 * P.sh / P.shMax); $('hpV').textContent = M.max(0, M.round(100 * P.hp / P.hpMax));
   if (hudT <= 0) {
     hudT = .15;
     $('cash').textContent = fmt(SAVE.cash) + ' cr';
@@ -206,12 +220,67 @@ function hintFor(P) {
 // projection helper: returns [x,y,onScreen,behind]
 const _pj = V3();
 function proj(p) { _pj.copy(p).project(cam); const behind = _pj.z > 1; let x = (_pj.x * .5 + .5) * W, y = (-_pj.y * .5 + .5) * H; if (behind) { x = W - x; y = H - y } return [x, y, !behind && x > 0 && x < W && y > 0 && y < H, behind] }
-function edgeArrow(x, y, behind, col, label) {
+function edgeArrow(x, y, behind, col, label, sz = 1, al = 1) {
   const cx = W / 2, cy = H / 2; let dx = x - cx, dy = y - cy; if (behind && M.abs(dx) + M.abs(dy) < 1) dy = 1;
-  const a = M.atan2(dy, dx), mx = W / 2 - 40, my = H / 2 - 40, k = M.min(mx / M.abs(M.cos(a) || 1e-3), my / M.abs(M.sin(a) || 1e-3));
-  const ex = cx + M.cos(a) * k, ey = cy + M.sin(a) * k;
-  oc.save(); oc.translate(ex, ey); oc.rotate(a); oc.fillStyle = col; oc.beginPath(); oc.moveTo(14, 0); oc.lineTo(-6, -9); oc.lineTo(-2, 0); oc.lineTo(-6, 9); oc.closePath(); oc.fill(); oc.restore();
-  if (label) { oc.fillStyle = col; oc.font = '600 12px Barlow'; oc.textAlign = 'center'; oc.fillText(label, ex - M.cos(a) * 26, ey - M.sin(a) * 26 + 4) }
+  // arrows ride an ellipse inside the screen so they stay clear of the corner HUD (status, radar, buttons)
+  const pad = 40 + 6 * sz, a = M.atan2(dy, dx), mx = W / 2 - pad, my = H / 2 - pad - H * .04;
+  const ex = cx + M.cos(a) * mx * .94, ey = cy + M.sin(a) * my * .9;
+  oc.globalAlpha = al; oc.save(); oc.translate(ex, ey); oc.rotate(a); oc.scale(sz, sz); oc.fillStyle = col; oc.beginPath(); oc.moveTo(14, 0); oc.lineTo(-6, -9); oc.lineTo(-2, 0); oc.lineTo(-6, 9); oc.closePath(); oc.fill(); oc.strokeStyle = '#000a'; oc.lineWidth = 1.2 / sz; oc.stroke(); oc.restore();
+  if (label) { oc.fillStyle = col; oc.font = '600 12px Barlow'; oc.textAlign = 'center'; const lx = ex - M.cos(a) * (22 + 8 * sz), ly = ey - M.sin(a) * (22 + 8 * sz) + 4; if (labFree(label, lx, ly)) { oc.strokeStyle = '#000b'; oc.lineWidth = 3; oc.strokeText(label, lx, ly); oc.fillText(label, lx, ly) } }
+  oc.globalAlpha = 1; return a;
+}
+const arrowAngs = [], LABS = [];
+function labFree(txt, x, y) { const w = txt.length * 3.4 + 4; for (const [a, b, c] of LABS) if (M.abs(a - x) < w + c && M.abs(b - y) < 14) return false; LABS.push([x, y, w]); return true }
+function arrowFree(x, y, behind, min) { const a = M.atan2((behind && M.abs(x - W / 2) + M.abs(y - H / 2) < 1) ? 1 : y - H / 2, x - W / 2); for (const b of arrowAngs) { let d = M.abs(a - b); if (d > M.PI) d = TAU - d; if (d < min) return false } arrowAngs.push(a); return true }
+function tagText(txt, x, y, col, al = 1) { if (!labFree(txt, x, y)) return; oc.globalAlpha = al; oc.strokeStyle = '#000b'; oc.lineWidth = 3; oc.strokeText(txt, x, y); oc.fillStyle = col; oc.fillText(txt, x, y); oc.globalAlpha = 1 }
+function podLabel(o) { return o.kind === 'cash' ? `${o.data.v} cr` : o.kind === 'mod' ? o.data.name : COM[o.data.k].n }
+// points of interest, loot and rocks worth shooting
+function drawMarks(P) {
+  oc.font = '600 12px Barlow'; oc.textAlign = 'center';
+  const wp = GAME.wp && GAME.wp.sys === CUR.id ? GAME.wp.pos : null;
+  // stations, gates, lane entries, fields
+  const pois = [];
+  for (const st of CUR.stations) pois.push([st.st.pos, st.st.name, 'st']);
+  for (const g of CUR.gates) pois.push([g.gt.pos, g.gt.name, 'gate']);
+  for (const L of CUR.lanes) { pois.push([L.ln.a, L.ln.name, 'lane']); pois.push([L.ln.b, L.ln.name, 'lane']) }
+  for (const F of CUR.fields) pois.push([F.f.pos, F.f.name, 'field']);
+  let nearLane = null, nl = 1e9; for (const p of pois) if (p[2] === 'lane') { const d = p[0].distanceTo(P.pos); if (d < nl) { nl = d; nearLane = p } }
+  for (const [pos, name, kind] of pois) {
+    if (wp && pos.distanceTo(wp) < 400) continue; const d = pos.distanceTo(P.pos); if (d < (kind === 'field' ? 2600 : 350)) continue;
+    const [x, y, on, bh] = proj(pos); const col = kind === 'field' ? '#c9b48a' : '#7fd8ff';
+    if (on) {
+      oc.strokeStyle = col; oc.globalAlpha = .7; oc.lineWidth = 1.4;
+      if (kind === 'st') { oc.strokeRect(x - 6, y - 6, 12, 12) } else if (kind === 'gate') { oc.beginPath(); oc.arc(x, y, 7, 0, TAU); oc.stroke() } else if (kind === 'lane') { oc.beginPath(); oc.moveTo(x - 7, y + 4); oc.lineTo(x, y - 5); oc.lineTo(x + 7, y + 4); oc.stroke() } else { oc.setLineDash([3, 3]); oc.beginPath(); oc.arc(x, y, 9, 0, TAU); oc.stroke(); oc.setLineDash([]) }
+      if (kind !== 'lane' || (nearLane && pos === nearLane[0]) || d < 4000) tagText(`${name} · ${fmtD(d)}`, x, y - 12, col, .75);
+    } else if ((kind === 'st' || kind === 'gate' || (kind === 'lane' && nearLane && pos === nearLane[0])) && d < 9000 && arrowFree(x, y, bh, .14)) edgeArrow(x, y, bh, col, kind === 'lane' ? 'Lane' : name.replace(' Jump Gate', ' Gate'), .6, .65);
+  }
+  // salvage and loot pods
+  let nearPod = null, np = 1e9, nearC = null, nc = 1e9; const labs = [];
+  for (const o of PODS) {
+    const pp = o.m.position, d = pp.distanceTo(P.pos); if (d > (o.cache ? 6000 : 1600)) continue;
+    const col = o.kind === 'mod' ? RAR[o.data.tier].c : o.kind === 'cash' ? '#ffd34a' : '#9ff2c0';
+    const [x, y, on, bh] = proj(pp);
+    if (on) {
+      const r = o.kind === 'mod' ? 8 : 6; oc.strokeStyle = col; oc.lineWidth = 1.8; oc.globalAlpha = .95;
+      oc.beginPath(); oc.moveTo(x, y - r); oc.lineTo(x + r, y); oc.lineTo(x, y + r); oc.lineTo(x - r, y); oc.closePath(); oc.stroke(); oc.globalAlpha = 1;
+      if ((d < 900 || o.kind === 'mod' || o.cache) && !labs.some(([a, b]) => M.abs(a - x) < 70 && M.abs(b - y) < 16) && labs.push([x, y])) tagText(d < 500 ? podLabel(o) : `${o.cache ? 'Salvage' : o.kind === 'mod' ? podLabel(o) : 'Loot'} · ${fmtD(d)}`, x, y - r - 6, col, .9);
+    } else if (o.cache) { if (d < nc && d < 4500) { nc = d; nearC = [x, y, bh] } } else if (d < np) { np = d; nearPod = [x, y, bh, col, o] }
+  }
+  if (nearC && !nearPod && arrowFree(nearC[0], nearC[1], nearC[2], .12)) edgeArrow(nearC[0], nearC[1], nearC[2], '#9ff2c0', 'Salvage ' + fmtD(nc), .6, .75);
+  if (nearPod && arrowFree(nearPod[0], nearPod[1], nearPod[2], .12)) edgeArrow(nearPod[0], nearPod[1], nearPod[2], nearPod[3], 'Loot ' + fmtD(np), .7);
+  // ore-rich, volatile and broken rocks nearby
+  if (CUR.fields.length || CHUNKS.length) {
+    const check = rk => {
+      if (rk.gone || !(rk.rich || rk.vol)) return; const d = rk.p.distanceTo(P.pos); if (d > 1300 || rk === GAME.tgt) return;
+      const [x, y, on] = proj(rk.p); if (!on) return;
+      const col = rk.vol ? '#ff8a3a' : `rgb(${rk.richC.map(v => M.min(255, v * 255 + 60) | 0)})`, r = clamp(2400 / d * rk.s * .5, 10, 46);
+      oc.strokeStyle = col; oc.lineWidth = 1.5; oc.globalAlpha = .8; oc.setLineDash(rk.vol ? [] : [4, 4]);
+      oc.beginPath(); oc.arc(x, y, r, 0, TAU); oc.stroke(); oc.setLineDash([]); oc.globalAlpha = 1;
+      if (d < 800) tagText(rk.vol ? 'VOLATILE' : 'ORE', x, y - r - 5, col, .9);
+    };
+    for (const F of CUR.fields) { if (F.f.pos.distanceTo(P.pos) > F.f.r + 1500) continue; for (const rk of F.rocks) check(rk) }
+    for (const rk of CHUNKS) check(rk);
+  }
 }
 function drawOverlay() {
   oc.clearRect(0, 0, W, H);
@@ -219,10 +288,15 @@ function drawOverlay() {
   if (HUDS.dmgFlash > 0) { const g = oc.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .8); g.addColorStop(0, 'rgba(255,40,30,0)'); g.addColorStop(1, `rgba(255,40,30,${HUDS.dmgFlash * .45})`); oc.fillStyle = g; oc.fillRect(0, 0, W, H) }
   if (!P.alive || GAME.jump || GAME.dock) return;
   oc.lineWidth = 1.6; oc.font = '600 12px Barlow'; oc.textAlign = 'center';
-  // other ships
+  arrowAngs.length = 0; LABS.length = 0;
+  drawMarks(P);
+  // other ships; hostiles off screen get edge arrows, nearest one labelled
+  let offN = 0, nearOff = null, no = 1e9;
+  for (const s of SHIPS_LIVE) if (s.team === 1 && s.alive && s !== GAME.tgt) { const d = s.pos.distanceTo(P.pos); if (d < no && d < 3000 && !proj(s.pos)[2]) { no = d; nearOff = s } }
   for (const s of SHIPS_LIVE) {
-    if (s.player) continue; const d = s.pos.distanceTo(P.pos); if (d > 3500) continue;
-    const [x, y, on] = proj(s.pos); if (!on) continue;
+    if (s.player || !s.alive) continue; const d = s.pos.distanceTo(P.pos); if (d > 3500) continue;
+    const [x, y, on, bh] = proj(s.pos);
+    if (!on) { if (s.team === 1 && s !== GAME.tgt && d < 3000) { if (offN < 10 && (s === nearOff || arrowFree(x, y, bh, .09))) { offN++; edgeArrow(x, y, bh, '#ff5a4a', s === nearOff ? fmtD(d) : null, s === nearOff ? .75 : .55, .9) } } else if (s.tag === 'convoy' && s !== GAME.tgt) edgeArrow(x, y, bh, '#5fe0ff', 'Convoy', .7); continue }
     const col = s.team === 1 ? '#ff5a4a' : s.team === 2 ? '#d8dee6' : '#5fe0ff';
     const r = clamp(2400 / d * s.r * .5, 6, 40);
     oc.strokeStyle = col; oc.globalAlpha = .85;

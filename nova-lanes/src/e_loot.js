@@ -36,13 +36,14 @@ const podMat = new THREE.MeshStandardMaterial({ color: 0x8a96a8, metalness: .8, 
 const bandMats = {};
 function bandMat(c) { const k = c.join(); return bandMats[k] || (bandMats[k] = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]).multiplyScalar(2), toneMapped: false })) }
 function dropPod(p, kind, data) {
-  if (PODS.length > 50) { const o = PODS.shift(); scene.remove(o.m) }
+  if (PODS.length > 60) { const i = PODS.findIndex(o => !o.cache); if (i >= 0) { scene.remove(PODS[i].m); PODS.splice(i, 1) } }
   const c = kind === 'mod' ? RAR[data.tier].v : kind === 'cash' ? [1, .85, .25] : COM[data.k].c;
   const g = new THREE.Group(); const body = new THREE.Mesh(podGeo, podMat); g.add(body);
   for (const y of [-.7, .7]) { const b = new THREE.Mesh(bandGeo, bandMat(c)); b.rotation.x = M.PI / 2; b.position.y = y; g.add(b) }
   g.scale.setScalar(kind === 'mod' ? 1.5 : 1.1); g.position.copy(p).add(_v1.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)));
   scene.add(g);
-  PODS.push({ m: g, kind, data, c, v: V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(rnd(4, 14)), spin: V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), life: 120, pull: false });
+  const o = { m: g, kind, data, c, v: V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(rnd(4, 14)), spin: V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), life: 120, pull: false };
+  PODS.push(o); return o;
 }
 function lootFor(s) {
   const fac = s.fac, n = fac === 'dom' ? 2 : 1 + (M.random() < .5 ? 1 : 0);
@@ -104,26 +105,25 @@ function collect(o) {
   save();
 }
 function applyMods() { if (!PLAYER) return; const st = playerStats(); const f = PLAYER.hp / PLAYER.hpMax; PLAYER.shMax = st.sh; PLAYER.hpMax = st.hp; PLAYER.hp = M.min(st.hp, st.hp * f) }
+// salvage caches: wreckage left drifting around each system, worth a detour
+function spawnCaches(id) {
+  const pts = [];
+  for (const F of CUR.fields) for (let i = 0; i < 2; i++) { const a = rnd(0, TAU); pts.push(F.f.pos.clone().add(V3(M.cos(a) * F.f.r * rnd(.3, .9), rnd(-80, 80), M.sin(a) * F.f.r * rnd(.3, .9)))) }
+  for (const L of CUR.lanes) { const p = L.ln.a.clone().lerp(L.ln.b, rnd(.3, .7)); pts.push(p.add(V3(rnd(-1, 1), 0, rnd(-1, 1)).normalize().multiplyScalar(rnd(700, 1400)))) }
+  for (const g of CUR.gates) pts.push(g.exit.clone().add(V3(rnd(-900, 900), rnd(-120, 120), rnd(-900, 900))));
+  const tbl = ['scrap', 'scrap', 'alloy', 'parts', 'arms', 'data'];
+  for (const p of pts.sort(() => M.random() - .5).slice(0, 4)) {
+    const n = 2 + (M.random() < .5 ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const roll = M.random(), o = roll < .14 ? dropPod(p, 'mod', rollMod(.2)) : roll < .4 ? dropPod(p, 'cash', { v: M.round(rnd(150, 400) / 10) * 10 }) : dropPod(p, 'com', { k: pick(tbl), q: 2 + M.floor(M.random() * 3) });
+      o.cache = true; o.life = 1e9; o.v.multiplyScalar(.15); o.m.scale.multiplyScalar(1.4);
+    }
+  }
+}
 function clearPods() { for (const o of PODS) scene.remove(o.m); PODS.length = 0 }
 
 // ----- mining: shoot asteroids; ore-rich rocks glow and drop the good stuff -----
 const ORE = { 'Kessler Belt': ['iron', 'iron', 'nio'], 'Ember Field': ['nio', 'gold', 'iron'], 'Slag Drift': ['iron', 'gold'], 'Shroud Rocks': ['nio', 'crys', 'crys'], 'Debris Field': ['scrap', 'alloy'] };
-function rockHit(o, dmg, by, at) {
-  const rk = o.rock; if (!rk || rk.gone) return;
-  sparks(at, rk.rich ? rk.richC : [1, .8, .55], 6); puff(at, [.35, .3, .26], 4, .8, 6);
-  if (!by || !by.player) return;
-  rk.hp = (rk.hp ?? rk.s * (rk.rich ? 5 : 3.2)) - dmg;
-  if (rk.hp > 0) { if (M.random() < .25) sfx('hull', .3, .6, at, .1); return }
-  rk.gone = true; rk.alive = false; o.r = 0;
-  _m1.compose(rk.p, rk.q, _v1.set(0, 0, 0)); rk.im.setMatrixAt(rk.i, _m1); rk.im.instanceMatrix.needsUpdate = true;
-  for (let i = 0; i < 26; i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(10, 40)); emit(rk.p, _v2, rnd(1, 2.4), rnd(4, 9) * rk.s / 30, rnd(10, 18) * rk.s / 30, [.4, .34, .28], .6, .6) }
-  sparks(rk.p, [1, .8, .5], 20); sfx('crash', .6, .7, rk.p);
-  const tbl = ORE[rk.field] || ['iron'], n = M.max(1, M.round(rk.s / 18)) + (rk.rich ? 2 : 0);
-  for (let i = 0; i < n; i++) { const k = rk.rich && M.random() < .6 ? tbl[tbl.length - 1] : pick(tbl); dropPod(rk.p, 'com', { k, q: 1 + M.floor(M.random() * (rk.rich ? 4 : 2)) }) }
-  if (rk.rich && M.random() < .12) dropPod(rk.p, 'mod', rollMod(.1));
-  if (rk === GAME.tgt) GAME.tgt = null;
-  say('mine'); gainXP(rk.rich ? 30 : 15);
-}
 function markRich(F) { // ~15% of rocks carry glowing ore veins
   const tbl = ORE[F.f.name] || ['iron'], rc = COM[tbl[tbl.length - 1]].c;
   for (const rk of F.rocks) { rk.field = F.f.name; if (M.random() < .15) { rk.rich = true; rk.richC = rc; rk.im.setColorAt(rk.i, new THREE.Color(rc[0] * 1.6 + .4, rc[1] * 1.6 + .4, rc[2] * 1.6 + .4)) } else rk.im.setColorAt(rk.i, new THREE.Color(1, 1, 1)) }
