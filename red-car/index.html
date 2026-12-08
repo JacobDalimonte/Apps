@@ -1305,7 +1305,7 @@ function init3D(){
     for(const it of items)if(it.z>-0.2)list.push({it,wx:it.lane*LW,wz:-(it.z*U+3)});
     list.sort((a,b)=>a.wz-b.wz);
     for(const t of list){const g=proj(t.wx,0,t.wz);if(g.d<0.5)continue;
-      if(t.d){const ds=g.ppm*1.65;ctx.globalAlpha=Math.max(0,Math.min(1,(140-g.d)/45));ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(g.x,g.y,ds*0.7,ds*0.16,0,0,7);ctx.fill();drawItem(t.d.k,g.x,g.y-ds*0.75,ds,clock*1.1+t.d.h*9);}
+      if(t.d){const ds=g.ppm*1.15;ctx.globalAlpha=Math.max(0,Math.min(1,(140-g.d)/45));ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(g.x,g.y,ds*0.7,ds*0.16,0,0,7);ctx.fill();drawItem(t.d.k,g.x,g.y-ds*0.75,ds,clock*1.1+t.d.h*9);}
       else{const it=t.it,s=g.ppm*1.02,c=proj(t.wx,1.26,t.wz);ctx.globalAlpha=Math.max(0,Math.min(1,(140-g.d)/45));it.sx=c.x;it.sy=c.y;it.ss=s;
         ctx.save();ctx.globalAlpha*=N?0.1:0.16;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(g.x,g.y,s*1.4,s*0.3,0,0,7);ctx.fill();ctx.restore();
         if(N){ctx.save();ctx.globalAlpha*=0.25;ctx.fillStyle=COLORS[it.kind];ctx.beginPath();ctx.arc(c.x,c.y,s*1.06,0,7);ctx.fill();ctx.restore();}
@@ -1460,7 +1460,7 @@ function view(){
   {const key=W+'x'+H+(night?'n':'d');if(hoodKey!==key){hoodKey=key;hoodTopPx=bakeHood(hoodTop,night);}ctx.drawImage(hoodC,0,hoodTopPx,W,H-hoodTopPx);}
   if(on){const g=ctx.createLinearGradient(0,H,0,H*0.82);g.addColorStop(0,ambCol);g.addColorStop(1,'rgba(0,0,0,0)');ctx.save();ctx.globalAlpha=night?0.35:0.18;ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.fillRect(0,H*0.82,W,H*0.18);ctx.restore();}
   ctx.save();ctx.globalCompositeOperation='lighter';
-  for(const[id,x]of[['turnL',0],['turnR',W]])if(isL(id)){const g=ctx.createRadialGradient(x,H,0,x,H,W*0.3);g.addColorStop(0,'rgba(255,150,30,.75)');g.addColorStop(1,'rgba(255,150,30,0)');ctx.fillStyle=g;ctx.fillRect(x?W*0.7:0,H-W*0.3,W*0.3,W*0.3);}
+  for(const[id,x]of[['turnL',0],['turnR',W]])if(isL(id)){const g=ctx.createRadialGradient(x,H,0,x,H,W*0.16);g.addColorStop(0,'rgba(255,150,30,.3)');g.addColorStop(1,'rgba(255,150,30,0)');ctx.fillStyle=g;ctx.fillRect(x?W*0.84:0,H-W*0.16,W*0.16,W*0.16);}
   ctx.restore();
   drawGlass(hoodTop);
   /* dash top with the hooded gauge binnacle, drawn here so the bobblehead can sit on it */
