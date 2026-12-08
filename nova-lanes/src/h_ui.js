@@ -18,7 +18,7 @@ function openStation(st, intro) {
   if (PLAYER) { PLAYER.alive && removeShip(PLAYER); PLAYER = null }
   dockMission(st.st.id);
   MIS_LIST = genMissions(st.st.id);
-  save(); Music.set('calm'); GAME.mood = 'calm';
+  save(); Music.set('hangar'); GAME.mood = 'calm';
   $('stNm').textContent = st.st.name; $('stSys').textContent = SYS[CUR.id].name + ' System';
   show('hud', false); $('ctl').classList.add('off'); show('station', false); $('station').classList.add('side');
   stTab = 'mis'; hangarOpen(intro); if (!intro) hangarUI(true);

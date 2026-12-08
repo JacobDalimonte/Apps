@@ -21,3 +21,8 @@ D.E.N.N.I.S.'s lines are original writing for this game, voiced with Piper TTS (
 
 ## Code And Fonts
 three.js (MIT, lib/THREE-LICENSE.txt). Russo One and Barlow (SIL Open Font License 1.1).
+
+## Hangar
+- Sci-Fi Modular MegaKit by Quaternius (quaternius.com), CC0
+- Warehouse HDRI (pmndrs drei-assets / Poly Haven), CC0
+- Hangar ambience mixed from Jacob's CC0 sound effect library

@@ -4,7 +4,7 @@ function updMood(dt) {
   if (!Music.ready) return;
   let want = 'calm';
   if (GAME.mode === 'title') want = 'calm';
-  else if (GAME.docked) want = 'calm';
+  else if (GAME.docked) want = GAME.hangar ? 'hangar' : 'calm';
   else {
     const P = PLAYER;
     let fight = false;
@@ -120,7 +120,7 @@ async function boot() {
     await Promise.all([loadTex('plates_c', true, true), loadTex('plates_n', false, true), loadTex('plates_r', false, true), loadTex('metal_c', true, true), loadTex('metal_n', false, true)]);
     for (const k of ['plates_c', 'plates_n', 'plates_r']) TEX[k].repeat.set(6, 3);
     T.textContent = 'Loading ships…';
-    const mods = ['Striker', 'Bob', 'Dispatcher', 'Challenger', 'Spitfire', 'Executioner', 'Omen', 'Pancake', 'Zenith', 'Insurgent', 'Imperial'].map(k => 'ship_' + k).concat(['turret_Laser_Quad', 'turret_Laser_Doble']);
+    const mods = ['Striker', 'Bob', 'Dispatcher', 'Challenger', 'Spitfire', 'Executioner', 'Omen', 'Pancake', 'Zenith', 'Insurgent', 'Imperial'].map(k => 'ship_' + k).concat(['turret_Laser_Quad', 'turret_Laser_Doble', 'hangar_kit']);
     n = 0; await Promise.all(mods.map(k => loadModel(k).then(g => { MODELS[k] = g.scene; setP(.35 + ++n / mods.length * .3) })));
     for (const k of ['turret_Laser_Quad', 'turret_Laser_Doble']) MODELS[k].traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.metalness = .7; o.material.roughness = .4 } });
     T.textContent = 'Loading sound…';
@@ -135,7 +135,11 @@ async function boot() {
     // warm up effect shaders so the first hit and kill don't hitch
     for (const e of SHB) { e.m.visible = true; e.m.position.copy(cam.position).add(V3(0, 0, -50)); e.m.scale.setScalar(.01) } shockwave(cam.position.clone().add(V3(0, 0, -60)), .01, [1, 1, 1]);
     renderer.compile(scene, cam); for (const e of SHB) e.m.visible = false;
-    try { buildHangar(); hgSetShip(SAVE.ship); HG.S.environment = scene.environment; renderer.compile(HG.S, HG.C) } catch (e) { console.warn(e) }
+    try { // hangar image-based lighting: the CC0 'warehouse' HDRI (pmndrs/assets)
+      const ej = await (await fetch('models/env_warehouse.json')).json(), eb = Uint8Array.from(atob(ej.exr), c => c.charCodeAt(0));
+      const et = await new EXRLoader().loadAsync(URL.createObjectURL(new Blob([eb]))); et.mapping = THREE.EquirectangularReflectionMapping; HG_ENV = pmrem.fromEquirectangular(et).texture; et.dispose();
+    } catch (e) { console.warn('hangar env', e) }
+    try { buildHangar(); hgSetShip(SAVE.ship); HG.S.environment = HG_ENV || scene.environment; renderer.compile(HG.S, HG.C) } catch (e) { console.warn(e) }
     setP(1);
   } catch (e) { console.error(e); T.textContent = 'Something failed to load. Check your connection and reload. (' + (e && e.message || e) + ')'; return }
   requestAnimationFrame(t => { last = t; frame(t) });

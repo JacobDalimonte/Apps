@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -207,16 +208,18 @@ function flybys() {
 const MUS = {
   calm: [['music/out-there.mp3', 0], ['music/deeper.mp3', 0], ['music/from-here.mp3', 0], ['music/daybreak.mp3', 0]],
   combat: [['music/space-shooter.mp3', 0], ['music/defiance.mp3', 0], ['music/syntheticity.mp3', 0], ['music/assault.mp3', 0], ['music/cyarons-gate.mp3', 0], ['music/retribution.mp3', 0], ['music/cipher.mp3', 0], ['music/shiny-tech.mp3', 0]],
+  hangar: [['music/hangar-ambience.mp3', 0]], // recorded bay ambience (hum, drone, distant machinery) from the pro SFX libraries
   epic: [['music/destiny.mp3', 0], ['music/dark-knight.mp3', 0], ['music/now-or-never.mp3', 0]],
 };
 const Music = {
   ch: {}, mood: null, want: 'calm', ready: false,
   init() {
     if (this.ready || !AC) return; this.ready = true;
-    for (const m of ['calm', 'combat', 'epic']) {
+    for (const m of ['calm', 'combat', 'epic', 'hangar']) {
       const el = new Audio(); el.preload = 'none'; el.crossOrigin = 'anonymous'; el.playsInline = true; el.setAttribute('playsinline', '');
       let g = null; try { const src = AC.createMediaElementSource(el); g = AC.createGain(); g.gain.value = 0; src.connect(g); g.connect(MUSG) } catch (e) { }
       const c = { el, g, i: M.floor(M.random() * MUS[m].length), on: false, loaded: false };
+      if (m === 'hangar') el.loop = true;
       el.addEventListener('ended', () => { c.i = (c.i + 1) % MUS[m].length; c.loaded = false; if (c.on) this.start(m, c, true) });
       this.ch[m] = c;
     }
