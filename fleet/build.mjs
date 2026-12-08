@@ -103,7 +103,7 @@ function mergeWheelPieces(doc) {
 
 const vcount = (prims) => prims.reduce((s, [, p]) => s + p.getAttribute('POSITION').getCount(), 0);
 
-async function simplifyTo(doc, prims, target) { if (process.env.NOSIMP) return;
+async function simplifyTo(doc, prims, target, err = 0.008) { if (process.env.NOSIMP) return;
   // shrink a group of primitives towards a vertex target; seams and open edges stay put
   for (let tries = 0; tries < 4; tries++) {
     const now = vcount(prims); if (now <= target * 1.05) return;
@@ -111,11 +111,11 @@ async function simplifyTo(doc, prims, target) { if (process.env.NOSIMP) return;
     for (const [, p] of prims) {
       const n = p.getAttribute('POSITION').getCount(); if (n < 400) continue;
       const tmp = new Document(); // simplify() works per document; run it on this primitive only
-      await simplifyPrim(doc, p, ratio);
+      await simplifyPrim(doc, p, ratio, err);
     }
   }
 }
-async function simplifyPrim(doc, prim, ratio) {
+async function simplifyPrim(doc, prim, ratio, err = 0.008) {
   const pos = prim.getAttribute('POSITION'), idx = prim.getIndices(); if (!idx) return;
   const P = new Float32Array(pos.getCount() * 3); { const e = [0, 0, 0]; for (let i = 0; i < pos.getCount(); i++) { pos.getElement(i, e); P.set(e, i * 3); } }
   const I = new Uint32Array(idx.getArray());
@@ -124,8 +124,11 @@ async function simplifyPrim(doc, prim, ratio) {
   const nrm = prim.getAttribute('NORMAL'), uv = prim.getAttribute('TEXCOORD_0'), nv = pos.getCount();
   const A = new Float32Array(nv * 5), e = [0, 0, 0];
   for (let i = 0; i < nv; i++) { if (nrm) { nrm.getElement(i, e); A[i*5] = e[0]; A[i*5+1] = e[1]; A[i*5+2] = e[2]; } if (uv) { uv.getElement(i, e); A[i*5+3] = e[0]; A[i*5+4] = e[1]; } }
-  const [out] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, A, 5, [1, 1, 1, 12, 12], null, tgt, 0.008, []);
-  if (out.length >= I.length) return;
+  let [out] = MeshoptSimplifier.simplifyWithAttributes(I, P, 3, A, 5, [1, 1, 1, 12, 12], null, tgt, err, []);
+  let out2 = out;
+  if (err >= 0.03 && out.length > tgt * 1.3) out2 = MeshoptSimplifier.simplifySloppy(I, P, 3, null, tgt, err)[0];   // wheels only: dense tyres with tiny seams
+  if (out2.length >= I.length || !out2.length) return;
+  out = out2;
   // drop vertices no longer referenced
   const remap = new Int32Array(pos.getCount()).fill(-1); let n = 0; for (const i of out) if (remap[i] < 0) remap[i] = n++;
   for (const s of prim.listSemantics()) { const a = prim.getAttribute(s), k = a.getElementSize(), src = new Array(k), dst = new Float32Array(n * k);
@@ -151,7 +154,7 @@ for (const id of ids) {
   if (!LAYERED.has(id) && vcount(paint) > (PAINT_KEEP[id] || PAINT_MAX)) await simplifyTo(doc, paint, PAINT_KEEP[id] || PAINT_MAX);
   if (!LAYERED.has(id) && vcount(body) > BODY_MAX) await simplifyTo(doc, rest, Math.max(2500, BODY_MAX + (PAINT_KEEP[id] ? 4000 : 0) - vcount(paint)));
   const wn = new Map(); for (const [n, p] of wheels) { let w = n; while (w.getParentNode && w.getParentNode() && WHEELNODE.test(w.getParentNode().getName())) w = w.getParentNode(); (wn.get(w) || wn.set(w, []).get(w)).push([n, p]); }
-  for (const list of wn.values()) if (vcount(list) > WHEEL_MAX) await simplifyTo(doc, list, WHEEL_MAX);
+  for (const list of wn.values()) if (vcount(list) > WHEEL_MAX) await simplifyTo(doc, list, WHEEL_MAX, 0.03);
   // textures: cap the size, keep webp
   await doc.transform(prune({keepAttributes: true, keepLeaves: true}), textureCompress({encoder: sharp, targetFormat: 'webp', resize: [TEX, TEX], quality: 82}));
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({method: EXTMeshoptCompression.EncoderMethod.QUANTIZE});
@@ -159,7 +162,12 @@ for (const id of ids) {
   const after = root.listMeshes().reduce((s, m) => s + m.listPrimitives().reduce((t, p) => t + p.getAttribute('POSITION').getCount(), 0), 0);
   const draws = root.listMeshes().reduce((s, m) => s + m.listPrimitives().length, 0);
   // write as glTF JSON with one embedded buffer, like the game expects
-  const {json, resources} = await io.writeJSON(doc, {format: 0});
+  let out;
+  try { out = await io.writeJSON(doc, {format: 0}); }
+  catch (e) { // some imported meshes trip the meshopt writer: fall back to plain quantized buffers
+    doc.getRoot().listExtensionsUsed().find(x => x.extensionName === 'EXT_meshopt_compression')?.dispose();
+    out = await io.writeJSON(doc, {format: 0}); }
+  const {json, resources} = out;
   for (const b of json.buffers || []) { const r = resources[b.uri]; if (r) b.uri = 'data:application/octet-stream;base64,' + Buffer.from(r).toString('base64'); }
   for (const im of json.images || []) { const r = im.uri && resources[im.uri]; if (r) { im.uri = 'data:' + (im.mimeType || 'image/webp') + ';base64,' + Buffer.from(r).toString('base64'); } }
   fs.writeFileSync(path.join(OUT, id + '.json'), JSON.stringify(json));

@@ -485,6 +485,33 @@ const NEWC2=[
  ['dz_lct07',"LCT 3000 '07",'Box Truck','emergency','A newer box truck with a bigger engine.',{mass:5500,tq:780,rpmMax:3800}],
  ['m_silvev','Volt Trail RST','Electric Pickup','pickup','A big electric crew-cab pickup with four-wheel steering and a giant battery.',{pt:'ev',drv:'A',tq:1000,mass:3900,drag:.66,soft:.75}]];
 const PERF2={"m_civic":[64.5,7.2],"m_mmc":[57.3,6.8],"m_model3":[77.0,5.1],"m_models":[90.9,3.3],"m_ioniq":[75.4,4.9],"m_tucson":[58.1,8.4],"m_evoque":[64.4,7.3],"m_charger":[81.4,4.9],"m_ambul":[41.9,12.4],"m_s5":[82.9,4.6],"m_rs6":[89.2,3.6],"m_ttc":[74.4,4.0],"m_hellcat":[92.3,4.7],"m_z":[85.1,4.5],"m_z06":[100.0,4.2],"m_mclgt":[98.9,3.7],"m_emira":[79.1,4.2],"m_goblin":[96.5,4.3],"m_cc850":[83.0,4.3],"m_jesko":[122.0,4.0],"dz_kiri94":[59.8,8.4],"dz_kiri86":[54.5,7.3],"dz_kiri10":[56.2,8.0],"dz_milano":[52.4,8.2],"dz_compact":[48.5,9.1],"dz_sigil":[63.2,7.2],"dz_asti":[60.0,4.5],"dz_fairlt":[70.1,6.2],"dz_fairsw":[66.0,7.3],"dz_illinois":[73.1,5.2],"dz_tiara":[67.7,4.8],"dz_hazer":[72.5,5.1],"dz_thunder":[75.2,4.0],"dz_phoenix":[81.4,4.5],"dz_duke":[80.5,4.6],"dz_hotrod":[85.8,4.5],"dz_cheetah":[94.9,4.1],"dz_saba":[100.3,4.1],"dz_conquer":[52.6,8.2],"dz_lightbody":[60.0,7.6],"dz_urban":[69.2,6.1],"dz_shvan":[56.9,8.4],"dz_lct95":[38.6,15.3],"dz_lct07":[38.5,13.9]};
+// ---- more base-fleet cars (Daniel Zhabotinsky, CC BY 4.0, see credits)
+const NEWC3=[
+ ['dz_ace',"Ace '11",'Hatchback','compact','A modern five-door hatch. Light, cheap and fun to throw around.',{tq:190,mass:1150}],
+ ['dz_lasley',"Lasley '67",'Mini','compact','A tiny sixties city car. Tiny wheels, big grin.',{mass:700,tq:95,cyl:4}],
+ ['dz_negotiator',"Negotiator '80",'Sedan','sedan','A big square eighties sedan with a lazy V8.',{drv:'R',cyl:8,tq:390,mass:1700}],
+ ['dz_trinity',"Trinity '03",'Luxury Sedan','sedan','A sharp-edged luxury sedan with a strong V8.',{drv:'R',cyl:8,tq:450,mass:1750}],
+ ['dz_tozzo',"Tozzo '98 Tuned",'Tuned Sedan','sports','A tuned compact sports sedan with a body kit and a wing.',{tq:320,cyl:6,mass:1350}],
+ ['dz_libeccio',"Libeccio V6 '91",'Sports Coupe','sports','A wedge-shaped Italian V6 coupe.',{tq:300,cyl:6,mass:1300}],
+ ['dz_exterminator',"Exterminator '00",'Sports Coupe','sports','A loud V8 coupe with a tall wing.',{tq:480,cyl:8,mass:1500}],
+ ['dz_gallo',"Gallo '99",'JDM Sports Coupe','sports','A twin-turbo all-wheel-drive Japanese legend.',{drv:'A',turbo:1,cyl:6,tq:450,mass:1550,grip:1.18}],
+ ['dz_nfr',"NFR '90",'Sports Car','super','A mid-engine nineties sports car. Light and precise.',{eng:'R',drv:'R',cyl:6,tq:330,mass:1370}],
+ ['dz_apx',"APX '70",'Mid-Engine Coupe','super','A low seventies wedge with a V8 behind the seats.',{eng:'R',drv:'R',cyl:8,tq:520,mass:1420}],
+ ['dz_maureen',"Maureen '67",'Race Coupe','super','A sixties endurance racer. Barely taller than your knee.',{eng:'R',drv:'R',cyl:8,tq:500,mass:1050,grip:1.25,df:.6}],
+ ['dz_duntov',"Duntov '57",'Classic Roadster','roadster','A fifties roadster with chrome everywhere.',{cyl:8,tq:400,mass:1350}],
+ ['dz_lolita',"Lolita '91",'Roadster','roadster','A light little roadster with pop-up headlights.',{cyl:4,tq:180,mass:1000}],
+ ['dz_roadster',"Roadster '00",'Roadster','roadster','A modern two-seat roadster with a punchy turbo four.',{cyl:4,turbo:1,tq:300,mass:1100}],
+ ['dz_palomino',"Palomino Special '67",'Muscle Car','muscle','A sixties pony car with a big V8.',{tq:560}],
+ ['dz_doutrive',"Doutrive '78",'Coupe Utility','muscle','Half coupe, half pickup. Built for the derby.',{tq:480,mass:1700}],
+ ['dz_urban10',"Urban '10",'Crossover','suv','A modern family crossover.',{tq:360,mass:1750}],
+ ['dz_bokaroo',"Bokaroo '67",'Classic 4x4','suv','A boxy sixties four-by-four. Goes anywhere, slowly.',{tq:330,mass:1900}],
+ ['dz_eugene',"Eugene MK6 '65",'Utility 4x4','suv','A long-wheelbase sixties utility truck.',{tq:380,mass:2100}],
+ ['dz_rancher',"Rancher '80 Lifted",'Lifted Pickup','pickup','A lifted eighties pickup on tall tires.',{tq:520,susp:.46}],
+ ['dz_flatbed',"Lightbody '90 Flatbed",'Flatbed Truck','pickup','A medium-duty flatbed with a diesel.',{mass:4200,tq:900,rpmMax:4200,rpmPk:2200}],
+ ['dz_towtruck',"Lightbody '90 Tow Truck",'Tow Truck','pickup','A tow truck with a boom on the back.',{mass:4600,tq:900,rpmMax:4200,rpmPk:2200}],
+ ['dz_traveller',"Shvan '92 Traveller",'Camper Van','van','A camper van with a roof rack and a bull bar.',{mass:2600}],
+ ['dz_md84',"MD '84 Armored",'Armored Truck','emergency','An armoured cash truck. Very heavy, very hard to stop.',{mass:7500,tq:1100,rpmMax:3800}]];
+for(const[model,name,kind,cl,blurb,o]of NEWC3)NEWC2.push([model,name,kind,cl,blurb,o]);
 for(const[model,name,kind,cl,blurb,o]of NEWC2)CARS.push(Object.assign({model,name,kind,price:0,blurb,flat:1,eng:'F',fresh:1},CT[cl],o));
 
 // measured in the game: top speed (m/s) and 0-100 km/h (s), stock, gas
@@ -493,7 +520,7 @@ const PERF=[[51.1,9.1],[61.8,6.9],[58.0,7.4],[79.2,4.6],[95.0,3.0],[74.4,3.7],[9
 const HPof=c=>c.tq*c.rpmPk/7127,FIT=(()=>{const kv=[],kt=[];for(const c of CARS)if(c.vmax&&c.t100<30){kv.push(c.vmax/M.cbrt(HPof(c)/c.drag));kt.push(c.t100/(c.mass/HPof(c)))}const md=a=>a.sort((x,y)=>x-y)[a.length>>1];return{kv:md(kv),kt:md(kt)}})();
 for(const c of CARS)if(!c.vmax){c.vmax=FIT.kv*M.cbrt(HPof(c)/c.drag);const top=c.rpmMax/(c.gears[c.gears.length-1]*c.fd)*TAU*.36/60;if(!c.pt)c.vmax=M.min(c.vmax,top);c.t100=M.max(2.2,FIT.kt*c.mass/HPof(c)*(c.drv==='A'?.85:1)*(c.pt==='ev'?.7:1))}
 // low-poly cars left the game (only the detailed base fleet ships): old saves get a fleet car of the same kind
-{const FLEET=new Set(["dz_asti", "dz_cheetah", "dz_compact", "dz_conquer", "dz_duke", "dz_fairlt", "dz_fairsw", "dz_hazer", "dz_hotrod", "dz_illinois", "dz_kiri10", "dz_kiri86", "dz_kiri94", "dz_lct07", "dz_lct95", "dz_lightbody", "dz_milano", "dz_phoenix", "dz_saba", "dz_shvan", "dz_sigil", "dz_thunder", "dz_tiara", "dz_urban", "m_goblin", "m_mmc"]),SUB={compact:'dz_kiri10',sedan:'dz_kiri94',sports:'dz_tiara',roadster:'dz_hazer',super:'dz_saba',muscle:'dz_duke',police:'dz_urban',suv:'dz_urban',pickup:'dz_conquer',van:'dz_shvan',limo:'dz_illinois',monster:'dz_lightbody',emergency:'dz_lct07',bus:'dz_lct07',semi:'dz_lct07',rig:'dz_lct07'};
+{const FLEET=new Set(["dz_ace", "dz_apx", "dz_asti", "dz_bokaroo", "dz_cheetah", "dz_compact", "dz_conquer", "dz_doutrive", "dz_duke", "dz_duntov", "dz_eugene", "dz_exterminator", "dz_fairlt", "dz_fairsw", "dz_flatbed", "dz_gallo", "dz_hazer", "dz_hotrod", "dz_illinois", "dz_kiri10", "dz_kiri86", "dz_kiri94", "dz_lasley", "dz_lct07", "dz_lct95", "dz_libeccio", "dz_lightbody", "dz_lolita", "dz_maureen", "dz_md84", "dz_milano", "dz_negotiator", "dz_nfr", "dz_palomino", "dz_phoenix", "dz_rancher", "dz_roadster", "dz_saba", "dz_shvan", "dz_sigil", "dz_thunder", "dz_tiara", "dz_towtruck", "dz_tozzo", "dz_traveller", "dz_trinity", "dz_urban", "dz_urban10", "m_goblin", "m_mmc", "og_bus"]),SUB={compact:'dz_kiri10',sedan:'dz_kiri94',sports:'dz_tiara',roadster:'dz_hazer',super:'dz_saba',muscle:'dz_duke',police:'dz_urban',suv:'dz_urban',pickup:'dz_conquer',van:'dz_shvan',limo:'dz_illinois',monster:'dz_lightbody',emergency:'dz_lct07',bus:'dz_lct07',semi:'dz_lct07',rig:'dz_lct07'};
  for(const c of CARS)if(!FLEET.has(c.model)&&!c.model.startsWith('m_')){const k=Object.keys(CT).find(k=>CT[k].mass===c.mass&&CT[k].tq===c.tq);c.legacy=1;c.model=SUB[k]||(c.mass>3000?'dz_lct07':c.vmax>85?'dz_saba':c.vmax>70?'dz_duke':'dz_kiri94')}}
 // cars retired for performance (too heavy to crash smoothly on iPad); kept in the list so saved slots don't shift
 for(const c of CARS)if(c.model.startsWith('m_')&&!['m_goblin','m_mmc'].includes(c.model)){c.legacy=1;c.retired=1;c.model='dz_compact'}

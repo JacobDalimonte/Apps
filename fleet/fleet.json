@@ -206,5 +206,197 @@
   "wheelPiecesMerged": 0,
   "panelSplits": 0,
   "bytes": 1364182
+ },
+ "dz_ace": {
+  "verts": 17419,
+  "vertsSource": 17419,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2020784
+ },
+ "dz_apx": {
+  "verts": 17654,
+  "vertsSource": 17654,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2398629
+ },
+ "dz_bokaroo": {
+  "verts": 19120,
+  "vertsSource": 27573,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2221652
+ },
+ "dz_doutrive": {
+  "verts": 17345,
+  "vertsSource": 22800,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2470640
+ },
+ "dz_duntov": {
+  "verts": 17066,
+  "vertsSource": 17066,
+  "draws": 12,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2492784
+ },
+ "dz_eugene": {
+  "verts": 18567,
+  "vertsSource": 27483,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2123543
+ },
+ "dz_exterminator": {
+  "verts": 13128,
+  "vertsSource": 13128,
+  "draws": 12,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2348558
+ },
+ "dz_gallo": {
+  "verts": 18496,
+  "vertsSource": 20013,
+  "draws": 12,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2443244
+ },
+ "dz_lasley": {
+  "verts": 18070,
+  "vertsSource": 18755,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2070866
+ },
+ "dz_libeccio": {
+  "verts": 13737,
+  "vertsSource": 13737,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2358105
+ },
+ "dz_flatbed": {
+  "verts": 17475,
+  "vertsSource": 22842,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2482196
+ },
+ "dz_towtruck": {
+  "verts": 17587,
+  "vertsSource": 24283,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2547581
+ },
+ "dz_lolita": {
+  "verts": 13024,
+  "vertsSource": 13024,
+  "draws": 13,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2463833
+ },
+ "dz_maureen": {
+  "verts": 14203,
+  "vertsSource": 14203,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2005361
+ },
+ "dz_md84": {
+  "verts": 17530,
+  "vertsSource": 19947,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2537465
+ },
+ "dz_negotiator": {
+  "verts": 16793,
+  "vertsSource": 18055,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2404943
+ },
+ "dz_nfr": {
+  "verts": 15161,
+  "vertsSource": 15161,
+  "draws": 12,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2427998
+ },
+ "dz_palomino": {
+  "verts": 14747,
+  "vertsSource": 14747,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2371438
+ },
+ "dz_rancher": {
+  "verts": 17542,
+  "vertsSource": 17542,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2197385
+ },
+ "dz_roadster": {
+  "verts": 16100,
+  "vertsSource": 16100,
+  "draws": 12,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 1879139
+ },
+ "dz_traveller": {
+  "verts": 17353,
+  "vertsSource": 23476,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2529769
+ },
+ "dz_tozzo": {
+  "verts": 18039,
+  "vertsSource": 18039,
+  "draws": 12,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2440399
+ },
+ "dz_trinity": {
+  "verts": 17226,
+  "vertsSource": 17591,
+  "draws": 12,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2429937
+ },
+ "dz_urban10": {
+  "verts": 14277,
+  "vertsSource": 14277,
+  "draws": 11,
+  "wheelPiecesMerged": 0,
+  "panelSplits": 0,
+  "bytes": 2346331
  }
 }

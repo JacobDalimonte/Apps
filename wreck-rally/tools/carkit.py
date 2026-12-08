@@ -23,7 +23,7 @@ BASE = {
     'Brick': ('dz_lct95', 'armored', 1, 1, 0), 'Mule': ('dz_lightbody', 'pickup', 1, 1, 0), 'Hook': ('dz_conquer', 'pickup', 1, 1, 0),
     'Bulldog': ('dz_urban', 'pickup', 1, 1, 0), 'Dune Bug': ('dz_asti', 'hatch', 1, 1, 0), 'Switchblade': ('dz_tiara', 'coupe', 1, 1, 0),
     'Rattler': ('dz_duke', 'muscle', 1, 1, 0), 'Hearse': ('dz_fairsw', 'sedan', 1.04, 1, 0), 'Fang': ('dz_thunder', 'coupe', 1, 1, 1),
-    'Stretch': ('dz_illinois', 'sedan', 1.22, 1, 0), 'Juggernaut': ('dz_lightbody', 'pickup', 1, .95, 0), 'Garbage King': ('dz_lct07', 'armored', 1, 1, 0),
+    'Stretch': ('dz_illinois', 'sedan', 1.22, 1, 0), 'Juggernaut': ('dz_rancher', 'pickup', 1, 1, 0), 'Garbage King': ('dz_lct07', 'armored', 1, 1, 0),
     'Thunder Bus': ('dz_lct07', 'bus', 1.15, 1.08, 0), 'Hellfire': ('dz_cheetah', 'super', 1, 1, 0), 'Voidrunner': ('dz_saba', 'hyper', 1, 1, 0),
     'Comet': ('dz_hazer', 'hyper', 1, 1, 0), 'Warhorse': ('dz_lct95', 'armored', 1.05, 1.05, 0), 'Rocket Sled': ('dz_phoenix', 'muscle', 1, 1, 0),
     'Phantom': ('m_goblin', 'super', 1, 1, 0),
@@ -31,8 +31,8 @@ BASE = {
 }
 # simple bodies borrow real wheels (tyre + rim) from a detailed model
 # every base is a detailed base-fleet car (fleet/ in the repo) with its own real wheels; per-car entries win over per-base ones
-WHEEL_UP = {'r_bus': 1.8, 'r_fire': 1.75, 'r_limo': 1.25, 'r_monster': 1.12, 'Juggernaut': 1.45}   # bigger-than-stock wheels for a dramatic stance
-DONOR = {'Juggernaut': 'dz_lightbody', 'r_limo': 'dz_illinois', 'r_bus': 'dz_lct95', 'r_fire': 'dz_lct95', 'r_monster': 'dz_lightbody', 'redemoinho': 'dz_tiara', 'fogareiro': 'dz_tiara'}
+WHEEL_UP = {'r_bus': 1.8, 'r_fire': 1.75, 'r_limo': 1.25, 'r_monster': 1.12, 'Juggernaut': 1.35}   # bigger-than-stock wheels for a dramatic stance
+DONOR = {'Juggernaut': 'dz_rancher', 'r_limo': 'dz_illinois', 'r_bus': 'dz_lct95', 'r_fire': 'dz_lct95', 'r_monster': 'dz_lightbody', 'redemoinho': 'dz_tiara', 'fogareiro': 'dz_tiara'}
 
 def load_donor_wheel(name):
     before = set(bpy.data.objects)
