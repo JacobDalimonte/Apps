@@ -97,6 +97,13 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);color:#17324d;border:0;border-radius:999px;padding:4px 14px 4px 8px;min-height:44px;font-size:clamp(20px,3.6vw,28px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .chip svg{width:28px;height:28px}
 .chip.q{font-size:16px;padding:4px 14px}
+.top .grp{position:absolute;top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;pointer-events:none}
+.top .grp>*{pointer-events:auto;flex:none}
+.top .gl{right:calc(100% - var(--mL,38%) + 10px)}
+.top .gr{left:calc(var(--mR,62%) + 10px);right:max(16px,env(safe-area-inset-right));justify-content:flex-end}
+@media (max-height:500px){.top .grp{gap:6px}.top .chip.sq{width:42px;height:42px}.top #snd{padding:4px 10px}.top #snd span{display:none}.top #scoreChip{padding:2px 10px 2px 6px;min-height:42px}}
+/* the cluster sits right under the windshield and fills the dash, so the wheel shows more */
+.pod{align-self:stretch!important;height:auto!important;min-height:calc(var(--lh) + var(--w)*.8)}
 .chip.off{opacity:.6}
 .chip.pop{animation:pop .35s cubic-bezier(.34,1.3,.64,1)}
 @keyframes pop{40%{transform:scale(1.28)}}
@@ -112,13 +119,17 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
   <button id="credClose">Close</button></div></div>
 <header class="top">
   <h1><button id="credBtn" class="h1btn" aria-label="My Red Car, show settings and credits">My Red Car</button></h1>
+  <div class="grp gl">
   <button class="chip sq" id="stopsBtn" aria-label="Where should we go? Home, School, Park or Restaurant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3"/><path d="M12 5h7l2 2.5-2 2.5h-7z"/><path d="M12 12H5l-2 2.5L5 17h7"/></svg></button>
   <button class="chip sq" id="washBtn" aria-label="Car wash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5l1.6-4.2A2 2 0 0 1 7.5 11h9a2 2 0 0 1 1.9 1.3l1.6 4.2V19a1 1 0 0 1-1 1h-1.5a1 1 0 0 1-1-1v-1H7.5v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" fill="#e0352b"/><circle cx="7.5" cy="16.3" r="1.1" fill="#fff6c8"/><circle cx="16.5" cy="16.3" r="1.1" fill="#fff6c8"/><circle cx="6" cy="6.5" r="2.4" fill="#7cc8ff"/><circle cx="11.5" cy="4.5" r="1.8" fill="#a9dcff"/><circle cx="16.5" cy="6.8" r="2.6" fill="#7cc8ff"/><circle cx="5.3" cy="5.8" r=".7" fill="#fff"/><circle cx="15.7" cy="6" r=".8" fill="#fff"/></svg><span>Car Wash</span></button>
+  </div>
+  <div class="grp gr">
   <button class="chip sq" id="season" aria-label="Change the season"><svg viewBox="0 0 24 24" id="seasonIco" aria-hidden="true"></svg><span id="seasonTxt">Summer</span></button>
   <button class="chip sq auto" id="scenery" aria-label="Change the scenery"><svg viewBox="0 0 24 24" id="sceneIco" aria-hidden="true"></svg><span id="sceneTxt">Auto</span></button>
   <button class="chip sq" id="night" aria-label="Night driving"><svg viewBox="0 0 24 24" id="nightIcon" aria-hidden="true"></svg><span id="nightTxt">Night</span></button>
   <div class="chip" id="scoreChip" aria-live="polite"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#ffcf3f" stroke="#e0a400" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="count">0</span></div>
   <button class="chip q" id="snd" aria-label="Sound on"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path id="wave" d="M16.5 8.5a5 5 0 010 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span id="sndTxt">Sound</span></button>
+  </div>
 </header>
 
 <style>
@@ -475,7 +486,7 @@ function setAmb(){const a=AMB[ambI];app.classList.toggle('rainbow',a==='rainbow'
 setAmb();
 let W=0,H=0;
 const mirrorRect=()=>{const mw=Math.min(W*0.28,380),mh=Math.min(H*0.17,mw*0.42);return{mx:W/2-mw/2,my:H*0.035,mw,mh};};
-function size(){const d=Math.min(window.devicePixelRatio||1,(innerWidth*innerHeight>600000)?1.5:2);W=cv.clientWidth;H=cv.clientHeight;{const m=mirrorRect(),b=document.getElementById('mirrorBtn');if(b){b.style.left=(m.mx-6)+'px';b.style.top=(m.my-6)+'px';b.style.width=(m.mw+12)+'px';b.style.height=(m.mh+12)+'px';}}if(window.G3R)G3R();if(window.cowlR)requestAnimationFrame(cowlR);cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';}
+function size(){const d=Math.min(window.devicePixelRatio||1,(innerWidth*innerHeight>600000)?1.5:2);W=cv.clientWidth;H=cv.clientHeight;{const m=mirrorRect(),b=document.getElementById('mirrorBtn');if(b){b.style.left=(m.mx-6)+'px';b.style.top=(m.my-6)+'px';b.style.width=(m.mw+12)+'px';b.style.height=(m.mh+12)+'px';}const rs=document.documentElement.style;rs.setProperty('--mL',(m.mx-6)+'px');rs.setProperty('--mR',(m.mx+m.mw+6)+'px');}if(window.G3R)G3R();if(window.cowlR)requestAnimationFrame(cowlR);cv.width=Math.round(W*d);cv.height=Math.round(H*d);ctx.setTransform(d,0,0,d,0,0);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';}
 const ro=new ResizeObserver(size);ro.observe(cv);size();
 
 /* ---------- state ---------- */
