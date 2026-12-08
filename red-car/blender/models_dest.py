@@ -19,7 +19,7 @@ h.add(box(.1, 9, .4, H, -6, 4.5), col='#7fb3d9')                                
 h.add(prism([(.1, H), (9, H), (4.55, H + 2.6)], -6, 4.5), col='#7fb3d9')
 h.add(prism([(-.5, H - .15), (4.55, H + 2.48), (9.6, H - .15), (9.6, H + .05), (4.55, H + 2.7), (-.5, H + .05)], -6.5, 5.0), col='#5d6a78')
 h.add(prism([(-.52, H + .05), (4.55, H + 2.7), (9.62, H + .05), (9.62, H + .2), (4.55, H + 2.86), (-.52, H + .2)], -6.53, 5.03), role='snow', occlude=False)
-h.add(box(.1, 9, 2.95, 3.1, -6.05, 4.55), col=WHITE)
+h.add(box(.04, 9.06, 2.95, 3.1, -6.06, 4.56), col=WHITE)
 for zc in (-6, 4.5):
     h.add(box(0, .2, .4, H, zc - .1, zc + .1), col=WHITE)
 h.add(box(6.0, 6.9, H + 1, H + 3.1, -4.5, -3.6), col='#a0604a')
@@ -104,8 +104,8 @@ pk.add(box(-.2, 20, -.02, .03, -9.5, 9.5), col='#7cc96a')
 for zz in (-3.2, 3.2):
     pk.add(box(-.6, .2, 0, 4.6, zz - .4, zz + .4, bevel=.06), col='#8a5a34')
 pk.add(box(-.8, .4, 4.3, 5.4, -3.8, 3.8, bevel=.08), col='#2f8f4e')
-pk.add(box(-1.0, -.3, -.02, .03, -3.0, 3.0), col='#d9c9a0')                  # path
-pk.add(box(-.3, 8, -.01, .035, -1.2, 1.2), col='#d9c9a0')
+pk.add(box(-1.0, -.3, -.02, .07, -3.0, 3.0), col='#d9c9a0')                  # path
+pk.add(box(-.3, 8, -.01, .07, -1.2, 1.2), col='#d9c9a0')
 # swing frame (seats are their own model)
 for zz in (-9.6, -5.6):
     pk.add(cyl(.1, .1, 3.8, 6, m=place(6.1, 0, zz, rz=-.32)), col='#e0524a')
@@ -133,7 +133,7 @@ dk.add(cyl(.07, .02, .18, 6, m=place(.42, .34, 0, rz=-PI / 2)), col='#f5a623')
 rs = model('dest_rest', ao_dist=1.6, ao_strength=.75)
 rs.add(box(0, 11, 0, .35, -8.2, 8.2), col='#a39d92')
 rs.add(box(.1, 11, .35, 5.4, -8, 8), col='#f4e2c4')
-rs.add(box(.1, 11, .35, 1.3, -8.05, 8.05), col='#d9342b')
+rs.add(box(.04, 11.06, .35, 1.3, -8.06, 8.06), col='#d9342b')
 rs.add(box(-.1, 11.2, 5.4, 6.0, -8.2, 8.2), col='#d9342b')
 rs.add(box(-.1, 11.2, 6.0, 6.12, -8.22, 8.22), role='snow', occlude=False)
 for i in range(16):                                                          # striped awning along the front
@@ -198,6 +198,30 @@ for i in range(12):
     paddle.transform(place(0, 0, 0, ry=a))
     br.add(paddle, col=COLS[i % 4])
 br.add(cyl(.18, .18, 4.6, 8, m=place(0, .1, 0)), col='#9aa1aa')
+
+# ---------------- THE RED CAR (seen from outside on arrival; front faces -z) ----------------
+car = model('player_car', ao_dist=.5, ao_strength=.5)
+RED, DK, GL = '#c4161c', '#26292e', '#1c2733'
+car.add(box(-1.0, 1.0, .42, 1.1, -2.5, 2.5, bevel=.16), col=RED)                 # body
+car.add(box(-1.03, 1.03, .3, .56, -2.42, 2.42), col=DK)                          # lower cladding
+car.add(prism([(1.35, 1.06), (.7, 1.68), (-2.25, 1.72), (-2.5, 1.06)][::-1], -.9, .9, m=place(0, 0, 0, ry=PI / 2)), col=GL)  # glass house
+car.add(box(-.95, .95, 1.68, 1.8, -.7, 2.26, bevel=.05), col=RED, occlude=False)                # roof
+for zz in ((.45, .68), (1.98, 2.16)):
+    for sx in (-1, 1):
+        car.add(box(sx * .86, sx * .935, 1.06, 1.7, zz[0], zz[1]), col=RED)       # pillars (sides only)
+for xx in (-.72, .72):
+    car.add(box(xx - .04, xx + .04, 1.8, 1.88, -.45, 2.1), col=DK, occlude=False)              # roof rails
+car.add(box(-.55, .55, .52, .86, -2.56, -2.45), col=DK)                          # grille
+for xx in (-1, 1):
+    car.add(box(xx * .58, xx * .92, .84, .98, -2.56, -2.44), col='#fff6d8')       # headlights
+    car.add(box(xx * .62, xx * .95, .82, 1.02, 2.44, 2.56), col='#7a0c10')        # taillights
+    car.add(box(xx * .98, xx * 1.14, 1.08, 1.26, -.95, -.7, bevel=.03), col=RED)  # mirrors
+car.add(box(-.9, .9, .3, .45, 2.4, 2.58), col=DK)                                 # back bumper
+car.add(box(-.9, .9, .3, .5, -2.58, -2.4), col=DK)                                # front bumper
+for zz in (-1.55, 1.5):
+    for xx in (-.86, .86):
+        car.add(cyl(.42, .42, .3, 14, m=place(xx, .42, zz, rz=PI / 2) @ Matrix.Translation((0, -.15, 0)), bevel=.05), col='#1d1f22')
+        car.add(cyl(.22, .22, .32, 10, m=place(xx, .42, zz, rz=PI / 2) @ Matrix.Translation((0, -.16, 0))), col='#b9c0c8')
 
 if __name__ == '__main__':
     data = MD.export()
