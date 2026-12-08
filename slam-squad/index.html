@@ -23,7 +23,8 @@
 html,body{font-weight:500;font-size:15px;margin:0;height:100%;background:#05060d;overflow:hidden;touch-action:none;overscroll-behavior:none;font-family:'Saira SC',system-ui,sans-serif;color:#fff}
 #app{position:fixed;left:0;top:0;overflow:hidden;background:#05060d}
 #app.turned{transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
-canvas#cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+canvas#cv,canvas#gl{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+canvas#gl{background:#05060d}
 .scr{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:20}
 .scr.on{display:flex}
 .disp{font-family:'Bungee',sans-serif;letter-spacing:.02em}
@@ -109,7 +110,19 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 .panel{background:var(--panel);border:2px solid var(--line);border-radius:18px;padding:2.4vmin 3vmin;min-width:min(520px,88vw);max-width:94vw;max-height:94%;display:flex;flex-direction:column;align-items:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .panel h2{margin:0 0 1.4vmin;font-family:'Bungee';font-size:clamp(20px,4.8vmin,38px)}
 .panel .btns{display:flex;gap:12px;margin-top:1.8vmin;flex-wrap:wrap;justify-content:center}
-#pauseS,#breakS,#setS,#howS{background:rgba(3,4,10,.72)}
+#pauseS,#breakS,#setS,#howS,#musS{background:rgba(3,4,10,.72)}
+.mpanel{width:min(720px,94%)}
+#musL{display:flex;flex-direction:column;gap:6px;max-height:min(56vh,470px);overflow:auto;margin:6px 0 10px}
+.mrow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border-radius:10px;padding:4px 8px}
+.mrow.cut{opacity:.5}
+.mrow button{min-width:44px;min-height:44px;border-radius:10px;border:0;font:600 15px 'Saira SC',sans-serif;cursor:pointer;background:rgba(255,255,255,.1);color:#fff}
+.mrow .mplay{font-size:18px}
+.mrow .mstar{color:rgba(255,255,255,.35);font-size:20px}.mrow .mstar.on{color:#ffd84a}
+.mrow .mkeep{min-width:78px}.mrow .mkeep.on{background:#1fa64a}
+.mtx{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left}
+.mtx b{font:700 16px 'Saira SC',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mtx small{font:500 13px 'Saira SC',sans-serif;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mnote{font:500 14px 'Saira SC',sans-serif;opacity:.85;margin:0}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;width:100%}
 .tg{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#141731;border:1px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:700;font-size:clamp(13px,1.9vmin,16px);min-height:44px}
 .sw{width:48px;height:28px;border-radius:14px;background:#2c3052;position:relative;transition:background .2s;flex:none}
@@ -203,7 +216,7 @@ body.km #hint{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 64px);}
 </head>
 <body>
 <div id="app">
-<canvas id="cv"></canvas>
+<canvas id="gl"></canvas><canvas id="cv"></canvas>
 <div id="hud">
   <div class="pp l" id="ppL"></div>
   <div class="sb"><div class="tm"><span class="ab" id="abA">AAA</span><span class="sc" id="scA">0</span></div><div class="ck"><span class="q" id="qtr">1ST</span><span class="t" id="clk">2:00</span><span class="sh" id="shc">24</span></div><div class="tm"><span class="sc" id="scB">0</span><span class="ab" id="abB">BBB</span></div></div>
@@ -230,7 +243,8 @@ body.km #hint{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 64px);}
 </div>
 
 <div class="scr" id="pauseS"><div class="panel"><h2>Timeout</h2><div class="pkm" id="pkm"></div><div class="btns"><button class="btn hot" id="pRes">Resume</button><button class="btn" id="pSet">Settings</button><button class="btn" id="pQuit">Quit Game</button></div></div></div>
-<div class="scr" id="setS"><div class="panel"><h2>Settings</h2><div class="set" id="setG"></div><div class="btns"><button class="btn hot" id="sDone">Done</button></div></div></div>
+<div class="scr" id="setS"><div class="panel"><h2>Settings</h2><div class="set" id="setG"></div><div class="btns"><button class="btn" id="sMus">Music</button><button class="btn hot" id="sDone">Done</button></div></div></div>
+<div class="scr" id="musS"><div class="panel mpanel"><h2>Music</h2><p class="mnote" id="musN"></p><div id="musL"></div><div class="btns"><button class="btn hot" id="mDone">Done</button></div></div></div>
 <div class="scr" id="howS"><div class="panel"><h2>How To Play</h2><div class="how">
   <div><b>Move</b>Drag anywhere on the left side. Keys: WASD or arrows. Controller: left stick.</div>
   <div><b>Shoot</b>Hold to jump, let go at the top of the jump for a better shot. Near the rim it's a dunk. Keys: J or Space. Pad: A.</div>
@@ -276,16 +290,18 @@ function layout(){
   app.style.setProperty('--b1',b1+'px'); app.style.setProperty('--b2',b2+'px');
   shortUI=H<520; document.body.classList.toggle('short',shortUI);
   setupCam(); measureButtons();
+  if(ARENA)ARENA.resize(W,H,glDpr());
 }
 addEventListener('resize',layout); addEventListener('orientationchange',()=>setTimeout(layout,120));
 if(window.visualViewport) visualViewport.addEventListener('resize',layout);
 
 // ---------- settings ----------
-const SET=Object.assign({sound:true,music:true,voice:true,shake:true,haptics:true,catchup:true,diff:1,len:120,t0:0,t1:-1,hints:true,hintGames:0,keymap:true},JSON.parse(localStorage.getItem('rr_set')||'{}'));
+const SET=Object.assign({sound:true,music:true,voice:true,shake:true,haptics:true,catchup:true,diff:1,len:120,t0:0,t1:-1,hints:true,hintGames:0,keymap:true,calm:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)},JSON.parse(localStorage.getItem('rr_set')||'{}'));
 if(!SET.v2){SET.t1=-1;SET.v2=1;try{localStorage.setItem('rr_set',JSON.stringify(SET))}catch(e){}}
 const saveSet=()=>{try{localStorage.setItem('rr_set',JSON.stringify(SET))}catch(e){}};
 const REC=Object.assign({w:0,l:0},JSON.parse(localStorage.getItem('rr_rec')||'{}'));
-window.APP_NATIVE=window.APP_NATIVE||{haptic(k){if(SET.haptics&&navigator.vibrate)try{navigator.vibrate(k==='heavy'?40:15)}catch(e){}}};
+let userActed=false; ['pointerdown','keydown'].forEach(e=>addEventListener(e,()=>{userActed=true},{capture:true,once:true}));
+window.APP_NATIVE=window.APP_NATIVE||{haptic(k){if(SET.haptics&&userActed&&navigator.vibrate)try{navigator.vibrate(k==='heavy'?40:15)}catch(e){}}};
 
 // ---------- audio ----------
 let AC=null, BUF={}, master, sfxBus, musBus, crowdBus, musSrc=null, crowdSrc=null;
@@ -317,16 +333,47 @@ function startLoops(){
   if(BUF.crowd){crowdSrc=AC.createBufferSource();crowdSrc.buffer=BUF.crowd;crowdSrc.loop=true;crowdSrc.connect(crowdBus);crowdSrc.start()}
   applyVol();
 }
-const MUS={menu:null,game:null,gm:null,gg:null};
-async function loadMusic(){
-  for(const k of ['menu','game']){ try{ const r=await fetch('music/'+k+'.mp3'); const ab=await r.arrayBuffer(); const buf=await new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej));
-    const src=AC.createBufferSource(); src.buffer=buf; src.loop=true; const g=AC.createGain(); g.gain.value=0; src.connect(g); g.connect(musBus); src.start(); MUS[k]=src; MUS[k==='menu'?'gm':'gg']=g; applyVol() }catch(e){} }
+// Music: a shortlist of CC BY hip-hop and funk instrumentals from ccMixter, trimmed to 90 s loops.
+// Jacob auditions them on the Music screen (Settings) and cuts what he doesn't like; only kept tracks play.
+const TRACKS=[
+ ['cc14081','Danger!','slumberlords','Funky breaks, 95-100 BPM','https://ccmixter.org/files/slumberlords/14081','3.0'],
+ ['cc46263','Summer Trip','Tigoolio','Funky electro hip-hop, 100-105 BPM','https://ccmixter.org/files/Tigoolio/46263','3.0'],
+ ['cc51883','Mr. Wozzie','Robbero','Hip-hop beat, 95-100 BPM','https://ccmixter.org/files/Robbero/51883','3.0'],
+ ['cc43483','Spheres','Robbero','Hip-hop instrumental, 90-95 BPM','https://ccmixter.org/files/Robbero/43483','3.0'],
+ ['cc70195','Elephant In The Room','djlang59','Hip-hop, 110-115 BPM','https://ccmixter.org/files/djlang59/70195','2.5'],
+ ['cc45377','Fatality','Tigoolio','Fast funky electro, 180+ BPM','https://ccmixter.org/files/Tigoolio/45377','3.0'],
+ ['cc43076','Drive (RumbleStep Mix)','cdk','Funky electro, 165-170 BPM','https://ccmixter.org/files/cdk/43076','3.0'],
+ ['cc4938','Slumlord','lotagblanco','Hip-hop with horns, 85-90 BPM','https://ccmixter.org/files/lotagblanco/4938','2.5'],
+ ['cc56686','Return Of The Gucci Ghost','donnieozone','Electronic hip-hop, 90-95 BPM','https://ccmixter.org/files/donnieozone/56686','3.0'],
+ ['cc19367','Parametaphoriquement','gmz','Electro hip-hop, 105-110 BPM','https://ccmixter.org/files/gmz/19367','3.0'],
+].map(a=>({id:a[0],t:a[1],a:a[2],d:a[3],url:a[4],lic:a[5]}));
+const MUS={cache:{},cur:null,curId:null,want:null,gameT:null,prev:null};
+const kept=()=>TRACKS.filter(t=>!(SET.cut||{})[t.id]);
+function menuTrack(){ const k=kept(); return (k.find(t=>t.id===SET.menuT)||k[0]||{}).id||null }
+function pickGameTrack(){ const k=kept().filter(t=>t.id!==menuTrack()); const pool=k.length?k:kept(); MUS.gameT=pool.length?pool[(Math.random()*pool.length)|0].id:null }
+async function musBuf(id){
+  if(MUS.cache[id])return MUS.cache[id];
+  return MUS.cache[id]=fetch('music/'+id+'.mp3').then(r=>r.arrayBuffer()).then(ab=>new Promise((res,rej)=>AC.decodeAudioData(ab,res,rej))).catch(()=>{delete MUS.cache[id];return null});
+}
+async function musPlay(id,vol){
+  if(!AC)return; MUS.want=id; const t=AC.currentTime;
+  if(MUS.curId===id){ if(MUS.cur)MUS.cur.g.gain.setTargetAtTime(vol,t,.4); return }
+  if(MUS.cur){ const o=MUS.cur; o.g.gain.setTargetAtTime(0,t,.35); setTimeout(()=>{try{o.s.stop()}catch(e){}},1600) }
+  MUS.cur=null; MUS.curId=id; if(!id)return;
+  const buf=await musBuf(id); if(!buf||MUS.want!==id)return;
+  const s=AC.createBufferSource(); s.buffer=buf; s.loop=true; const g=AC.createGain(); g.gain.value=0; s.connect(g); g.connect(musBus); s.start();
+  g.gain.setTargetAtTime(vol,AC.currentTime,.5); MUS.cur={s,g};
+}
+function loadMusic(){ applyVol() }
+function musSync(inGame){
+  if(MUS.prev){ musPlay(MUS.prev,.6); return }
+  if(inGame){ if(!MUS.gameT)pickGameTrack(); musPlay(MUS.gameT,.3) } else musPlay(menuTrack(),.5);
 }
 function applyVol(){
   if(!AC)return; const t=AC.currentTime;
   const inGame=G.mode==='play'||G.mode==='pause'||G.mode==='break';
   musBus.gain.setTargetAtTime(SET.music?1:0,t,.3);
-  if(MUS.gm)MUS.gm.gain.setTargetAtTime(inGame?0:.55,t,.6); if(MUS.gg)MUS.gg.gain.setTargetAtTime(inGame?.26:0,t,.6);
+  if(musSrc)musSync(inGame);
   crowdBus.gain.setTargetAtTime(SET.sound&&inGame?0.22+0.25*G.hype:0,t,.25);
   sfxBus.gain.setTargetAtTime(SET.sound?1:0,t,.05);
 }
@@ -536,7 +583,7 @@ function callout(txt,sub='',cls='g',speak){
 }
 function part(o){ if(G.parts.length>420)G.parts.shift(); G.parts.push(Object.assign({x:0,y:0,z:0,vx:0,vy:0,vz:0,life:1,max:1,sz:.3,c:'#fff',k:'spark',g:1,rot:0,vr:0},o)); }
 function burst(x,y,z,n,k,cols,sp=10,sz=.25,life=.8){for(let i=0;i<n;i++){const a=rnd(6.283),b=rnd(-1,1);part({x,y,z,vx:Math.cos(a)*sp*rnd(.3,1),vy:rnd(.2,1.2)*sp,vz:Math.sin(a)*sp*.6*rnd(.3,1),life:life*rnd(.6,1.2),max:life,sz:sz*rnd(.6,1.4),c:pick(cols),k,rot:rnd(6),vr:rnd(-12,12)})}}
-function trauma(v){ if(SET.shake)cam.trauma=Math.min(1,cam.trauma+v) }
+function trauma(v){ if(SET.shake&&!SET.calm)cam.trauma=Math.min(1,cam.trauma+v) }
 
 // ---------- actions ----------
 function startShot(p){
@@ -626,7 +673,7 @@ function finishDunk(p){
   if(dk.oop){const m=mate(p); p.stats.fga++;}
   b.st='drop'; b.holder=null; b.x=a.x; b.y=RIM-.2; b.z=25; b.vx=0;b.vz=0;b.vy=-14; b.from=p;
   const sh=dk.d>14&&p.wt&&Math.random()<.07&&G.glassT[tm]<=0;
-  G.freeze=SET.shake?.09:0; trauma(.55+dk.d*.015); cam.kick=.06;
+  G.freeze=SET.shake&&!SET.calm?.09:0; trauma(.55+dk.d*.015); cam.kick=.06;
   G.rimSh[tm]=1; G.netSw[tm]=1.2; sfx('slam',1,rnd(.92,1.05)); sfx('roar',.9); if(dk.d>12||p.fire)setTimeout(()=>sfx('horn',.55),250);
   burst(a.x,RIM,25,22,'spark',['#fff','#ffe07a','#ff9b3d'],14,.22,.6);
   if(p.fire)burst(a.x,RIM,25,26,'flame',['#ffd23d','#ff6a1a','#ff2d0f'],7,.5,.8);
@@ -1017,6 +1064,18 @@ function drawSprite(p,sx,sy,k,fx,rot){
   return true;
 }
 
+// ---------- 3D arena (three.js court, hoops and stands; players stay as sprites on the 2D canvas) ----------
+let ARENA=null, arenaKey='';
+const glDpr=()=>Math.min(window.devicePixelRatio||1,G&&G.lowRes?1:1.5);
+async function loadArena(){
+  if(/[?&]flat/.test(location.search))return;
+  try{ const m=await import('./arena/arena.js'); const a=await m.createArena($('gl')); a.resize(W,H,glDpr()); ARENA=a; }
+  catch(e){ console.warn('3D arena unavailable, using the flat court',e); $('gl').style.display='none' }
+}
+function arenaSync(){
+  const T0=G.teams[0]||TEAMS[0], T1=G.teams[1]||TEAMS[1], k=T0.ab+T0.c1+T1.ab+T1.c1;
+  if(k!==arenaKey){ arenaKey=k; ARENA.paintCourt(T0,T1,LINES) }
+}
 // ---------- rendering ----------
 let crowdTiles=[], adTile=null;
 function makeCrowd(){
@@ -1105,6 +1164,7 @@ function drawCourt(){
 function drawHoop(t,part){ // part 0: back (stanchion, board, back rim), 1: front rim + net
   const a=atk(t), d=a.d, x=a.x, bx=x+d*1.25, T=G.teams[t]||TEAMS[0];
   const sh=G.rimSh[t]*Math.sin(G.tick*60)*.12;
+  if(part===0&&ARENA){ proj(bx,RIM+sh,25,_p); proj(x+d*.75,RIM+sh,25,_q); cx.strokeStyle='#c43a10'; cx.lineWidth=_p[2]*.22; cx.beginPath(); cx.moveTo(_p[0],_p[1]); cx.lineTo(_q[0],_q[1]); cx.stroke(); rimArc(x,t,sh,Math.PI,Math.PI*2); return }
   if(part===0){
     // stanchion
     proj(x+d*9,0,25,_p); proj(x+d*9,11.5,25,_q); proj(bx+d*.2,11,25,_r);
@@ -1304,12 +1364,19 @@ function drawParts(){
   }
   cx.globalAlpha=1;
 }
+function drawReflections(){ // sprite reflections on the glossy floor
+  cx.save(); cx.globalAlpha=.08;
+  for(const p of G.P){ if(p.st==='down')continue; proj(p.x,0,p.z,_p); const gy=_p[1]; proj(p.x,p.y,p.z,_q); const k=_q[2]*3.2808/SPR_PPM*1.28;
+    cx.save(); cx.translate(0,2*gy); cx.scale(1,-1); drawSprite(p,_q[0],_q[1],k,p.face,0); cx.restore() }
+  cx.restore();
+}
 function render(){
   cx.setTransform(DPR,0,0,DPR,0,0);
   // camera shake
   const tr=cam.trauma*cam.trauma; cam.shx=SET.shake?tr*W*.012*Math.sin(G.tick*53):0; cam.shy=SET.shake?tr*H*.014*Math.sin(G.tick*61+1):0;
   PF=cam.F*(1+cam.kick); OYk=cam.OY+(cam.F*cam.kick)*.0;
-  drawCourt();
+  if(ARENA){ arenaSync(); cx.clearRect(0,0,W,H); ARENA.render({camX:cam.x,PF,OYk,shx:cam.shx,shy:cam.shy,hype:SET.calm?0:G.demo?.15:G.hype,time:G.tick,glassT:G.glassT}); drawReflections() }
+  else drawCourt();
   // sorted entities
   const L=[];
   for(const p of G.P)L.push([p.z,0,p]);
@@ -1353,7 +1420,7 @@ function updHUD(){
 }
 
 // ---------- screens ----------
-const SCR=['load','title','sel','pauseS','setS','howS','breakS','carS','askS','bldS'];
+const SCR=['load','title','sel','pauseS','setS','howS','breakS','carS','askS','bldS','musS'];
 function show(id){ for(const s of SCR)$(s).classList.toggle('on',s===id) }
 function hideAll(){ for(const s of SCR)$(s).classList.remove('on') }
 function mkBtn(par,txt,cls,fn){const b=document.createElement('button');b.className='btn '+cls;b.textContent=txt;b.onclick=()=>{sfx('click');fn()};par.appendChild(b);return b}
@@ -1366,7 +1433,7 @@ async function startGame(skipAsk){
   G.mode='loading'; hideAll(); $('load').classList.add('on'); $('ltip').textContent='Lacing Up…';
   const want=G.career?[8,CAR.opp[Math.min(CAR.idx,8)]]:[SET.t0,G.cpuPick]; await ensureSprites(want.flatMap(t=>['p'+t+'0','p'+t+'1'])); $('load').classList.remove('on');
   G.hintsOn=!!SET.hints; HINT.reset();
-  G.mode='play'; hideAll(); setupGame(false); showHUD(true); applyVol(); G.ctrl=team(0)[0]; giveBall(G.ball.holder||team(0)[0],true); say(`${G.teams[0].name} versus ${G.teams[1].name}. let's go!`); updKeymap(true) }
+  G.mode='play'; hideAll(); setupGame(false); MUS.gameT=null; showHUD(true); applyVol(); G.ctrl=team(0)[0]; giveBall(G.ball.holder||team(0)[0],true); say(`${G.teams[0].name} versus ${G.teams[1].name}. let's go!`); updKeymap(true) }
 function pauseGame(){ if(G.mode!=='play')return; G.mode='pause'; $('pkm').innerHTML=pauseMap(); show('pauseS'); showTouch(); applyVol() }
 function resume(){ G.mode='play'; hideAll(); showTouch(); applyVol() }
 $('goPlay').onclick=()=>{sfx('click');G.career=false;openSel()};
@@ -1383,6 +1450,8 @@ $('pRes').onclick=()=>{sfx('click');resume()};
 $('pSet').onclick=()=>{sfx('click');G.back='pauseS';openSet()};
 $('pQuit').onclick=()=>{sfx('click');toTitle()};
 $('sDone').onclick=()=>{sfx('click');saveSet();applyVol();show(G.back)};
+$('sMus').onclick=()=>{sfx('click');openMusic()};
+$('mDone').onclick=()=>{MUS.prev=null;saveSet();applyVol();sfx('click');show('setS')};
 document.querySelectorAll('.arrow').forEach(a=>a.onclick=()=>{ sfx('click'); const t=+a.dataset.t, d=+a.dataset.d;
   if(t===0){ let v=(SET.t0+d+8)%8; SET.t0=v; if(SET.t1===v)SET.t1=-1; }
   else { let v=SET.t1; do{ v=v+d; if(v>7)v=-1; if(v<-1)v=7 }while(v===SET.t0); SET.t1=v }
@@ -1405,7 +1474,24 @@ function portrait(c,d,T){
   const fake={d,_fx:1}; drawPlayerLocal(fake,{thA:.15,thB:-.12,knA:-.1,knB:-.1,arF:.35,elF:-.9,arB:-.2,elB:-.5,lean:0,mouth:''},T);
   g.restore(); cx=save;
 }
-const SETS=[['sound','Sound Effects'],['music','Music'],['voice','Announcer Voice'],['shake','Screen Shake'],['haptics','Vibration'],['catchup','Catch-Up Help'],['hints','Control Hints'],['keymap','Key Map On Screen']];
+const SETS=[['sound','Sound Effects'],['music','Music'],['voice','Announcer Voice'],['shake','Screen Shake'],['haptics','Vibration'],['catchup','Catch-Up Help'],['hints','Control Hints'],['keymap','Key Map On Screen'],['calm','Reduce Motion']];
+function openMusic(){
+  const L=$('musL'); L.innerHTML='';
+  if(!SET.cut)SET.cut={};
+  const nk=()=>{ $('musN').textContent=`${kept().length} of ${TRACKS.length} kept. Kept tracks play in games; the starred one plays on the menus.` };
+  for(const t of TRACKS){
+    const r=document.createElement('div'); r.className='mrow';
+    r.innerHTML=`<button class="mplay" aria-label="Play ${t.t}">▶</button><div class="mtx"><b>${t.t}</b><small>${t.a} · ${t.d}</small></div><button class="mstar" aria-label="Use on menus">★</button><button class="mkeep"></button>`;
+    const pb=r.querySelector('.mplay'), sb=r.querySelector('.mstar'), kb=r.querySelector('.mkeep');
+    const upd=()=>{ const cut=!!SET.cut[t.id]; r.classList.toggle('cut',cut); kb.textContent=cut?'Cut':'Keep'; kb.classList.toggle('on',!cut); sb.classList.toggle('on',menuTrack()===t.id); pb.textContent=MUS.prev===t.id?'■':'▶' };
+    r._upd=upd;
+    pb.onclick=()=>{ unlock(); MUS.prev=MUS.prev===t.id?null:t.id; applyVol(); L.querySelectorAll('.mrow').forEach(x=>x._upd()) };
+    kb.onclick=()=>{ SET.cut[t.id]=!SET.cut[t.id]; saveSet(); sfx('click'); L.querySelectorAll('.mrow').forEach(x=>x._upd()); nk() };
+    sb.onclick=()=>{ if(SET.cut[t.id]){SET.cut[t.id]=false} SET.menuT=t.id; saveSet(); sfx('click'); L.querySelectorAll('.mrow').forEach(x=>x._upd()); nk() };
+    upd(); L.appendChild(r);
+  }
+  nk(); show('musS');
+}
 function openSet(){ const g=$('setG'); g.innerHTML=''; for(const [k,l] of SETS){ const d=document.createElement('button'); d.className='tg'+(SET[k]?' on':''); d.innerHTML=`<span>${l}</span><span class="sw"></span>`; d.onclick=()=>{SET[k]=!SET[k]; if(k==='hints'&&SET[k])SET.hintGames=0; d.classList.toggle('on',SET[k]);saveSet();applyVol();updKeymap(true);sfx('click')}; g.appendChild(d) } show('setS') }
 document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(G.mode==='play')pauseGame(); if(AC)AC.suspend() } else if(AC&&unlocked)AC.resume() });
 
@@ -1616,7 +1702,7 @@ function frame(ts){
   if(G.hype&&AC&&crowdBus&&G.mode==='play'&&SET.sound){ crowdBus.gain.setTargetAtTime(.22+.3*G.hype,AC.currentTime,.4) }
 }
 // test hook
-window.__rr={G,IN,T,HINT,KEYS,step,startGame,openCareer,openBuilder,openLocker,get CAR(){return CAR},setupGame,SET,canDunk,startDunk,startShot,releaseShot,doPass,tryShove,trySteal};
+window.__rr={get ARENA(){return ARENA},G,IN,T,HINT,KEYS,step,startGame,openCareer,openBuilder,openLocker,get CAR(){return CAR},setupGame,SET,canDunk,startDunk,startShot,releaseShot,doPass,tryShove,trySteal};
 
 // ---------- boot ----------
 (async function boot(){
@@ -1627,7 +1713,9 @@ window.__rr={G,IN,T,HINT,KEYS,step,startGame,openCareer,openBuilder,openLocker,g
   try{ await Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,2500))]) }catch(e){}
   lb.style.width='15%';
   makeCrowd();
+  const arenaP=loadArena();
   await loadAudio(f=>{lb.style.width=(60+f*38)+'%'});
+  await Promise.race([arenaP,new Promise(r=>setTimeout(r,8000))]);
   lb.style.width='100%';
   await new Promise(r=>setTimeout(r,350)); clearInterval(iv);
   setupGame(true); await Promise.race([ensureSprites(gameSpriteIds()),new Promise(r=>setTimeout(r,4000))]); toTitle(); requestAnimationFrame(frame);
