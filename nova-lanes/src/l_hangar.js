@@ -117,7 +117,7 @@ function hgSpark(p, n) { const H0 = HG; for (let i = 0; i < n; i++) { let j = -1
 // open the hangar. intro: fly in through the bay mouth first
 function hangarOpen(intro) {
   const H0 = buildHangar(); hgSetShip(SAVE.ship);
-  H0.S.background = scene.background; H0.S.environment = HG_ENV || scene.environment; H0.S.environmentIntensity = HG_ENV ? .32 : .3;
+  H0.S.background = scene.background; H0.S.environment = HG_ENV || scene.environment; H0.S.environmentIntensity = HG_ENV ? 2.6 : .3;
   H0.mode = intro ? 'in' : 'idle'; H0.view = 'hub'; H0.hot = null; H0.mt = 0; H0.off = 0; H0.offT = 0; H0.turn.rotation.y = intro ? M.PI : 0;
   if (intro) { H0.ship.position.set(0, 9, -(H0.fz + 40)); } else H0.ship.position.set(0, H0.PADY, 0);
   // note: during the fly-in the turntable faces backwards, so the ship's local -z is the hangar's +z mouth
@@ -209,7 +209,7 @@ function hgSigns() {
 }
 function hangarDraw() {
   const H0 = HG;
-  const ex = renderer.toneMappingExposure; renderer.toneMappingExposure = .78;
+  const ex = renderer.toneMappingExposure; renderer.toneMappingExposure = .95;
   if (SAVE.set.glow && !GAME.autoGlowOff) { const bs = bloom.strength, bt = bloom.threshold; bloom.strength = .35; bloom.threshold = .95; rpass.scene = H0.S; rpass.camera = H0.C; composer.render(); rpass.scene = scene; rpass.camera = cam; bloom.strength = bs; bloom.threshold = bt } else renderer.render(H0.S, H0.C);
   renderer.toneMappingExposure = ex;
 }

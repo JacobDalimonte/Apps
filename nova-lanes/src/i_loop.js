@@ -136,8 +136,7 @@ async function boot() {
     for (const e of SHB) { e.m.visible = true; e.m.position.copy(cam.position).add(V3(0, 0, -50)); e.m.scale.setScalar(.01) } shockwave(cam.position.clone().add(V3(0, 0, -60)), .01, [1, 1, 1]);
     renderer.compile(scene, cam); for (const e of SHB) e.m.visible = false;
     try { // hangar image-based lighting: the CC0 'warehouse' HDRI (pmndrs/assets)
-      const ej = await (await fetch('models/env_warehouse.json')).json(), eb = Uint8Array.from(atob(ej.exr), c => c.charCodeAt(0));
-      const et = await new EXRLoader().loadAsync(URL.createObjectURL(new Blob([eb]))); et.mapping = THREE.EquirectangularReflectionMapping; HG_ENV = pmrem.fromEquirectangular(et).texture; et.dispose();
+      const et = await texL.loadAsync('tex/env_warehouse.png'); et.colorSpace = THREE.SRGBColorSpace; et.mapping = THREE.EquirectangularReflectionMapping; HG_ENV = pmrem.fromEquirectangular(et).texture; et.dispose(); // 8-bit copy (scaled 1/4) so iPhones light it the same as desktop
     } catch (e) { console.warn('hangar env', e) }
     try { buildHangar(); hgSetShip(SAVE.ship); HG.S.environment = HG_ENV || scene.environment; renderer.compile(HG.S, HG.C) } catch (e) { console.warn(e) }
     setP(1);
