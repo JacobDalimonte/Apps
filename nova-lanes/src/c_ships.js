@@ -74,9 +74,9 @@ function fwdOf(s, out = _v4) { return out.copy(FWD).applyQuaternion(s.q) }
 
 // ----- flight model: arcade, a little drift, banks into turns -----
 function fly(s, pitch, yaw, roll, thr, boost, dt, levelUp) {
-  const d = s.def, t = d.trn * PACE.trn * (1 + SAVE.upg.eng * .04 * (s.player ? 1 : 0)) * (s.boosting ? .82 : 1);
+  const d = s.def, t = d.trn * (s.player ? 1 : PACE.trn) * (1 + SAVE.upg.eng * .04 * (s.player ? 1 : 0)) * (s.boosting ? .82 : 1);
   // smoothed rates (gives weight to the controls)
-  const k = 1 - M.exp(-dt * 3.4), kr = 1 - M.exp(-dt * 2.6);
+  const k = 1 - M.exp(-dt * (s.player ? (DEV === 'mouse' ? 9 : 6) : 3.4)), kr = 1 - M.exp(-dt * (s.player ? 4 : 2.6));
   s.pitchV += (pitch * t - s.pitchV) * k; s.yawV += (yaw * t * .85 - s.yawV) * k;
   let rl = roll * 1.9;
   // bank into yaw and gently level out toward the system plane when not rolling by hand

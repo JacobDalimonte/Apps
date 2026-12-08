@@ -97,7 +97,10 @@ h1,h2,h3,.rz,.btn,.tabs button,.seg button,.cbtn{font-family:"Russo One",Impact,
 #feed div{font:400 13px 'Russo One';background:#060b16b0;padding:3px 10px;animation:fin .25s ease-out;letter-spacing:.03em}
 #feed div b{color:var(--am)}
 @keyframes fin{from{opacity:0;transform:translateX(20px)}}
-#hint{position:absolute;left:50%;bottom:calc(max(8px,var(--sb)) + 6px);transform:translateX(-50%);font:600 14px Barlow;color:#fff;background:#060b16d8;padding:5px 14px;border:1px solid var(--line);white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+#hint{position:absolute;left:50%;bottom:calc(max(8px,var(--sb)) + 6px);transform:translateX(-50%);display:flex;gap:14px;align-items:center;font:600 14px Barlow;color:#e9f3ff;background:#060b16d8;padding:6px 14px;border:1px solid var(--line);white-space:nowrap;max-width:min(60vw,760px);overflow:hidden;border-radius:10px}
+#hint .hk{display:inline-flex;align-items:center;gap:6px}#hint .hk b{font:400 12px 'Russo One';letter-spacing:.04em;color:#04121c;background:#bfeaff;border-radius:6px;padding:3px 7px;min-width:24px;text-align:center}
+#hint .hk.am b{background:var(--am)}#hint.pulse{animation:hpulse 1.6s ease-in-out infinite}@keyframes hpulse{50%{border-color:var(--am);box-shadow:0 0 14px #ffbf3c55}}
+#hint .tx{color:var(--mut)}.touch #hint{bottom:calc(max(8px,var(--sb)) + 4px);max-width:44vw}
 #ctxB{position:absolute;left:50%;bottom:calc(max(8px,var(--sb)) + 44px);transform:translateX(-50%);pointer-events:auto}
 #lock{position:absolute;left:50%;top:60%;transform:translateX(-50%);font:400 14px 'Russo One';color:var(--red);letter-spacing:.2em;text-shadow:0 0 8px #000;animation:blink .35s infinite}
 
@@ -307,7 +310,7 @@ function vpSize() { const vv = window.visualViewport, ws = [innerWidth, document
 function resize() {
   const [iw, ih] = vpSize(), a = $('app'); ROT = ih > iw; W = ROT ? ih : iw; H = ROT ? iw : ih;
   a.style.width = W + 'px'; a.style.height = H + 'px'; a.style.transform = ROT ? `translateX(${iw}px) rotate(90deg)` : '';
-  a.classList.toggle('rot', ROT); a.classList.toggle('short', H < 520);
+  a.classList.toggle('rot', ROT); a.classList.toggle('short', H < 520); a.classList.toggle('touch', IS_TOUCH);
   DPR = M.min(window.devicePixelRatio || 1, IS_PC ? 2 : WEAK ? 1.5 : 2) * dprScale;
   renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); composer.setPixelRatio(DPR); composer.setSize(W, H);
   bloom.resolution.set(W * DPR / 2, H * DPR / 2);
@@ -330,7 +333,7 @@ async function loadTex(n, srgb = true, rep = false) { const t = await texL.loadA
 const KEY = {}, IN = { pitch: 0, yaw: 0, roll: 0, fire: false, boost: false, slow: false, thr: null, mx: 0, my: 0, mouse: false };
 const PRESS = new Set(); // one-shot actions
 addEventListener('keydown', e => {
-  if (e.repeat) return; KEY[e.code] = true;
+  if (e.repeat) return; KEY[e.code] = true; if (DEV === 'pad' || DEV === 'touch') DEV = IS_PC ? 'mouse' : DEV;
   const map = { KeyE: 'mis', KeyQ: 'mis', KeyX: 'evade', KeyR: 'rep', KeyT: 'tgt', Tab: 'tgt', KeyZ: 'cruise', KeyF: 'ctx', KeyM: 'map', KeyV: 'view', Escape: 'pause', KeyP: 'pause', Enter: 'ctx', KeyC: 'evade' };
   if (map[e.code]) { PRESS.add(map[e.code]); e.preventDefault() }
   if (e.code === 'Space') e.preventDefault();
@@ -338,7 +341,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { KEY[e.code] = false });
 addEventListener('blur', () => { for (const k in KEY) KEY[k] = false; IN.fire = false });
 let mouseDown = [false, false, false], mouseOn = false;
-cv.addEventListener('mousemove', e => { const [x, y] = toApp(e.clientX, e.clientY); IN.mx = clamp((x - W / 2) / (M.min(W, H) * .42), -1.2, 1.2); IN.my = clamp((y - H / 2) / (M.min(W, H) * .42), -1.2, 1.2); mouseOn = true; IN.mouse = true });
+cv.addEventListener('mousemove', e => { const [x, y] = toApp(e.clientX, e.clientY); if (M.abs(e.movementX) + M.abs(e.movementY) > 1) DEV = 'mouse'; IN.mx = clamp((x - W / 2) / MR(), -1.2, 1.2); IN.my = clamp((y - H / 2) / MR(), -1.2, 1.2); mouseOn = true; IN.mouse = true });
 cv.addEventListener('mousedown', e => { mouseDown[e.button] = true; if (e.button === 2) PRESS.add('mis'); unlockAudio() });
 addEventListener('mouseup', e => { mouseDown[e.button] = false });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -369,32 +372,38 @@ function readPad() {
   if (!GP) return null;
   const b = i => !!(GP.buttons[i] && GP.buttons[i].pressed), ax = i => { const v = GP.axes[i] || 0; return M.abs(v) < .14 ? 0 : v };
   const edge = (i, act) => { const p = b(i); if (p && !gpPrev[i]) PRESS.add(act); gpPrev[i] = p };
-  edge(0, 'ctx'); edge(1, 'evade'); edge(2, 'rep'); edge(3, 'cruise'); edge(4, 'tgt'); edge(5, 'mis'); edge(8, 'map'); edge(9, 'pause'); edge(13, 'view'); edge(12, 'ctx');
-  return { x: ax(0), y: ax(1), rx: ax(2), ry: ax(3), fire: b(7) || (GP.buttons[7] && GP.buttons[7].value > .3), boost: b(6) || b(10) };
+  edge(0, 'ctx'); edge(1, 'evade'); edge(2, 'rep'); edge(3, 'map'); edge(4, 'tgt'); edge(5, 'mis'); edge(8, 'map'); edge(9, 'pause'); edge(10, 'cruise'); edge(11, 'view'); edge(12, 'ctx'); edge(13, 'rep');
+  for (let i = 0; i < 16; i++) if (b(i)) DEV = 'pad';
+  return { x: ax(0), y: ax(1), rx: ax(2), ry: ax(3), fire: b(7) || (GP.buttons[7] && GP.buttons[7].value > .3), boost: b(6) || (GP.buttons[6] && GP.buttons[6].value > .3) };
 }
 
+// whichever device you touched last is in charge, so mouse, keys, stick and pad never fight
+let DEV = IS_TOUCH ? 'touch' : 'mouse';
+const MR = () => M.min(W, H) * .3; // mouse flight radius: smaller = snappier
 function gatherInput(dt) {
   const s = SAVE.set, inv = s.invert ? -1 : 1, sens = s.sens;
   let p = 0, y = 0, r = 0, fire = false, boost = false, slow = false;
+  const arrows = KEY.ArrowUp || KEY.ArrowDown || KEY.ArrowLeft || KEY.ArrowRight;
+  if (arrows) DEV = 'keys';
+  if (stick.id !== null) DEV = 'touch';
+  const g = readPad();
+  if (g && (M.abs(g.x) + M.abs(g.y) + M.abs(g.rx) > .35 || g.fire || g.boost)) DEV = 'pad';
   // keyboard
-  if (KEY.KeyW || KEY.ArrowUp) p += 0; // throttle handled below
   if (KEY.ArrowUp) p -= 1 * inv; if (KEY.ArrowDown) p += 1 * inv;
   if (KEY.ArrowLeft) y -= 1; if (KEY.ArrowRight) y += 1;
   if (KEY.KeyA) r -= 1; if (KEY.KeyD) r += 1;
   if (KEY.Space || mouseDown[0]) fire = true;
   if (KEY.ShiftLeft || KEY.ShiftRight) boost = true;
-  if (KEY.KeyS) slow = true;
-  // mouse flight (Freelancer style: the cursor steers)
-  if (IS_PC && mouseOn && !KEY.ArrowUp && !KEY.ArrowDown && !KEY.ArrowLeft && !KEY.ArrowRight) {
-    const dz = .07, f = v => M.abs(v) < dz ? 0 : (v - M.sign(v) * dz) / (1 - dz);
-    y += clamp(f(IN.mx), -1, 1); p += clamp(f(IN.my), -1, 1) * inv;
+  // mouse flight (Freelancer style: the cursor steers), only while the mouse is in charge
+  if (DEV === 'mouse' && mouseOn) {
+    const dz = .04, f = v => { const a = M.abs(v); if (a < dz) return 0; const n = M.min(1, (a - dz) / (1 - dz)); return M.sign(v) * (n * .55 + n * n * .45) };
+    y += f(IN.mx) * 1.25; p += f(IN.my) * 1.25 * inv;
   }
   // touch stick
-  if (stick.id !== null) { y += stick.x * M.abs(stick.x) * .4 + stick.x * .6; p += (stick.y * M.abs(stick.y) * .4 + stick.y * .6) * inv }
+  if (DEV === 'touch' && stick.id !== null) { y += stick.x * M.abs(stick.x) * .4 + stick.x * .6; p += (stick.y * M.abs(stick.y) * .4 + stick.y * .6) * inv }
   if (TB.fire) fire = true; if (TB.boost) boost = true; if (TB.slow) slow = true;
-  // pad
-  const g = readPad();
-  if (g) { y += g.x; p += g.y * inv; r += g.rx; if (g.fire) fire = true; if (g.boost) boost = true; if (g.ry > .5) slow = true; if (g.ry < -.5) boost = true }
+  // controller: left stick steers, right stick rolls, RT fires, LT boosts
+  if (g) { if (DEV === 'pad') { y += g.x; p += g.y * inv; r += g.rx } if (g.fire) fire = true; if (g.boost) boost = true }
   // nose up = negative screen y
   IN.pitch = clamp(-p, -1, 1) * sens; IN.yaw = clamp(y, -1, 1) * sens; IN.roll = clamp(r, -1, 1); IN.fire = fire; IN.boost = boost; IN.slow = slow;
   IN.thrUp = KEY.KeyW; IN.thrDn = KEY.KeyS;
@@ -830,9 +839,9 @@ function fwdOf(s, out = _v4) { return out.copy(FWD).applyQuaternion(s.q) }
 
 // ----- flight model: arcade, a little drift, banks into turns -----
 function fly(s, pitch, yaw, roll, thr, boost, dt, levelUp) {
-  const d = s.def, t = d.trn * PACE.trn * (1 + SAVE.upg.eng * .04 * (s.player ? 1 : 0)) * (s.boosting ? .82 : 1);
+  const d = s.def, t = d.trn * (s.player ? 1 : PACE.trn) * (1 + SAVE.upg.eng * .04 * (s.player ? 1 : 0)) * (s.boosting ? .82 : 1);
   // smoothed rates (gives weight to the controls)
-  const k = 1 - M.exp(-dt * 3.4), kr = 1 - M.exp(-dt * 2.6);
+  const k = 1 - M.exp(-dt * (s.player ? (DEV === 'mouse' ? 9 : 6) : 3.4)), kr = 1 - M.exp(-dt * (s.player ? 4 : 2.6));
   s.pitchV += (pitch * t - s.pitchV) * k; s.yawV += (yaw * t * .85 - s.yawV) * k;
   let rl = roll * 1.9;
   // bank into yaw and gently level out toward the system plane when not rolling by hand
@@ -1408,7 +1417,7 @@ function spawnPlayer(pos, look, spd) {
   PLAYER.shMax = PLAYER.sh = st.sh; PLAYER.hpMax = PLAYER.hp = st.hp; PLAYER.misN = PLAYER.misMax = st.mis; PLAYER.thr = .75;
   PLAYER.spd = spd || 40; PLAYER.vel.copy(FWD).applyQuaternion(PLAYER.q).multiplyScalar(PLAYER.spd);
   PLAYER.cruise = 0; PLAYER.cruiseSpd = 0; PLAYER.cruiseCh = 0; PLAYER.misRe = 0;
-  GAME.tgt = null; snapCam();
+  GAME.tgt = null; GAME.launchT = 25; snapCam();
   $('shipNm').textContent = SHIPS[SAVE.ship].name;
   return PLAYER;
 }
@@ -1732,6 +1741,7 @@ function updPlayer(dt) {
   if (GAME.dock) { updDock(dt); return }
   gatherInput(dt);
   const manual = M.abs(IN.pitch) + M.abs(IN.yaw) + M.abs(IN.roll) > .3;
+  straightT = M.abs(IN.pitch) + M.abs(IN.yaw) < .15 && !IN.fire ? straightT + dt : 0; if (GAME.launchT > 0) GAME.launchT -= dt;
   // throttle
   if (IN.thrUp) P.thr = M.min(1, P.thr + dt * .8); if (IN.thrDn) P.thr = M.max(.15, P.thr - dt * .8);
   let thr = IN.slow ? .3 : P.thr;
@@ -1890,15 +1900,34 @@ function updHud(dt) {
     $('bCruise').classList.toggle('on', P.cruise > 0); $('bEvade').classList.toggle('cd', P.evadeCd > 0); $('bMis').classList.toggle('cd', P.misN <= 0); $('bMis').classList.toggle('lock', P.lockT >= 1); $('afire').classList.toggle('on', !!P.autoF);
     const cb = $('ctxB'), h = $('hint');
     if (GAME.lane) { cb.textContent = 'Exit Lane'; cb.classList.remove('hide') } else if (GAME.ctx === 'dock') { cb.textContent = 'Dock'; cb.classList.remove('hide') } else cb.classList.add('hide');
-    let hint = '';
-    if (GAME.ap) hint = 'Autopilot: ' + (GAME.apLabel || '') + (IS_TOUCH ? '  ·  steer to take over' : '  ·  move the mouse to take over');
-    else if (GAME.ctx === 'dock') hint = IS_TOUCH ? '' : 'Press F to dock';
-    else if (HUDS.shielded > 0) hint = 'Reactor is shielded. Take out the shield generators first.';
-    h.textContent = hint; h.classList.toggle('hide', !hint || GAME.jump);
+    const [hint, pulse] = hintFor(P); h.innerHTML = hint; h.classList.toggle('hide', !hint || !!GAME.jump); h.classList.toggle('pulse', !!pulse);
   }
   HUDS.dmgFlash = M.max(0, HUDS.dmgFlash - dt * 2); HUDS.hitMark = M.max(0, HUDS.hitMark - dt); HUDS.shielded = M.max(0, HUDS.shielded - dt);
 }
 $('ctxB').addEventListener('click', () => PRESS.add('ctx'));
+// button hints along the bottom, in the words of whatever you're holding
+const GLY = {
+  pad: { fire: 'RT', mis: 'RB', boost: 'LT', cruise: 'L3', evade: 'B', rep: 'X', tgt: 'LB', ctx: 'A', view: 'R3', map: 'Y' },
+  mouse: { fire: 'Click', mis: 'Right Click', boost: 'Shift', cruise: 'Z', evade: 'X', rep: 'R', tgt: 'T', ctx: 'F', view: 'V', map: 'M' },
+  keys: { fire: 'Space', mis: 'E', boost: 'Shift', cruise: 'Z', evade: 'X', rep: 'R', tgt: 'T', ctx: 'F', view: 'V', map: 'M' },
+  touch: { fire: 'Auto', mis: 'Missile', boost: 'Boost', cruise: 'Cruise', evade: 'Evade', rep: 'Repair', tgt: 'Tap', ctx: 'Dock', view: 'Eye', map: 'Map' },
+};
+const chip = (a, t, am) => `<span class="hk${am ? ' am' : ''}"><b>${GLY[DEV][a]}</b>${t}</span>`;
+let straightT = 0;
+function hintFor(P) {
+  if (GAME.jump) return ['', 0];
+  if (GAME.lane) return [chip('ctx', 'Exit Lane'), 0];
+  if (GAME.ctx === 'dock') return [DEV === 'touch' ? '' : chip('ctx', 'Dock', 1), 0];
+  if (GAME.ap) return [`<span class="tx">Autopilot: ${GAME.apLabel || ''}</span>${P.cruise === 0 && !hostileNear(1500) ? chip('cruise', 'Cruise') : ''}<span class="tx">Steer to take over</span>`, 0];
+  if (HUDS.shielded > 0) return ['<span class="tx">The reactor is shielded. Take out the shield generators first.</span>', 0];
+  if (P.lockT >= 1 && P.misN > 0) return [chip('mis', 'Fire Missile', 1), 0];
+  if (P.cruise === 1) return [`<span class="tx">Cruise engine charging…</span>${chip('cruise', 'Cancel')}`, 0];
+  if (P.cruise === 2) return [`<span class="tx">Cruising</span>${chip('cruise', 'Stop')}`, 0];
+  const hostile = hostileNear(2200) || (GAME.battle && !GAME.battle.won && !GAME.battle.quiet && P.pos.length() < 5500);
+  if (!hostile) { const far = GAME.wp && GAME.wp.sys === CUR.id && GAME.wp.pos.distanceTo(P.pos) > 2500; if (far || straightT > 5) return [chip('cruise', 'Cruise Engine', 1) + '<span class="tx">Travel 4× faster</span>', 1] }
+  if ((GAME.launchT || 0) > 0 && DEV !== 'touch') return [chip('fire', 'Fire') + chip('mis', 'Missile') + chip('boost', 'Boost') + chip('evade', 'Evade') + chip('cruise', 'Cruise') + chip('tgt', 'Target'), 0];
+  return ['', 0];
+}
 
 // projection helper: returns [x,y,onScreen,behind]
 const _pj = V3();
@@ -1985,7 +2014,7 @@ function drawOverlay() {
   if (HUDS.killMark > 0) { oc.strokeStyle = '#ff5a4a'; oc.lineWidth = 3; const k = 10 + (1 - HUDS.killMark * 2) * 6; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { oc.beginPath(); oc.moveTo(cx + sx * k, cy + sy * k); oc.lineTo(cx + sx * (k + 10), cy + sy * (k + 10)); oc.stroke() } HUDS.killMark -= 1 / 60 }
   if (HUDS.hitMark > 0) { oc.strokeStyle = '#fff'; oc.lineWidth = 2.4; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { oc.beginPath(); oc.moveTo(cx + sx * 7, cy + sy * 7); oc.lineTo(cx + sx * 14, cy + sy * 14); oc.stroke() } }
   // mouse flight cursor
-  if (IS_PC && mouseOn && !GAME.ap) { const mx = W / 2 + IN.mx * M.min(W, H) * .42, my = H / 2 + IN.my * M.min(W, H) * .42; oc.strokeStyle = '#ffffff99'; oc.lineWidth = 1.4; oc.beginPath(); oc.arc(mx, my, 6, 0, TAU); oc.stroke(); oc.globalAlpha = .25; oc.beginPath(); oc.arc(W / 2, H / 2, M.min(W, H) * .42 * .07, 0, TAU); oc.stroke() }
+  if (DEV === 'mouse' && mouseOn && !GAME.ap) { const mx = W / 2 + IN.mx * MR(), my = H / 2 + IN.my * MR(); oc.strokeStyle = '#ffffff99'; oc.lineWidth = 1.4; oc.beginPath(); oc.arc(mx, my, 6, 0, TAU); oc.stroke(); oc.globalAlpha = .25; oc.beginPath(); oc.arc(W / 2, H / 2, MR() * .04, 0, TAU); oc.stroke(); oc.beginPath(); oc.arc(W / 2, H / 2, MR(), 0, TAU); oc.globalAlpha = .07; oc.stroke() }
   oc.globalAlpha = 1;
 }
 
@@ -2270,7 +2299,7 @@ function howDlg() {
   <div class="kv" style="margin-top:6px"><b>Mouse And Keyboard</b><span></span></div>
   <p class="mut" style="font-size:14px">The mouse cursor steers (like Freelancer). Left click or Space: fire. Right click or E: missile. Shift: boost. W/S: throttle. A/D: roll. X: evade. R: repair. T or Tab: next target. Z: cruise engine. F: dock or exit a lane. M: map. V: chase or cockpit view. Esc: pause.</p>
   <div class="kv" style="margin-top:6px"><b>Controller</b><span></span></div>
-  <p class="mut" style="font-size:14px">Left stick steers, right stick rolls and sets speed. RT fire, RB missile, LT boost, B evade, X repair, LB target, Y cruise, A dock, Back map, Start pause.</p>`, [['Got It', '']]);
+  <p class="mut" style="font-size:14px">Left stick steers, right stick rolls. RT fire, LT boost, RB missile, LB target, B evade, X repair, A dock or exit a lane. Click the left stick for cruise, click the right stick to switch view. Y or Back map, Start pause.</p>`, [['Got It', '']]);
 }
 function creditsDlg() {
   dialog('Credits', `<p style="font-size:14px"><b>Nova Lanes</b> is an original game. Gameplay ideas inspired by classic space combat and space trading games.</p>

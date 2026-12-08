@@ -190,7 +190,7 @@ function howDlg() {
   <div class="kv" style="margin-top:6px"><b>Mouse And Keyboard</b><span></span></div>
   <p class="mut" style="font-size:14px">The mouse cursor steers (like Freelancer). Left click or Space: fire. Right click or E: missile. Shift: boost. W/S: throttle. A/D: roll. X: evade. R: repair. T or Tab: next target. Z: cruise engine. F: dock or exit a lane. M: map. V: chase or cockpit view. Esc: pause.</p>
   <div class="kv" style="margin-top:6px"><b>Controller</b><span></span></div>
-  <p class="mut" style="font-size:14px">Left stick steers, right stick rolls and sets speed. RT fire, RB missile, LT boost, B evade, X repair, LB target, Y cruise, A dock, Back map, Start pause.</p>`, [['Got It', '']]);
+  <p class="mut" style="font-size:14px">Left stick steers, right stick rolls. RT fire, LT boost, RB missile, LB target, B evade, X repair, A dock or exit a lane. Click the left stick for cruise, click the right stick to switch view. Y or Back map, Start pause.</p>`, [['Got It', '']]);
 }
 function creditsDlg() {
   dialog('Credits', `<p style="font-size:14px"><b>Nova Lanes</b> is an original game. Gameplay ideas inspired by classic space combat and space trading games.</p>

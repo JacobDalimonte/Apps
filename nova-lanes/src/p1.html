@@ -94,7 +94,10 @@ h1,h2,h3,.rz,.btn,.tabs button,.seg button,.cbtn{font-family:"Russo One",Impact,
 #feed div{font:400 13px 'Russo One';background:#060b16b0;padding:3px 10px;animation:fin .25s ease-out;letter-spacing:.03em}
 #feed div b{color:var(--am)}
 @keyframes fin{from{opacity:0;transform:translateX(20px)}}
-#hint{position:absolute;left:50%;bottom:calc(max(8px,var(--sb)) + 6px);transform:translateX(-50%);font:600 14px Barlow;color:#fff;background:#060b16d8;padding:5px 14px;border:1px solid var(--line);white-space:nowrap;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+#hint{position:absolute;left:50%;bottom:calc(max(8px,var(--sb)) + 6px);transform:translateX(-50%);display:flex;gap:14px;align-items:center;font:600 14px Barlow;color:#e9f3ff;background:#060b16d8;padding:6px 14px;border:1px solid var(--line);white-space:nowrap;max-width:min(60vw,760px);overflow:hidden;border-radius:10px}
+#hint .hk{display:inline-flex;align-items:center;gap:6px}#hint .hk b{font:400 12px 'Russo One';letter-spacing:.04em;color:#04121c;background:#bfeaff;border-radius:6px;padding:3px 7px;min-width:24px;text-align:center}
+#hint .hk.am b{background:var(--am)}#hint.pulse{animation:hpulse 1.6s ease-in-out infinite}@keyframes hpulse{50%{border-color:var(--am);box-shadow:0 0 14px #ffbf3c55}}
+#hint .tx{color:var(--mut)}.touch #hint{bottom:calc(max(8px,var(--sb)) + 4px);max-width:44vw}
 #ctxB{position:absolute;left:50%;bottom:calc(max(8px,var(--sb)) + 44px);transform:translateX(-50%);pointer-events:auto}
 #lock{position:absolute;left:50%;top:60%;transform:translateX(-50%);font:400 14px 'Russo One';color:var(--red);letter-spacing:.2em;text-shadow:0 0 8px #000;animation:blink .35s infinite}
 

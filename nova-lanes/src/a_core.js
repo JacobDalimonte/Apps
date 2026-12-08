@@ -46,7 +46,7 @@ function vpSize() { const vv = window.visualViewport, ws = [innerWidth, document
 function resize() {
   const [iw, ih] = vpSize(), a = $('app'); ROT = ih > iw; W = ROT ? ih : iw; H = ROT ? iw : ih;
   a.style.width = W + 'px'; a.style.height = H + 'px'; a.style.transform = ROT ? `translateX(${iw}px) rotate(90deg)` : '';
-  a.classList.toggle('rot', ROT); a.classList.toggle('short', H < 520);
+  a.classList.toggle('rot', ROT); a.classList.toggle('short', H < 520); a.classList.toggle('touch', IS_TOUCH);
   DPR = M.min(window.devicePixelRatio || 1, IS_PC ? 2 : WEAK ? 1.5 : 2) * dprScale;
   renderer.setPixelRatio(DPR); renderer.setSize(W, H, false); composer.setPixelRatio(DPR); composer.setSize(W, H);
   bloom.resolution.set(W * DPR / 2, H * DPR / 2);
@@ -69,7 +69,7 @@ async function loadTex(n, srgb = true, rep = false) { const t = await texL.loadA
 const KEY = {}, IN = { pitch: 0, yaw: 0, roll: 0, fire: false, boost: false, slow: false, thr: null, mx: 0, my: 0, mouse: false };
 const PRESS = new Set(); // one-shot actions
 addEventListener('keydown', e => {
-  if (e.repeat) return; KEY[e.code] = true;
+  if (e.repeat) return; KEY[e.code] = true; if (DEV === 'pad' || DEV === 'touch') DEV = IS_PC ? 'mouse' : DEV;
   const map = { KeyE: 'mis', KeyQ: 'mis', KeyX: 'evade', KeyR: 'rep', KeyT: 'tgt', Tab: 'tgt', KeyZ: 'cruise', KeyF: 'ctx', KeyM: 'map', KeyV: 'view', Escape: 'pause', KeyP: 'pause', Enter: 'ctx', KeyC: 'evade' };
   if (map[e.code]) { PRESS.add(map[e.code]); e.preventDefault() }
   if (e.code === 'Space') e.preventDefault();
@@ -77,7 +77,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { KEY[e.code] = false });
 addEventListener('blur', () => { for (const k in KEY) KEY[k] = false; IN.fire = false });
 let mouseDown = [false, false, false], mouseOn = false;
-cv.addEventListener('mousemove', e => { const [x, y] = toApp(e.clientX, e.clientY); IN.mx = clamp((x - W / 2) / (M.min(W, H) * .42), -1.2, 1.2); IN.my = clamp((y - H / 2) / (M.min(W, H) * .42), -1.2, 1.2); mouseOn = true; IN.mouse = true });
+cv.addEventListener('mousemove', e => { const [x, y] = toApp(e.clientX, e.clientY); if (M.abs(e.movementX) + M.abs(e.movementY) > 1) DEV = 'mouse'; IN.mx = clamp((x - W / 2) / MR(), -1.2, 1.2); IN.my = clamp((y - H / 2) / MR(), -1.2, 1.2); mouseOn = true; IN.mouse = true });
 cv.addEventListener('mousedown', e => { mouseDown[e.button] = true; if (e.button === 2) PRESS.add('mis'); unlockAudio() });
 addEventListener('mouseup', e => { mouseDown[e.button] = false });
 cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -108,32 +108,38 @@ function readPad() {
   if (!GP) return null;
   const b = i => !!(GP.buttons[i] && GP.buttons[i].pressed), ax = i => { const v = GP.axes[i] || 0; return M.abs(v) < .14 ? 0 : v };
   const edge = (i, act) => { const p = b(i); if (p && !gpPrev[i]) PRESS.add(act); gpPrev[i] = p };
-  edge(0, 'ctx'); edge(1, 'evade'); edge(2, 'rep'); edge(3, 'cruise'); edge(4, 'tgt'); edge(5, 'mis'); edge(8, 'map'); edge(9, 'pause'); edge(13, 'view'); edge(12, 'ctx');
-  return { x: ax(0), y: ax(1), rx: ax(2), ry: ax(3), fire: b(7) || (GP.buttons[7] && GP.buttons[7].value > .3), boost: b(6) || b(10) };
+  edge(0, 'ctx'); edge(1, 'evade'); edge(2, 'rep'); edge(3, 'map'); edge(4, 'tgt'); edge(5, 'mis'); edge(8, 'map'); edge(9, 'pause'); edge(10, 'cruise'); edge(11, 'view'); edge(12, 'ctx'); edge(13, 'rep');
+  for (let i = 0; i < 16; i++) if (b(i)) DEV = 'pad';
+  return { x: ax(0), y: ax(1), rx: ax(2), ry: ax(3), fire: b(7) || (GP.buttons[7] && GP.buttons[7].value > .3), boost: b(6) || (GP.buttons[6] && GP.buttons[6].value > .3) };
 }
 
+// whichever device you touched last is in charge, so mouse, keys, stick and pad never fight
+let DEV = IS_TOUCH ? 'touch' : 'mouse';
+const MR = () => M.min(W, H) * .3; // mouse flight radius: smaller = snappier
 function gatherInput(dt) {
   const s = SAVE.set, inv = s.invert ? -1 : 1, sens = s.sens;
   let p = 0, y = 0, r = 0, fire = false, boost = false, slow = false;
+  const arrows = KEY.ArrowUp || KEY.ArrowDown || KEY.ArrowLeft || KEY.ArrowRight;
+  if (arrows) DEV = 'keys';
+  if (stick.id !== null) DEV = 'touch';
+  const g = readPad();
+  if (g && (M.abs(g.x) + M.abs(g.y) + M.abs(g.rx) > .35 || g.fire || g.boost)) DEV = 'pad';
   // keyboard
-  if (KEY.KeyW || KEY.ArrowUp) p += 0; // throttle handled below
   if (KEY.ArrowUp) p -= 1 * inv; if (KEY.ArrowDown) p += 1 * inv;
   if (KEY.ArrowLeft) y -= 1; if (KEY.ArrowRight) y += 1;
   if (KEY.KeyA) r -= 1; if (KEY.KeyD) r += 1;
   if (KEY.Space || mouseDown[0]) fire = true;
   if (KEY.ShiftLeft || KEY.ShiftRight) boost = true;
-  if (KEY.KeyS) slow = true;
-  // mouse flight (Freelancer style: the cursor steers)
-  if (IS_PC && mouseOn && !KEY.ArrowUp && !KEY.ArrowDown && !KEY.ArrowLeft && !KEY.ArrowRight) {
-    const dz = .07, f = v => M.abs(v) < dz ? 0 : (v - M.sign(v) * dz) / (1 - dz);
-    y += clamp(f(IN.mx), -1, 1); p += clamp(f(IN.my), -1, 1) * inv;
+  // mouse flight (Freelancer style: the cursor steers), only while the mouse is in charge
+  if (DEV === 'mouse' && mouseOn) {
+    const dz = .04, f = v => { const a = M.abs(v); if (a < dz) return 0; const n = M.min(1, (a - dz) / (1 - dz)); return M.sign(v) * (n * .55 + n * n * .45) };
+    y += f(IN.mx) * 1.25; p += f(IN.my) * 1.25 * inv;
   }
   // touch stick
-  if (stick.id !== null) { y += stick.x * M.abs(stick.x) * .4 + stick.x * .6; p += (stick.y * M.abs(stick.y) * .4 + stick.y * .6) * inv }
+  if (DEV === 'touch' && stick.id !== null) { y += stick.x * M.abs(stick.x) * .4 + stick.x * .6; p += (stick.y * M.abs(stick.y) * .4 + stick.y * .6) * inv }
   if (TB.fire) fire = true; if (TB.boost) boost = true; if (TB.slow) slow = true;
-  // pad
-  const g = readPad();
-  if (g) { y += g.x; p += g.y * inv; r += g.rx; if (g.fire) fire = true; if (g.boost) boost = true; if (g.ry > .5) slow = true; if (g.ry < -.5) boost = true }
+  // controller: left stick steers, right stick rolls, RT fires, LT boosts
+  if (g) { if (DEV === 'pad') { y += g.x; p += g.y * inv; r += g.rx } if (g.fire) fire = true; if (g.boost) boost = true }
   // nose up = negative screen y
   IN.pitch = clamp(-p, -1, 1) * sens; IN.yaw = clamp(y, -1, 1) * sens; IN.roll = clamp(r, -1, 1); IN.fire = fire; IN.boost = boost; IN.slow = slow;
   IN.thrUp = KEY.KeyW; IN.thrDn = KEY.KeyS;

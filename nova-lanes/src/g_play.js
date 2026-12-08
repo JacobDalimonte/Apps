@@ -14,6 +14,7 @@ function updPlayer(dt) {
   if (GAME.dock) { updDock(dt); return }
   gatherInput(dt);
   const manual = M.abs(IN.pitch) + M.abs(IN.yaw) + M.abs(IN.roll) > .3;
+  straightT = M.abs(IN.pitch) + M.abs(IN.yaw) < .15 && !IN.fire ? straightT + dt : 0; if (GAME.launchT > 0) GAME.launchT -= dt;
   // throttle
   if (IN.thrUp) P.thr = M.min(1, P.thr + dt * .8); if (IN.thrDn) P.thr = M.max(.15, P.thr - dt * .8);
   let thr = IN.slow ? .3 : P.thr;
@@ -172,15 +173,34 @@ function updHud(dt) {
     $('bCruise').classList.toggle('on', P.cruise > 0); $('bEvade').classList.toggle('cd', P.evadeCd > 0); $('bMis').classList.toggle('cd', P.misN <= 0); $('bMis').classList.toggle('lock', P.lockT >= 1); $('afire').classList.toggle('on', !!P.autoF);
     const cb = $('ctxB'), h = $('hint');
     if (GAME.lane) { cb.textContent = 'Exit Lane'; cb.classList.remove('hide') } else if (GAME.ctx === 'dock') { cb.textContent = 'Dock'; cb.classList.remove('hide') } else cb.classList.add('hide');
-    let hint = '';
-    if (GAME.ap) hint = 'Autopilot: ' + (GAME.apLabel || '') + (IS_TOUCH ? '  ·  steer to take over' : '  ·  move the mouse to take over');
-    else if (GAME.ctx === 'dock') hint = IS_TOUCH ? '' : 'Press F to dock';
-    else if (HUDS.shielded > 0) hint = 'Reactor is shielded. Take out the shield generators first.';
-    h.textContent = hint; h.classList.toggle('hide', !hint || GAME.jump);
+    const [hint, pulse] = hintFor(P); h.innerHTML = hint; h.classList.toggle('hide', !hint || !!GAME.jump); h.classList.toggle('pulse', !!pulse);
   }
   HUDS.dmgFlash = M.max(0, HUDS.dmgFlash - dt * 2); HUDS.hitMark = M.max(0, HUDS.hitMark - dt); HUDS.shielded = M.max(0, HUDS.shielded - dt);
 }
 $('ctxB').addEventListener('click', () => PRESS.add('ctx'));
+// button hints along the bottom, in the words of whatever you're holding
+const GLY = {
+  pad: { fire: 'RT', mis: 'RB', boost: 'LT', cruise: 'L3', evade: 'B', rep: 'X', tgt: 'LB', ctx: 'A', view: 'R3', map: 'Y' },
+  mouse: { fire: 'Click', mis: 'Right Click', boost: 'Shift', cruise: 'Z', evade: 'X', rep: 'R', tgt: 'T', ctx: 'F', view: 'V', map: 'M' },
+  keys: { fire: 'Space', mis: 'E', boost: 'Shift', cruise: 'Z', evade: 'X', rep: 'R', tgt: 'T', ctx: 'F', view: 'V', map: 'M' },
+  touch: { fire: 'Auto', mis: 'Missile', boost: 'Boost', cruise: 'Cruise', evade: 'Evade', rep: 'Repair', tgt: 'Tap', ctx: 'Dock', view: 'Eye', map: 'Map' },
+};
+const chip = (a, t, am) => `<span class="hk${am ? ' am' : ''}"><b>${GLY[DEV][a]}</b>${t}</span>`;
+let straightT = 0;
+function hintFor(P) {
+  if (GAME.jump) return ['', 0];
+  if (GAME.lane) return [chip('ctx', 'Exit Lane'), 0];
+  if (GAME.ctx === 'dock') return [DEV === 'touch' ? '' : chip('ctx', 'Dock', 1), 0];
+  if (GAME.ap) return [`<span class="tx">Autopilot: ${GAME.apLabel || ''}</span>${P.cruise === 0 && !hostileNear(1500) ? chip('cruise', 'Cruise') : ''}<span class="tx">Steer to take over</span>`, 0];
+  if (HUDS.shielded > 0) return ['<span class="tx">The reactor is shielded. Take out the shield generators first.</span>', 0];
+  if (P.lockT >= 1 && P.misN > 0) return [chip('mis', 'Fire Missile', 1), 0];
+  if (P.cruise === 1) return [`<span class="tx">Cruise engine charging…</span>${chip('cruise', 'Cancel')}`, 0];
+  if (P.cruise === 2) return [`<span class="tx">Cruising</span>${chip('cruise', 'Stop')}`, 0];
+  const hostile = hostileNear(2200) || (GAME.battle && !GAME.battle.won && !GAME.battle.quiet && P.pos.length() < 5500);
+  if (!hostile) { const far = GAME.wp && GAME.wp.sys === CUR.id && GAME.wp.pos.distanceTo(P.pos) > 2500; if (far || straightT > 5) return [chip('cruise', 'Cruise Engine', 1) + '<span class="tx">Travel 4× faster</span>', 1] }
+  if ((GAME.launchT || 0) > 0 && DEV !== 'touch') return [chip('fire', 'Fire') + chip('mis', 'Missile') + chip('boost', 'Boost') + chip('evade', 'Evade') + chip('cruise', 'Cruise') + chip('tgt', 'Target'), 0];
+  return ['', 0];
+}
 
 // projection helper: returns [x,y,onScreen,behind]
 const _pj = V3();
@@ -267,7 +287,7 @@ function drawOverlay() {
   if (HUDS.killMark > 0) { oc.strokeStyle = '#ff5a4a'; oc.lineWidth = 3; const k = 10 + (1 - HUDS.killMark * 2) * 6; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { oc.beginPath(); oc.moveTo(cx + sx * k, cy + sy * k); oc.lineTo(cx + sx * (k + 10), cy + sy * (k + 10)); oc.stroke() } HUDS.killMark -= 1 / 60 }
   if (HUDS.hitMark > 0) { oc.strokeStyle = '#fff'; oc.lineWidth = 2.4; for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { oc.beginPath(); oc.moveTo(cx + sx * 7, cy + sy * 7); oc.lineTo(cx + sx * 14, cy + sy * 14); oc.stroke() } }
   // mouse flight cursor
-  if (IS_PC && mouseOn && !GAME.ap) { const mx = W / 2 + IN.mx * M.min(W, H) * .42, my = H / 2 + IN.my * M.min(W, H) * .42; oc.strokeStyle = '#ffffff99'; oc.lineWidth = 1.4; oc.beginPath(); oc.arc(mx, my, 6, 0, TAU); oc.stroke(); oc.globalAlpha = .25; oc.beginPath(); oc.arc(W / 2, H / 2, M.min(W, H) * .42 * .07, 0, TAU); oc.stroke() }
+  if (DEV === 'mouse' && mouseOn && !GAME.ap) { const mx = W / 2 + IN.mx * MR(), my = H / 2 + IN.my * MR(); oc.strokeStyle = '#ffffff99'; oc.lineWidth = 1.4; oc.beginPath(); oc.arc(mx, my, 6, 0, TAU); oc.stroke(); oc.globalAlpha = .25; oc.beginPath(); oc.arc(W / 2, H / 2, MR() * .04, 0, TAU); oc.stroke(); oc.beginPath(); oc.arc(W / 2, H / 2, MR(), 0, TAU); oc.globalAlpha = .07; oc.stroke() }
   oc.globalAlpha = 1;
 }
 
