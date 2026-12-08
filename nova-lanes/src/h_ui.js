@@ -16,6 +16,7 @@ function openStation(st) {
   if (GAME.tut === 2) GAME.tut = 0;
   // free repairs and missile reload when you dock
   if (PLAYER) { PLAYER.alive && removeShip(PLAYER); PLAYER = null }
+  dockMission(st.st.id);
   MIS_LIST = genMissions(st.st.id);
   save(); Music.set('calm'); GAME.mood = 'calm';
   $('stNm').textContent = st.st.name; $('stSys').textContent = SYS[CUR.id].name + ' System';
@@ -27,12 +28,12 @@ function openStation(st) {
 }
 function stTabSet(t) {
   stTab = t; for (const b of $('stTabs').children) b.classList.toggle('on', b.dataset.t === t);
-  $('stCash').textContent = fmt(SAVE.cash) + ' cr';
+  $('stCash').textContent = fmt(SAVE.cash) + ' cr'; { const r = rankOf(); $('stSys').textContent = `${SYS[CUR.id].name} System · Rank ${r} ${RANKS[r - 1]} · ${fmt(SAVE.xp - xpFor(r))}/${r < 20 ? fmt(xpFor(r + 1) - xpFor(r)) : 'max'} XP` }
   const B = $('stBody'); pvStop();
   if (t === 'mis') {
     const cur = SAVE.mission;
     B.innerHTML = `${cur ? `<div class="mis act" style="margin-bottom:10px"><h3>Active: ${cur.title}</h3><p>${cur.desc}</p><div class="row"><span class="pay">${fmt(cur.reward)} cr</span><button class="btn alt sm" id="mAb">Abandon</button></div></div>` : ''}
-    <div class="grid2">${MIS_LIST.map((m, i) => `<div class="mis"><h3>${m.title}</h3><p>${m.desc}</p><div class="row"><span><span class="pay">${fmt(m.reward)} cr</span> <span class="risk">${m.risk}</span></span><button class="btn sm ${cur && cur.id === m.id ? 'alt' : 'am'}" data-i="${i}" ${cur ? 'disabled' : ''}>${cur && cur.id === m.id ? 'Active' : 'Accept'}</button></div></div>`).join('')}</div>`;
+    <div class="grid2 misg">${MIS_LIST.map((m, i) => `<div class="mis${m.story !== undefined ? ' story' : ''}"><h3>${m.title}</h3><p>${m.desc}</p><div class="row"><span><span class="pay">${fmt(m.reward)} cr</span> <span class="risk">${m.risk}</span></span>${m.rank && rankOf() < m.rank ? `<button class="btn sm alt" disabled>Rank ${m.rank}</button>` : `<button class="btn sm ${cur && cur.id === m.id ? 'alt' : 'am'}" data-i="${i}" ${cur ? 'disabled' : ''}>${cur && cur.id === m.id ? 'Active' : 'Accept'}</button>`}</div></div>`).join('')}</div>`;
     B.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { acceptMission(MIS_LIST[+b.dataset.i]); stTabSet('mis') });
     const ab = $('mAb'); if (ab) ab.onclick = () => { SAVE.mission = null; save(); stTabSet('mis') };
   } else if (t === 'yard') {
@@ -49,7 +50,7 @@ function stTabSet(t) {
     const tot = have.reduce((a, [k, q]) => a + price(k) * q, 0);
     B.innerHTML = `<div class="grid2"><div class="mis"><h3>Sell Cargo <span class="mut" style="font-family:Barlow;font-size:13px">· Hold ${cargoUsed()}/${cargoCap()}</span></h3>${have.length ? have.map(([k, q]) => `<div class="kv"><span>${COM[k].n} ×${q}${(mk.pay[k] || 1) > 1.1 ? ' <span class="grn">▲ high demand</span>' : (mk.pay[k] || 1) < .95 ? ' <span class="red">▼</span>' : ''}</span><span><b class="am">${price(k)} cr</b> <button class="btn sm alt" data-sell="${k}">Sell</button></span></div>`).join('') + `<div class="row"><span class="pay">${fmt(tot)} cr</span><button class="btn sm am" id="sellAll">Sell All</button></div>` : '<p>Your hold is empty. Loot wrecks and mine asteroids, then sell here.</p>'}</div>
     <div class="mis"><h3>Buy Goods</h3><p>Cheap here. Sell them in another system for a profit.</p>${Object.keys(mk.sell).map(k => `<div class="kv"><span>${COM[k].n}</span><span><b class="am">${price(k, 1)} cr</b> <button class="btn sm alt" data-buy="${k}" ${SAVE.cash < price(k, 1) || cargoUsed() >= cargoCap() ? 'disabled' : ''}>Buy 1</button> <button class="btn sm alt" data-buy5="${k}" ${SAVE.cash < price(k, 1) * 5 || cargoUsed() + 5 > cargoCap() ? 'disabled' : ''}>Buy 5</button></span></div>`).join('')}</div></div>`;
-    const sellK = (k, q) => { SAVE.cash += price(k) * q; SAVE.cargo[k] -= q; if (SAVE.cargo[k] <= 0) delete SAVE.cargo[k]; save(); sfx('pickup', .5) };
+    const sellK = (k, q) => { SAVE.cash += price(k) * q; gainXP(price(k) * q / 25); SAVE.cargo[k] -= q; if (SAVE.cargo[k] <= 0) delete SAVE.cargo[k]; save(); sfx('pickup', .5) };
     B.querySelectorAll('[data-sell]').forEach(b => b.onclick = () => { sellK(b.dataset.sell, SAVE.cargo[b.dataset.sell]); stTabSet('trade') });
     const sa = $('sellAll'); if (sa) sa.onclick = () => { for (const [k, q] of have) sellK(k, q); say('sold'); stTabSet('trade') };
     B.querySelectorAll('[data-buy],[data-buy5]').forEach(b => b.onclick = () => { const k = b.dataset.buy || b.dataset.buy5, q = b.dataset.buy5 ? 5 : 1; if (SAVE.cash < price(k, 1) * q || cargoUsed() + q > cargoCap()) return; SAVE.cash -= price(k, 1) * q; SAVE.cargo[k] = (SAVE.cargo[k] || 0) + q; save(); sfx('click', .5); stTabSet('trade') });
@@ -78,7 +79,7 @@ function yardShow() {
   const mx = { spd: 155, trn: 2.3, sh: 330, hp: 370, dmg: 21, mis: 5 }, me = SHIPS[SAVE.ship];
   const bar = (n, v, m, mine) => `<div class="st"><span>${n}</span><div class="tr"><i style="width:${v / m * 100}%"></i>${!cur ? `<s style="left:${M.min(v, mine) / m * 100}%;width:${M.abs(v - mine) / m * 100}%;background:${v > mine ? 'var(--grn)' : 'var(--red)'}"></s>` : ''}</div><b>${v}</b></div>`;
   $('yStats').innerHTML = `<p class="mut" style="margin:0 0 6px;font-size:14px">${d.blurb}</p>${bar('Speed', d.spd, mx.spd, me.spd)}${bar('Agility', +(d.trn * 10).toFixed(0), mx.trn * 10, +(me.trn * 10).toFixed(0))}${bar('Shields', d.sh, mx.sh, me.sh)}${bar('Hull', d.hp, mx.hp, me.hp)}${bar('Guns', d.dmg, mx.dmg, me.dmg)}${bar('Missiles', d.mis, mx.mis, me.mis)}${bar('Cargo', SHIP_CARGO[k], 60, SHIP_CARGO[SAVE.ship])}
-    <div style="margin-top:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${cur ? '<button class="btn alt sm" disabled>Current Ship</button>' : owned ? '<button class="btn sm" id="yUse">Fly This Ship</button>' : `<span class="am rz" style="font-size:18px">${fmt(d.price)} cr</span><button class="btn am sm" id="yBuy" ${SAVE.cash < d.price ? 'disabled' : ''}>Buy</button>`}</div>`;
+    <div style="margin-top:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${cur ? '<button class="btn alt sm" disabled>Current Ship</button>' : owned ? '<button class="btn sm" id="yUse">Fly This Ship</button>' : rankOf() < SHIP_RANK[k] ? `<span class="am rz" style="font-size:18px">${fmt(d.price)} cr</span><button class="btn alt sm" disabled>Requires Rank ${SHIP_RANK[k]}</button>` : `<span class="am rz" style="font-size:18px">${fmt(d.price)} cr</span><button class="btn am sm" id="yBuy" ${SAVE.cash < d.price ? 'disabled' : ''}>Buy</button>`}</div>`;
   const u = $('yUse'); if (u) u.onclick = () => { SAVE.ship = k; save(); sfx('alert', .5); yardShow() };
   const b = $('yBuy'); if (b) b.onclick = () => { if (SAVE.cash < d.price) return; dialog('Buy ' + d.name + '?', `<p>${fmt(d.price)} credits. You keep your current ships and upgrades.</p>`, [['Buy', 'am', () => { SAVE.cash -= d.price; SAVE.owned.push(k); SAVE.ship = k; save(); sfx('alert', .6); GAME.mode = 'camp'; setTimeout(() => say('buy_ship', true), 200); stTabSet('yard') }], ['Cancel', 'alt']]) };
   pvShow(k);

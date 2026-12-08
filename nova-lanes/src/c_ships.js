@@ -289,7 +289,7 @@ function aiThink(s, dt) {
   s.spread = .045 / (.6 + sk);
   s.reTgt -= dt;
   if (s.tgt && (s.tgt.alive === false || (s.tgt.pos ? s.tgt.pos : s.tgt.wpos).distanceTo(s.pos) > 4500)) s.tgt = null;
-  if (s.reTgt <= 0) { s.reTgt = rnd(2.5, 5); const n = nearestFoe(s, s.state === 'patrol' ? 2200 : 3500); if (n && (!s.tgt || M.random() < .4)) s.tgt = n }
+  if (s.reTgt <= 0 && !s.noFight) { s.reTgt = rnd(2.5, 5); const n = nearestFoe(s, s.state === 'patrol' ? 2200 : 3500); if (n && (!s.tgt || M.random() < .4)) s.tgt = n }
   let pitch = 0, yaw = 0, thr = .85, boost = false, fire = false;
   // avoid obstacles directly ahead
   const fw = fwdOf(s, _v4).clone();

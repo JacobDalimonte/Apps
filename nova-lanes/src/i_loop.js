@@ -65,7 +65,7 @@ function step(dt) {
   flameBegin(); for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) } flameEnd(dt); trailsDraw();
   updBattle(dt); updCaps(dt); updTurrets(dt);
   updBolts(dt); updMissiles(dt); updFx(dt); updPods(dt);
-  if (GAME.mode === 'camp') { updMission(dt); updEncounters(dt) }
+  if (GAME.mode === 'camp') { updMission(dt); updMission2(dt); updEncounters(dt) }
   if (GAME.mode !== 'title') updWaypoint(dt); else beacon.visible = false;
   if (GAME.jump) updJump(dt);
   // tutorial raid
@@ -140,4 +140,5 @@ async function boot() {
 }
 // test hook
 window.__nl = { GAME, SAVE, SHIPS_LIVE, CAPS, P: () => PLAYER, step, startMode, enterSystem, spawnPack, renderer, scene, cam, KEY, PRESS, IN, CUR: () => CUR, openMap, openStation, toTitle, save, hitPart, TB, killShip, startJump, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, progs: renderer.info.programs.length }) };
+Object.assign(window, { extraMissions, acceptMission, rankOf });
 boot();

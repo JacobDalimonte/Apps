@@ -122,7 +122,7 @@ function rockHit(o, dmg, by, at) {
   for (let i = 0; i < n; i++) { const k = rk.rich && M.random() < .6 ? tbl[tbl.length - 1] : pick(tbl); dropPod(rk.p, 'com', { k, q: 1 + M.floor(M.random() * (rk.rich ? 4 : 2)) }) }
   if (rk.rich && M.random() < .12) dropPod(rk.p, 'mod', rollMod(.1));
   if (rk === GAME.tgt) GAME.tgt = null;
-  say('mine');
+  say('mine'); gainXP(rk.rich ? 30 : 15);
 }
 function markRich(F) { // ~15% of rocks carry glowing ore veins
   const tbl = ORE[F.f.name] || ['iron'], rc = COM[tbl[tbl.length - 1]].c;
