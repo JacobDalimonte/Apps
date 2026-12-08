@@ -69,7 +69,7 @@ function updPlayer(dt) {
   // guns
   fireCd -= dt;
   if (IN.fire && fireCd <= 0 && !GAME.dock) {
-    fireCd = P.def.rof; let aim = null;
+    fireCd = P.def.rof * gunW().rof; let aim = null;
     const t = GAME.tgt;
     if (t && SAVE.set.aim) { const lp = leadPoint(t); const fw = fwdOf(P, _v4); _v1.copy(lp).sub(P.pos); const d = _v1.length(); _v1.divideScalar(d); if (fw.dot(_v1) > M.cos(.2) && d < 1800) aim = lp }
     shoot(P, aim);
@@ -131,6 +131,7 @@ function targetables(rocks) {
   const out = SHIPS_LIVE.filter(s => s.team === 1 && s.alive);
   if (rocks && CUR) for (const F of CUR.fields) { for (const rk of F.rocks) if ((rk.rich || rk.vol) && !rk.gone && rk.p.distanceToSquared(PLAYER.pos) < 1600 * 1600) out.push(rk); }
   if (rocks) for (const rk of CHUNKS) if (!rk.gone && rk.p.distanceToSquared(PLAYER.pos) < 1200 * 1200) out.push(rk);
+  baseTargets(out);
   for (const c of CAPS) if (c.team === 1 && c.alive && !c.dying) for (const p of c.parts) if (p.alive && !(p.kind === 'reactor' && capShieldsUp(c))) { capWorld(c, p.off, p.wpos); out.push(p) }
   return out;
 }
@@ -246,15 +247,20 @@ function arrowFree(x, y, behind, min) { const a = M.atan2((behind && M.abs(x - W
 function tagText(txt, x, y, col, al = 1) { if (!labFree(txt, x, y)) return; oc.globalAlpha = al; oc.shadowColor = '#000d'; oc.shadowBlur = 4; oc.shadowOffsetY = 1; oc.fillStyle = col; oc.fillText(txt, x, y); oc.shadowColor = 'transparent'; oc.shadowBlur = 0; oc.shadowOffsetY = 0; oc.globalAlpha = 1 }
 // labels only show for things near the crosshair (or close by), so the screen stays clear
 const inFocus = (x, y) => M.hypot(x - W / 2, y - H / 2) < M.min(W, H) * .2;
-function podLabel(o) { return o.kind === 'cash' ? `${o.data.v} cr` : o.kind === 'mod' ? o.data.name : COM[o.data.k].n }
+function podLabel(o) { return o.kind === 'wpn' ? WPN[o.data.k].n : o.kind === 'cash' ? `${o.data.v} cr` : o.kind === 'mod' ? o.data.name : COM[o.data.k].n }
 // points of interest, loot and rocks worth shooting
 function drawMarks(P) {
   oc.font = '600 13px Barlow'; oc.textAlign = 'center';
+  if (EV && EV.label && EV.kind !== 'storm' || (EV && EV.kind === 'storm' && EV.pos.distanceTo(P.pos) > EV.storm.R)) { // random event marker: always labelled
+    const d = EV.pos.distanceTo(P.pos), [x, y, on, bh] = proj(EV.pos), lab = `${EV.label || 'Signal'} · ${fmtD(d)}`, pul = .6 + .4 * M.sin(performance.now() / 200);
+    if (on) { oc.strokeStyle = '#ffbf3c'; oc.lineWidth = 2; oc.globalAlpha = pul; oc.beginPath(); oc.moveTo(x, y - 11); oc.lineTo(x + 11, y); oc.lineTo(x, y + 11); oc.lineTo(x - 11, y); oc.closePath(); oc.stroke(); oc.globalAlpha = 1; tagText(lab, x, y - 17, '#ffbf3c') }
+    else { arrowAngs.push(M.atan2(y - H / 2, x - W / 2)); edgeArrow(x, y, bh, '#ffbf3c', lab, .8) }
+  }
   const wp = GAME.wp && GAME.wp.sys === CUR.id ? GAME.wp.pos : null;
   // stations, gates, lane entries, fields
   const pois = [];
   for (const st of CUR.stations) pois.push([st.st.pos, st.st.name, 'st']);
-  for (const g of CUR.gates) pois.push([g.gt.pos, g.gt.name, 'gate']);
+  for (const g of CUR.gates) if (!g.gt.hole || holeFound(g.gt)) pois.push([g.gt.pos, g.gt.name, 'gate']);
   for (const L of CUR.lanes) { pois.push([L.ln.a, L.ln.name, 'lane']); pois.push([L.ln.b, L.ln.name, 'lane']) }
   for (const F of CUR.fields) pois.push([F.f.pos, F.f.name, 'field']);
   let nearLane = null, nl = 1e9; for (const p of pois) if (p[2] === 'lane') { const d = p[0].distanceTo(P.pos); if (d < nl) { nl = d; nearLane = p } }
@@ -267,11 +273,15 @@ function drawMarks(P) {
       if (inFocus(x, y) || (kind === 'st' && d < 2500)) tagText(`${name} · ${fmtD(d)}`, x, y - 12, col, .85);
     } else if ((kind === 'st' || kind === 'gate' || (kind === 'lane' && nearLane && pos === nearLane[0])) && d < 9000 && arrowFree(x, y, bh, .14)) edgeArrow(x, y, bh, col, null, .55, .55);
   }
+  // pirate bases
+  if (CUR.bases) for (const B of CUR.bases) { if (!B.alive) continue; const d = B.b.pos.distanceTo(P.pos); if (d > 12000 || d < B.R * 3) continue; const [x, y, on, bh] = proj(B.b.pos);
+    if (on) { oc.strokeStyle = '#ff5a4a'; oc.lineWidth = 2; oc.strokeRect(x - 9, y - 9, 18, 18); oc.beginPath(); oc.moveTo(x - 5, y - 5); oc.lineTo(x + 5, y + 5); oc.moveTo(x + 5, y - 5); oc.lineTo(x - 5, y + 5); oc.stroke(); tagText(`${B.b.name} · ${fmtD(d)}`, x, y - 15, '#ff7a6a') }
+    else if (d < 7000 && arrowFree(x, y, bh, .12)) edgeArrow(x, y, bh, '#ff5a4a', B.b.big ? 'Fortress' : 'Outpost', .7) }
   // salvage and loot pods
   let nearPod = null, np = 1e9, nearC = null, nc = 1e9; const labs = [];
   for (const o of PODS) {
     const pp = o.m.position, d = pp.distanceTo(P.pos); if (d > (o.cache ? 6000 : 1600)) continue;
-    const col = o.kind === 'mod' ? RAR[o.data.tier].c : o.kind === 'cash' ? '#ffd34a' : '#9ff2c0';
+    const col = o.kind === 'wpn' ? '#ffbf3c' : o.kind === 'mod' ? RAR[o.data.tier].c : o.kind === 'cash' ? '#ffd34a' : '#9ff2c0';
     const [x, y, on, bh] = proj(pp);
     if (on) {
       const r = o.kind === 'mod' ? 8 : 6; oc.strokeStyle = col; oc.lineWidth = 1.8; oc.globalAlpha = .95;
@@ -389,6 +399,10 @@ function drawRadar() {
   rx.fillStyle = 'rgba(6,12,24,.72)'; rx.beginPath(); rx.arc(R, R, R - 1, 0, TAU); rx.fill();
   rx.strokeStyle = 'rgba(127,216,255,.35)'; rx.lineWidth = 1; rx.beginPath(); rx.arc(R, R, R - 1, 0, TAU); rx.stroke(); rx.beginPath(); rx.arc(R, R, R * .5, 0, TAU); rx.stroke();
   rx.beginPath(); rx.moveTo(R, R - 8); rx.lineTo(R + 5, R + 5); rx.lineTo(R - 5, R + 5); rx.closePath(); rx.fillStyle = '#bff0ff'; rx.fill();
+  if (GAME.jam) { // ion storm: radar shows static
+    for (let i = 0; i < 60; i++) { rx.fillStyle = `rgba(160,180,255,${M.random() * .5})`; const a = M.random() * TAU, r = M.sqrt(M.random()) * (R - 4); rx.fillRect(R + M.cos(a) * r, R + M.sin(a) * r, 2, 2) }
+    rx.fillStyle = '#9fb4ff'; rx.font = '600 11px Barlow'; rx.textAlign = 'center'; rx.fillText('NO SIGNAL', R, R + 22); return;
+  }
   _q2.copy(P.q).invert();
   const dot = (p, col, sz) => {
     _v1.copy(p).sub(P.pos).applyQuaternion(_q2); const d = _v1.length(); let k = d / RANGE; if (k > 1) { _v1.multiplyScalar(1 / k); k = 1 }
@@ -397,7 +411,7 @@ function drawRadar() {
     rx.beginPath(); if (_v1.y > 40) { rx.moveTo(x, y - sz - 1); rx.lineTo(x + sz, y + sz); rx.lineTo(x - sz, y + sz) } else rx.arc(x, y, sz, 0, TAU); rx.fill(); rx.globalAlpha = 1;
   };
   for (const st of CUR.stations) dot(st.st.pos, '#ffbf3c', 4);
-  for (const g of CUR.gates) dot(g.gt.pos, '#ffbf3c', 3);
+  for (const g of CUR.gates) if (!g.gt.hole || holeFound(g.gt)) dot(g.gt.pos, g.gt.hole ? '#c08cff' : '#ffbf3c', 3);
   for (const c of CAPS) if (c.alive) dot(c.pos, c.team === 1 ? '#ff5a4a' : '#5fe0ff', 6);
   for (const s of SHIPS_LIVE) if (!s.player) dot(s.pos, s.team === 1 ? '#ff5a4a' : s.team === 2 ? '#d8dee6' : '#5fe0ff', s === GAME.tgt ? 3.6 : 2.4);
   for (const k of MISSILES) if (k.tgt === P) dot(k.m.position, '#ffffff', 2);

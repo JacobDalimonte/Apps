@@ -150,7 +150,7 @@ haloIM.instanceMatrix = boltIM.instanceMatrix; haloIM.instanceColor = boltIM.ins
 const BOLTS = [];
 function fireBolt(pos, dir, spd, team, dmg, owner, col, big) {
   if (BOLTS.length >= BOLT_MAX) BOLTS.shift();
-  BOLTS.push({ p: pos.clone(), d: dir.clone().normalize(), v: spd, life: 1.7, team, dmg, owner, c: col, big: big || 1 });
+  const b = { p: pos.clone(), d: dir.clone().normalize(), v: spd, life: 1.7, team, dmg, owner, c: col, big: big || 1 }; BOLTS.push(b); return b;
 }
 const _seg = V3();
 // returns t along segment of first hit with sphere, or -1
@@ -169,15 +169,16 @@ function updBolts(dt) {
       const s = SHIPS_LIVE[j]; if (s.team === b.team || s === b.owner || !s.alive) continue;
       if (b.team !== 0 && s.team === 2 && b.owner && !b.owner.hostileTrd) continue;
       const t = segSphere(b.p, b.d, step, s.pos, s.r * (s.player ? .8 : b.owner && b.owner.player ? 1.45 : 1.15));
-      if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); damageShip(s, b.dmg, b.owner, _v2); hit = true }
+      if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); damageShip(s, b.ion ? b.dmg * (s.sh > 0 ? b.ion[0] : b.ion[1]) : b.dmg, b.owner, _v2); if (b.knock && s.alive) { s.vel.addScaledVector(b.d, 40); _q1.setFromEuler(_e1.set(rnd(-.12, .12), rnd(-.12, .12), rnd(-.2, .2))); s.q.multiply(_q1) } hit = true }
     }
     // capital ship parts and station turrets
     if (!hit) hit = capHit(b, step);
+    if (!hit) hit = baseBolt(b, step);
     // obstacles (stations, gates, big rocks)
     if (!hit) for (let j = 0; j < OBST.length; j++) {
       const o = OBST[j]; if (o.ring) continue; if (o.rock && (o.rock.gone || (o.r < 25 && !(b.owner && b.owner.player)))) continue;
       if (M.abs(o.pos.x - b.p.x) > o.r + step || M.abs(o.pos.z - b.p.z) > o.r + step) continue;
-      const t = segSphere(b.p, b.d, step, o.pos, o.r * .9); if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); if (o.rock) rockHit(o, b.dmg, b.owner, _v2); else sparks(_v2, b.c, 6); hit = true; break }
+      const t = segSphere(b.p, b.d, step, o.pos, o.r * .9); if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); if (o.rock) rockHit(o, b.dmg * (b.mine || 1), b.owner, _v2); else sparks(_v2, b.c, 6); hit = true; break }
     }
     if (hit) { BOLTS.splice(i, 1); continue }
     b.p.addScaledVector(b.d, step);
@@ -197,13 +198,15 @@ function shoot(s, aimAt) {
   const dir = _v2;
   if (aimAt) dir.copy(aimAt).sub(p).normalize(); else fwdOf(s, dir);
   if (!s.player) { dir.x += rnd(-1, 1) * s.spread; dir.y += rnd(-1, 1) * s.spread; dir.z += rnd(-1, 1) * s.spread; dir.normalize() }
-  const col = s.player ? PLAYER_LASER : FAC[s.fac].laser;
+  const w = s.player ? gunW() : null, wk = s.player ? fitted('gun') || 'pulse' : null;
+  const col = s.player ? (w.col || PLAYER_LASER) : FAC[s.fac].laser;
   const ck0 = s.player && cockpitOn(); if (ck0) p.addScaledVector(dir, 22);
-  fireBolt(p, dir, BOLT_V + s.spd, s.team, dm, s, col, s.player ? (ck0 ? .8 : 1.25) : 1);
+  const b = fireBolt(p, dir, (BOLT_V + s.spd) * (w ? w.v : 1), s.team, w ? dm * w.dmg * wmk(wk) : dm, s, col, s.player ? (ck0 ? .8 : 1.25) * (w.big || 1) : 1);
+  if (w) { if (w.ion) b.ion = w.ion; if (w.knock) b.knock = 1; if (fitted('util') === 'mlaser') b.mine = 2 + wmk('mlaser') }
   const ck = s.player && cockpitOn();
   if (ck) { flash(p, col, 1.1) } else { flash(p, col, s.player ? 3.4 : 3); if (s.player) emit(p, null, .04, 1.4, 3.2, [1.2, 1.2, 1.2], 1) }
   if (s.player || p.distanceToSquared(cam.position) < 250000) muzzleFlash(_v3.copy(p).addScaledVector(dir, 4), col);
-  if (s.player) sfx('laser', .42, 1, null, .04); else sfx('elaser', .5, 1, s.pos, .05);
+  if (s.player) { if (w.knock) sfx('cannon', .5, 1.1, null, .1); else sfx('laser', w.snd ? .32 : .42, w.snd || 1, null, .04) } else sfx('elaser', .5, 1, s.pos, .05);
 }
 
 // ================= missiles =================
@@ -211,30 +214,40 @@ const MISSILES = [];
 const misGeo = new THREE.CylinderGeometry(.25, .35, 2.6, 6); misGeo.rotateX(M.PI / 2);
 const misMat = new THREE.MeshStandardMaterial({ color: 0xc8d0d8, metalness: .7, roughness: .4 });
 function fireMissile(s, tgt) {
+  const mt = s.player ? fitted('mis') || 'homing' : 'homing';
+  if (mt === 'swarm') { // four mini rockets fan out, then chase
+    const base = 90 * (1 + SAVE.upg.mis * .2 + modPct('mis')) * wmk('swarm') * .4;
+    if (!tgt) tgt = SHIPS_LIVE.filter(e => e.alive && e.team === 1).sort((a, b) => a.pos.distanceToSquared(s.pos) - b.pos.distanceToSquared(s.pos))[0] || null;
+    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(misGeo, misMat); m.scale.setScalar(.65); m.position.copy(s.pos).addScaledVector(_v1.set(i % 2 ? 1 : -1, i < 2 ? .4 : -.4, 0).applyQuaternion(s.q), s.w * .35); m.quaternion.copy(s.q).multiply(_q1.setFromEuler(_e1.set(rnd(-.35, .35), rnd(-.5, .5), 0))); scene.add(m); MISSILES.push({ m, tgt, owner: s, team: s.team, v: s.spd + 90, life: 5, dmg: base, lost: false, turn: 3.2, puffS: .6 }) }
+    sfx('missile', .5, 1.3); return;
+  }
   const m = new THREE.Mesh(misGeo, misMat); m.position.copy(s.pos).addScaledVector(_v1.copy(UP).applyQuaternion(s.q), -s.h * .4); m.quaternion.copy(s.q); scene.add(m);
-  MISSILES.push({ m, tgt, owner: s, team: s.team, v: s.spd + 60, life: 7, dmg: s.player ? 90 * (1 + SAVE.upg.mis * .2 + modPct('mis')) : 45 * DIFF().dmg, lost: false });
-  sfx('missile', s.player ? .55 : .5, 1, s.player ? null : s.pos);
-  if (tgt && tgt.player) { sfx('alarm', .6); HUDS.misWarn = 2; say('missile_in') }
+  const k = { m, tgt, owner: s, team: s.team, v: s.spd + 60, life: 7, dmg: s.player ? 90 * (1 + SAVE.upg.mis * .2 + modPct('mis')) * wmk(mt) : 45 * DIFF().dmg, lost: false };
+  if (mt === 'torp') { k.torp = true; k.dmg *= 3; k.vmax = 170; k.v = s.spd + 20; k.life = 10; k.turn = 1.1; m.scale.setScalar(2.2); k.puffS = 2 }
+  MISSILES.push(k);
+  sfx('missile', s.player ? .55 : .5, mt === 'torp' ? .65 : 1, s.player ? null : s.pos);
+  if (tgt && tgt.player) { sfx('alarm', .6); HUDS.misWarn = 2; say('missile_in'); flareCheck(k) }
 }
 function updMissiles(dt) {
   for (let i = MISSILES.length - 1; i >= 0; i--) {
-    const k = MISSILES[i], m = k.m; k.life -= dt; k.v = M.min(260, k.v + dt * 130);
+    const k = MISSILES[i], m = k.m; k.life -= dt; k.v = M.min(k.vmax || 260, k.v + dt * 130);
     const fw = _v1.copy(FWD).applyQuaternion(m.quaternion);
     const t = k.tgt;
     if (t && t.alive !== false && !k.lost) {
       const tp = t.pos || t.wpos;
       if (t.evadeT > 0) k.lost = true; // evasive roll shakes the lock
       _v2.copy(tp).sub(m.position).normalize();
-      const ang = fw.angleTo(_v2), turn = M.min(1, 2.2 * dt / (ang || 1));
+      const ang = fw.angleTo(_v2), turn = M.min(1, (k.turn || 2.2) * dt / (ang || 1));
       _q1.setFromUnitVectors(fw, _v2); _q2.identity().slerp(_q1, turn); m.quaternion.premultiply(_q2);
       if (m.position.distanceTo(tp) < (t.r || 20) + 4) {
-        if (t.pos) damageShip(t, k.dmg, k.owner, m.position); else hitPart(t, k.dmg, k.owner, m.position);
+        if (t.isBase) baseHit(t, k.dmg * (k.torp ? 2 : 1), k.owner, m.position); else if (t.pos) damageShip(t, k.dmg, k.owner, m.position); else hitPart(t, k.dmg * (k.torp ? 2 : 1), k.owner, m.position);
+        if (k.torp) { boom(m.position, 2.6, true); shockwave(m.position, 1.1, [1.4, .8, .4]); for (const e of [...SHIPS_LIVE]) if (e.alive && e !== t && e.team !== k.team && e.team !== 2 && e.pos.distanceTo(m.position) < 140) damageShip(e, k.dmg * .5, k.owner, e.pos) }
         boom(m.position, 1.2, false); rockSplash(m.position, 70, k.dmg, k.owner); k.life = 0;
       }
     }
     m.position.addScaledVector(fw, k.v * dt);
     if (k.life > 0 && k.owner && k.owner.player && missileRock(k)) { boom(m.position, 1.4, true); rockSplash(m.position, 90, k.dmg * 1.6, k.owner); k.life = 0 }
-    puff(_v3.copy(m.position).addScaledVector(fw, -1.6), [1, .7, .35], 3.2, .35, 0);
+    puff(_v3.copy(m.position).addScaledVector(fw, -1.6), [1, .7, .35], 3.2 * (k.puffS || 1), .35, 0);
     if (k.life <= 0) { scene.remove(m); MISSILES.splice(i, 1) }
   }
 }
@@ -269,7 +282,7 @@ function killShip(s, by) {
   if (by && by.player) { HUDS.killMark = .5; addTrauma(.12); sfx('kill', .6, rnd(.9, 1.1)) }
   scene.remove(s.m); const i = SHIPS_LIVE.indexOf(s); if (i >= 0) SHIPS_LIVE.splice(i, 1);
   if (s.player) { playerDied(by); return }
-  if (s.team === 1 && PLAYER && PLAYER.alive && s.pos.distanceTo(PLAYER.pos) < 2500 && GAME.mode !== 'title') lootFor(s);
+  if (s.team === 1 && PLAYER && PLAYER.alive && s.pos.distanceTo(PLAYER.pos) < 2500 && GAME.mode !== 'title') { lootFor(s); if (s.isAce || (s.fac === 'dom' && M.random() < .015)) { const r = rollWeapon(); if (r) dropPod(s.pos, 'wpn', r) } }
   if (by && by.player) onKill(s);
   if (GAME.onDeath) GAME.onDeath(s, by);
 }

@@ -257,6 +257,12 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
 .hs:hover,.hs:focus-visible{border-color:var(--am);background:linear-gradient(180deg,#5a5040f0,#2c2a26f0);box-shadow:inset 0 1px 0 #ffffff22,0 0 16px #ffbf3c55}.hs:hover b{color:var(--am)}
 .hs.go{border-color:#ffbf3c99}.hs.go b{color:var(--am)}
 .short .hs{min-width:96px;padding:4px 10px 5px}.short .hs b{font-size:11.5px}.short .hs small{font-size:10.5px}
+
+.ldg{grid-template-columns:repeat(2,minmax(0,1fr))}.slot.locked{opacity:.5}
+.wrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #ffffff12}.wrow:first-of-type{border-top:0}
+.wrow b{font:600 14px Barlow}.wrow small{display:block;color:var(--mut);font:500 12.5px/1.3 Barlow;margin-top:1px}.wrow.on b{color:#7fe6ff}
+.wb{display:flex;gap:6px;flex:none}.pips.sm{display:inline-flex;gap:3px;margin-left:6px;vertical-align:1px}.pips.sm i{width:7px;height:7px;border-radius:50%;background:#ffffff22}.pips.sm i.on{background:var(--am)}
+#station.side .ldg{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -318,13 +324,13 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
     <button data-t="sup"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg><span>Supplies<small id="hgSupS"></small></span></button>
     <button data-t="set"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Settings<small>Sound, controls, camera</small></span></button>
   </div>
-  <div id="hgHot"><button class="hs" data-t="mis"><b>Briefing Room</b><small id="hsMis">Missions</small></button><button class="hs" data-t="yard"><b>Shipyard</b><small id="hsYard">Ships</small></button><button class="hs" data-t="upg"><b>Workshop</b><small>Upgrades</small></button><button class="hs" data-t="trade"><b>Cargo Hold</b><small id="hsTr">Trade</small></button><button class="hs" data-t="sup"><b>Supply Locker</b><small id="hsSup">Supplies</small></button><button class="hs go" data-t="go"><b>Launch Bay</b><small>Fly out</small></button></div>
+  <div id="hgHot"><button class="hs" data-t="mis"><b>Briefing Room</b><small id="hsMis">Missions</small></button><button class="hs" data-t="yard"><b>Shipyard</b><small id="hsYard">Ships</small></button><button class="hs" data-t="load"><b>Workshop</b><small>Loadout · upgrades</small></button><button class="hs" data-t="trade"><b>Cargo Hold</b><small id="hsTr">Trade</small></button><button class="hs" data-t="sup"><b>Supply Locker</b><small id="hsSup">Supplies</small></button></div>
   <div class="hgShip"><b id="hgShipNm">Striker</b><span id="hgShipCl">Interceptor</span><div class="hgSt" id="hgShipSt"></div><em class="hgDrag">Drag the ship to turn it</em></div>
   <button class="btn am hgGo" id="hgLaunch">Launch <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 </div>
 <div id="station" class="pnl hide"><div class="card">
   <div class="chead"><h2 id="stNm">Haven Station</h2><span class="sys" id="stSys">Haven System</span><span id="stCash" class="am rz" style="font-size:18px">0 cr</span></div>
-  <div class="tabs" id="stTabs"><button data-t="mis" class="on">Missions</button><button data-t="yard">Shipyard</button><button data-t="upg">Upgrades</button><button data-t="trade">Trade</button><button data-t="sup">Supplies</button></div>
+  <div class="tabs" id="stTabs"><button data-t="mis" class="on">Missions</button><button data-t="yard">Shipyard</button><button data-t="load">Loadout</button><button data-t="upg">Upgrades</button><button data-t="trade">Trade</button><button data-t="sup">Supplies</button></div>
   <div class="cbody" id="stBody"></div>
   <div class="cfoot"><button class="btn alt sm" id="stSave">‹ Hangar</button><button class="btn am" id="stLaunch">Launch</button></div>
 </div></div>

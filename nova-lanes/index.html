@@ -260,6 +260,12 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
 .hs:hover,.hs:focus-visible{border-color:var(--am);background:linear-gradient(180deg,#5a5040f0,#2c2a26f0);box-shadow:inset 0 1px 0 #ffffff22,0 0 16px #ffbf3c55}.hs:hover b{color:var(--am)}
 .hs.go{border-color:#ffbf3c99}.hs.go b{color:var(--am)}
 .short .hs{min-width:96px;padding:4px 10px 5px}.short .hs b{font-size:11.5px}.short .hs small{font-size:10.5px}
+
+.ldg{grid-template-columns:repeat(2,minmax(0,1fr))}.slot.locked{opacity:.5}
+.wrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid #ffffff12}.wrow:first-of-type{border-top:0}
+.wrow b{font:600 14px Barlow}.wrow small{display:block;color:var(--mut);font:500 12.5px/1.3 Barlow;margin-top:1px}.wrow.on b{color:#7fe6ff}
+.wb{display:flex;gap:6px;flex:none}.pips.sm{display:inline-flex;gap:3px;margin-left:6px;vertical-align:1px}.pips.sm i{width:7px;height:7px;border-radius:50%;background:#ffffff22}.pips.sm i.on{background:var(--am)}
+#station.side .ldg{grid-template-columns:1fr}
 </style>
 </head>
 <body>
@@ -321,13 +327,13 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
     <button data-t="sup"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></svg><span>Supplies<small id="hgSupS"></small></span></button>
     <button data-t="set"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Settings<small>Sound, controls, camera</small></span></button>
   </div>
-  <div id="hgHot"><button class="hs" data-t="mis"><b>Briefing Room</b><small id="hsMis">Missions</small></button><button class="hs" data-t="yard"><b>Shipyard</b><small id="hsYard">Ships</small></button><button class="hs" data-t="upg"><b>Workshop</b><small>Upgrades</small></button><button class="hs" data-t="trade"><b>Cargo Hold</b><small id="hsTr">Trade</small></button><button class="hs" data-t="sup"><b>Supply Locker</b><small id="hsSup">Supplies</small></button><button class="hs go" data-t="go"><b>Launch Bay</b><small>Fly out</small></button></div>
+  <div id="hgHot"><button class="hs" data-t="mis"><b>Briefing Room</b><small id="hsMis">Missions</small></button><button class="hs" data-t="yard"><b>Shipyard</b><small id="hsYard">Ships</small></button><button class="hs" data-t="load"><b>Workshop</b><small>Loadout · upgrades</small></button><button class="hs" data-t="trade"><b>Cargo Hold</b><small id="hsTr">Trade</small></button><button class="hs" data-t="sup"><b>Supply Locker</b><small id="hsSup">Supplies</small></button></div>
   <div class="hgShip"><b id="hgShipNm">Striker</b><span id="hgShipCl">Interceptor</span><div class="hgSt" id="hgShipSt"></div><em class="hgDrag">Drag the ship to turn it</em></div>
   <button class="btn am hgGo" id="hgLaunch">Launch <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
 </div>
 <div id="station" class="pnl hide"><div class="card">
   <div class="chead"><h2 id="stNm">Haven Station</h2><span class="sys" id="stSys">Haven System</span><span id="stCash" class="am rz" style="font-size:18px">0 cr</span></div>
-  <div class="tabs" id="stTabs"><button data-t="mis" class="on">Missions</button><button data-t="yard">Shipyard</button><button data-t="upg">Upgrades</button><button data-t="trade">Trade</button><button data-t="sup">Supplies</button></div>
+  <div class="tabs" id="stTabs"><button data-t="mis" class="on">Missions</button><button data-t="yard">Shipyard</button><button data-t="load">Loadout</button><button data-t="upg">Upgrades</button><button data-t="trade">Trade</button><button data-t="sup">Supplies</button></div>
   <div class="cbody" id="stBody"></div>
   <div class="cfoot"><button class="btn alt sm" id="stSave">‹ Hangar</button><button class="btn am" id="stLaunch">Launch</button></div>
 </div></div>
@@ -614,7 +620,7 @@ const SYS = {
     planet: { pos: V3(-9000, -1800, 16000), r: 5200, col: [[.12, .32, .62], [.25, .55, .75], [.9, .95, 1]], atm: 0x5ab8ff, ring: false },
     stations: [{ id: 'haven_st', name: 'Haven Station', pos: V3(0, 0, 0), kind: 'coalition' }],
     lanes: [{ a: V3(900, 0, 1400), b: V3(9500, 0, 13500), name: 'Haven–Kessler Lane' }, { a: V3(-1300, 0, 700), b: V3(-14000, 200, 6500), name: 'Haven–West Gate Lane' }],
-    gates: [{ to: 'cinder', pos: V3(15500, 0, 15500), name: 'Cinder Jump Gate' }, { to: 'veil', pos: V3(-15800, 200, 7400), name: 'Veil Jump Gate' }],
+    gates: [{ to: 'cinder', pos: V3(15500, 0, 15500), name: 'Cinder Jump Gate' }, { to: 'veil', pos: V3(-15800, 200, 7400), name: 'Veil Jump Gate' }, { to: 'tarsis', pos: V3(-9000, -200, -14000), name: 'Tarsis Jump Gate' }, { to: 'aurora', pos: V3(6000, 300, -16000), name: 'Aurora Jump Gate' }],
     fields: [{ pos: V3(10500, 0, 9500), r: 2600, n: 150, name: 'Kessler Belt', pirates: true }],
     hostile: .3,
   },
@@ -623,8 +629,9 @@ const SYS = {
     planet: { pos: V3(14000, 2500, -15000), r: 6500, col: [[.55, .25, .1], [.85, .55, .3], [.35, .12, .06]], atm: 0xff8a40, ring: true },
     stations: [{ id: 'freeport', name: 'Freeport Cinder', pos: V3(2500, 0, -2500), kind: 'free' }],
     lanes: [{ a: V3(1800, 0, -1000), b: V3(-9800, 0, 9600), name: 'Cinder Run' }],
-    gates: [{ to: 'haven', pos: V3(-11000, 0, 11000), name: 'Haven Jump Gate' }, { to: 'front', pos: V3(13500, -300, 6000), name: 'Frontline Jump Gate' }],
+    gates: [{ to: 'haven', pos: V3(-11000, 0, 11000), name: 'Haven Jump Gate' }, { to: 'front', pos: V3(13500, -300, 6000), name: 'Frontline Jump Gate' }, { to: 'hollow', pos: V3(9000, 200, -13000), name: 'Black Hollow Jump Gate' }],
     fields: [{ pos: V3(6500, 0, 2500), r: 3200, n: 200, name: 'Ember Field', pirates: true }, { pos: V3(-3500, 0, -6500), r: 2200, n: 110, name: 'Slag Drift', pirates: true }],
+    bases: [{ id: 'ember_out', name: 'Ember Outpost', pos: V3(9800, 300, 4200), big: false }],
     hostile: .8,
   },
   front: {
@@ -641,12 +648,51 @@ const SYS = {
     planet: { pos: V3(12000, -2500, 9000), r: 4200, col: [[.35, .5, .45], [.6, .8, .7], [.2, .3, .35]], atm: 0x80ffd0, ring: true },
     stations: [{ id: 'veil_obs', name: 'Veil Observatory', pos: V3(-1500, 300, -1000), kind: 'research' }],
     lanes: [{ a: V3(-500, 300, -2000), b: V3(9000, 0, -12500), name: 'Observatory Lane' }],
-    gates: [{ to: 'haven', pos: V3(10500, 0, -14000), name: 'Haven Jump Gate' }, { to: 'front', pos: V3(-13000, -200, 4500), name: 'Frontline Jump Gate' }],
+    gates: [{ to: 'haven', pos: V3(10500, 0, -14000), name: 'Haven Jump Gate' }, { to: 'front', pos: V3(-13000, -200, 4500), name: 'Frontline Jump Gate' }, { to: 'aurora', pos: V3(-4000, 400, 14500), name: 'Aurora Jump Gate' }, { to: 'drift', pos: V3(-9300, -150, 3900), name: 'Unstable Jump Hole', hole: true }],
     fields: [{ pos: V3(-7500, -200, 2500), r: 2400, n: 120, name: 'Shroud Rocks', pirates: true }],
     hostile: .45,
   },
+  tarsis: {
+    name: 'Tarsis', desc: 'Mining frontier. The Tarsis Refinery buys ore by the tonne; the belts are rich and the claim-jumpers are bold.', gal: [-1, -.5], col: [0x7a5a2a, 0xe0b050], neb: [[.3, .22, .08], [.7, .5, .2], [.15, .12, .1]], sun: [0xffe0a0, V3(.7, .3, .6)], amb: 0x554422,
+    planet: { pos: V3(-15000, -2000, -9000), r: 6000, col: [[.45, .35, .25], [.7, .55, .35], [.3, .25, .2]], atm: 0xffc070, ring: true },
+    stations: [{ id: 'tarsis_ref', name: 'Tarsis Refinery', pos: V3(0, 0, 0), kind: 'mining' }],
+    lanes: [{ a: V3(1200, 0, 900), b: V3(11500, 0, 9000), name: 'Tarsis Haul Lane' }],
+    gates: [{ to: 'haven', pos: V3(13000, 0, 10000), name: 'Haven Jump Gate' }, { to: 'hollow', pos: V3(-11000, 300, 9500), name: 'Smuggler\'s Jump Hole', hole: true }],
+    fields: [{ pos: V3(-6000, 0, -3500), r: 3400, n: 230, name: 'Mother Lode', pirates: true }, { pos: V3(5500, -200, -7000), r: 2400, n: 140, name: 'Glitter Belt' }],
+    bases: [{ id: 'slagpit', name: 'Slagpit Outpost', pos: V3(-9800, 200, -7600), big: false }],
+    hostile: .55,
+  },
+  aurora: {
+    name: 'Aurora', desc: 'The richest trade hub in the sector. Luxury buyers, data brokers and heavy patrols.', gal: [0, 1.15], col: [0x2a7a6a, 0x80ffb0], neb: [[.05, .3, .25], [.3, .9, .6], [.2, .2, .5]], sun: [0xd8fff0, V3(-.4, .5, -.7)], amb: 0x336655,
+    planet: { pos: V3(10000, 3000, 15000), r: 5600, col: [[.2, .5, .45], [.5, .85, .7], [.9, 1, .95]], atm: 0x90ffd0, ring: false },
+    stations: [{ id: 'aurora_ex', name: 'Aurora Exchange', pos: V3(0, 0, 0), kind: 'trade' }],
+    lanes: [{ a: V3(1000, 0, -1000), b: V3(11000, 0, -9000), name: 'Exchange Lane' }, { a: V3(-1000, 0, 1000), b: V3(-10500, 0, 8500), name: 'Veil Run' }],
+    gates: [{ to: 'haven', pos: V3(12500, 0, -10500), name: 'Haven Jump Gate' }, { to: 'veil', pos: V3(-12000, 0, 10000), name: 'Veil Jump Gate' }],
+    fields: [{ pos: V3(-5000, -300, -6000), r: 1800, n: 90, name: 'Jeweller\'s Ring' }],
+    hostile: .15,
+  },
+  hollow: {
+    name: 'Black Hollow', desc: 'Pirate stronghold. Their fortress guards everything they have stolen. Bring friends. Or torpedoes.', gal: [2, -1.05], col: [0x5a1010, 0xff4020], neb: [[.25, .03, .03], [.6, .1, .06], [.1, .02, .08]], sun: [0xff9070, V3(.2, -.3, .9)], amb: 0x442222,
+    planet: { pos: V3(-8000, -4000, 17000), r: 7500, col: [[.2, .06, .05], [.45, .12, .08], [.1, .03, .03]], atm: 0xff3020, ring: true },
+    stations: [],
+    lanes: [],
+    gates: [{ to: 'cinder', pos: V3(-12000, 0, -9000), name: 'Cinder Jump Gate' }, { to: 'tarsis', pos: V3(-13500, 0, 6000), name: 'Smuggler\'s Jump Hole', hole: true }, { to: 'drift', pos: V3(12000, -400, 9000), name: 'Unstable Jump Hole', hole: true }],
+    fields: [{ pos: V3(3500, 0, 2500), r: 3000, n: 170, name: 'Hollow Rocks', pirates: true }],
+    bases: [{ id: 'hollow_fort', name: 'Black Hollow Fortress', pos: V3(6500, 400, -3000), big: true }],
+    hostile: 1,
+  },
+  drift: {
+    name: 'The Drift', desc: 'A graveyard of the old war, found only through jump holes. Wrecks everywhere, and Dominion ghosts still patrol it.', gal: [3, .45], hidden: true, col: [0x2a2a4a, 0x9aa0ff], neb: [[.06, .06, .14], [.3, .3, .6], [.15, .08, .2]], sun: [0xc8ccff, V3(-.5, .6, .3)], amb: 0x333355,
+    planet: { pos: V3(14000, -3000, -12000), r: 5000, col: [[.15, .15, .25], [.35, .35, .55], [.08, .08, .12]], atm: 0x8080ff, ring: false },
+    stations: [],
+    lanes: [],
+    gates: [{ to: 'veil', pos: V3(-11000, 0, 7000), name: 'Unstable Jump Hole', hole: true }, { to: 'hollow', pos: V3(-12500, 300, -6000), name: 'Unstable Jump Hole', hole: true }],
+    fields: [{ pos: V3(0, 0, 0), r: 4200, n: 170, name: 'Warship Graveyard', pirates: true }],
+    wrecks: 9, ghosts: true,
+    hostile: .7,
+  },
 };
-for (const k in SYS) SYS[k].id = k;
+for (const k in SYS) { SYS[k].id = k; for (const g of SYS[k].gates) g.from = k }
 // where a jump lands you: in front of the matching gate in the next system
 function gateTo(fromSys, toSys) { return SYS[toSys].gates.find(g => g.to === fromSys) }
 
@@ -754,9 +800,21 @@ function buildStation(st) {
   return { st, g, dock, bayPos: st.pos.clone().add(V3(0, 80, 95)), mouth: st.pos.clone().add(V3(0, 80, 180)), axisY: st.pos.y + 80, chase, runway, beam, tur, rot: rnd(0, TAU) };
 }
 
+const holeFound = gt => !!(SAVE.found && SAVE.found[gt.from + '>' + gt.to]);
 function buildGate(gt) {
   const g = new THREE.Group(); g.position.copy(gt.pos);
   g.lookAt(_v1.set(0, gt.pos.y, 0)); // gate faces the system centre
+  if (gt.hole) { // a jump hole: no ring, just a slow purple whirlpool in space
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(120, 64), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false,
+      uniforms: { t: { value: 0 }, col: { value: new THREE.Color(0xb06cff) } },
+      vertexShader: `varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `varying vec2 vU;uniform float t;uniform vec3 col;void main(){float r=length(vU),a=atan(vU.y,vU.x);float s=sin(a*3.+r*18.-t*2.)*.5+.5;float v=smoothstep(1.,.05,r)*(.15+.85*s*s)*(1.-smoothstep(.0,.15,r)*.3);gl_FragColor=vec4(col*v*1.4+vec3(.6,.8,1.)*smoothstep(.25,0.,r),v);}`
+    })); g.add(disc);
+    WORLD.add(g);
+    const n = V3(0, 0, 1).applyQuaternion(g.quaternion);
+    return { gt, g, disc, n, exit: gt.pos.clone().addScaledVector(n, 500) };
+  }
   const ring = new THREE.Mesh(new THREE.TorusGeometry(150, 16, 14, 48), MAT.hull); g.add(ring);
   const inner = new THREE.Mesh(new THREE.TorusGeometry(132, 3, 8, 64), MAT.glowA); g.add(inner);
   for (let i = 0; i < 4; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(40, 70, 60), MAT.hullDark); const a = i * M.PI / 2 + M.PI / 4; p.position.set(M.cos(a) * 165, M.sin(a) * 165, 0); p.rotation.z = a; g.add(p); const l = new THREE.Mesh(new THREE.SphereGeometry(7, 8, 6), MAT.glowA); l.position.set(M.cos(a) * 200, M.sin(a) * 200, 0); g.add(l) }
@@ -866,13 +924,15 @@ function clearWorld() {
 function buildSystem(id) {
   clearWorld();
   const sys = SYS[id];
-  buildSky(sys, ({ haven: 1.3, cinder: 7.7, front: 3.1, veil: 12.4 })[id]);
+  buildSky(sys, ({ haven: 1.3, cinder: 7.7, front: 3.1, veil: 12.4, tarsis: 4.6, aurora: 9.2, hollow: 15.8, drift: 21.3 })[id]);
   if (!SUN) { SUN = new THREE.DirectionalLight(0xffffff, 3); scene.add(SUN, SUN.target); HEMI = new THREE.HemisphereLight(0xffffff, 0x000000, 1.35); scene.add(HEMI) }
   SUN.color.set(sys.sun[0]); SUN.position.copy(sys.sun[1]).normalize().multiplyScalar(1000); SUN.intensity = 3.2;
   RIM.value.setRGB(...sys.neb[1]).lerp(new THREE.Color(.6, .8, 1), .4);
   HEMI.color.set(sys.amb).lerp(new THREE.Color(0xffffff), .35); HEMI.groundColor.set(sys.neb[1][0] * 80 << 16 | sys.neb[1][1] * 80 << 8 | sys.neb[1][2] * 80);
   if (!FILL) { FILL = new THREE.DirectionalLight(0xbfd8ff, 1.3); cam.add(FILL); FILL.position.set(0, 2, 1); FILL.target.position.set(0, 0, -10); cam.add(FILL.target) }
   CUR = { id, sys, stations: sys.stations.map(buildStation), gates: sys.gates.map(buildGate), lanes: sys.lanes.map(buildLane), fields: sys.fields.map(f => buildField(f)), planet: sys.planet ? buildPlanet(sys.planet) : null };
+  CUR.bases = (sys.bases || []).filter(b => !baseDead(b.id)).map(buildBase);
+  if (sys.wrecks) for (let i = 0; i < sys.wrecks; i++) { const [t, tx] = pick([['pancake', 'pancake_orange'], ['omen', 'omen_orange'], ['insurgent', 'insurgent_red'], ['executioner', 'executioner_blue']]); const { m } = shipMesh(SHIPS[t], tx); m.traverse(o => { if (o.isMesh) o.material = DERELICT_MAT }); const f = sys.fields[0]; m.position.copy(f.pos).add(V3(rnd(-1, 1), rnd(-.2, .2), rnd(-1, 1)).multiplyScalar(f.r * .8)); m.scale.multiplyScalar(rnd(2.5, 5)); m.rotation.set(rnd(0, TAU), rnd(0, TAU), rnd(0, TAU)); WORLD.add(m) }
   return CUR;
 }
 
@@ -1028,7 +1088,7 @@ haloIM.instanceMatrix = boltIM.instanceMatrix; haloIM.instanceColor = boltIM.ins
 const BOLTS = [];
 function fireBolt(pos, dir, spd, team, dmg, owner, col, big) {
   if (BOLTS.length >= BOLT_MAX) BOLTS.shift();
-  BOLTS.push({ p: pos.clone(), d: dir.clone().normalize(), v: spd, life: 1.7, team, dmg, owner, c: col, big: big || 1 });
+  const b = { p: pos.clone(), d: dir.clone().normalize(), v: spd, life: 1.7, team, dmg, owner, c: col, big: big || 1 }; BOLTS.push(b); return b;
 }
 const _seg = V3();
 // returns t along segment of first hit with sphere, or -1
@@ -1047,15 +1107,16 @@ function updBolts(dt) {
       const s = SHIPS_LIVE[j]; if (s.team === b.team || s === b.owner || !s.alive) continue;
       if (b.team !== 0 && s.team === 2 && b.owner && !b.owner.hostileTrd) continue;
       const t = segSphere(b.p, b.d, step, s.pos, s.r * (s.player ? .8 : b.owner && b.owner.player ? 1.45 : 1.15));
-      if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); damageShip(s, b.dmg, b.owner, _v2); hit = true }
+      if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); damageShip(s, b.ion ? b.dmg * (s.sh > 0 ? b.ion[0] : b.ion[1]) : b.dmg, b.owner, _v2); if (b.knock && s.alive) { s.vel.addScaledVector(b.d, 40); _q1.setFromEuler(_e1.set(rnd(-.12, .12), rnd(-.12, .12), rnd(-.2, .2))); s.q.multiply(_q1) } hit = true }
     }
     // capital ship parts and station turrets
     if (!hit) hit = capHit(b, step);
+    if (!hit) hit = baseBolt(b, step);
     // obstacles (stations, gates, big rocks)
     if (!hit) for (let j = 0; j < OBST.length; j++) {
       const o = OBST[j]; if (o.ring) continue; if (o.rock && (o.rock.gone || (o.r < 25 && !(b.owner && b.owner.player)))) continue;
       if (M.abs(o.pos.x - b.p.x) > o.r + step || M.abs(o.pos.z - b.p.z) > o.r + step) continue;
-      const t = segSphere(b.p, b.d, step, o.pos, o.r * .9); if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); if (o.rock) rockHit(o, b.dmg, b.owner, _v2); else sparks(_v2, b.c, 6); hit = true; break }
+      const t = segSphere(b.p, b.d, step, o.pos, o.r * .9); if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); if (o.rock) rockHit(o, b.dmg * (b.mine || 1), b.owner, _v2); else sparks(_v2, b.c, 6); hit = true; break }
     }
     if (hit) { BOLTS.splice(i, 1); continue }
     b.p.addScaledVector(b.d, step);
@@ -1075,13 +1136,15 @@ function shoot(s, aimAt) {
   const dir = _v2;
   if (aimAt) dir.copy(aimAt).sub(p).normalize(); else fwdOf(s, dir);
   if (!s.player) { dir.x += rnd(-1, 1) * s.spread; dir.y += rnd(-1, 1) * s.spread; dir.z += rnd(-1, 1) * s.spread; dir.normalize() }
-  const col = s.player ? PLAYER_LASER : FAC[s.fac].laser;
+  const w = s.player ? gunW() : null, wk = s.player ? fitted('gun') || 'pulse' : null;
+  const col = s.player ? (w.col || PLAYER_LASER) : FAC[s.fac].laser;
   const ck0 = s.player && cockpitOn(); if (ck0) p.addScaledVector(dir, 22);
-  fireBolt(p, dir, BOLT_V + s.spd, s.team, dm, s, col, s.player ? (ck0 ? .8 : 1.25) : 1);
+  const b = fireBolt(p, dir, (BOLT_V + s.spd) * (w ? w.v : 1), s.team, w ? dm * w.dmg * wmk(wk) : dm, s, col, s.player ? (ck0 ? .8 : 1.25) * (w.big || 1) : 1);
+  if (w) { if (w.ion) b.ion = w.ion; if (w.knock) b.knock = 1; if (fitted('util') === 'mlaser') b.mine = 2 + wmk('mlaser') }
   const ck = s.player && cockpitOn();
   if (ck) { flash(p, col, 1.1) } else { flash(p, col, s.player ? 3.4 : 3); if (s.player) emit(p, null, .04, 1.4, 3.2, [1.2, 1.2, 1.2], 1) }
   if (s.player || p.distanceToSquared(cam.position) < 250000) muzzleFlash(_v3.copy(p).addScaledVector(dir, 4), col);
-  if (s.player) sfx('laser', .42, 1, null, .04); else sfx('elaser', .5, 1, s.pos, .05);
+  if (s.player) { if (w.knock) sfx('cannon', .5, 1.1, null, .1); else sfx('laser', w.snd ? .32 : .42, w.snd || 1, null, .04) } else sfx('elaser', .5, 1, s.pos, .05);
 }
 
 // ================= missiles =================
@@ -1089,30 +1152,40 @@ const MISSILES = [];
 const misGeo = new THREE.CylinderGeometry(.25, .35, 2.6, 6); misGeo.rotateX(M.PI / 2);
 const misMat = new THREE.MeshStandardMaterial({ color: 0xc8d0d8, metalness: .7, roughness: .4 });
 function fireMissile(s, tgt) {
+  const mt = s.player ? fitted('mis') || 'homing' : 'homing';
+  if (mt === 'swarm') { // four mini rockets fan out, then chase
+    const base = 90 * (1 + SAVE.upg.mis * .2 + modPct('mis')) * wmk('swarm') * .4;
+    if (!tgt) tgt = SHIPS_LIVE.filter(e => e.alive && e.team === 1).sort((a, b) => a.pos.distanceToSquared(s.pos) - b.pos.distanceToSquared(s.pos))[0] || null;
+    for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(misGeo, misMat); m.scale.setScalar(.65); m.position.copy(s.pos).addScaledVector(_v1.set(i % 2 ? 1 : -1, i < 2 ? .4 : -.4, 0).applyQuaternion(s.q), s.w * .35); m.quaternion.copy(s.q).multiply(_q1.setFromEuler(_e1.set(rnd(-.35, .35), rnd(-.5, .5), 0))); scene.add(m); MISSILES.push({ m, tgt, owner: s, team: s.team, v: s.spd + 90, life: 5, dmg: base, lost: false, turn: 3.2, puffS: .6 }) }
+    sfx('missile', .5, 1.3); return;
+  }
   const m = new THREE.Mesh(misGeo, misMat); m.position.copy(s.pos).addScaledVector(_v1.copy(UP).applyQuaternion(s.q), -s.h * .4); m.quaternion.copy(s.q); scene.add(m);
-  MISSILES.push({ m, tgt, owner: s, team: s.team, v: s.spd + 60, life: 7, dmg: s.player ? 90 * (1 + SAVE.upg.mis * .2 + modPct('mis')) : 45 * DIFF().dmg, lost: false });
-  sfx('missile', s.player ? .55 : .5, 1, s.player ? null : s.pos);
-  if (tgt && tgt.player) { sfx('alarm', .6); HUDS.misWarn = 2; say('missile_in') }
+  const k = { m, tgt, owner: s, team: s.team, v: s.spd + 60, life: 7, dmg: s.player ? 90 * (1 + SAVE.upg.mis * .2 + modPct('mis')) * wmk(mt) : 45 * DIFF().dmg, lost: false };
+  if (mt === 'torp') { k.torp = true; k.dmg *= 3; k.vmax = 170; k.v = s.spd + 20; k.life = 10; k.turn = 1.1; m.scale.setScalar(2.2); k.puffS = 2 }
+  MISSILES.push(k);
+  sfx('missile', s.player ? .55 : .5, mt === 'torp' ? .65 : 1, s.player ? null : s.pos);
+  if (tgt && tgt.player) { sfx('alarm', .6); HUDS.misWarn = 2; say('missile_in'); flareCheck(k) }
 }
 function updMissiles(dt) {
   for (let i = MISSILES.length - 1; i >= 0; i--) {
-    const k = MISSILES[i], m = k.m; k.life -= dt; k.v = M.min(260, k.v + dt * 130);
+    const k = MISSILES[i], m = k.m; k.life -= dt; k.v = M.min(k.vmax || 260, k.v + dt * 130);
     const fw = _v1.copy(FWD).applyQuaternion(m.quaternion);
     const t = k.tgt;
     if (t && t.alive !== false && !k.lost) {
       const tp = t.pos || t.wpos;
       if (t.evadeT > 0) k.lost = true; // evasive roll shakes the lock
       _v2.copy(tp).sub(m.position).normalize();
-      const ang = fw.angleTo(_v2), turn = M.min(1, 2.2 * dt / (ang || 1));
+      const ang = fw.angleTo(_v2), turn = M.min(1, (k.turn || 2.2) * dt / (ang || 1));
       _q1.setFromUnitVectors(fw, _v2); _q2.identity().slerp(_q1, turn); m.quaternion.premultiply(_q2);
       if (m.position.distanceTo(tp) < (t.r || 20) + 4) {
-        if (t.pos) damageShip(t, k.dmg, k.owner, m.position); else hitPart(t, k.dmg, k.owner, m.position);
+        if (t.isBase) baseHit(t, k.dmg * (k.torp ? 2 : 1), k.owner, m.position); else if (t.pos) damageShip(t, k.dmg, k.owner, m.position); else hitPart(t, k.dmg * (k.torp ? 2 : 1), k.owner, m.position);
+        if (k.torp) { boom(m.position, 2.6, true); shockwave(m.position, 1.1, [1.4, .8, .4]); for (const e of [...SHIPS_LIVE]) if (e.alive && e !== t && e.team !== k.team && e.team !== 2 && e.pos.distanceTo(m.position) < 140) damageShip(e, k.dmg * .5, k.owner, e.pos) }
         boom(m.position, 1.2, false); rockSplash(m.position, 70, k.dmg, k.owner); k.life = 0;
       }
     }
     m.position.addScaledVector(fw, k.v * dt);
     if (k.life > 0 && k.owner && k.owner.player && missileRock(k)) { boom(m.position, 1.4, true); rockSplash(m.position, 90, k.dmg * 1.6, k.owner); k.life = 0 }
-    puff(_v3.copy(m.position).addScaledVector(fw, -1.6), [1, .7, .35], 3.2, .35, 0);
+    puff(_v3.copy(m.position).addScaledVector(fw, -1.6), [1, .7, .35], 3.2 * (k.puffS || 1), .35, 0);
     if (k.life <= 0) { scene.remove(m); MISSILES.splice(i, 1) }
   }
 }
@@ -1147,7 +1220,7 @@ function killShip(s, by) {
   if (by && by.player) { HUDS.killMark = .5; addTrauma(.12); sfx('kill', .6, rnd(.9, 1.1)) }
   scene.remove(s.m); const i = SHIPS_LIVE.indexOf(s); if (i >= 0) SHIPS_LIVE.splice(i, 1);
   if (s.player) { playerDied(by); return }
-  if (s.team === 1 && PLAYER && PLAYER.alive && s.pos.distanceTo(PLAYER.pos) < 2500 && GAME.mode !== 'title') lootFor(s);
+  if (s.team === 1 && PLAYER && PLAYER.alive && s.pos.distanceTo(PLAYER.pos) < 2500 && GAME.mode !== 'title') { lootFor(s); if (s.isAce || (s.fac === 'dom' && M.random() < .015)) { const r = rollWeapon(); if (r) dropPod(s.pos, 'wpn', r) } }
   if (by && by.player) onKill(s);
   if (GAME.onDeath) GAME.onDeath(s, by);
 }
@@ -1627,12 +1700,15 @@ const COM = {
   food: { n: 'Food Rations', p: 60, c: [.6, .9, .5] },
   med: { n: 'Medical Supplies', p: 140, c: [.9, .95, 1] },
   lux: { n: 'Luxury Goods', p: 300, c: [1, .5, .8] },
+  ion: { n: 'Ion Crystals', p: 210, c: [.6, .65, 1.6] },
 };
 // what each station pays (multiplier) and sells cheap: trade runs between systems pay off
 const MARKET = {
   haven_st: { pay: { data: 1.35, crys: 1.2, iron: 1.15, arms: .8 }, sell: { food: .7, med: .85 } },
   freeport: { pay: { arms: 1.45, parts: 1.3, food: 1.5, med: 1.4 }, sell: { gold: .75, scrap: .6, lux: .8 } },
   veil_obs: { pay: { crys: 1.6, nio: 1.4, lux: 1.4, med: 1.2 }, sell: { data: .75, food: .8 } },
+  tarsis_ref: { pay: { food: 1.6, med: 1.5, parts: 1.4, iron: 1.3, nio: 1.25, gold: 1.2 }, sell: { iron: .6, nio: .7, gold: .8 } },
+  aurora_ex: { pay: { lux: 1.6, data: 1.5, gold: 1.45, crys: 1.4, ion: 1.6 }, sell: { lux: .8, food: .7, med: .75, parts: .85 } },
 };
 const SHIP_CARGO = { striker: 20, bob: 15, dispatcher: 15, challenger: 30, spitfire: 25, executioner: 25, omen: 40, pancake: 60, zenith: 25, insurgent: 50 };
 const RAR = [{ n: 'Common', c: '#d8dee6', v: [.82, .86, .9], k: 4 }, { n: 'Rare', c: '#47a8ff', v: [.28, .6, 1], k: 8 }, { n: 'Epic', c: '#b78bff', v: [.7, .45, 1], k: 13 }, { n: 'Legendary', c: '#ffbf3c', v: [1, .75, .2], k: 20 }];
@@ -1651,10 +1727,10 @@ const bandMats = {};
 function bandMat(c) { const k = c.join(); return bandMats[k] || (bandMats[k] = new THREE.MeshBasicMaterial({ color: new THREE.Color(c[0], c[1], c[2]).multiplyScalar(2), toneMapped: false })) }
 function dropPod(p, kind, data) {
   if (PODS.length > 60) { const i = PODS.findIndex(o => !o.cache); if (i >= 0) { scene.remove(PODS[i].m); PODS.splice(i, 1) } }
-  const c = kind === 'mod' ? RAR[data.tier].v : kind === 'cash' ? [1, .85, .25] : COM[data.k].c;
+  const c = kind === 'wpn' ? [1.6, .9, .2] : kind === 'mod' ? RAR[data.tier].v : kind === 'cash' ? [1, .85, .25] : COM[data.k].c;
   const g = new THREE.Group(); const body = new THREE.Mesh(podGeo, podMat); g.add(body);
   for (const y of [-.7, .7]) { const b = new THREE.Mesh(bandGeo, bandMat(c)); b.rotation.x = M.PI / 2; b.position.y = y; g.add(b) }
-  g.scale.setScalar(kind === 'mod' ? 1.5 : 1.1); g.position.copy(p).add(_v1.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)));
+  g.scale.setScalar(kind === 'wpn' ? 1.8 : kind === 'mod' ? 1.5 : 1.1); g.position.copy(p).add(_v1.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6)));
   scene.add(g);
   const o = { m: g, kind, data, c, v: V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(rnd(4, 14)), spin: V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)), life: 120, pull: false };
   PODS.push(o); return o;
@@ -1676,6 +1752,7 @@ function capLoot(pt) {
   const n = pt.kind === 'reactor' ? 10 : pt.kind === 'shield' ? 5 : 3;
   for (let i = 0; i < n; i++) dropPod(_v2, 'com', { k: pick(['alloy', 'parts', 'data', 'data', 'arms']), q: 2 + M.floor(M.random() * 4) });
   if (pt.kind !== 'turret') dropPod(_v2, 'mod', rollMod(pt.kind === 'reactor' ? .55 : .3));
+  if (pt.kind === 'reactor') { const r = rollWeapon(); if (r) dropPod(_v2, 'wpn', r) }
   dropPod(_v2, 'cash', { v: pt.kind === 'reactor' ? 2500 : pt.kind === 'shield' ? 800 : 300 });
 }
 const tractorLine = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: new THREE.Color(.3, 1, .85).multiplyScalar(1.6), transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
@@ -1711,6 +1788,7 @@ function collect(o) {
   sfx('pickup', .5, rnd(.95, 1.08));
   if (o.kind === 'cash') { SAVE.cash += o.data.v; feed(`<b>+${o.data.v} cr</b> Credit chip`) }
   else if (o.kind === 'com') { const room = cargoCap() - cargoUsed(), q = M.min(room, o.data.q); if (q > 0) { SAVE.cargo[o.data.k] = (SAVE.cargo[o.data.k] || 0) + q; feed(`<b>+${q}</b> ${COM[o.data.k].n}`) } }
+  else if (o.kind === 'wpn') collectWeapon(o.data);
   else if (o.kind === 'mod') {
     const m = o.data, cur = SAVE.mods[m.k];
     if (!cur || m.pct > cur.pct) { SAVE.mods[m.k] = m; banner(`${m.name}`, `Equipped: +${m.pct}% ${MOD_TXT[m.k]}`); sfx('alert', .55); say('mod'); applyMods() }
@@ -1729,7 +1807,7 @@ function spawnCaches(id) {
   for (const p of pts.sort(() => M.random() - .5).slice(0, 4)) {
     const n = 2 + (M.random() < .5 ? 1 : 0);
     for (let i = 0; i < n; i++) {
-      const roll = M.random(), o = roll < .14 ? dropPod(p, 'mod', rollMod(.2)) : roll < .4 ? dropPod(p, 'cash', { v: M.round(rnd(150, 400) / 10) * 10 }) : dropPod(p, 'com', { k: pick(tbl), q: 2 + M.floor(M.random() * 3) });
+      const roll = M.random(), wr = roll < .05 ? rollWeapon() : null, o = wr ? dropPod(p, 'wpn', wr) : roll < .14 ? dropPod(p, 'mod', rollMod(.2)) : roll < .4 ? dropPod(p, 'cash', { v: M.round(rnd(150, 400) / 10) * 10 }) : dropPod(p, 'com', { k: pick(tbl), q: 2 + M.floor(M.random() * 3) });
       o.cache = true; o.life = 1e9; o.v.multiplyScalar(.15); o.m.scale.multiplyScalar(1.4);
     }
   }
@@ -1737,7 +1815,7 @@ function spawnCaches(id) {
 function clearPods() { for (const o of PODS) scene.remove(o.m); PODS.length = 0 }
 
 // ----- mining: shoot asteroids; ore-rich rocks glow and drop the good stuff -----
-const ORE = { 'Kessler Belt': ['iron', 'iron', 'nio'], 'Ember Field': ['nio', 'gold', 'iron'], 'Slag Drift': ['iron', 'gold'], 'Shroud Rocks': ['nio', 'crys', 'crys'], 'Debris Field': ['scrap', 'alloy'] };
+const ORE = { 'Mother Lode': ['iron', 'nio', 'gold', 'gold'], 'Glitter Belt': ['nio', 'gold', 'crys'], "Jeweller's Ring": ['gold', 'crys', 'crys'], 'Hollow Rocks': ['iron', 'gold'], 'Warship Graveyard': ['scrap', 'alloy', 'parts', 'data'], 'Kessler Belt': ['iron', 'iron', 'nio'], 'Ember Field': ['nio', 'gold', 'iron'], 'Slag Drift': ['iron', 'gold'], 'Shroud Rocks': ['nio', 'crys', 'crys'], 'Debris Field': ['scrap', 'alloy'] };
 function markRich(F) { // ~15% of rocks carry glowing ore veins
   const tbl = ORE[F.f.name] || ['iron'], rc = COM[tbl[tbl.length - 1]].c;
   for (const rk of F.rocks) { rk.field = F.f.name; if (M.random() < .15) { rk.rich = true; rk.richC = rc; rk.im.setColorAt(rk.i, new THREE.Color(rc[0] * 1.6 + .4, rc[1] * 1.6 + .4, rc[2] * 1.6 + .4)) } else rk.im.setColorAt(rk.i, new THREE.Color(1, 1, 1)) }
@@ -1888,8 +1966,316 @@ function updRocks(dt) {
 }
 
 
+// ================= weapons and hardpoints =================
+// Every ship has hardpoints by size: light ships carry Guns + Launcher, medium ships add a Turret,
+// heavy ships add a Utility slot. Weapons are bought once and fit any ship; each has Mk I, II and III.
+const SLOT_N = { gun: 'Guns', mis: 'Launcher', tur: 'Turret', util: 'Utility' };
+const SLOT_D = { gun: 'Your main guns. Fire button.', mis: 'Missile button. Lock on for homing.', tur: 'Fires on its own. Medium and heavy ships.', util: 'Works on its own. Heavy ships only.' };
+const SHIP_SLOTS = { striker: 2, bob: 2, dispatcher: 2, zenith: 2, challenger: 3, spitfire: 3, executioner: 3, omen: 4, pancake: 4, insurgent: 4 };
+const slotsOf = k => ['gun', 'mis', 'tur', 'util'].slice(0, SHIP_SLOTS[k] || 2);
+const WPN = {
+  pulse: { s: 'gun', n: 'Pulse Laser', d: 'Balanced twin lasers. Reliable at any range.', p: 0, rof: 1, dmg: 1, v: 1 },
+  rapid: { s: 'gun', n: 'Rapid Blaster', d: 'Sprays fast green bolts. Weak alone, deadly in a stream.', p: 6000, rof: .5, dmg: .6, v: 1.1, col: [.4, 1.25, .5], snd: 1.35 },
+  ion: { s: 'gun', n: 'Ion Cannon', d: 'Tears through shields (x2.2) but barely scratches hull.', p: 9000, rof: 1.1, dmg: 1, v: 1, col: [.45, .6, 1.6], ion: [2.2, .45], snd: .75 },
+  mass: { s: 'gun', n: 'Mass Driver', d: 'Slow, heavy slugs. Huge damage and knocks ships off course.', p: 12000, rof: 2.3, dmg: 2.8, v: 1.35, col: [1.25, .85, .4], big: 1.45, knock: 1, snd: .55 },
+  homing: { s: 'mis', n: 'Homing Missiles', d: 'Lock on, fire, forget.', p: 0 },
+  swarm: { s: 'mis', n: 'Swarm Pod', d: 'Four mini rockets per shot that fan out and chase.', p: 9000 },
+  torp: { s: 'mis', n: 'Torpedo', d: 'Slow and huge: triple damage, wide blast, double vs capital ships.', p: 14000 },
+  auto: { s: 'tur', n: 'Auto-Turret', d: 'A dorsal gun that shoots the nearest hostile by itself.', p: 10000 },
+  pd: { s: 'tur', n: 'Point Defense', d: 'Shoots down missiles fired at you.', p: 8000 },
+  mlaser: { s: 'util', n: 'Mining Laser', d: 'Your guns hit asteroids three times as hard.', p: 5000 },
+  mines: { s: 'util', n: 'Mine Layer', d: 'Drops a proximity mine when someone sits on your tail.', p: 11000 },
+  flares: { s: 'util', n: 'Countermeasures', d: 'Missiles fired at you often chase a flare instead.', p: 7000 },
+};
+const MK = ['Mk I', 'Mk II', 'Mk III'], MK_MUL = [1, 1.3, 1.65];
+const mkCost = (k, l) => M.round((WPN[k].p || 5000) * [.6, 1.1][l - 1] / 100) * 100; // price to go from Mk l to Mk l+1
+function WS() {
+  if (!SAVE.wpn) SAVE.wpn = { own: { pulse: 1, homing: 1 }, fit: { gun: 'pulse', mis: 'homing' } };
+  return SAVE.wpn;
+}
+function fitted(slot) { const w = WS(), k = w.fit[slot]; return k && w.own[k] && slotsOf(SAVE.ship).includes(slot) ? k : null }
+const wmk = k => MK_MUL[(WS().own[k] || 1) - 1];
+function gunW() { return WPN[fitted('gun') || 'pulse'] }
+
+// ---- turret, point defense, mines, flares (player only) ----
+const MINES = [];
+let turT = 0, mineT = 0;
+const mineGeo = new THREE.IcosahedronGeometry(1.6, 0), mineMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .35, .2).multiplyScalar(2.5), toneMapped: false });
+function updWeapons(dt) {
+  const P = PLAYER;
+  for (let i = MINES.length - 1; i >= 0; i--) {
+    const mn = MINES[i]; mn.life -= dt; mn.m.rotation.x += dt * 2; mn.m.rotation.y += dt * 1.5; mn.m.scale.setScalar(1 + .25 * M.sin(mn.life * 8));
+    let hit = mn.life <= 0;
+    for (const s of SHIPS_LIVE) if (s.alive && s.team === 1 && s.pos.distanceTo(mn.m.position) < 45 + s.r) { hit = true; break }
+    if (hit) {
+      scene.remove(mn.m); MINES.splice(i, 1);
+      if (mn.life > 0) { boom(mn.m.position, 1.8, true); for (const s of [...SHIPS_LIVE]) if (s.alive && s.team === 1) { const d = s.pos.distanceTo(mn.m.position); if (d < 110) damageShip(s, mn.dmg * (1 - d / 140), P, s.pos) } rockSplash(mn.m.position, 80, mn.dmg, P) }
+    }
+  }
+  if (!P || !P.alive || GAME.dock) return;
+  const tur = fitted('tur'), util = fitted('util');
+  if (tur === 'auto' && (turT -= dt) <= 0) {
+    let best = null, bd = 800; for (const s of SHIPS_LIVE) if (s.alive && s.team === 1) { const d = s.pos.distanceTo(P.pos); if (d < bd) { bd = d; best = s } }
+    if (best) {
+      turT = .42 / (1 + (WS().own.auto - 1) * .2);
+      const from = _v1.copy(UP).applyQuaternion(P.q).multiplyScalar(P.h * .6).add(P.pos);
+      const tof = bd / BOLT_V, aim = _v2.copy(best.pos).addScaledVector(best.vel, tof); const dir = _v3.copy(aim).sub(from).normalize();
+      dir.x += rnd(-.015, .015); dir.y += rnd(-.015, .015); dir.normalize();
+      fireBolt(from, dir, BOLT_V, P.team, 6 * wmk('auto') * (1 + SAVE.upg.gun * .1), P, [2, 1.3, .4], .9); sfx('laser', .2, 1.45, null, .05);
+    } else turT = .3;
+  }
+  if (tur === 'pd' && (turT -= dt) <= 0) {
+    turT = .25;
+    const k = MISSILES.find(k => k.tgt === P && k.m.position.distanceTo(P.pos) < 330 + 60 * WS().own.pd);
+    if (k) { turT = .6 / (1 + (WS().own.pd - 1) * .25); boom(k.m.position, .7, false); sparks(k.m.position, [2, 1.3, .4], 10); flash(k.m.position, [2, 1.3, .4], 2); k.life = 0; sfx('laser', .3, 1.6); feed('<b>Missile</b> shot down') }
+  }
+  if (util === 'mines' && (mineT -= dt) <= 0) {
+    const bk = fwdOf(P, _v4).negate();
+    const tail = SHIPS_LIVE.find(s => s.alive && s.team === 1 && s.pos.distanceTo(P.pos) < 300 && _v1.copy(s.pos).sub(P.pos).normalize().dot(bk) > .7);
+    if (tail) { mineT = 7 / (1 + (WS().own.mines - 1) * .25); const m = new THREE.Mesh(mineGeo, mineMat); m.position.copy(P.pos).addScaledVector(bk, P.l * .8 + 6); scene.add(m); MINES.push({ m, life: 25, dmg: 130 * wmk('mines') }); sfx('click', .5, .6); feed('<b>Mine</b> dropped') } else mineT = .4;
+  }
+}
+function clearMines() { for (const mn of MINES) scene.remove(mn.m); MINES.length = 0 }
+// flares: called when a missile is fired at the player
+function flareCheck(k) {
+  if (fitted('util') !== 'flares' || M.random() > .35 + .12 * WS().own.flares) return;
+  setTimeout(() => { if (k.life > 0 && PLAYER) { k.lost = true; for (let i = 0; i < 6; i++) { _v2.set(rnd(-1, 1), rnd(-.2, .6), rnd(-1, 1)).normalize().multiplyScalar(rnd(20, 50)); emit(PLAYER.pos, _v2, rnd(1, 1.6), rnd(2, 3), 1, [2.5, 1.6, .6], 1, .4) } sfx('whoosh', .35, 1.6); feed('<b>Flares</b> decoyed a missile') } }, 450);
+}
+
+// ---- loot: weapon crates from aces, capital ships and the odd salvage cache ----
+function rollWeapon() {
+  const ks = Object.keys(WPN).filter(k => WPN[k].p > 0); const w = WS();
+  const up = ks.filter(k => w.own[k] && w.own[k] < 3);
+  if (up.length && M.random() < .4) return { k: pick(up), up: true };
+  const fresh = ks.filter(k => !w.own[k]); return fresh.length ? { k: pick(fresh) } : (up.length ? { k: pick(up), up: true } : null);
+}
+function collectWeapon(d) {
+  const w = WS(), cur = w.own[d.k] || 0;
+  if (cur >= 3) { const v = 1500; SAVE.cash += v; feed(`<b>+${v} cr</b> Sold spare ${WPN[d.k].n}`); return }
+  w.own[d.k] = cur + 1; save();
+  banner(`${WPN[d.k].n} ${MK[cur]}`, cur ? 'Weapon upgraded. Fit it in the Workshop.' : `New weapon! Fit it in the Workshop (${SLOT_N[WPN[d.k].s]}).`); sfx('alert', .6); say('mod');
+}
+
+
+// ================= random events: things happen while you fly =================
+// Every minute or two out in open space something turns up ahead of you:
+//  distress call (a real freighter under attack, or a pirate trap), a derelict to salvage,
+//  a convoy under attack, or an ion storm (scrambles radar and drains shields, but holds rich crystals).
+let EV = null, evT = 45;
+const EV_NAMES = ['Kestrel-7', 'Lucky Mabel', 'Orrin\'s Hope', 'Copper Wren', 'Saint Agnes', 'Big Tuesday', 'Halcyon Drift', 'Marrow Line'];
+const DERELICT_MAT = new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: .85, metalness: .4 });
+function evClear() {
+  if (!EV) return;
+  for (const s of EV.ships || []) if (s.alive && s.tag !== 'enc') { if (s.team === 1 && s.pos.distanceTo(PLAYER ? PLAYER.pos : s.pos) < 3000) s.tag = 'enc'; else removeShip(s) }
+  if (EV.obj) scene.remove(EV.obj); if (EV.storm) scene.remove(EV.storm.g);
+  GAME.jam = false; EV = null;
+}
+function evLater(ms) { const e = EV; if (e) { e.label = null; setTimeout(() => { if (EV === e) evClear() }, ms) } }
+function evStart(kind) {
+  evClear();
+  const P = PLAYER, fw = fwdOf(P, _v4).clone(); fw.y *= .3; fw.normalize();
+  const side = V3(-fw.z, 0, fw.x).multiplyScalar(rnd(-.7, .7)); const pos = P.pos.clone().addScaledVector(fw.add(side).normalize(), rnd(1700, 2500)); pos.y = P.pos.y + rnd(-120, 120);
+  EV = { kind, pos, t: 0, stage: 0, ships: [] };
+  if (kind === 'distress') { EV.name = pick(EV_NAMES); EV.trap = M.random() < .33; EV.label = 'Distress Signal'; banner('Distress Signal', `Freighter ${EV.name} · ${fmtD(pos.distanceTo(P.pos))}`); say('ev_distress', true) }
+  if (kind === 'derelict') { EV.label = 'Derelict'; evDerelict(); banner('Derelict Detected', `Drifting wreck · ${fmtD(pos.distanceTo(P.pos))}`); say('ev_derelict', true) }
+  if (kind === 'convoy') { EV.label = 'Convoy Under Attack'; banner('Convoy Under Attack', `Traders calling for help · ${fmtD(pos.distanceTo(P.pos))}`); say('ev_convoy', true) }
+  if (kind === 'storm') { EV.label = 'Ion Storm'; EV.pos.addScaledVector(fwdOf(P, _v1), 400); evStorm(); banner('Ion Storm Ahead', 'Radar scrambled inside. Ion crystals inside.'); say('ev_storm', true) }
+  sfx('alert', .45, .9);
+}
+function evDerelict() {
+  const [t, tx] = pick([['pancake', 'pancake_orange'], ['omen', 'omen_orange'], ['challenger', 'challenger_green'], ['insurgent', 'insurgent_blue']]);
+  const { m } = shipMesh(SHIPS[t], tx); m.traverse(o => { if (o.isMesh) o.material = DERELICT_MAT }); m.scale.multiplyScalar(1.6);
+  m.position.copy(EV.pos); m.rotation.set(rnd(-.8, .8), rnd(0, TAU), rnd(-1.2, 1.2)); scene.add(m); EV.obj = m; EV.scan = 0;
+}
+function evStorm() {
+  const g = new THREE.Group(); g.position.copy(EV.pos); scene.add(g);
+  const N = 700, pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const r = 900 * M.cbrt(M.random()), a = rnd(0, TAU), b = M.acos(rnd(-1, 1)); pos.set([r * M.sin(b) * M.cos(a), r * M.cos(b) * .45, r * M.sin(b) * M.sin(a)], i * 3); const k = M.random(); col.set([.55 + k * .5, .25 + k * .15, 1.2], i * 3) }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const cloud = new THREE.Points(geo, new THREE.PointsMaterial({ size: 120, map: volGlowTex, vertexColors: true, transparent: true, opacity: .5, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  cloud.frustumCulled = false; g.add(cloud);
+  const bolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V3(), V3()]), new THREE.LineBasicMaterial({ color: new THREE.Color(.8, .85, 2.5), toneMapped: false, transparent: true }));
+  bolt.frustumCulled = false; bolt.visible = false; g.add(bolt);
+  EV.storm = { g, cloud, bolt, zap: 1, R: 900 };
+  for (let i = 0; i < 9; i++) { const o = dropPod(EV.pos.clone().add(V3(rnd(-500, 500), rnd(-150, 150), rnd(-500, 500))), 'com', { k: 'ion', q: 1 + M.floor(M.random() * 2) }); o.cache = true; o.life = 1e9; o.v.set(0, 0, 0) }
+}
+function evReward(cash, xp, txt) {
+  SAVE.cash += cash; gainXP(xp); save(); banner(txt, `+${fmt(cash)} credits`); sfx('alert', .55);
+  for (let i = 0; i < 3; i++) dropPod(EV.pos, 'com', { k: pick(['parts', 'data', 'med', 'alloy']), q: 2 })
+}
+function updEvents(dt) {
+  if (GAME.mode !== 'camp' || !PLAYER || !PLAYER.alive || GAME.dock || GAME.tut || !CUR || SYS[CUR.id].battle) return;
+  const P = PLAYER;
+  if (!EV) {
+    if (GAME.lane || GAME.jump || P.cruise === 2) return;
+    evT -= dt; if (evT > 0) return; evT = rnd(70, 130);
+    if (CUR.stations.some(s => s.st.pos.distanceTo(P.pos) < 3000) || hostileNear(2500)) { evT = 15; return }
+    const r = M.random(); evStart(r < .3 ? 'distress' : r < .58 ? 'derelict' : r < .8 ? 'convoy' : 'storm'); return;
+  }
+  EV.t += dt; const d = EV.pos.distanceTo(P.pos);
+  if ((d > 7000 && EV.t > 20) || (EV.stage === 0 && EV.t > 240) || EV.t > 420) { evClear(); return }
+  if (EV.kind === 'distress') {
+    if (EV.stage === 0 && !EV.trap && d < 1600) { // the freighter is under attack when you arrive
+      EV.stage = 1; const f = spawnShip({ type: 'pancake', tex: 'pancake_orange', fac: 'trd', team: 0, pos: EV.pos.clone(), look: P.pos, skill: .3, name: 'Freighter ' + EV.name, mul: 2 });
+      f.ai = false; f.noFight = true; f.vel.set(0, 0, 0); f.tag = 'evf'; EV.ships.push(f); EV.frt = f;
+      const pk = spawnPack(EV.pos.clone().add(V3(150, 40, 150)), 3, 'pir', 'evp', .55); for (const s of pk) { s.tgt = f; EV.ships.push(s) }
+      say('hostile', true);
+    }
+    if (EV.stage === 0 && EV.trap && d < 380) { EV.stage = 2; EV.label = null; const pk = spawnPack(P.pos.clone().add(V3(rnd(-400, 400), 60, rnd(-400, 400))), 4, 'pir', 'evp', .65); EV.ships.push(...pk); banner("It's A Trap", 'The signal was bait'); say('ev_trap', true) }
+    if (EV.stage === 1 && !EV.ships.some(s => s.tag === 'evp' && s.alive)) {
+      if (EV.frt.alive) { evReward(M.round(rnd(1500, 2600) / 100) * 100, 150, `${EV.name} Saved`); say('ev_thanks', true) } else banner('Too Late', `The ${EV.name} is lost`);
+      if (EV.frt.alive) { EV.frt.ai = true; EV.frt.state = 'trade' } EV.ships = EV.ships.filter(s => s !== EV.frt); EV.stage = 3; evLater(8000)
+    }
+    if (EV.stage === 2 && !EV.ships.some(s => s.tag === 'evp' && s.alive)) { EV.stage = 3; evReward(600, 120, 'Ambush Survived'); evLater(6000) }
+  } else if (EV.kind === 'convoy') {
+    if (EV.stage === 0 && d < 1800) {
+      EV.stage = 1; const to = EV.pos.clone().addScaledVector(fwdOf(P, _v1).negate(), -3000);
+      for (let i = 0; i < 2; i++) { const s = spawnShip({ type: i ? 'bob' : 'pancake', tex: i ? 'bob_orange' : 'pancake_orange', fac: 'trd', team: 0, pos: EV.pos.clone().add(V3(i * 70, 0, i * 40)), look: to, skill: .3, name: 'Trader ' + pick(EV_NAMES), mul: 1.8 }); s.noFight = true; s.wp = to.clone(); s.cap = 60; s.tag = 'evf'; EV.ships.push(s) }
+      const pk = spawnPack(EV.pos.clone().add(V3(-200, 60, 200)), 3 + (M.random() < .5 ? 1 : 0), 'pir', 'evp', .55); for (const s of pk) { s.tgt = pick(EV.ships); EV.ships.push(s) }
+    }
+    if (EV.stage === 1) { const tr = EV.ships.filter(s => s.tag === 'evf' && s.alive); if (tr.length) EV.pos.copy(tr[0].pos)
+      if (!EV.ships.some(s => s.tag === 'evp' && s.alive)) { EV.stage = 3; if (tr.length) { evReward(1200 + 700 * tr.length, 140, 'Convoy Saved'); say('ev_thanks', true) } else banner('Convoy Lost', 'Nobody made it'); evLater(8000) }
+    }
+  } else if (EV.kind === 'derelict') {
+    if (EV.obj) EV.obj.rotation.y += dt * .05;
+    if (M.random() < dt * .8 && d < 2500) sparks(EV.pos.clone().add(V3(rnd(-12, 12), rnd(-6, 6), rnd(-12, 12))), [1.2, .8, .4], 6);
+    if (EV.stage === 0 && d < 180) { EV.scan += dt; EV.label = `Salvaging ${M.min(100, M.round(EV.scan / 2.5 * 100))}%`;
+      if (EV.scan >= 2.5) { EV.stage = 3; EV.label = null; sfx('caphit', .5, .8); boom(EV.pos, .8, false);
+        for (let i = 0; i < 4; i++) dropPod(EV.pos, 'com', { k: pick(['scrap', 'scrap', 'alloy', 'parts', 'arms', 'data']), q: 2 + M.floor(M.random() * 3) });
+        dropPod(EV.pos, 'cash', { v: M.round(rnd(200, 600) / 10) * 10 }); if (M.random() < .35) dropPod(EV.pos, 'mod', rollMod(.2)); if (M.random() < .15) { const r = rollWeapon(); r && dropPod(EV.pos, 'wpn', r) }
+        if (M.random() < .3) { const pk = spawnPack(EV.pos.clone().add(V3(0, 60, 0)), 2, 'pir', 'evp', .4); EV.ships.push(...pk); banner('Security Drones Active', 'The wreck had company'); say('hostile', true) }
+        else banner('Salvage Recovered', 'Grab what floated out'); gainXP(60);
+        evLater(30000) }
+    } else if (EV.stage === 0) { EV.scan = M.max(0, EV.scan - dt); EV.label = 'Derelict' }
+  } else if (EV.kind === 'storm') {
+    const S = EV.storm, inside = d < S.R; GAME.jam = inside;
+    S.cloud.rotation.y += dt * .03; S.bolt.material.opacity = M.max(0, S.bolt.material.opacity - dt * 4); S.bolt.visible = S.bolt.material.opacity > 0;
+    if ((S.zap -= dt) <= 0 && d < S.R * 1.8) {
+      S.zap = rnd(.5, 1.6); const a = V3(rnd(-1, 1), rnd(-.4, .4), rnd(-1, 1)).multiplyScalar(S.R * .8), b = a.clone().add(V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(300));
+      const strike = inside && M.random() < .25; if (strike) b.copy(P.pos).sub(EV.pos);
+      S.bolt.geometry.setFromPoints([a, a.clone().lerp(b, .3).add(V3(rnd(-40, 40), rnd(-40, 40), rnd(-40, 40))), a.clone().lerp(b, .65).add(V3(rnd(-40, 40), rnd(-40, 40), rnd(-40, 40))), b]);
+      S.bolt.material.opacity = 1; S.bolt.visible = true; flash(b.clone().add(EV.pos), [.8, .85, 2.5], 4); sfx('boom', .35 * (1 - M.min(1, d / 3000)) + .1, rnd(.4, .6));
+      if (strike) { damageShip(P, 18, null, P.pos); addTrauma(.25) }
+    }
+    if (inside) { P.sh = M.max(0, P.sh - dt * 7); if (!EV.inSaid) { EV.inSaid = true; banner('Inside The Storm', 'Shields draining · radar scrambled') } }
+    if (EV.t > 160 && !inside) evClear();
+  }
+}
+
+
+// ================= pirate bases: raid them =================
+// Shield generators protect the core; turrets shoot back; hangars launch fighters while they stand.
+// Knock out the generators, then crack the core for a big payout. Bases rebuild after a while.
+const BASE_RESPAWN = 25 * 60 * 1000;
+const baseDead = id => SAVE.bases && SAVE.bases[id] && Date.now() - SAVE.bases[id] < BASE_RESPAWN;
+const shellMat = (c, a) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, toneMapped: false, uniforms: { t: { value: 0 }, c: { value: new THREE.Color(c) }, a: { value: a } },
+  vertexShader: 'varying vec3 vN,vV;void main(){vec4 w=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-w.xyz);gl_Position=projectionMatrix*w;}',
+  fragmentShader: 'varying vec3 vN,vV;uniform float t,a;uniform vec3 c;void main(){float f=pow(1.-abs(dot(vN,vV)),2.5);float s=.6+.4*sin(t*2.+vN.y*12.);gl_FragColor=vec4(c*f*s*a,f*a);}' });
+function buildBase(b) {
+  const big = b.big, R = big ? 110 : 70, g = new THREE.Group(); g.position.copy(b.pos); WORLD.add(g);
+  const B = { b, g, R, parts: [], spawnT: 8, aware: false, dying: 0, alive: true, shield: null };
+  const body = new THREE.Mesh(new THREE.IcosahedronGeometry(R * .8, 1), MAT.hullDark); body.material = MAT.hullDark; g.add(body);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; const p = new THREE.Mesh(new THREE.BoxGeometry(R * .5, R * .3, R * .18), MAT.hull); p.position.set(M.cos(a) * R * .72, (i % 2 ? 1 : -1) * R * .2, M.sin(a) * R * .72); p.lookAt(0, p.position.y, 0); g.add(p) }
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 1.3, R * .07, 8, 48), MAT.hullDark); ring.rotation.x = M.PI / 2; g.add(ring); B.ring = ring;
+  const winR = new THREE.Mesh(new THREE.TorusGeometry(R * .82, R * .025, 6, 48), MAT.glowR); winR.rotation.x = M.PI / 2; g.add(winR);
+  for (let i = 0; i < 6; i++) { const sp = new THREE.Mesh(new THREE.ConeGeometry(R * .08, R * .7, 6), MAT.hullDark); const a = i / 6 * TAU; sp.position.set(M.cos(a) * R * .95, R * .45, M.sin(a) * R * .95); sp.lookAt(sp.position.clone().multiplyScalar(2)); sp.rotateX(M.PI / 2); g.add(sp) }
+  const mast = new THREE.Mesh(new THREE.CylinderGeometry(3, 5, R * 1.2, 8), MAT.hullDark); mast.position.y = R * 1.1; g.add(mast);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(5, 8, 6), MAT.glowR); lamp.position.y = R * 1.75; g.add(lamp); B.lamp = lamp;
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(R * .22, 16, 12), MAT.glowR); eye.position.set(0, -R * .1, R * .78); g.add(eye);
+  const add = (kind, off, hp, r, name, obj) => { const pt = { kind, off, pos: b.pos.clone().add(off), wpos: null, hp, hpMax: hp, r, name, alive: true, team: 1, isBase: true, base: B, obj, cd: rnd(0, 1) }; pt.wpos = pt.pos; if (obj) { obj.position.copy(off); g.add(obj) } B.parts.push(pt); return pt };
+  B.core = add('core', V3(0, -R * .1, R * .78), big ? 6000 : 2500, R * .35, b.name + ' Core', null);
+  const nG = big ? 3 : 1, nT = big ? 6 : 3, nH = big ? 2 : 1;
+  for (let i = 0; i < nG; i++) {
+    const a = i / nG * TAU + .4, off = V3(M.cos(a) * R * 1.9, R * .35, M.sin(a) * R * 1.9), gg = new THREE.Group();
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(R * .9, 6, 6), MAT.hullDark); strut.position.set(-M.cos(a) * R * .5, -R * .1, -M.sin(a) * R * .5); strut.lookAt(0, 0, 0); gg.add(strut);
+    gg.add(new THREE.Mesh(new THREE.CylinderGeometry(9, 12, 30, 10), MAT.hull));
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(10, 12, 10), MAT.glowC); orb.position.y = 22; gg.add(orb);
+    const pt = add('gen', off.clone().add(V3(0, 22, 0)), big ? 900 : 650, 22, 'Shield Generator', null); gg.position.copy(off); g.add(gg); pt.obj = gg;
+  }
+  if (MODELS.turret_Laser_Doble) for (let i = 0; i < nT; i++) { const a = i / nT * TAU, t = MODELS.turret_Laser_Doble.clone(); t.scale.setScalar(big ? 11 : 9); add('tur', V3(M.cos(a) * R * 1.3, R * .12, M.sin(a) * R * 1.3), big ? 520 : 400, 16, 'Defence Turret', t) }
+  for (let i = 0; i < nH; i++) {
+    const a = M.PI + i * .9 - (nH - 1) * .45, hg = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(60, 34, 50), MAT.hullDark); hg.add(box);
+    const mouth = new THREE.Mesh(new THREE.PlaneGeometry(44, 20), MAT.glowA); mouth.position.z = 25.5; hg.add(mouth);
+    const off = V3(M.cos(a) * R * 2.1, -R * .3, M.sin(a) * R * 2.1); hg.lookAt(V3(M.cos(a), 0, M.sin(a)).multiplyScalar(-1)); hg.rotateY(M.PI);
+    add('hangar', off, big ? 1200 : 800, 32, 'Fighter Hangar', hg);
+  }
+  B.shield = new THREE.Mesh(new THREE.SphereGeometry(R * 1.55, 32, 20), shellMat(0xff5a3a, 1)); g.add(B.shield);
+  OBST.push({ pos: b.pos.clone(), r: R * .8, obj: g, base: B });
+  return B;
+}
+const genAlive = B => B.parts.some(p => p.kind === 'gen' && p.alive);
+function baseHit(pt, dmg, by, at) {
+  const B = pt.base; if (!pt.alive || !B.alive) return;
+  if (pt.kind === 'core' && genAlive(B)) { sparks(at, [1, .4, .3], 8); if (by && by.player) HUDS.shielded = .8; return }
+  if (!(by && by.player) && by) return;
+  pt.hp -= dmg; sparks(at, [1, .7, .4], 6); if (by && by.player) { B.aware = true; HUDS.hitMark = .15 }
+  if (pt.hp > 0) return;
+  pt.alive = false; if (GAME.tgt === pt) GAME.tgt = null;
+  boom(pt.pos, pt.kind === 'core' ? 4 : 2, true); shockwave(pt.pos, pt.kind === 'core' ? 2 : .8, [1.3, .6, .3]); addTrauma(.35); sfx('bigboom', .7, pt.kind === 'core' ? .7 : 1, pt.pos);
+  if (pt.obj) pt.obj.visible = false;
+  if (pt.kind === 'gen') { const left = B.parts.filter(p => p.kind === 'gen' && p.alive).length; if (left) feed(`<b>Shield generator</b> down · ${left} left`); else { banner('Base Shields Down', 'Hit the core'); say('shields_down', true); B.shield.visible = false } gainXP(80); dropPod(pt.pos, 'cash', { v: 300 }) }
+  else if (pt.kind === 'tur') { feed('<b>Turret</b> destroyed'); gainXP(40) }
+  else if (pt.kind === 'hangar') { feed('<b>Hangar</b> destroyed · no more fighters'); gainXP(80); for (let i = 0; i < 3; i++) dropPod(pt.pos, 'com', { k: pick(['arms', 'parts', 'alloy']), q: 3 }) }
+  else if (pt.kind === 'core') baseDestroyed(B);
+}
+function baseDestroyed(B) {
+  B.alive = false; B.dying = 3.2; SAVE.bases = SAVE.bases || {}; SAVE.bases[B.b.id] = Date.now();
+  const big = B.b.big, cash = big ? 9000 : 3500;
+  SAVE.cash += cash; gainXP(big ? 1500 : 600); save();
+  if (SAVE.mission && SAVE.mission.kind === 'raid' && SAVE.mission.base === B.b.id) setTimeout(completeMission, 2500);
+  banner(`${B.b.name} Destroyed`, `+${fmt(cash)} credits · grab the loot`); say('cruiser_kill', true);
+  for (let i = 0; i < (big ? 8 : 5); i++) dropPod(B.b.pos, 'com', { k: pick(['arms', 'parts', 'data', 'lux', 'gold']), q: 2 + M.floor(M.random() * 4) });
+  dropPod(B.b.pos, 'mod', rollMod(big ? .6 : .35)); if (big) dropPod(B.b.pos, 'mod', rollMod(.5));
+  if (big || M.random() < .5) { const r = rollWeapon(); r && dropPod(B.b.pos, 'wpn', r) }
+  for (const s of SHIPS_LIVE) if (s.tag === 'base' && s.alive) s.tag = 'enc';
+  for (const p of B.parts) p.alive = false; B.shield.visible = false;
+  const o = OBST.find(o => o.base === B); if (o) o.r = 0;
+}
+function updBases(dt) {
+  if (!CUR || !CUR.bases) return; const P = PLAYER;
+  for (const B of CUR.bases) {
+    if (B.dying > 0) { // chain of explosions, then the hulk breaks apart
+      B.dying -= dt; if (M.random() < dt * 8) { const p = B.b.pos.clone().add(V3(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).multiplyScalar(B.R)); boom(p, rnd(1.5, 3), M.random() < .5); sfx('boom', .5, rnd(.6, .9), p) }
+      if (B.dying <= 0) { boom(B.b.pos, 6, true); shockwave(B.b.pos, 3, [1.4, .7, .3]); sfx('bigboom', 1, .5); addTrauma(.6); B.g.visible = false }
+      continue;
+    }
+    if (!B.alive) continue;
+    B.ring.rotation.z += dt * .1; B.shield.material.uniforms.t.value += dt; B.lamp.visible = (performance.now() / 600 | 0) % 2 === 0;
+    if (!P || !P.alive) continue;
+    const d = P.pos.distanceTo(B.b.pos);
+    if (!B.aware && d < 4200) { B.aware = true; banner(B.b.name, 'Pirate base · knock out the shield generators'); say('hostile', true); const pk = spawnPack(B.b.pos.clone().add(V3(0, B.R * 1.5, B.R * 2.5)), B.b.big ? 4 : 3, 'pir', 'base', .6); for (const s of pk) s.tgt = P }
+    if (!B.aware || d > 6000) continue;
+    // turrets
+    for (const t of B.parts) {
+      if (t.kind !== 'tur' || !t.alive) continue; t.cd -= dt; if (t.cd > 0 || d > 1700) continue;
+      t.cd = (B.b.big ? .85 : 1.15) * rnd(.85, 1.2);
+      if (t.obj) t.obj.lookAt(P.pos);
+      const tof = t.pos.distanceTo(P.pos) / BOLT_V, aim = _v2.copy(P.pos).addScaledVector(P.vel, tof), dir = _v3.copy(aim).sub(t.pos).normalize();
+      dir.x += rnd(-.03, .03); dir.y += rnd(-.03, .03); dir.normalize();
+      fireBolt(_v1.copy(t.pos).addScaledVector(dir, 20), dir, BOLT_V * .9, 1, 9 * DIFF().dmg, null, [1, .3, .2], 1.4); sfx('elaser', .4, .8, t.pos, .08);
+    }
+    // hangars launch fighters
+    if (B.parts.some(p => p.kind === 'hangar' && p.alive) && (B.spawnT -= dt) <= 0) {
+      B.spawnT = B.b.big ? 30 : 40;
+      if (SHIPS_LIVE.filter(s => s.tag === 'base' && s.alive).length < (B.b.big ? 6 : 4)) { const h = B.parts.find(p => p.kind === 'hangar' && p.alive); const pk = spawnPack(h.pos.clone(), 2, 'pir', 'base', .55); for (const s of pk) s.tgt = P; feed('<b>Fighters</b> launching from the hangar') }
+    }
+  }
+}
+function baseBolt(b, step) { // bolts against base parts
+  if (!CUR || !CUR.bases || b.team === 1) return false;
+  for (const B of CUR.bases) {
+    if (!B.alive || M.abs(B.b.pos.x - b.p.x) > B.R * 3 || M.abs(B.b.pos.z - b.p.z) > B.R * 3) continue;
+    for (const pt of B.parts) { if (!pt.alive) continue; const t = segSphere(b.p, b.d, step, pt.pos, pt.r); if (t >= 0) { _v2.copy(b.p).addScaledVector(b.d, t); baseHit(pt, b.dmg, b.owner, _v2); return true } }
+    if (genAlive(B)) { const t = segSphere(b.p, b.d, step, B.b.pos, B.R * 1.55); if (t >= 0 && b.p.distanceTo(B.b.pos) > B.R * 1.5) { _v2.copy(b.p).addScaledVector(b.d, t); sparks(_v2, [1, .45, .3], 5); return true } }
+  }
+  return false;
+}
+function baseTargets(out) { if (CUR && CUR.bases) for (const B of CUR.bases) if (B.alive && B.aware) for (const p of B.parts) if (p.alive && !(p.kind === 'core' && genAlive(B))) out.push(p) }
+
+
 // ================= D.E.N.N.I.S. (the Dennis System), the co-pilot (I Think You Should Leave energy; original lines) =================
-const DEN = {"i":{"intro":[[0.0,8.182],[8.382,8.318]],"launch":[[16.9,5.132],[22.231,5.803],[28.234,3.713]],"hostile":[[32.147,3.962],[36.309,4.453],[40.962,5.186],[46.348,5.152]],"lock":[[51.7,2.984],[54.884,3.504],[58.589,2.638]],"missile_in":[[61.426,3.176],[64.802,5.605],[70.608,4.654]],"kill":[[75.462,3.365],[79.026,3.724],[82.95,4.542],[87.692,4.538],[92.43,4.923],[97.553,4.598],[102.351,3.959],[106.51,4.133]],"streak":[[110.842,4.426],[115.468,5.013]],"shields_low":[[120.681,3.428],[124.309,5.594]],"hull_low":[[130.103,5.369],[135.672,5.724]],"death":[[141.596,5.17],[146.966,5.219]],"respawn":[[152.385,7.139],[159.724,4.407]],"repair":[[164.331,3.273],[167.805,3.924]],"lane":[[171.929,3.792],[175.921,6.447],[182.567,4.287]],"lane_exit":[[187.054,3.377],[190.631,5.558]],"jump":[[196.388,4.908],[201.496,4.543]],"dock":[[206.24,3.286],[209.726,5.569]],"denied":[[215.495,5.08],[220.776,4.585]],"mission":[[225.56,3.577],[229.338,4.36]],"mission_done":[[233.897,4.148],[238.246,4.161]],"nav":[[242.607,6.145],[248.952,7.13]],"ambush":[[256.282,5.948],[262.431,4.797]],"shields_down":[[267.427,3.98],[271.607,5.02]],"cruiser_kill":[[276.828,4.764],[281.791,4.75]],"cruise":[[286.741,4.169],[291.111,6.458]],"loot":[[297.769,3.386],[301.355,4.458]],"mod":[[306.013,5.998],[312.211,3.501]],"mine":[[315.912,4.103],[320.215,4.296],[324.711,3.428]],"volatile":[[328.339,5.679],[334.218,3.813]],"chain":[[338.231,4.822],[343.252,5.0]],"sold":[[348.453,4.618],[353.27,3.698]],"full":[[357.168,5.473]],"buy_ship":[[362.84,3.764]],"upgrade":[[366.804,4.89]],"idle":[[371.894,6.716],[378.81,4.968],[383.978,6.246],[390.424,6.043],[396.667,5.481],[402.347,7.778]],"combat":[[410.325,4.295],[414.821,3.726],[418.746,4.635],[423.582,3.959],[427.74,4.782],[432.722,3.91],[436.832,4.856],[441.889,3.321],[445.41,3.246],[448.856,3.398],[452.454,3.992],[456.646,3.78]],"raid_win":[[460.626,4.543]],"hit":[[465.37,5.1],[470.67,4.681],[475.551,3.612]],"ace":[[479.363,5.714]]},"t":{"intro":["D. E. N. N. I. S. online! That's the Dennis System. I'm Dennis. I'm also the system. It's a whole thing.","Hi! D. E. N. N. I. S. here. Dennis System. Yes, I named it after myself. Somebody had to!"],"launch":["Okay, we're launching! Nobody touch anything! I just wiped that!","Undocking! And that docking fee was not my fault. I need everyone to know that.","Engines on! I've been ready for like an hour! You just didn't ask!"],"hostile":["Hostiles! Oh, they look smug! Why do they always look so smug?","Pirates! With the flame decals! They think they're so cool! They're not!","Bad guys! Bad guys! I can tell because they're being rude on the radio!","Contacts! Coming in hot! Way hotter than they need to! Calm down!"],"lock":["Locked! Locked! Let it fly!","Got a lock! Send it! Send it right into his whole deal!","Lock! Do the missile! Do it now!"],"missile_in":["Missile! Missile! Do the roll thing! The roll thing!","Incoming! Okay, that's a missile. That's a real missile! Evade!","Missile on us! Why are they always so fast? It's not fair!"],"kill":["Got him! Got him! That's what you get for having an ugly ship!","Yes! And he saw that coming! He's lying if he says he didn't!","Another one! Somebody write that down! No, a real pen!","Boom! Oh, he's gonna be thinking about that one in the shower for years!","Splashed him! I'm not crying! That's coolant! It's coolant!","Down he goes! Tell your friends! Actually don't, they'll come here!","Scratch one! I'm scratching it! On the dashboard! With a key!","He's toast! Space toast! Which is just regular toast, but sadder!"],"streak":["Three in a row! I'm putting that on my profile! I have a profile!","We're on a streak! Don't talk to me! Don't even look at me! We're on a streak!"],"shields_low":["Shields are low! I'm not freaking out! You're freaking out!","Shields are almost gone! Totally normal! Super normal amount of shields!"],"hull_low":["Hull's critical! This is fine! I've been in way worse ships! That's a lie, I haven't!","We're falling apart! Use a nanobot! Use all the nanobots! I'll explain later!"],"death":["We blew up. Okay. I'm choosing to see that as a learning experience.","Well. That ship is gone. Let's never mention it. It was a bad ship anyway."],"respawn":["New ship! Same us! Let's go get revenge! Petty revenge! The best kind!","We're back! And I'm only a little bit mad about it! A medium amount!"],"repair":["Nanobots in! They're tiny! Don't step on them!","Repairs done! Good as new! Better than new! New was kind of bad!"],"lane":["Trade lane! Hold on to something! Not me! Something else!","Here we go! Nobody sneeze! Last time someone sneezed in a lane, I don't want to talk about it!","Lane engaged! Pretty fast, huh? I designed it. I didn't design it."],"lane_exit":["And we're out! I didn't scream! That was the engine!","Lane exit. Smooth. Very smooth. I hit my head, but smooth."],"jump":["Jumping! Jumping! If I see my ex's ship over there, I'm hiding!","Jump gate! My stomach is fine! I don't have a stomach! It's fine!"],"dock":["Docking! Act natural! They can smell fear in here!","Okay, we're parking! Don't scratch it! That's a rental! It's not a rental, I'm just nervous!"],"denied":["They won't let us in! Because of the pirates! Not because of me! I didn't do anything!","Docking denied! Rude! Write down their names! Somebody write down their names!"],"mission":["New job! Love a job! Hate the pay! Love it though!","Contract accepted! I read the whole thing. I didn't read the whole thing."],"mission_done":["Mission complete! Let's get paid and never talk about any of it!","Job done! Pay us! Pay us now, while we're still cool!"],"nav":["Nav point clear! Nothing here! Real waste of a nav point, honestly!","Nav point. Checked it. Very empty. Suspiciously empty. Why is it so empty?"],"ambush":["It's an ambush! I knew it! I said what if ambush, like, four times!","Ambush! Okay, nobody panic! I'm already panicking, so you don't have to!"],"shields_down":["Shields are down on the big guy! Look at him! He's so embarrassed!","Shield generators are toast! Go for the reactor! The back! The butt of the ship!"],"cruiser_kill":["We got the Tyrant! Everybody saw that, right? Somebody tell my mom!","The big one's going down! I want a medal! A real one! Not a sticker!"],"cruise":["Cruise engines. Okay. Smooth like butter. Expensive butter.","Cruising. This is my favorite part. Nobody's shooting. I can finally breathe. I don't breathe."],"loot":["Ooh! Free stuff! Nobody owns that! It's ours now!","Tractoring it in! Finders keepers! That's the law! I checked!"],"mod":["New gear! Bolting it on! Don't read the instructions, I already lost them!","Oh, that's a good one! That's going right on the ship! Right on it!"],"mine":["Rock's cracked! Grab the ore! It's shiny! I love shiny!","Mining! Look at us! Honest work! Kind of boring! But honest!","Smash it! Smash the rock! The rock had it coming!"],"volatile":["Whoa! That rock was volatile! Why was it volatile? Who made it volatile?","That one exploded! Rocks aren't supposed to do that! Do it again!"],"chain":["Chain reaction! Oh no! Oh yes! Oh no! Oh yes!","They're all going off! This is the best day of my life! Also the scariest!"],"sold":["Sold! I would've haggled, but I panic when people look at me!","Cha-ching! That's the sound of money! I made it with my mouth!"],"full":["Cargo hold is full! Like, full full! We have to sell something! Not me!"],"buy_ship":["New ship smell! Don't open the windows! I want to keep it!"],"upgrade":["Upgrade installed! We're better now! I can feel it in my circuits!"],"idle":["You ever think about how space is just a big parking lot with no lines? Because I do. Constantly.","I'm not saying I'm the best co-pilot. I'm saying nobody's proven I'm not.","Fun fact. I once won an argument with a toaster. It wasn't close. It was a little close.","If anybody asks, I have always been this good at math. Always. Since birth.","Do you think the pirates have a group chat? I bet they have a group chat. I bet it's mean.","The Dennis System. Some people call it D. E. N. N. I. S. Those people are me. I call it that."],"combat":["Watch your six! Your six is behind you! That's where it is!","He's on our tail! Shake him! Shake him like you're mad at him!","Shoot the red ones! The red ones are bad! That's how colors work!","Stay on him! Don't let him go to his little pirate friends!","Lead your shots! Aim where he's going! Not where he was! He's not there anymore!","He's turning! Turn too! Turn more than him! Out-turn him!","Okay, he's shooting at us. Rude. Shoot back. Equally rude. More rude.","Boost! Boost out of there! I don't like it there!","There's two of them now! Who invited the second guy?","Get him in the circle! The little circle! Put him in the circle!","I'm doing math! I'm doing combat math! It says shoot him!","Don't fly straight! Straight is how they get you! Be wiggly!"],"raid_win":["Raid repelled! The station owes us! I'm gonna remind them! A lot!"],"hit":["We're hit! We're hit! Okay, we're fine. We're hit, but we're fine!","Ow! I felt that! I don't have nerves and I felt that!","That one hurt! Who's shooting? Oh, it's him. It's always him."],"ace":["That's the ace! The famous one! Be cool! Be really cool! I'm not being cool!"]}};
+const DEN = {"i":{"intro":[[0.0,8.476],[8.676,8.054]],"launch":[[16.93,4.29],[21.42,5.65],[27.27,4.063]],"hostile":[[31.533,4.078],[35.811,4.629],[40.64,5.962],[46.802,4.19]],"lock":[[51.192,2.058],[53.449,4.206],[57.856,2.248]],"missile_in":[[60.303,3.478],[63.982,3.757],[67.939,4.654]],"kill":[[72.793,3.731],[76.724,3.775],[80.699,5.131],[86.03,4.874],[91.105,4.363],[95.668,4.061],[99.929,4.264],[104.392,5.304]],"streak":[[109.897,4.294],[114.391,4.014]],"shields_low":[[118.605,3.398],[122.203,5.01]],"hull_low":[[127.413,5.949],[133.562,5.45]],"death":[[139.212,5.171],[144.583,4.954]],"respawn":[[149.736,5.045],[154.981,4.134]],"repair":[[159.315,3.33],[162.845,4.146]],"lane":[[167.191,4.552],[171.943,6.721],[178.864,4.852]],"lane_exit":[[183.916,3.232],[187.348,5.156]],"jump":[[192.704,5.658],[198.561,4.774]],"dock":[[203.535,3.712],[207.447,5.983]],"denied":[[213.63,5.448],[219.278,4.841]],"mission":[[224.319,3.456],[227.976,4.308]],"mission_done":[[232.484,3.975],[236.659,3.836]],"nav":[[240.695,5.144],[246.039,6.078]],"ambush":[[252.317,5.009],[257.525,5.375]],"shields_down":[[263.1,3.713],[267.013,5.112]],"cruiser_kill":[[272.325,4.884],[277.41,5.137]],"cruise":[[282.746,4.627],[287.573,5.519]],"loot":[[293.292,3.575],[297.067,4.227]],"mod":[[301.493,5.951],[307.645,4.431]],"mine":[[312.276,4.478],[316.954,4.418],[321.572,3.107]],"volatile":[[324.879,4.696],[329.775,5.103]],"chain":[[335.078,5.321],[340.6,6.47]],"sold":[[347.269,4.325],[351.794,3.537]],"full":[[355.531,4.711]],"buy_ship":[[360.442,3.56]],"upgrade":[[364.202,4.083]],"idle":[[368.485,6.873],[375.558,5.641],[381.4,6.984],[388.584,5.82],[394.604,4.914],[399.718,7.483]],"combat":[[407.402,4.292],[411.894,3.592],[415.687,3.682],[419.569,3.59],[423.359,5.679],[429.238,3.977],[433.414,6.693],[440.308,3.198],[443.706,2.894],[446.8,3.644],[450.644,4.419],[455.263,3.512]],"raid_win":[[458.974,4.226]],"hit":[[463.401,3.993],[467.593,5.193],[472.986,4.286]],"ace":[[477.472,5.725]],"ev_distress":[[483.397,6.145],[489.742,5.618]],"ev_derelict":[[495.56,5.451],[501.211,7.074]],"ev_convoy":[[508.485,4.588],[513.273,6.01]],"ev_storm":[[519.483,8.192]],"ev_trap":[[527.875,6.39],[534.465,5.845]],"ev_thanks":[[540.51,4.342]],"ev_hole":[[545.051,5.774]]},"t":{"intro":["D. E. N. N. I. S. online! That's the Dennis System. I'm Dennis. I'm also the system. It's a whole thing.","Hi! D. E. N. N. I. S. here. Dennis System. Yes, I named it after myself. Somebody had to!"],"launch":["Okay, we're launching! Nobody touch anything! I just wiped that!","Undocking! And that docking fee was not my fault. I need everyone to know that.","Engines on! I've been ready for like an hour! You just didn't ask!"],"hostile":["Hostiles! Oh, they look smug! Why do they always look so smug?","Pirates! With the flame decals! They think they're so cool! They're not!","Bad guys! Bad guys! I can tell because they're being rude on the radio!","Contacts! Coming in hot! Way hotter than they need to! Calm down!"],"lock":["Locked! Locked! Let it fly!","Got a lock! Send it! Send it right into his whole deal!","Lock! Do the missile! Do it now!"],"missile_in":["Missile! Missile! Do the roll thing! The roll thing!","Incoming! Okay, that's a missile. That's a real missile! Evade!","Missile on us! Why are they always so fast? It's not fair!"],"kill":["Got him! Got him! That's what you get for having an ugly ship!","Yes! And he saw that coming! He's lying if he says he didn't!","Another one! Somebody write that down! No, a real pen!","Boom! Oh, he's gonna be thinking about that one in the shower for years!","Splashed him! I'm not crying! That's coolant! It's coolant!","Down he goes! Tell your friends! Actually don't, they'll come here!","Scratch one! I'm scratching it! On the dashboard! With a key!","He's toast! Space toast! Which is just regular toast, but sadder!"],"streak":["Three in a row! I'm putting that on my profile! I have a profile!","We're on a streak! Don't talk to me! Don't even look at me! We're on a streak!"],"shields_low":["Shields are low! I'm not freaking out! You're freaking out!","Shields are almost gone! Totally normal! Super normal amount of shields!"],"hull_low":["Hull's critical! This is fine! I've been in way worse ships! That's a lie, I haven't!","We're falling apart! Use a nanobot! Use all the nanobots! I'll explain later!"],"death":["We blew up. Okay. I'm choosing to see that as a learning experience.","Well. That ship is gone. Let's never mention it. It was a bad ship anyway."],"respawn":["New ship! Same us! Let's go get revenge! Petty revenge! The best kind!","We're back! And I'm only a little bit mad about it! A medium amount!"],"repair":["Nanobots in! They're tiny! Don't step on them!","Repairs done! Good as new! Better than new! New was kind of bad!"],"lane":["Trade lane! Hold on to something! Not me! Something else!","Here we go! Nobody sneeze! Last time someone sneezed in a lane, I don't want to talk about it!","Lane engaged! Pretty fast, huh? I designed it. I didn't design it."],"lane_exit":["And we're out! I didn't scream! That was the engine!","Lane exit. Smooth. Very smooth. I hit my head, but smooth."],"jump":["Jumping! Jumping! If I see my ex's ship over there, I'm hiding!","Jump gate! My stomach is fine! I don't have a stomach! It's fine!"],"dock":["Docking! Act natural! They can smell fear in here!","Okay, we're parking! Don't scratch it! That's a rental! It's not a rental, I'm just nervous!"],"denied":["They won't let us in! Because of the pirates! Not because of me! I didn't do anything!","Docking denied! Rude! Write down their names! Somebody write down their names!"],"mission":["New job! Love a job! Hate the pay! Love it though!","Contract accepted! I read the whole thing. I didn't read the whole thing."],"mission_done":["Mission complete! Let's get paid and never talk about any of it!","Job done! Pay us! Pay us now, while we're still cool!"],"nav":["Nav point clear! Nothing here! Real waste of a nav point, honestly!","Nav point. Checked it. Very empty. Suspiciously empty. Why is it so empty?"],"ambush":["It's an ambush! I knew it! I said what if ambush, like, four times!","Ambush! Okay, nobody panic! I'm already panicking, so you don't have to!"],"shields_down":["Shields are down on the big guy! Look at him! He's so embarrassed!","Shield generators are toast! Go for the reactor! The back! The butt of the ship!"],"cruiser_kill":["We got the Tyrant! Everybody saw that, right? Somebody tell my mom!","The big one's going down! I want a medal! A real one! Not a sticker!"],"cruise":["Cruise engines. Okay. Smooth like butter. Expensive butter.","Cruising. This is my favorite part. Nobody's shooting. I can finally breathe. I don't breathe."],"loot":["Ooh! Free stuff! Nobody owns that! It's ours now!","Tractoring it in! Finders keepers! That's the law! I checked!"],"mod":["New gear! Bolting it on! Don't read the instructions, I already lost them!","Oh, that's a good one! That's going right on the ship! Right on it!"],"mine":["Rock's cracked! Grab the ore! It's shiny! I love shiny!","Mining! Look at us! Honest work! Kind of boring! But honest!","Smash it! Smash the rock! The rock had it coming!"],"volatile":["Whoa! That rock was volatile! Why was it volatile? Who made it volatile?","That one exploded! Rocks aren't supposed to do that! Do it again!"],"chain":["Chain reaction! Oh no! Oh yes! Oh no! Oh yes!","They're all going off! This is the best day of my life! Also the scariest!"],"sold":["Sold! I would've haggled, but I panic when people look at me!","Cha-ching! That's the sound of money! I made it with my mouth!"],"full":["Cargo hold is full! Like, full full! We have to sell something! Not me!"],"buy_ship":["New ship smell! Don't open the windows! I want to keep it!"],"upgrade":["Upgrade installed! We're better now! I can feel it in my circuits!"],"idle":["You ever think about how space is just a big parking lot with no lines? Because I do. Constantly.","I'm not saying I'm the best co-pilot. I'm saying nobody's proven I'm not.","Fun fact. I once won an argument with a toaster. It wasn't close. It was a little close.","If anybody asks, I have always been this good at math. Always. Since birth.","Do you think the pirates have a group chat? I bet they have a group chat. I bet it's mean.","The Dennis System. Some people call it D. E. N. N. I. S. Those people are me. I call it that."],"combat":["Watch your six! Your six is behind you! That's where it is!","He's on our tail! Shake him! Shake him like you're mad at him!","Shoot the red ones! The red ones are bad! That's how colors work!","Stay on him! Don't let him go to his little pirate friends!","Lead your shots! Aim where he's going! Not where he was! He's not there anymore!","He's turning! Turn too! Turn more than him! Out-turn him!","Okay, he's shooting at us. Rude. Shoot back. Equally rude. More rude.","Boost! Boost out of there! I don't like it there!","There's two of them now! Who invited the second guy?","Get him in the circle! The little circle! Put him in the circle!","I'm doing math! I'm doing combat math! It says shoot him!","Don't fly straight! Straight is how they get you! Be wiggly!"],"raid_win":["Raid repelled! The station owes us! I'm gonna remind them! A lot!"],"hit":["We're hit! We're hit! Okay, we're fine. We're hit, but we're fine!","Ow! I felt that! I don't have nerves and I felt that!","That one hurt! Who's shooting? Oh, it's him. It's always him."],"ace":["That's the ace! The famous one! Be cool! Be really cool! I'm not being cool!"],"ev_distress":["Distress call! Someone needs help! Or it's a trap. It's usually a trap. Let's go anyway!","Mayday signal! Okay, okay, we're the good guys. We help. That's our whole brand!"],"ev_derelict":["There's a dead ship out there. Just floating. Not creepy at all. Let's go take its stuff.","Derelict on scanners! Fly close and hold still. I'll do the salvage. I'm great at salvage."],"ev_convoy":["Traders are getting jumped! Go! Go help them! They might have snacks!","Convoy under attack! If we save them, they'll pay us. If we don't, I'll feel bad forever!"],"ev_storm":["Ion storm ahead! Radar's gonna go fuzzy and shields are gonna drain. But there's crystals in there! Shiny crystals!"],"ev_trap":["It's a trap! I said it might be a trap! Nobody listens to the system!","No freighter! Just pirates! Pirates pretending to be a freighter! That's so rude!"],"ev_thanks":["They're thanking us! Act humble! Act humble! Okay, now take the money!"],"ev_hole":["A jump hole! A secret one! Nobody tell anyone. Except me. I already know."]}};
 let denBuf = null, denBusy = 0, denLast = {}, denQ = 0;
 const DEN_PRI = { missile_in: 3, death: 3, hull_low: 3, lock: 2, cruiser_kill: 3, shields_down: 2, ambush: 2, hostile: 2, respawn: 2, launch: 1, intro: 2, mission_done: 2, volatile: 1, chain: 2, ace: 2 };
 const DEN_QUIET = 12; // seconds of quiet he leaves between casual remarks
@@ -1948,10 +2334,11 @@ function spawnPlayer(pos, look, spd) {
 }
 function snapCam() { if (!PLAYER) return; camQ.copy(PLAYER.q); camPos.copy(_v1.set(0, PLAYER.h * 1.2 + 3, -(PLAYER.l * 1.9 + 8)).applyQuaternion(PLAYER.q).add(PLAYER.pos)); camVel.set(0, 0, 0) }
 
-function clearShips() { clearPods(); for (const s of [...SHIPS_LIVE]) removeShip(s); for (const m of MISSILES) scene.remove(m.m); MISSILES.length = 0; BOLTS.length = 0; clearCaps(); PLAYER = null }
+function clearShips() { clearPods(); clearMines(); for (const s of [...SHIPS_LIVE]) removeShip(s); for (const m of MISSILES) scene.remove(m.m); MISSILES.length = 0; BOLTS.length = 0; clearCaps(); PLAYER = null }
 
 // ================= systems: enter, spawn life =================
 function enterSystem(id, how) {
+  evClear(); evT = 40;
   clearShips();
   buildSystem(id);
   SAVE.sys = id; save();
@@ -2144,6 +2531,7 @@ function exitLane(end) {
 }
 function gateCheck() {
   for (const G of CUR.gates) {
+    if (G.gt.hole && !holeFound(G.gt) && PLAYER.pos.distanceTo(G.gt.pos) < 1800) { SAVE.found = SAVE.found || {}; SAVE.found[G.gt.from + '>' + G.gt.to] = 1; save(); banner('Jump Hole Discovered', `It leads to ${SYS[G.gt.to].hidden && !SAVE.found[G.gt.to] ? 'somewhere uncharted' : SYS[G.gt.to].name}`); say('ev_hole', true); sfx('vortex', .5, 1.4) }
     if (PLAYER.pos.distanceToSquared(G.gt.pos) < 140 * 140) {
       const v = _v1.copy(PLAYER.vel).normalize(); if (M.abs(v.dot(G.n)) < .3) continue;
       startJump(G.gt.to, G.gt.name); return;
@@ -2151,6 +2539,7 @@ function gateCheck() {
   }
 }
 function startJump(to, name) {
+  SAVE.found = SAVE.found || {}; SAVE.found[to] = 1; const back = SYS[to].gates.find(g => g.to === CUR.id); if (back && back.hole) SAVE.found[to + '>' + CUR.id] = 1; const fw = SYS[CUR.id].gates.find(g => g.to === to); if (fw && fw.hole) SAVE.found[CUR.id + '>' + to] = 1;
   GAME.jump = { to, t: 0, built: false }; GAME.ap && GAME.ap.sys === CUR.id && (GAME.ap = null);
   sfx('vortex', 1); Music.set('epic'); GAME.mood = 'epic'; buzz(40); say('jump', true);
   $('hyS').textContent = 'Jumping To'; $('hyB').textContent = SYS[to].name;
@@ -2233,7 +2622,7 @@ function updDockCam(dt) {
 // ================= autopilot (Freelancer "Goto") =================
 function sysPath(from, to) { // BFS over gates
   const prev = { [from]: null }, q = [from];
-  while (q.length) { const k = q.shift(); if (k === to) break; for (const g of SYS[k].gates) if (!(g.to in prev)) { prev[g.to] = k; q.push(g.to) } }
+  while (q.length) { const k = q.shift(); if (k === to) break; for (const g of SYS[k].gates) if (!(g.to in prev) && (!g.hole || holeFound(g))) { prev[g.to] = k; q.push(g.to) } }
   if (!(to in prev)) return null; const path = []; let k = to; while (k) { path.unshift(k); k = prev[k] } return path;
 }
 function apNext() {
@@ -2361,7 +2750,7 @@ function updPlayer(dt) {
   // guns
   fireCd -= dt;
   if (IN.fire && fireCd <= 0 && !GAME.dock) {
-    fireCd = P.def.rof; let aim = null;
+    fireCd = P.def.rof * gunW().rof; let aim = null;
     const t = GAME.tgt;
     if (t && SAVE.set.aim) { const lp = leadPoint(t); const fw = fwdOf(P, _v4); _v1.copy(lp).sub(P.pos); const d = _v1.length(); _v1.divideScalar(d); if (fw.dot(_v1) > M.cos(.2) && d < 1800) aim = lp }
     shoot(P, aim);
@@ -2423,6 +2812,7 @@ function targetables(rocks) {
   const out = SHIPS_LIVE.filter(s => s.team === 1 && s.alive);
   if (rocks && CUR) for (const F of CUR.fields) { for (const rk of F.rocks) if ((rk.rich || rk.vol) && !rk.gone && rk.p.distanceToSquared(PLAYER.pos) < 1600 * 1600) out.push(rk); }
   if (rocks) for (const rk of CHUNKS) if (!rk.gone && rk.p.distanceToSquared(PLAYER.pos) < 1200 * 1200) out.push(rk);
+  baseTargets(out);
   for (const c of CAPS) if (c.team === 1 && c.alive && !c.dying) for (const p of c.parts) if (p.alive && !(p.kind === 'reactor' && capShieldsUp(c))) { capWorld(c, p.off, p.wpos); out.push(p) }
   return out;
 }
@@ -2538,15 +2928,20 @@ function arrowFree(x, y, behind, min) { const a = M.atan2((behind && M.abs(x - W
 function tagText(txt, x, y, col, al = 1) { if (!labFree(txt, x, y)) return; oc.globalAlpha = al; oc.shadowColor = '#000d'; oc.shadowBlur = 4; oc.shadowOffsetY = 1; oc.fillStyle = col; oc.fillText(txt, x, y); oc.shadowColor = 'transparent'; oc.shadowBlur = 0; oc.shadowOffsetY = 0; oc.globalAlpha = 1 }
 // labels only show for things near the crosshair (or close by), so the screen stays clear
 const inFocus = (x, y) => M.hypot(x - W / 2, y - H / 2) < M.min(W, H) * .2;
-function podLabel(o) { return o.kind === 'cash' ? `${o.data.v} cr` : o.kind === 'mod' ? o.data.name : COM[o.data.k].n }
+function podLabel(o) { return o.kind === 'wpn' ? WPN[o.data.k].n : o.kind === 'cash' ? `${o.data.v} cr` : o.kind === 'mod' ? o.data.name : COM[o.data.k].n }
 // points of interest, loot and rocks worth shooting
 function drawMarks(P) {
   oc.font = '600 13px Barlow'; oc.textAlign = 'center';
+  if (EV && EV.label && EV.kind !== 'storm' || (EV && EV.kind === 'storm' && EV.pos.distanceTo(P.pos) > EV.storm.R)) { // random event marker: always labelled
+    const d = EV.pos.distanceTo(P.pos), [x, y, on, bh] = proj(EV.pos), lab = `${EV.label || 'Signal'} · ${fmtD(d)}`, pul = .6 + .4 * M.sin(performance.now() / 200);
+    if (on) { oc.strokeStyle = '#ffbf3c'; oc.lineWidth = 2; oc.globalAlpha = pul; oc.beginPath(); oc.moveTo(x, y - 11); oc.lineTo(x + 11, y); oc.lineTo(x, y + 11); oc.lineTo(x - 11, y); oc.closePath(); oc.stroke(); oc.globalAlpha = 1; tagText(lab, x, y - 17, '#ffbf3c') }
+    else { arrowAngs.push(M.atan2(y - H / 2, x - W / 2)); edgeArrow(x, y, bh, '#ffbf3c', lab, .8) }
+  }
   const wp = GAME.wp && GAME.wp.sys === CUR.id ? GAME.wp.pos : null;
   // stations, gates, lane entries, fields
   const pois = [];
   for (const st of CUR.stations) pois.push([st.st.pos, st.st.name, 'st']);
-  for (const g of CUR.gates) pois.push([g.gt.pos, g.gt.name, 'gate']);
+  for (const g of CUR.gates) if (!g.gt.hole || holeFound(g.gt)) pois.push([g.gt.pos, g.gt.name, 'gate']);
   for (const L of CUR.lanes) { pois.push([L.ln.a, L.ln.name, 'lane']); pois.push([L.ln.b, L.ln.name, 'lane']) }
   for (const F of CUR.fields) pois.push([F.f.pos, F.f.name, 'field']);
   let nearLane = null, nl = 1e9; for (const p of pois) if (p[2] === 'lane') { const d = p[0].distanceTo(P.pos); if (d < nl) { nl = d; nearLane = p } }
@@ -2559,11 +2954,15 @@ function drawMarks(P) {
       if (inFocus(x, y) || (kind === 'st' && d < 2500)) tagText(`${name} · ${fmtD(d)}`, x, y - 12, col, .85);
     } else if ((kind === 'st' || kind === 'gate' || (kind === 'lane' && nearLane && pos === nearLane[0])) && d < 9000 && arrowFree(x, y, bh, .14)) edgeArrow(x, y, bh, col, null, .55, .55);
   }
+  // pirate bases
+  if (CUR.bases) for (const B of CUR.bases) { if (!B.alive) continue; const d = B.b.pos.distanceTo(P.pos); if (d > 12000 || d < B.R * 3) continue; const [x, y, on, bh] = proj(B.b.pos);
+    if (on) { oc.strokeStyle = '#ff5a4a'; oc.lineWidth = 2; oc.strokeRect(x - 9, y - 9, 18, 18); oc.beginPath(); oc.moveTo(x - 5, y - 5); oc.lineTo(x + 5, y + 5); oc.moveTo(x + 5, y - 5); oc.lineTo(x - 5, y + 5); oc.stroke(); tagText(`${B.b.name} · ${fmtD(d)}`, x, y - 15, '#ff7a6a') }
+    else if (d < 7000 && arrowFree(x, y, bh, .12)) edgeArrow(x, y, bh, '#ff5a4a', B.b.big ? 'Fortress' : 'Outpost', .7) }
   // salvage and loot pods
   let nearPod = null, np = 1e9, nearC = null, nc = 1e9; const labs = [];
   for (const o of PODS) {
     const pp = o.m.position, d = pp.distanceTo(P.pos); if (d > (o.cache ? 6000 : 1600)) continue;
-    const col = o.kind === 'mod' ? RAR[o.data.tier].c : o.kind === 'cash' ? '#ffd34a' : '#9ff2c0';
+    const col = o.kind === 'wpn' ? '#ffbf3c' : o.kind === 'mod' ? RAR[o.data.tier].c : o.kind === 'cash' ? '#ffd34a' : '#9ff2c0';
     const [x, y, on, bh] = proj(pp);
     if (on) {
       const r = o.kind === 'mod' ? 8 : 6; oc.strokeStyle = col; oc.lineWidth = 1.8; oc.globalAlpha = .95;
@@ -2681,6 +3080,10 @@ function drawRadar() {
   rx.fillStyle = 'rgba(6,12,24,.72)'; rx.beginPath(); rx.arc(R, R, R - 1, 0, TAU); rx.fill();
   rx.strokeStyle = 'rgba(127,216,255,.35)'; rx.lineWidth = 1; rx.beginPath(); rx.arc(R, R, R - 1, 0, TAU); rx.stroke(); rx.beginPath(); rx.arc(R, R, R * .5, 0, TAU); rx.stroke();
   rx.beginPath(); rx.moveTo(R, R - 8); rx.lineTo(R + 5, R + 5); rx.lineTo(R - 5, R + 5); rx.closePath(); rx.fillStyle = '#bff0ff'; rx.fill();
+  if (GAME.jam) { // ion storm: radar shows static
+    for (let i = 0; i < 60; i++) { rx.fillStyle = `rgba(160,180,255,${M.random() * .5})`; const a = M.random() * TAU, r = M.sqrt(M.random()) * (R - 4); rx.fillRect(R + M.cos(a) * r, R + M.sin(a) * r, 2, 2) }
+    rx.fillStyle = '#9fb4ff'; rx.font = '600 11px Barlow'; rx.textAlign = 'center'; rx.fillText('NO SIGNAL', R, R + 22); return;
+  }
   _q2.copy(P.q).invert();
   const dot = (p, col, sz) => {
     _v1.copy(p).sub(P.pos).applyQuaternion(_q2); const d = _v1.length(); let k = d / RANGE; if (k > 1) { _v1.multiplyScalar(1 / k); k = 1 }
@@ -2689,7 +3092,7 @@ function drawRadar() {
     rx.beginPath(); if (_v1.y > 40) { rx.moveTo(x, y - sz - 1); rx.lineTo(x + sz, y + sz); rx.lineTo(x - sz, y + sz) } else rx.arc(x, y, sz, 0, TAU); rx.fill(); rx.globalAlpha = 1;
   };
   for (const st of CUR.stations) dot(st.st.pos, '#ffbf3c', 4);
-  for (const g of CUR.gates) dot(g.gt.pos, '#ffbf3c', 3);
+  for (const g of CUR.gates) if (!g.gt.hole || holeFound(g.gt)) dot(g.gt.pos, g.gt.hole ? '#c08cff' : '#ffbf3c', 3);
   for (const c of CAPS) if (c.alive) dot(c.pos, c.team === 1 ? '#ff5a4a' : '#5fe0ff', 6);
   for (const s of SHIPS_LIVE) if (!s.player) dot(s.pos, s.team === 1 ? '#ff5a4a' : s.team === 2 ? '#d8dee6' : '#5fe0ff', s === GAME.tgt ? 3.6 : 2.4);
   for (const k of MISSILES) if (k.tgt === P) dot(k.m.position, '#ffffff', 2);
@@ -2806,7 +3209,7 @@ function hgSection(t) {
   sfx('uiswoosh', .35); $('hgUI').classList.add('sub'); show('station', true); stTabSet(t); if (HG) HG.offT = .27;
 }
 function hgBack() { sfx('uiswoosh', .3, .8); show('station', false); pvStop(); $('hgUI').classList.remove('sub'); if (HG) { HG.offT = 0; HG.view = 'hub'; hgSetShip(SAVE.ship) } hgRefresh() }
-const HG_VIEW = { mis: 'mis', yard: 'ship', upg: 'upg', trade: 'trade', sup: 'sup' };
+const HG_VIEW = { mis: 'mis', yard: 'ship', upg: 'upg', load: 'upg', trade: 'trade', sup: 'sup' };
 $('hgHot').addEventListener('click', e => { const b = e.target.closest('.hs'); if (!b) return; sfx('click', .4); if (b.dataset.t === 'go') launch(); else hgSection(b.dataset.t) });
 $('hgHot').addEventListener('pointerover', e => { const b = e.target.closest('.hs'); if (HG) HG.hot = b ? b.dataset.t : null; if (b) sfx('droidui', .15, 1.4, null, .15) });
 $('hgHot').addEventListener('pointerout', () => { if (HG) HG.hot = null });
@@ -2826,6 +3229,19 @@ function stTabSet(t) {
     B.innerHTML = GAME.hangar ? `<div class="yard"><div class="ytree"><div class="yhd"><b id="yNm"></b><span id="yCl"></span><button class="btn alt sm" id="yL">‹</button><button class="btn alt sm" id="yR">›</button></div><div class="tree" id="yTree"></div></div><div class="stats" id="yStats"></div></div>`
       : `<div class="yard"><div class="pvw"><canvas id="pv"></canvas><div class="lbl" id="yNm"></div><div class="cls" id="yCl"></div><button class="nav l" id="yL">‹</button><button class="nav r" id="yR">›</button><div class="drag">Drag to turn</div></div><div class="stats" id="yStats"></div></div>`;
     yardIdx = SHIP_ORDER.indexOf(SAVE.ship); yardShow(); $('yL').onclick = () => { yardIdx = (yardIdx + SHIP_ORDER.length - 1) % SHIP_ORDER.length; yardShow() }; $('yR').onclick = () => { yardIdx = (yardIdx + 1) % SHIP_ORDER.length; yardShow() };
+  } else if (t === 'load') {
+    const w = WS(), sl = slotsOf(SAVE.ship), all = ['gun', 'mis', 'tur', 'util'];
+    const pips = l => `<span class="pips sm">${[0, 1, 2].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span>`;
+    B.innerHTML = `<p class="mut" style="margin:0 0 8px;font-size:13.5px">${SHIPS[SAVE.ship].name} has ${sl.length} hardpoints. Weapons are yours for good: buy once, fit on any ship.</p><div class="grid2 ldg">${all.map(slot => {
+      const open = sl.includes(slot), cur = w.fit[slot];
+      const rows = Object.keys(WPN).filter(k => WPN[k].s === slot).map(k => { const o = WPN[k], l = w.own[k] || 0, fit = cur === k && open;
+        const btn = !l ? `<button class="btn sm${SAVE.cash < o.p ? ' alt' : ''}" data-buy="${k}" ${SAVE.cash < o.p || !open ? 'disabled' : ''}>${fmt(o.p)} cr</button>` : fit ? `<button class="btn sm alt" disabled>Fitted</button>` : `<button class="btn sm" data-fit="${k}" ${open ? '' : 'disabled'}>Fit</button>`;
+        const upb = l && l < 3 ? `<button class="btn sm alt" data-mk="${k}" ${SAVE.cash < mkCost(k, l) ? 'disabled' : ''}>${MK[l]} · ${fmt(mkCost(k, l))}</button>` : '';
+        return `<div class="wrow${fit ? ' on' : ''}"><div><b>${o.n}</b> ${l ? pips(l) : ''}<small>${o.d}</small></div><div class="wb">${upb}${btn}</div></div>` }).join('');
+      return `<div class="mis slot${open ? '' : ' locked'}"><h3>${SLOT_N[slot]} <span class="mut" style="font-family:Barlow;font-size:13px">${open ? SLOT_D[slot] : slot === 'tur' ? 'Needs a medium or heavy ship' : 'Needs a heavy ship'}</span></h3>${rows}</div>` }).join('')}</div>`;
+    B.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const k = b.dataset.buy, o = WPN[k]; if (SAVE.cash < o.p) return; SAVE.cash -= o.p; w.own[k] = 1; w.fit[o.s] = k; save(); sfx('alert', .5); say('upgrade', true); stTabSet('load') });
+    B.querySelectorAll('[data-fit]').forEach(b => b.onclick = () => { const k = b.dataset.fit; w.fit[WPN[k].s] = k; save(); sfx('droidui', .4); stTabSet('load') });
+    B.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const k = b.dataset.mk, l = w.own[k], c = mkCost(k, l); if (SAVE.cash < c || l >= 3) return; SAVE.cash -= c; w.own[k] = l + 1; save(); sfx('alert', .5); stTabSet('load') });
   } else if (t === 'upg') {
     const U = [['gun', 'Laser Cannons', 'More damage per bolt (+15% each level).'], ['shd', 'Shield Generator', 'Stronger shields (+15% each level).'], ['hull', 'Armour Plating', 'Tougher hull (+15% each level).'], ['eng', 'Engines', 'More speed, turning and cruise speed.'], ['mis', 'Missile Rack', 'Harder-hitting missiles. Extra missile at levels 3 and 5.'], ['cargo', 'Cargo Hold', 'Expanded hold: +10 cargo slots each level, on every ship you fly.']];
     const cost = (l, k) => k === 'cargo' ? [1200, 2600, 4500, 7000, 10500][l] : [2000, 4500, 8000, 13000, 21000][l];
@@ -2928,7 +3344,8 @@ function drawMap() {
     if (S.planet) { const [px, py] = P(S.planet.pos); const g = x.createRadialGradient(px, py, 0, px, py, S.planet.r * sc); g.addColorStop(0, '#' + new THREE.Color(S.planet.atm).getHexString() + '66'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.beginPath(); x.arc(px, py, S.planet.r * sc, 0, TAU); x.fill() }
     for (const f of S.fields) { const [fx, fy] = P(f.pos); x.setLineDash([3, 4]); x.strokeStyle = f.pirates ? 'rgba(255,90,74,.5)' : 'rgba(200,180,160,.5)'; x.beginPath(); x.arc(fx, fy, f.r * sc, 0, TAU); x.stroke(); x.setLineDash([]); x.fillStyle = '#c8b8a8'; x.font = '600 11px Barlow'; x.textAlign = 'center'; x.fillText(f.name, fx, fy + 3); mapItems.push({ x: fx, y: fy, kind: 'field', name: f.name, pos: f.pos, desc: f.pirates ? 'Asteroid field. Pirates hide here.' : 'Asteroid field.' }) }
     for (const L of CUR.lanes) { const [ax, ay] = P(L.ln.a), [bx, by] = P(L.ln.b); x.strokeStyle = '#47d7ff'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.lineWidth = 1; for (const r of L.rings) { const [rx2, ry] = P(r); x.fillStyle = '#bff0ff'; x.beginPath(); x.arc(rx2, ry, 2, 0, TAU); x.fill() } mapItems.push({ x: (ax + bx) / 2, y: (ay + by) / 2, kind: 'lane', name: L.ln.name, pos: L.ln.a.clone().lerp(L.ln.b, .5), desc: 'Trade lane. Fly into either end ring to ride it at 2,500 m/s.' }) }
-    for (const g of S.gates) { const [gx, gy] = P(g.pos); x.strokeStyle = '#ffbf3c'; x.lineWidth = 2.5; x.beginPath(); x.arc(gx, gy, 9, 0, TAU); x.stroke(); x.fillStyle = '#ffbf3c'; x.font = '600 12px Barlow'; x.fillText(g.name, gx, gy - 14); mapItems.push({ x: gx, y: gy, kind: 'gate', name: g.name, pos: g.pos, to: g.to, desc: `Jump gate to the ${SYS[g.to].name} system. Fly through the middle.` }) }
+    for (const b of S.bases || []) { if (baseDead(b.id)) continue; const [bx, by] = P(b.pos); x.strokeStyle = '#ff5a4a'; x.lineWidth = 2; x.strokeRect(bx - 7, by - 7, 14, 14); x.fillStyle = '#ff7a6a'; x.font = '600 12px Barlow'; x.textAlign = 'center'; x.fillText(b.name, bx, by + 22); mapItems.push({ x: bx, y: by, pos: b.pos, name: b.name, kind: 'base' }) }
+    for (const g of S.gates) { if (g.hole && !holeFound(g)) continue; const [gx, gy] = P(g.pos); x.strokeStyle = '#ffbf3c'; x.lineWidth = 2.5; x.beginPath(); x.arc(gx, gy, 9, 0, TAU); x.stroke(); x.fillStyle = '#ffbf3c'; x.font = '600 12px Barlow'; x.fillText(g.name, gx, gy - 14); mapItems.push({ x: gx, y: gy, kind: 'gate', name: g.name, pos: g.pos, to: g.to, desc: `Jump gate to the ${SYS[g.to].name} system. Fly through the middle.` }) }
     for (const s of S.stations) { const [sx, sy] = P(s.pos); x.fillStyle = '#ffbf3c'; x.fillRect(sx - 7, sy - 7, 14, 14); x.fillStyle = '#fff'; x.font = '600 12px Barlow'; x.fillText(s.name, sx, sy - 13); mapItems.push({ x: sx, y: sy, kind: 'st', name: s.name, pos: s.pos.clone().add(V3(0, 0, 420)), desc: 'Station. Dock to take missions, buy ships and upgrades, and repair for free.' }) }
     if (S.battle) { for (const c of CAPS) { const [qx, qy] = P(c.pos); x.fillStyle = c.team ? '#ff5a4a' : '#5fe0ff'; x.beginPath(); x.ellipse(qx, qy, 12, 5, 0, 0, TAU); x.fill(); x.fillText(c.name, qx, qy - 10) } }
     for (const s of SHIPS_LIVE) { if (s.player) continue; const [sx, sy] = P(s.pos); x.fillStyle = s.team === 1 ? '#ff5a4a' : s.team === 2 ? '#d8dee6' : '#5fe0ff'; x.beginPath(); x.arc(sx, sy, 2.2, 0, TAU); x.fill() }
@@ -2942,10 +3359,15 @@ function drawMap() {
     const mm = $('mMis'); if (mm) mm.onclick = () => { setWaypointToMission(); GAME.ap = true; show('map', false); banner('Autopilot', SAVE.mission.title) };
   } else {
     $('mapT').textContent = 'Sector Map';
-    const cx = w * .18, cy = h * .5, sx = w * .3, sy = h * .38, P = s => [cx + s.gal[0] * sx, cy + s.gal[1] * sy];
+    const known = k => !SYS[k].hidden || (SAVE.found && SAVE.found[k]);
+    const ks = Object.keys(SYS).filter(known), gx = ks.map(k => SYS[k].gal[0]), gy = ks.map(k => SYS[k].gal[1]);
+    const x0 = M.min(...gx), x1 = M.max(...gx), y0 = M.min(...gy), y1 = M.max(...gy), mw = w * .62, pad = 60;
+    const sc = M.min((mw - pad * 2) / M.max(1, x1 - x0), (h - pad * 2) / M.max(.8, y1 - y0));
+    const P = s => [pad + (s.gal[0] - x0) * sc + (mw - pad * 2 - (x1 - x0) * sc) / 2, pad + (s.gal[1] - y0) * sc + (h - pad * 2 - (y1 - y0) * sc) / 2];
     x.lineWidth = 2;
-    for (const k in SYS) for (const g of SYS[k].gates) { const [ax, ay] = P(SYS[k]), [bx, by] = P(SYS[g.to]); x.strokeStyle = 'rgba(255,191,60,.45)'; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke() }
-    for (const k in SYS) {
+    for (const k of ks) for (const g of SYS[k].gates) { if (!known(g.to) || (g.hole && !holeFound(g))) continue; const [ax, ay] = P(SYS[k]), [bx, by] = P(SYS[g.to]); x.strokeStyle = g.hole ? 'rgba(192,140,255,.7)' : 'rgba(255,191,60,.45)'; x.setLineDash(g.hole ? [6, 6] : []); x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke() }
+    x.setLineDash([]);
+    for (const k of ks) {
       const S = SYS[k], [px, py] = P(S), col = '#' + new THREE.Color(S.col[1]).getHexString();
       const g = x.createRadialGradient(px, py, 0, px, py, 40); g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.beginPath(); x.arc(px, py, 40, 0, TAU); x.fill();
       x.fillStyle = col; x.beginPath(); x.arc(px, py, 10, 0, TAU); x.fill();
@@ -2955,7 +3377,7 @@ function drawMap() {
       mapItems.push({ x: px, y: py, sys: k });
     }
     const sel = mapSel && mapSel.sys;
-    side.innerHTML = sel ? `<h3>${SYS[sel].name}</h3><p>${SYS[sel].desc}</p>${sel !== CUR.id ? `<p class="cy">${sysPath(CUR.id, sel).length - 1} jump${sysPath(CUR.id, sel).length > 2 ? 's' : ''} away</p><button class="btn sm" id="gWp">Plot Route</button><button class="btn am sm" id="gAp">Autopilot</button>` : '<p class="cy">You are here.</p>'}` : '<h3>Sector</h3><p>Four systems linked by jump gates. Tap one to plot a route.</p>';
+    side.innerHTML = sel ? `<h3>${SYS[sel].name}</h3><p>${SYS[sel].desc}</p>${sel !== CUR.id ? `<p class="cy">${sysPath(CUR.id, sel).length - 1} jump${sysPath(CUR.id, sel).length > 2 ? 's' : ''} away</p><button class="btn sm" id="gWp">Plot Route</button><button class="btn am sm" id="gAp">Autopilot</button>` : '<p class="cy">You are here.</p>'}` : '<h3>Sector</h3><p>Systems linked by jump gates. Dashed purple lines are jump holes you have found. Tap one to plot a route.</p>';
     const go = (ap) => { const S = SYS[sel]; const dest = S.stations[0] ? S.stations[0].pos.clone().add(V3(0, 0, 420)) : V3(0, 0, -2000); GAME.wp = { sys: sel, pos: dest, label: S.stations[0] ? S.stations[0].name : S.name, kind: S.stations[0] ? 'st' : 'pt' }; if (ap) { GAME.ap = true; apHold = 0 } show('map', false); banner(ap ? 'Autopilot' : 'Route Plotted', SYS[sel].name) };
     const a = $('gWp'), b = $('gAp'); if (a) a.onclick = () => go(false); if (b) b.onclick = () => go(true);
   }
@@ -3166,7 +3588,7 @@ function buildHangar() {
     const fore = new THREE.Mesh(new THREE.BoxGeometry(9, .9, .9), darkM); fore.position.x = 4.5; arm2.add(fore);
     const tip = new THREE.Mesh(new THREE.SphereGeometry(.6, 8, 6), glow(0xffa030, 2.5)); tip.position.x = 9; arm2.add(tip);
     for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.6, .6, .9), glow(i % 2 ? 0x47d7ff : 0xffbf3c, 1.2)); t.position.set(-3 + i * 2.6, 4.3, 2); g.add(t) }
-    HOT.upg = { g, arm: arm2, at: V3(34, 15, -8), cam: [V3(14, 14, -30), V3(34, 6, -6)] };
+    HOT.load = HOT.upg = { g, arm: arm2, at: V3(34, 15, -8), cam: [V3(14, 14, -30), V3(34, 6, -6)] };
   }
   { // cargo stack (trade)
     const g = new THREE.Group(); g.position.set(36, 0, 40); S.add(g);
@@ -3286,10 +3708,17 @@ function hgSigns() {
   const H0 = HG, box = $('hgHot'); if (!H0 || !box) return;
   const show = GAME.hangar && H0.mode === 'idle' && H0.view === 'hub' && !$('hgUI').classList.contains('hide');
   box.classList.toggle('off', !show); if (!show) return;
+  const placed = [];
   for (const b of box.children) {
     const hs = H0.HOT[b.dataset.t]; if (!hs) continue;
     const p = _v1.copy(hs.at).project(H0.C); const on = p.z < 1 && M.abs(p.x) < 1.1 && M.abs(p.y) < 1.1;
-    b.style.visibility = on ? '' : 'hidden'; if (on) b.style.transform = `translate(${((p.x + 1) / 2 * W).toFixed(1)}px,${((1 - p.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)`;
+    b.style.visibility = on ? '' : 'hidden'; if (!on) continue;
+    const bw = b.offsetWidth || 120, bh = b.offsetHeight || 44, hw = bw / 2 + 10;
+    let sx = clamp((p.x + 1) / 2 * W, hw, W - hw), sy = clamp((1 - p.y) / 2 * H, 130, H - 90);
+    // signs never overlap: nudge this one below any sign it would cover
+    for (let k = 0; k < 4; k++) { const hit = placed.find(q => M.abs(q[0] - sx) < (q[2] + bw) / 2 + 6 && M.abs(q[1] - sy) < bh + 6); if (!hit) break; sy = hit[1] + bh + 8 }
+    placed.push([sx, sy, bw]);
+    b.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`;
   }
 }
 function hangarDraw() {
@@ -3345,6 +3774,8 @@ function extraMissions(stId, r) {
   out.push({ id: 'def' + SAVE.done, kind: 'defend', sys, pos: { x: dock.x, y: dock.y, z: dock.z + 200 }, waves: 2 + (rk > 4 ? 1 : 0), fac: SYS[sys].hostile > .6 ? 'dom' : 'pir', reward: 4000 + rk * 400, risk: 'High', title: `Defend ${st.name}`, desc: `Raiders are inbound to ${st.name}. Hold them off wave after wave. Station turrets will help.` });
   // ace bounty
   if (rk >= 3) { const f = SYS[sys].fields[0] || null, p = f ? f.pos.clone().add(V3(f.r * .4, 0, -f.r * .3)) : V3(6000, 0, -6000); out.push({ id: 'ace' + SAVE.done, kind: 'ace', sys, pos: { x: p.x, y: p.y, z: p.z }, name: ACE_NAMES[(SAVE.done + stId.length) % ACE_NAMES.length], fac: rk > 6 ? 'dom' : 'pir', reward: 6000 + rk * 600, risk: 'Extreme', title: 'Ace Bounty', desc: `A named ace has been picking off traders${f ? ' near the ' + f.name : ''}. Tougher than a whole squadron, and never alone.` }) }
+  // raid: hit a pirate base in this or a neighbouring system
+  if (rk >= 2) { const near = [sys, ...SYS[sys].gates.filter(g => !g.hole).map(g => g.to)]; for (const k of near) for (const b of SYS[k].bases || []) if (!baseDead(b.id) && !out.some(o => o.kind === 'raid')) out.push({ id: 'raid' + b.id + SAVE.done, kind: 'raid', sys: k, base: b.id, pos: { x: b.pos.x, y: b.pos.y, z: b.pos.z }, reward: b.big ? 12000 : 6000, risk: b.big ? 'Extreme' : 'High', rank: b.big ? 6 : 2, title: `Raid: ${b.name}`, desc: `Knock out the shield generators of ${b.name} in ${SYS[k].name}, then destroy the core. Bring torpedoes if you have them.` }) }
   // courier: carry a sealed package to another station
   const others = []; for (const k in SYS) for (const s of SYS[k].stations) if (s.id !== stId) others.push(s);
   const to = others[(SAVE.done + 1) % others.length];
@@ -3452,7 +3883,7 @@ function updEncounters(dt) {
     GAME.encT = rnd(55, 95);
     if (!nearSt && M.random() < S.hostile && SHIPS_LIVE.filter(s => s.team === 1).length < 3) {
       const fw = fwdOf(PLAYER, _v4); const c = PLAYER.pos.clone().addScaledVector(fw, 1700).add(V3(rnd(-500, 500), rnd(-150, 150), rnd(-500, 500)));
-      spawnPack(c, 2 + (M.random() < S.hostile * .6 ? 1 : 0), 'pir', 'enc'); say('hostile'); banner('Pirates Inbound', 'They want your cargo');
+      spawnPack(c, 2 + (M.random() < S.hostile * .6 ? 1 : 0), S.ghosts ? 'dom' : 'pir', 'enc'); say('hostile'); banner('Pirates Inbound', 'They want your cargo');
     }
   }
   for (const F of CUR.fields) {
@@ -3484,8 +3915,8 @@ function step(dt) {
   for (let i = SHIPS_LIVE.length - 1; i >= 0; i--) { const s = SHIPS_LIVE[i]; if (!s.player && s.ai) { aiThink(s, dt); if (GAME.battle) capCollide(s) } s.hitT && (s.hitT = M.max(0, s.hitT - dt)); if (!s.player && s.shT !== undefined) { s.shT -= dt; if (s.shT <= 0 && s.sh < s.shMax) s.sh = M.min(s.shMax, s.sh + s.shMax * .08 * dt) } }
   flameBegin(); for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) } flameEnd(dt); trailsDraw();
   updBattle(dt); updCaps(dt); updTurrets(dt);
-  updBolts(dt); updMissiles(dt); updFx(dt); updPods(dt); updRocks(dt);
-  if (GAME.mode === 'camp') { updMission(dt); updMission2(dt); updEncounters(dt) }
+  updBolts(dt); updMissiles(dt); updWeapons(dt); updBases(dt); updFx(dt); updPods(dt); updRocks(dt);
+  if (GAME.mode === 'camp') { updMission(dt); updMission2(dt); updEncounters(dt); updEvents(dt) }
   if (GAME.mode !== 'title') updWaypoint(dt); else beacon.visible = false;
   if (GAME.jump) updJump(dt);
   // tutorial raid
@@ -3563,7 +3994,7 @@ async function boot() {
   if (QS.has('auto')) setTimeout(() => startMode(QS.get('auto')), 600);
 }
 // test hook
-window.__nl = { GAME, SAVE, SHIPS_LIVE, CAPS, P: () => PLAYER, step, startMode, enterSystem, spawnPack, renderer, scene, cam, KEY, PRESS, IN, CUR: () => CUR, openMap, openStation, toTitle, save, hitPart, TB, killShip, startJump, OBST, CHUNKS, PODS, HG: () => HG, startDock, openStation, rockHit, fireMissile, say, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, progs: renderer.info.programs.length }) };
+window.__nl = { GAME, SAVE, SHIPS_LIVE, CAPS, P: () => PLAYER, step, startMode, enterSystem, spawnPack, renderer, scene, cam, KEY, PRESS, IN, CUR: () => CUR, openMap, openStation, toTitle, save, hitPart, TB, killShip, startJump, OBST, CHUNKS, baseHit, SYS, jumpNow: k => { const from = CUR.id; enterSystem(k); const g = CUR.gates.find(x => x.gt.to === from) || CUR.gates[0]; spawnPlayer(g.gt.pos.clone().addScaledVector(g.n, 160), g.gt.pos.clone().addScaledVector(g.n, 2000), 100) }, evStart, EV: () => EV, PODS, BOLTS, MINES, MISSILES, WS, HG: () => HG, startDock, openStation, rockHit, fireMissile, say, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, progs: renderer.info.programs.length }) };
 Object.assign(window, { extraMissions, acceptMission, rankOf });
 boot();
 

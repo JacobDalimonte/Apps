@@ -39,6 +39,8 @@ function extraMissions(stId, r) {
   out.push({ id: 'def' + SAVE.done, kind: 'defend', sys, pos: { x: dock.x, y: dock.y, z: dock.z + 200 }, waves: 2 + (rk > 4 ? 1 : 0), fac: SYS[sys].hostile > .6 ? 'dom' : 'pir', reward: 4000 + rk * 400, risk: 'High', title: `Defend ${st.name}`, desc: `Raiders are inbound to ${st.name}. Hold them off wave after wave. Station turrets will help.` });
   // ace bounty
   if (rk >= 3) { const f = SYS[sys].fields[0] || null, p = f ? f.pos.clone().add(V3(f.r * .4, 0, -f.r * .3)) : V3(6000, 0, -6000); out.push({ id: 'ace' + SAVE.done, kind: 'ace', sys, pos: { x: p.x, y: p.y, z: p.z }, name: ACE_NAMES[(SAVE.done + stId.length) % ACE_NAMES.length], fac: rk > 6 ? 'dom' : 'pir', reward: 6000 + rk * 600, risk: 'Extreme', title: 'Ace Bounty', desc: `A named ace has been picking off traders${f ? ' near the ' + f.name : ''}. Tougher than a whole squadron, and never alone.` }) }
+  // raid: hit a pirate base in this or a neighbouring system
+  if (rk >= 2) { const near = [sys, ...SYS[sys].gates.filter(g => !g.hole).map(g => g.to)]; for (const k of near) for (const b of SYS[k].bases || []) if (!baseDead(b.id) && !out.some(o => o.kind === 'raid')) out.push({ id: 'raid' + b.id + SAVE.done, kind: 'raid', sys: k, base: b.id, pos: { x: b.pos.x, y: b.pos.y, z: b.pos.z }, reward: b.big ? 12000 : 6000, risk: b.big ? 'Extreme' : 'High', rank: b.big ? 6 : 2, title: `Raid: ${b.name}`, desc: `Knock out the shield generators of ${b.name} in ${SYS[k].name}, then destroy the core. Bring torpedoes if you have them.` }) }
   // courier: carry a sealed package to another station
   const others = []; for (const k in SYS) for (const s of SYS[k].stations) if (s.id !== stId) others.push(s);
   const to = others[(SAVE.done + 1) % others.length];

@@ -115,7 +115,7 @@ function buildHangar() {
     const fore = new THREE.Mesh(new THREE.BoxGeometry(9, .9, .9), darkM); fore.position.x = 4.5; arm2.add(fore);
     const tip = new THREE.Mesh(new THREE.SphereGeometry(.6, 8, 6), glow(0xffa030, 2.5)); tip.position.x = 9; arm2.add(tip);
     for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.BoxGeometry(1.6, .6, .9), glow(i % 2 ? 0x47d7ff : 0xffbf3c, 1.2)); t.position.set(-3 + i * 2.6, 4.3, 2); g.add(t) }
-    HOT.upg = { g, arm: arm2, at: V3(34, 15, -8), cam: [V3(14, 14, -30), V3(34, 6, -6)] };
+    HOT.load = HOT.upg = { g, arm: arm2, at: V3(34, 15, -8), cam: [V3(14, 14, -30), V3(34, 6, -6)] };
   }
   { // cargo stack (trade)
     const g = new THREE.Group(); g.position.set(36, 0, 40); S.add(g);
@@ -235,10 +235,17 @@ function hgSigns() {
   const H0 = HG, box = $('hgHot'); if (!H0 || !box) return;
   const show = GAME.hangar && H0.mode === 'idle' && H0.view === 'hub' && !$('hgUI').classList.contains('hide');
   box.classList.toggle('off', !show); if (!show) return;
+  const placed = [];
   for (const b of box.children) {
     const hs = H0.HOT[b.dataset.t]; if (!hs) continue;
     const p = _v1.copy(hs.at).project(H0.C); const on = p.z < 1 && M.abs(p.x) < 1.1 && M.abs(p.y) < 1.1;
-    b.style.visibility = on ? '' : 'hidden'; if (on) b.style.transform = `translate(${((p.x + 1) / 2 * W).toFixed(1)}px,${((1 - p.y) / 2 * H).toFixed(1)}px) translate(-50%,-100%)`;
+    b.style.visibility = on ? '' : 'hidden'; if (!on) continue;
+    const bw = b.offsetWidth || 120, bh = b.offsetHeight || 44, hw = bw / 2 + 10;
+    let sx = clamp((p.x + 1) / 2 * W, hw, W - hw), sy = clamp((1 - p.y) / 2 * H, 130, H - 90);
+    // signs never overlap: nudge this one below any sign it would cover
+    for (let k = 0; k < 4; k++) { const hit = placed.find(q => M.abs(q[0] - sx) < (q[2] + bw) / 2 + 6 && M.abs(q[1] - sy) < bh + 6); if (!hit) break; sy = hit[1] + bh + 8 }
+    placed.push([sx, sy, bw]);
+    b.style.transform = `translate(${sx.toFixed(1)}px,${sy.toFixed(1)}px) translate(-50%,-100%)`;
   }
 }
 function hangarDraw() {

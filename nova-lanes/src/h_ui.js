@@ -44,7 +44,7 @@ function hgSection(t) {
   sfx('uiswoosh', .35); $('hgUI').classList.add('sub'); show('station', true); stTabSet(t); if (HG) HG.offT = .27;
 }
 function hgBack() { sfx('uiswoosh', .3, .8); show('station', false); pvStop(); $('hgUI').classList.remove('sub'); if (HG) { HG.offT = 0; HG.view = 'hub'; hgSetShip(SAVE.ship) } hgRefresh() }
-const HG_VIEW = { mis: 'mis', yard: 'ship', upg: 'upg', trade: 'trade', sup: 'sup' };
+const HG_VIEW = { mis: 'mis', yard: 'ship', upg: 'upg', load: 'upg', trade: 'trade', sup: 'sup' };
 $('hgHot').addEventListener('click', e => { const b = e.target.closest('.hs'); if (!b) return; sfx('click', .4); if (b.dataset.t === 'go') launch(); else hgSection(b.dataset.t) });
 $('hgHot').addEventListener('pointerover', e => { const b = e.target.closest('.hs'); if (HG) HG.hot = b ? b.dataset.t : null; if (b) sfx('droidui', .15, 1.4, null, .15) });
 $('hgHot').addEventListener('pointerout', () => { if (HG) HG.hot = null });
@@ -64,6 +64,19 @@ function stTabSet(t) {
     B.innerHTML = GAME.hangar ? `<div class="yard"><div class="ytree"><div class="yhd"><b id="yNm"></b><span id="yCl"></span><button class="btn alt sm" id="yL">‹</button><button class="btn alt sm" id="yR">›</button></div><div class="tree" id="yTree"></div></div><div class="stats" id="yStats"></div></div>`
       : `<div class="yard"><div class="pvw"><canvas id="pv"></canvas><div class="lbl" id="yNm"></div><div class="cls" id="yCl"></div><button class="nav l" id="yL">‹</button><button class="nav r" id="yR">›</button><div class="drag">Drag to turn</div></div><div class="stats" id="yStats"></div></div>`;
     yardIdx = SHIP_ORDER.indexOf(SAVE.ship); yardShow(); $('yL').onclick = () => { yardIdx = (yardIdx + SHIP_ORDER.length - 1) % SHIP_ORDER.length; yardShow() }; $('yR').onclick = () => { yardIdx = (yardIdx + 1) % SHIP_ORDER.length; yardShow() };
+  } else if (t === 'load') {
+    const w = WS(), sl = slotsOf(SAVE.ship), all = ['gun', 'mis', 'tur', 'util'];
+    const pips = l => `<span class="pips sm">${[0, 1, 2].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</span>`;
+    B.innerHTML = `<p class="mut" style="margin:0 0 8px;font-size:13.5px">${SHIPS[SAVE.ship].name} has ${sl.length} hardpoints. Weapons are yours for good: buy once, fit on any ship.</p><div class="grid2 ldg">${all.map(slot => {
+      const open = sl.includes(slot), cur = w.fit[slot];
+      const rows = Object.keys(WPN).filter(k => WPN[k].s === slot).map(k => { const o = WPN[k], l = w.own[k] || 0, fit = cur === k && open;
+        const btn = !l ? `<button class="btn sm${SAVE.cash < o.p ? ' alt' : ''}" data-buy="${k}" ${SAVE.cash < o.p || !open ? 'disabled' : ''}>${fmt(o.p)} cr</button>` : fit ? `<button class="btn sm alt" disabled>Fitted</button>` : `<button class="btn sm" data-fit="${k}" ${open ? '' : 'disabled'}>Fit</button>`;
+        const upb = l && l < 3 ? `<button class="btn sm alt" data-mk="${k}" ${SAVE.cash < mkCost(k, l) ? 'disabled' : ''}>${MK[l]} · ${fmt(mkCost(k, l))}</button>` : '';
+        return `<div class="wrow${fit ? ' on' : ''}"><div><b>${o.n}</b> ${l ? pips(l) : ''}<small>${o.d}</small></div><div class="wb">${upb}${btn}</div></div>` }).join('');
+      return `<div class="mis slot${open ? '' : ' locked'}"><h3>${SLOT_N[slot]} <span class="mut" style="font-family:Barlow;font-size:13px">${open ? SLOT_D[slot] : slot === 'tur' ? 'Needs a medium or heavy ship' : 'Needs a heavy ship'}</span></h3>${rows}</div>` }).join('')}</div>`;
+    B.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const k = b.dataset.buy, o = WPN[k]; if (SAVE.cash < o.p) return; SAVE.cash -= o.p; w.own[k] = 1; w.fit[o.s] = k; save(); sfx('alert', .5); say('upgrade', true); stTabSet('load') });
+    B.querySelectorAll('[data-fit]').forEach(b => b.onclick = () => { const k = b.dataset.fit; w.fit[WPN[k].s] = k; save(); sfx('droidui', .4); stTabSet('load') });
+    B.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { const k = b.dataset.mk, l = w.own[k], c = mkCost(k, l); if (SAVE.cash < c || l >= 3) return; SAVE.cash -= c; w.own[k] = l + 1; save(); sfx('alert', .5); stTabSet('load') });
   } else if (t === 'upg') {
     const U = [['gun', 'Laser Cannons', 'More damage per bolt (+15% each level).'], ['shd', 'Shield Generator', 'Stronger shields (+15% each level).'], ['hull', 'Armour Plating', 'Tougher hull (+15% each level).'], ['eng', 'Engines', 'More speed, turning and cruise speed.'], ['mis', 'Missile Rack', 'Harder-hitting missiles. Extra missile at levels 3 and 5.'], ['cargo', 'Cargo Hold', 'Expanded hold: +10 cargo slots each level, on every ship you fly.']];
     const cost = (l, k) => k === 'cargo' ? [1200, 2600, 4500, 7000, 10500][l] : [2000, 4500, 8000, 13000, 21000][l];
@@ -166,7 +179,8 @@ function drawMap() {
     if (S.planet) { const [px, py] = P(S.planet.pos); const g = x.createRadialGradient(px, py, 0, px, py, S.planet.r * sc); g.addColorStop(0, '#' + new THREE.Color(S.planet.atm).getHexString() + '66'); g.addColorStop(1, '#0000'); x.fillStyle = g; x.beginPath(); x.arc(px, py, S.planet.r * sc, 0, TAU); x.fill() }
     for (const f of S.fields) { const [fx, fy] = P(f.pos); x.setLineDash([3, 4]); x.strokeStyle = f.pirates ? 'rgba(255,90,74,.5)' : 'rgba(200,180,160,.5)'; x.beginPath(); x.arc(fx, fy, f.r * sc, 0, TAU); x.stroke(); x.setLineDash([]); x.fillStyle = '#c8b8a8'; x.font = '600 11px Barlow'; x.textAlign = 'center'; x.fillText(f.name, fx, fy + 3); mapItems.push({ x: fx, y: fy, kind: 'field', name: f.name, pos: f.pos, desc: f.pirates ? 'Asteroid field. Pirates hide here.' : 'Asteroid field.' }) }
     for (const L of CUR.lanes) { const [ax, ay] = P(L.ln.a), [bx, by] = P(L.ln.b); x.strokeStyle = '#47d7ff'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke(); x.lineWidth = 1; for (const r of L.rings) { const [rx2, ry] = P(r); x.fillStyle = '#bff0ff'; x.beginPath(); x.arc(rx2, ry, 2, 0, TAU); x.fill() } mapItems.push({ x: (ax + bx) / 2, y: (ay + by) / 2, kind: 'lane', name: L.ln.name, pos: L.ln.a.clone().lerp(L.ln.b, .5), desc: 'Trade lane. Fly into either end ring to ride it at 2,500 m/s.' }) }
-    for (const g of S.gates) { const [gx, gy] = P(g.pos); x.strokeStyle = '#ffbf3c'; x.lineWidth = 2.5; x.beginPath(); x.arc(gx, gy, 9, 0, TAU); x.stroke(); x.fillStyle = '#ffbf3c'; x.font = '600 12px Barlow'; x.fillText(g.name, gx, gy - 14); mapItems.push({ x: gx, y: gy, kind: 'gate', name: g.name, pos: g.pos, to: g.to, desc: `Jump gate to the ${SYS[g.to].name} system. Fly through the middle.` }) }
+    for (const b of S.bases || []) { if (baseDead(b.id)) continue; const [bx, by] = P(b.pos); x.strokeStyle = '#ff5a4a'; x.lineWidth = 2; x.strokeRect(bx - 7, by - 7, 14, 14); x.fillStyle = '#ff7a6a'; x.font = '600 12px Barlow'; x.textAlign = 'center'; x.fillText(b.name, bx, by + 22); mapItems.push({ x: bx, y: by, pos: b.pos, name: b.name, kind: 'base' }) }
+    for (const g of S.gates) { if (g.hole && !holeFound(g)) continue; const [gx, gy] = P(g.pos); x.strokeStyle = '#ffbf3c'; x.lineWidth = 2.5; x.beginPath(); x.arc(gx, gy, 9, 0, TAU); x.stroke(); x.fillStyle = '#ffbf3c'; x.font = '600 12px Barlow'; x.fillText(g.name, gx, gy - 14); mapItems.push({ x: gx, y: gy, kind: 'gate', name: g.name, pos: g.pos, to: g.to, desc: `Jump gate to the ${SYS[g.to].name} system. Fly through the middle.` }) }
     for (const s of S.stations) { const [sx, sy] = P(s.pos); x.fillStyle = '#ffbf3c'; x.fillRect(sx - 7, sy - 7, 14, 14); x.fillStyle = '#fff'; x.font = '600 12px Barlow'; x.fillText(s.name, sx, sy - 13); mapItems.push({ x: sx, y: sy, kind: 'st', name: s.name, pos: s.pos.clone().add(V3(0, 0, 420)), desc: 'Station. Dock to take missions, buy ships and upgrades, and repair for free.' }) }
     if (S.battle) { for (const c of CAPS) { const [qx, qy] = P(c.pos); x.fillStyle = c.team ? '#ff5a4a' : '#5fe0ff'; x.beginPath(); x.ellipse(qx, qy, 12, 5, 0, 0, TAU); x.fill(); x.fillText(c.name, qx, qy - 10) } }
     for (const s of SHIPS_LIVE) { if (s.player) continue; const [sx, sy] = P(s.pos); x.fillStyle = s.team === 1 ? '#ff5a4a' : s.team === 2 ? '#d8dee6' : '#5fe0ff'; x.beginPath(); x.arc(sx, sy, 2.2, 0, TAU); x.fill() }
@@ -180,10 +194,15 @@ function drawMap() {
     const mm = $('mMis'); if (mm) mm.onclick = () => { setWaypointToMission(); GAME.ap = true; show('map', false); banner('Autopilot', SAVE.mission.title) };
   } else {
     $('mapT').textContent = 'Sector Map';
-    const cx = w * .18, cy = h * .5, sx = w * .3, sy = h * .38, P = s => [cx + s.gal[0] * sx, cy + s.gal[1] * sy];
+    const known = k => !SYS[k].hidden || (SAVE.found && SAVE.found[k]);
+    const ks = Object.keys(SYS).filter(known), gx = ks.map(k => SYS[k].gal[0]), gy = ks.map(k => SYS[k].gal[1]);
+    const x0 = M.min(...gx), x1 = M.max(...gx), y0 = M.min(...gy), y1 = M.max(...gy), mw = w * .62, pad = 60;
+    const sc = M.min((mw - pad * 2) / M.max(1, x1 - x0), (h - pad * 2) / M.max(.8, y1 - y0));
+    const P = s => [pad + (s.gal[0] - x0) * sc + (mw - pad * 2 - (x1 - x0) * sc) / 2, pad + (s.gal[1] - y0) * sc + (h - pad * 2 - (y1 - y0) * sc) / 2];
     x.lineWidth = 2;
-    for (const k in SYS) for (const g of SYS[k].gates) { const [ax, ay] = P(SYS[k]), [bx, by] = P(SYS[g.to]); x.strokeStyle = 'rgba(255,191,60,.45)'; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke() }
-    for (const k in SYS) {
+    for (const k of ks) for (const g of SYS[k].gates) { if (!known(g.to) || (g.hole && !holeFound(g))) continue; const [ax, ay] = P(SYS[k]), [bx, by] = P(SYS[g.to]); x.strokeStyle = g.hole ? 'rgba(192,140,255,.7)' : 'rgba(255,191,60,.45)'; x.setLineDash(g.hole ? [6, 6] : []); x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke() }
+    x.setLineDash([]);
+    for (const k of ks) {
       const S = SYS[k], [px, py] = P(S), col = '#' + new THREE.Color(S.col[1]).getHexString();
       const g = x.createRadialGradient(px, py, 0, px, py, 40); g.addColorStop(0, col + 'aa'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.beginPath(); x.arc(px, py, 40, 0, TAU); x.fill();
       x.fillStyle = col; x.beginPath(); x.arc(px, py, 10, 0, TAU); x.fill();
@@ -193,7 +212,7 @@ function drawMap() {
       mapItems.push({ x: px, y: py, sys: k });
     }
     const sel = mapSel && mapSel.sys;
-    side.innerHTML = sel ? `<h3>${SYS[sel].name}</h3><p>${SYS[sel].desc}</p>${sel !== CUR.id ? `<p class="cy">${sysPath(CUR.id, sel).length - 1} jump${sysPath(CUR.id, sel).length > 2 ? 's' : ''} away</p><button class="btn sm" id="gWp">Plot Route</button><button class="btn am sm" id="gAp">Autopilot</button>` : '<p class="cy">You are here.</p>'}` : '<h3>Sector</h3><p>Four systems linked by jump gates. Tap one to plot a route.</p>';
+    side.innerHTML = sel ? `<h3>${SYS[sel].name}</h3><p>${SYS[sel].desc}</p>${sel !== CUR.id ? `<p class="cy">${sysPath(CUR.id, sel).length - 1} jump${sysPath(CUR.id, sel).length > 2 ? 's' : ''} away</p><button class="btn sm" id="gWp">Plot Route</button><button class="btn am sm" id="gAp">Autopilot</button>` : '<p class="cy">You are here.</p>'}` : '<h3>Sector</h3><p>Systems linked by jump gates. Dashed purple lines are jump holes you have found. Tap one to plot a route.</p>';
     const go = (ap) => { const S = SYS[sel]; const dest = S.stations[0] ? S.stations[0].pos.clone().add(V3(0, 0, 420)) : V3(0, 0, -2000); GAME.wp = { sys: sel, pos: dest, label: S.stations[0] ? S.stations[0].name : S.name, kind: S.stations[0] ? 'st' : 'pt' }; if (ap) { GAME.ap = true; apHold = 0 } show('map', false); banner(ap ? 'Autopilot' : 'Route Plotted', SYS[sel].name) };
     const a = $('gWp'), b = $('gAp'); if (a) a.onclick = () => go(false); if (b) b.onclick = () => go(true);
   }

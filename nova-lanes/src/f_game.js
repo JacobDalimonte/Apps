@@ -21,10 +21,11 @@ function spawnPlayer(pos, look, spd) {
 }
 function snapCam() { if (!PLAYER) return; camQ.copy(PLAYER.q); camPos.copy(_v1.set(0, PLAYER.h * 1.2 + 3, -(PLAYER.l * 1.9 + 8)).applyQuaternion(PLAYER.q).add(PLAYER.pos)); camVel.set(0, 0, 0) }
 
-function clearShips() { clearPods(); for (const s of [...SHIPS_LIVE]) removeShip(s); for (const m of MISSILES) scene.remove(m.m); MISSILES.length = 0; BOLTS.length = 0; clearCaps(); PLAYER = null }
+function clearShips() { clearPods(); clearMines(); for (const s of [...SHIPS_LIVE]) removeShip(s); for (const m of MISSILES) scene.remove(m.m); MISSILES.length = 0; BOLTS.length = 0; clearCaps(); PLAYER = null }
 
 // ================= systems: enter, spawn life =================
 function enterSystem(id, how) {
+  evClear(); evT = 40;
   clearShips();
   buildSystem(id);
   SAVE.sys = id; save();
@@ -217,6 +218,7 @@ function exitLane(end) {
 }
 function gateCheck() {
   for (const G of CUR.gates) {
+    if (G.gt.hole && !holeFound(G.gt) && PLAYER.pos.distanceTo(G.gt.pos) < 1800) { SAVE.found = SAVE.found || {}; SAVE.found[G.gt.from + '>' + G.gt.to] = 1; save(); banner('Jump Hole Discovered', `It leads to ${SYS[G.gt.to].hidden && !SAVE.found[G.gt.to] ? 'somewhere uncharted' : SYS[G.gt.to].name}`); say('ev_hole', true); sfx('vortex', .5, 1.4) }
     if (PLAYER.pos.distanceToSquared(G.gt.pos) < 140 * 140) {
       const v = _v1.copy(PLAYER.vel).normalize(); if (M.abs(v.dot(G.n)) < .3) continue;
       startJump(G.gt.to, G.gt.name); return;
@@ -224,6 +226,7 @@ function gateCheck() {
   }
 }
 function startJump(to, name) {
+  SAVE.found = SAVE.found || {}; SAVE.found[to] = 1; const back = SYS[to].gates.find(g => g.to === CUR.id); if (back && back.hole) SAVE.found[to + '>' + CUR.id] = 1; const fw = SYS[CUR.id].gates.find(g => g.to === to); if (fw && fw.hole) SAVE.found[CUR.id + '>' + to] = 1;
   GAME.jump = { to, t: 0, built: false }; GAME.ap && GAME.ap.sys === CUR.id && (GAME.ap = null);
   sfx('vortex', 1); Music.set('epic'); GAME.mood = 'epic'; buzz(40); say('jump', true);
   $('hyS').textContent = 'Jumping To'; $('hyB').textContent = SYS[to].name;
@@ -306,7 +309,7 @@ function updDockCam(dt) {
 // ================= autopilot (Freelancer "Goto") =================
 function sysPath(from, to) { // BFS over gates
   const prev = { [from]: null }, q = [from];
-  while (q.length) { const k = q.shift(); if (k === to) break; for (const g of SYS[k].gates) if (!(g.to in prev)) { prev[g.to] = k; q.push(g.to) } }
+  while (q.length) { const k = q.shift(); if (k === to) break; for (const g of SYS[k].gates) if (!(g.to in prev) && (!g.hole || holeFound(g))) { prev[g.to] = k; q.push(g.to) } }
   if (!(to in prev)) return null; const path = []; let k = to; while (k) { path.unshift(k); k = prev[k] } return path;
 }
 function apNext() {
