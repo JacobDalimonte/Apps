@@ -12,19 +12,18 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>@font-face{font-family:'Cinzel';font-weight:700;font-display:swap;src:url(fonts/cinzel-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Cinzel';font-weight:900;font-display:swap;src:url(fonts/cinzel-latin-900-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:400;font-display:swap;src:url(fonts/source-sans-3-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:600;font-display:swap;src:url(fonts/source-sans-3-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Source Sans 3';font-weight:700;font-display:swap;src:url(fonts/source-sans-3-latin-700-normal.woff2) format('woff2')}</style>
 <style>
 /* VOICE: a flag maker's workshop — bold, playful, proud.
    IDEA: one screen like a game: the flag pole in the middle, a control deck below or beside it.
    PICTURE: the live flag, as big as the screen allows.
-   COLOUR and TYPE: deep navy ground, flag gold accent, crisp white; Big Shoulders titles, Atkinson text.
+   COLOUR and TYPE: deep navy ground, flag gold accent, crisp white; Cinzel titles, Source Sans 3 text (bundled locally).
    LAYOUT: top bar with mode switch, stage, name strip, action bar; editor deck under the stage on phones, beside it on wide screens. */
 :root{color-scheme:dark;--bg:#0E1630;--panel:#16213F;--deep:#0B1228;--line:#2A3A66;--ink:#F4F1E8;--dim:#A9B3CF;--gold:#E8B923}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;overflow:clip;background:var(--bg);color:var(--ink);font:16px/1.35 "Atkinson Hyperlegible",system-ui,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+html,body{margin:0;height:100%;overflow:hidden;overflow:clip;background:var(--bg);color:var(--ink);font:16px/1.35 "Source Sans 3",system-ui,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 button,select,input{font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-h1,h2,h3{font-family:"Big Shoulders Display",Impact,"Arial Narrow",sans-serif;font-weight:900;line-height:1.05;margin:0;letter-spacing:.01em}
+h1,h2,h3{font-family:"Cinzel",Impact,"Arial Narrow",sans-serif;font-weight:900;line-height:1.05;margin:0;letter-spacing:.01em}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -64,7 +63,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .act.m{grid-template-columns:repeat(4,1fr)}
 .btn{border:1px solid var(--line);border-radius:14px;padding:0 8px;min-height:52px;background:var(--panel);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 .btn:active{transform:translateY(1px)}.btn:disabled{opacity:.4}
-.btn.big{background:var(--gold);color:#1a1300;border-color:var(--gold);font-size:22px;font-family:"Big Shoulders Display",sans-serif;letter-spacing:.03em}
+.btn.big{background:var(--gold);color:#1a1300;border-color:var(--gold);font-size:22px;font-family:"Cinzel",sans-serif;letter-spacing:.03em}
 .btn svg{width:22px;height:22px;flex:none}
 </style>
 <div class="app" id="app">
@@ -198,7 +197,7 @@ input[type=range]{accent-color:var(--gold);width:min(200px,34vw);height:36px}
  .top h1{font-size:24px}.seg button{min-height:36px}.sq{width:40px;min-height:40px}
  .info{flex-direction:column;align-items:stretch;justify-content:center}
  .hist{max-width:100%;justify-content:flex-start}
- .act{grid-template-columns:1fr 1fr 1fr 1fr}.act.m{grid-template-columns:1fr 1fr}.btn{min-height:42px;font-size:14px}.act .btn.big{grid-column:1/-1;font-size:19px}
+ .act{grid-template-columns:1fr 1fr 1fr 1fr}.act.m{grid-template-columns:1fr 1fr}.btn{min-height:44px;font-size:14px}.act .btn.big{grid-column:1/-1;font-size:19px}
  .act.m .btn.big{grid-column:auto;font-size:16px}
  .panel{grid-column:1/-1;grid-row:2/4}
  .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -235,6 +234,10 @@ input[type=range]{accent-color:var(--gold);width:min(200px,34vw);height:36px}
 .sheet .row .btn{flex:1 1 120px}
 .sheet a.btn{color:#1a1300;background:var(--gold);text-decoration:none;border-color:var(--gold)}
 @media (max-height:540px){.sheet p{display:none}.sheet img{max-height:42dvh}}
+
+/* Checklist pass (Dec 8): 44px minimum touch targets */
+.seg button,.tabs button{min-height:44px}
+
 </style>
 <section class="gal" id="gal" hidden aria-label="Flag galleries">
   <div class="ph"><div class="tabs" role="tablist" id="gTabs" style="flex:0 1 380px"><button role="tab" data-t="world" aria-selected="true">World Flags</button><button role="tab" data-t="blender" aria-selected="false">Blender Renders</button></div><span style="flex:1"></span><button class="mini x" id="galClose" aria-label="Close gallery" style="width:44px;min-height:44px">✕</button></div>
