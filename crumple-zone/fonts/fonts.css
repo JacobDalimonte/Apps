@@ -1,5 +1,0 @@
-/* Fonts bundled so the app works offline (from Fontsource, SIL Open Font License). */
-@font-face{font-family:'Barlow';font-style:normal;font-weight:500;font-display:swap;src:url(barlow-latin-500-normal.woff2) format('woff2')}
-@font-face{font-family:'Barlow';font-style:normal;font-weight:700;font-display:swap;src:url(barlow-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Titillium Web';font-style:normal;font-weight:700;font-display:swap;src:url(titillium-web-latin-700-normal.woff2) format('woff2')}
-@font-face{font-family:'Titillium Web';font-style:normal;font-weight:900;font-display:swap;src:url(titillium-web-latin-900-normal.woff2) format('woff2')}
