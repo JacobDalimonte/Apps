@@ -133,6 +133,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
   <p><b>Music on the radio</b> by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licensed under Creative Commons: By Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a>). Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime, Monkeys Spinning Monkeys, Fluffing a Duck, Pixel Peeker Polka (faster), Merry Go, Carefree, Laid Back Guitars, Wallpaper, Gymnopedie No 1, Divertissement, Meditation Impromptu 01, 02 and 03, Calmant, Avec Soin, Dreams Become Real, Jingle Bells (two versions), Jingle Bells (Calm), We Wish you a Merry Christmas, Deck the Halls A and B, Oh, Christmas Tree, Nouvelle Noel, Silent Night, Winter Chimes and Winter Reflections. Changed for this game: converted to mono and volume-levelled.</p>
   <p><b>Sound effects</b> from SoundWeaver (MIT licence).</p>
   <p><b>Art</b> for the things to collect and the roadside made with SpriteCook.</p>
+  <p><b>City buildings, benches and hydrants</b> from KayKit City Builder Bits by Kay Lousberg (<a href="https://www.kaylousberg.com">kaylousberg.com</a>), CC0.</p>
   <p><b>The red SUV</b> seen from outside is based on "Urban '10 - Low poly model" by Daniel Zhabotinsky (<a href="https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d">Sketchfab</a>), licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simplified and repainted.</p>
   <p id="madeFor">Made with love.</p></details></div></div>
 <header class="top">
@@ -944,7 +945,7 @@ function init3D(){
   /* road curves: everything ahead slides sideways by bend*z^2 in view space, like classic racing games */
   const BENDU={value:0};window.__BENDU=BENDU;
   T.Material.prototype.onBeforeCompile=function(sh){sh.uniforms.uBend=BENDU;sh.vertexShader='uniform float uBend;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n\tmvPosition.x+=uBend*mvPosition.z*mvPosition.z;\n\tgl_Position=projectionMatrix*mvPosition;');};
-  try{R=new T.WebGLRenderer({canvas:glc,antialias:true,powerPreference:'high-performance'});}catch(e){return null;}
+  try{R=new T.WebGLRenderer({canvas:glc,antialias:(window.devicePixelRatio||1)<1.5,powerPreference:'high-performance'});window.__R=R;}catch(e){return null;}
   if(!R||!R.getContext())return null;
   R.useLegacyLights=true;R.outputColorSpace=T.SRGBColorSpace;R.toneMapping=T.NoToneMapping;
   const U=4,LW=3,ZONE=30,ZONES=['country','suburbs','city','suburbs'];
@@ -1052,20 +1053,15 @@ function init3D(){
     for(const dz of[-0.7,0.7]){B.s.add(G.box,M(x,1.55,z+dz-0.22,0.03,1.9,0.03),cc);B.s.add(G.box,M(x,1.55,z+dz+0.22,0.03,1.9,0.03),cc);B.s.add(G.box,M(x,0.6,z+dz,0.42,0.07,0.6),C(dz<0?'#ffcf3f':'#3fb6ff'));}
     shadow(B,x,z,2.6);}
   const BLD=['#c9b8a6','#9fb0c4','#d7c2a0','#a7b6a2','#c4a4a4','#b8b2c9','#d9cbb5','#8fa7b8'],AWN=['#e86a5a','#4fb0c6','#f2b544','#7bc96f','#c46fd0'];
-  function building(B,s,k,h){const xi=11.5,w=10+hash(h*3.1)*6,grow=Math.min(1,(k+1)/4,(ZONE-k)/4),ht=Math.max(7,(9+hash(h*5.7)*28)*grow),cx=s*(xi+w/2),col=pick(BLD,h*8.3),ry=s>0?-Math.PI/2:Math.PI/2,face=s*(xi-0.03),
-      tb={trimb:C(col,0.78)},fx=s>0?xi:-xi-w,aw={awn:C(pick(AWN,h*6.1))},Q2=Math.PI/2;
-    B.s.add(G.box,M(cx,ht/2,-10,w,ht,18),C(col));
-    B.s.addM('cornice',M(s*xi,ht-0.55,-19,s,1,18),tb);B.s.addM('cornice',M(fx,ht-0.55,-1,1,1,w,Q2),tb);
-    if(S.xmas){lineBulbs(B,s*(xi-0.52),ht+0.25,-1.2,s*(xi-0.52),ht+0.25,-19,0.8);lineBulbs(B,s*(xi-0.4),ht+0.25,-0.48,s*(xi+w),ht+0.25,-0.48,0.8,1);lineBulbs(B,s*(xi-1.52),2.6,-2,s*(xi-1.52),2.6,-18,0.9,2);}
-    if(hash(h*2.2)<0.5)B.s.addM('acunit',M(cx+s*1.5,ht,-12,1,1,1,h*3));
-    if(ht>16&&hash(h*4.4)<0.6)B.s.addM('watertower',M(cx-s*1.2,ht,-6,1,1,1,h*5));
-    B.w.add(G.plane,M(face,1.55,-10,16,2.2,1,ry),WHITE);
-    for(let z0=-18;z0<-2.5;z0+=2)B.s.addM('awning',M(s*xi,0,z0,s,1,1),aw);
-    for(const zc of[-1.6,-10,-18.4])B.s.addM('pilaster',M(s*xi,0,zc,s,1,1),tb);
-    for(let i=0;i<Math.floor((w-1.4)/2);i++)B.s.addM('awning',M(fx+0.7+i*2,0,-1,1,1,1,Q2),aw);
-    for(let y=4.6;y<ht-1.2;y+=3.2){for(let zz=-2.4;zz>-18;zz-=2.6){const lit=hash(h*17+y*3+zz)<0.65;B.w.add(G.plane,M(face,y,zz,1.3,1.7,1,ry),lit?WHITE:C('#ffffff',0.3));B.s.addM('winframe',M(s*xi,y,zz,s,1,1),tb);}
-      for(let xx=xi+1.4;xx<xi+w-0.8;xx+=2.6){const lit=hash(h*23+y*5+xx)<0.65;B.w.add(G.plane,M(s*xx,y,-0.97,1.3,1.7,1),lit?WHITE:C('#ffffff',0.3));B.s.addM('winframe',M(s*xx,y,-1,1,1,1,Q2),tb);}}
-    B.w.add(G.plane,M(s*(xi+w/2),1.55,-0.97,w-1.2,2.2,1),WHITE);shadow(B,s*(xi-0.4),-10,1.2);}
+  /* city blocks: KayKit City Builder Bits buildings (CC0, Kay Lousberg), two or three per side */
+  const KKB=[['kk_bA',1.21,1.55],['kk_bB',1.61,1.55],['kk_bC',1.21,2.25],['kk_bD',1.61,2.25],['kk_bE',2.01,2.25],['kk_bF',2.01,2.25],['kk_bG',2.01,2.25],['kk_bH',2.01,2.95]],KSC=7,DIMW=C('#ffffff',0.3);
+  function building(B,s,k,h){const xi=11.5,grow=Math.min(1,(k+1)/4,(ZONE-k)/4);let z=-0.6,i=0;
+    while(z>-19.4&&i<4){const r=hash(h*13.7+i*3.3),pool=grow<1?KKB.slice(0,2):KKB;let pk=pool[Math.floor(r*pool.length)],w=pk[1]*KSC;
+      if(z-w<-19.4){pk=pool.reduce((a,b)=>b[1]<a[1]?b:a);w=pk[1]*KSC;if(z-w<-19.6)break;}
+      const zc=z-w/2,m=M(s*xi,0,zc,s*KSC,KSC,KSC),ht=pk[2]*KSC;B.s.addM(pk[0],m);B.w.addM(pk[0]+'_w',m,{glass:hash(h*7.1+i)<0.65?WHITE:DIMW});
+      if(S.xmas)lineBulbs(B,s*(xi-0.35),ht+0.15,z-0.3,s*(xi-0.35),ht+0.15,z-w+0.3,0.8);
+      z-=w+0.15;i++;}
+    shadow(B,s*(xi-0.4),-10,1.2);}
   function sign(B,grp,s,z,kind){const x=s*8.6;B.s.add(G.cyl,M(x,2.6,z,0.2,5.2,0.2),C('#5b616b'));B.s.add(G.box,M(x,6.4,z,3.6,3.2,0.3),C('#2b3340'));
     if(ready(kind)){if(!signMats[kind]){const t=new T.Texture(IMG[kind]);t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;signMats[kind]=new T.MeshLambertMaterial({map:t,transparent:true,alphaTest:0.3,emissiveMap:t,emissive:night?'#cccccc':'#000000'});}
       const im=IMG[kind],a=(im.naturalWidth||1)/(im.naturalHeight||1),hh=2.9,m=new T.Mesh(new T.PlaneGeometry(hh*a,hh),signMats[kind]);m.position.set(x,6.4,z+0.17);grp.add(m);}
@@ -1097,7 +1093,7 @@ function init3D(){
         if(Q(1)<0.1){tree(B,s*14,-10,1.1,0.5);if(!S.snow)flowers(B,s*13,-14,Q(2));}else building(B,s,k,Q(3));
         if(Q(4)<0.35)tree(B,s*9.3,-5,0.8,0.5+Q(5)*0.5);
         if(Q(6)<0.2)sign(B,grp,s,-13,Q(7)<0.5?'burger':'icecream');else if(Q(20)<0.16){B.s.addM('busstop',M(s*8.7,0,-14.5,s,1,1));shadow(B,s*8.6,-14.5,2);}
-        if(Q(21)<0.35)B.s.addM('bench',M(s*9.9,0,-8,s,1,1));if(Q(22)<0.3)B.s.addM('hydrant',M(s*6.1,0,-3.2,1,1,1,Q(23)*3));if(Q(24)<0.3)B.s.addM('bin',M(s*6.3,0,-12.5));
+        if(Q(21)<0.35)B.s.addM('kk_bench',M(s*9.9,0,-8,s*6,6,6));if(Q(22)<0.3)B.s.addM('kk_hydrant',M(s*6.1,0,-3.2,5,5,5,Q(23)*3));if(Q(24)<0.3)B.s.addM('bin',M(s*6.3,0,-12.5));
         lamp(B,s,-18);}}
     for(const s of[-1,1])B.s.add(G.box,M(s*1.5,0.012,-4.4,0.15,0.02,8.8),C('#f6f3ea'));
     for(const[key,mat]of[['s',solidMat],['w',winMat],['b',bulbMat],['x',xmasMat],['g',glowMat],['sh',shadowMat],['gr',solidMat],['d',solidMat]]){const m=B[key].mesh(mat);if(m){if(key==='g'||key==='sh')m.renderOrder=1;if(key==='gr')m.userData.ground=1;if(key==='d')m.userData.detail=1;grp.add(m);}}
@@ -1286,7 +1282,7 @@ function init3D(){
       const op=String(Math.round((1-sm(Math.min(1,e/0.3)))*20)/20);for(const id of['cowl','cv','mirrorBtn']){const el=document.getElementById(id);if(el&&el.style.opacity!==op)el.style.opacity=op;}}cam.updateMatrixWorld();
     roadTex.offset.y=((dist*U/9)%1+1)%1;
     const hl=on&&isL('head'),hi=isL('high'),lead=carVel*0.5;
-    heads.forEach((L,i)=>{const s=i?1:-1;L.intensity=hl?(N?(hi?3.4:2.8):0.5):0;L.distance=hi?75:42;L.angle=hi?0.36:0.44;L.position.x=carX*LW+s*0.8;L.target.position.set(carX*LW+s*0.6+lead,0,hi?-45:-24);L.target.updateMatrixWorld();});
+    heads.forEach((L,i)=>{const s=i?1:-1;if(L.visible!==N)L.visible=N;L.intensity=hl?(N?(hi?3.4:2.8):0.5):0;L.distance=hi?75:42;L.angle=hi?0.36:0.44;L.position.x=carX*LW+s*0.8;L.target.position.set(carX*LW+s*0.6+lead,0,hi?-45:-24);L.target.updateMatrixWorld();});
     {const now=performance.now();if(lastT){const d=now-lastT;if(d<200){ft+=d;fn++;}}lastT=now;
      if(fn>=90){const avg=ft/fn;ft=0;fn=0;if(avg>22&&pr>PRMIN){pr=Math.max(PRMIN,pr-0.1);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;window.__g3pr=pr.toFixed(2);}else if(avg<17.5&&pr<prMax&&++calm>=2){pr=Math.min(prMax,pr+0.1);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;window.__g3pr=pr.toFixed(2);}}}
     turnUpdate();crossMat.color.copy(roadMat.color);filletMat.color.copy(roadMat.color);const wd=WD();

@@ -225,6 +225,8 @@ for zz in (-1.55, 1.5):
 
 if __name__ == '__main__':
     data = MD.export()
+    kk = os.path.join(os.path.dirname(__file__), 'kaykit_models.json')
+    if os.path.exists(kk): data.update(json.load(open(kk)))   # KayKit City Builder Bits (CC0), made by kaykit.py
     js = 'window.SCENERY_MODELS=' + json.dumps(data, separators=(',', ':')) + ';'
     open(os.path.join(os.path.dirname(__file__), 'models.js'), 'w').write(js)
     print('bytes', len(js))
