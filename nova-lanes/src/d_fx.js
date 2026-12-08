@@ -69,6 +69,13 @@ function boom(p, size = 1, ship = true) {
   if (ship) sfx(s > 3 ? 'bigboom' : 'boom', M.min(1, .45 + s * .15), s > 3 ? 1 : rnd(.9, 1.15), p);
   if (d < 600) addTrauma(clamp((600 - d) / 600 * .5 * M.min(2, s), 0, .6));
 }
+// a bullet striking rock or hull: a small hot pop, a few sparks and a wisp of smoke
+function microBoom(p, c = [1, .55, .2]) {
+  emit(p, null, .07, 3, 6, [2.2, 1.7, 1.2], 1);
+  for (let i = 0; i < 6; i++) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(3, 12)); emit(p, _pv, rnd(.22, .42), rnd(1.4, 2.4), rnd(3.5, 5.5), [c[0] * 1.6, c[1] * 1.4, c[2]], 1, 2) }
+  for (let i = 0; i < 5; i++) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(30, 90)); emit(p, _pv, rnd(.2, .45), rnd(.6, 1.1), .1, [1.6, 1.1, .6], 1, 2.5) }
+  emit(p, _pv.set(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2)), rnd(.7, 1.1), 2.5, 7, [.16, .14, .13], .5, .8);
+}
 const DEB = [];
 const debGeo = new THREE.BoxGeometry(1, .5, 1.6);
 function debris(p, vel, srcMesh) {

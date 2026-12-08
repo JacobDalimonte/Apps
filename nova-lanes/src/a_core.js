@@ -21,7 +21,7 @@ const QS = new URLSearchParams(location.search);
 
 // ================= save =================
 const SKEY = 'novalanes1';
-const DEF_SAVE = () => ({ v: 1, rep: { coal: 15, trd: 10, pir: -50, dom: -70 }, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0, cargo: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1, view: 0, copilot: 1 } });
+const DEF_SAVE = () => ({ v: 1, rep: { coal: 15, trd: 10, pir: -50, dom: -70 }, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0, cargo: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1, view: 0, copilot: 1, assist: 1 } });
 let SAVE;
 try { SAVE = JSON.parse(localStorage.getItem(SKEY)) || DEF_SAVE() } catch (e) { SAVE = DEF_SAVE() }
 SAVE = Object.assign(DEF_SAVE(), SAVE); SAVE.set = Object.assign(DEF_SAVE().set, SAVE.set || {}); SAVE.upg = Object.assign(DEF_SAVE().upg, SAVE.upg || {});
@@ -94,7 +94,7 @@ function setStickHome() { if (stick.id === null) { stickEl.style.left = (W * .14
 const TB = {};
 function holdBtn(id, key) { const el = $(id); el.addEventListener('pointerdown', e => { TB[key] = true; el.classList.add('on'); el.setPointerCapture(e.pointerId); unlockAudio(); e.preventDefault() }); const up = () => { TB[key] = false; el.classList.remove('on') }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up) }
 function tapBtn(id, act) { const el = $(id); el.addEventListener('pointerdown', e => { PRESS.add(act); el.classList.add('on'); unlockAudio(); e.preventDefault(); setTimeout(() => el.classList.remove('on'), 140) }) }
-holdBtn('bBoost', 'boost');
+holdBtn('bBoost', 'boost'); holdBtn('bBrake', 'slow');
 tapBtn('bMis', 'mis'); tapBtn('bEvade', 'evade'); tapBtn('bRep', 'rep'); tapBtn('bCruise', 'cruise'); tapBtn('heroBtn', 'hero');
 // tap an enemy on screen to target it
 let tapAt = null;
@@ -130,6 +130,7 @@ function gatherInput(dt) {
   if (KEY.KeyA) r -= 1; if (KEY.KeyD) r += 1;
   if (KEY.Space || mouseDown[0]) fire = true;
   if (KEY.ShiftLeft || KEY.ShiftRight) boost = true;
+  if (KEY.KeyX || KEY.ControlLeft || KEY.KeyC) slow = true;
   // mouse flight (Freelancer style: the cursor steers), only while the mouse is in charge
   if (DEV === 'mouse' && mouseOn) {
     const dz = .04, f = v => { const a = M.abs(v); if (a < dz) return 0; const n = M.min(1, (a - dz) / (1 - dz)); return M.sign(v) * (n * .55 + n * n * .45) };

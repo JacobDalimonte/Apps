@@ -234,13 +234,15 @@ function openPause() {
 function closePause() { GAME.paused = false; show('pause', false) }
 $('bPause').onclick = () => { sfx('click', .5); openPause() };
 function settingsDlg() {
+  if (SAVE.set.assist === undefined) SAVE.set.assist = 1;
   const s = SAVE.set, seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map((o, i) => `<button data-v="${i}" class="${s[k] === i ? 'on' : ''}">${o}</button>`).join('')}</div>`;
   dialog('Settings', `<div class="setrow"><span>Difficulty</span>${seg('diff', ['Easy', 'Normal', 'Hard'])}</div>
   <div class="setrow"><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.music}" data-r="music"></div>
   <div class="setrow"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"></div>
   <div class="setrow"><span>Steering Sensitivity</span><input type="range" min=".5" max="1.5" step=".05" value="${s.sens}" data-r="sens"></div>
   <div class="setrow"><span>Pitch</span>${seg('invert', ['Normal', 'Inverted'])}</div>
-  <div class="setrow"><span>Co-Pilot (D.E.N.N.I.S.)</span>${seg('copilot', ['Off', 'On'])}</div>
+  <div class="setrow"><span>Co-Pilot (D.E.N.N.I.S. AI)</span>${seg('copilot', ['Off', 'On'])}</div>
+  <div class="setrow"><span>Flight Assist</span>${seg('assist', ['Off', 'On'])}</div>
   <div class="setrow"><span>Camera</span>${seg('view', ['Chase', 'Cockpit'])}</div>
   <div class="setrow"><span>Auto Fire</span>${seg('auto', ['Off', 'On'])}</div>
   <div class="setrow"><span>Aim Assist</span>${seg('aim', ['Off', 'On'])}</div>

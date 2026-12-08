@@ -50,7 +50,20 @@ function shipMat(tex) {
   const t = TEX[tex], dm = t.image ? detailMaps(t.image) : null;
   const m = new THREE.MeshPhysicalMaterial({ map: t, metalness: .42, roughness: 1, roughnessMap: dm && dm.r, normalMap: dm && dm.n, normalScale: new THREE.Vector2(.9, .9), clearcoat: .35, clearcoatRoughness: .28, envMapIntensity: 1.05, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .02 });
   // rim light: a thin glow of nebula colour around the silhouette so ships pop off the background
-  m.onBeforeCompile = sh => { sh.uniforms.rimCol = RIM; sh.fragmentShader = 'uniform vec3 rimCol;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimF = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);\n totalEmissiveRadiance += rimCol * rimF * .28;') };
+  // hull detail: a tiled plating texture projected onto the model from three sides (no UVs needed), used as
+  // fine bump, a little colour variation and roughness, so the flat palette paint reads as panelled metal
+  m.onBeforeCompile = sh => {
+    sh.uniforms.rimCol = RIM; sh.uniforms.detTex = { value: TEX.plates_c }; sh.uniforms.detScale = { value: .16 };
+    sh.vertexShader = 'varying vec3 vOP; varying vec3 vON;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOP = position; vON = normal;');
+    sh.fragmentShader = 'uniform vec3 rimCol; uniform sampler2D detTex; uniform float detScale; varying vec3 vOP; varying vec3 vON;\n' +
+      'float detH(){ vec3 w = pow(abs(normalize(vON)), vec3(4.)); w /= (w.x + w.y + w.z); vec3 p = vOP * detScale;' +
+      ' float a = dot(texture2D(detTex, p.yz).rgb, vec3(.33)), b = dot(texture2D(detTex, p.xz).rgb, vec3(.33)), c = dot(texture2D(detTex, p.xy).rgb, vec3(.33)); return a * w.x + b * w.y + c * w.z; }\n' +
+      sh.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\n float dH = detH(); diffuseColor.rgb *= mix(.9, 1.05, smoothstep(.25, .65, dH));')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * mix(1.1, .88, dH), .12, 1.);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(dH), hy = dFdy(dH); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 grad = sign(det) * (hx * r1 + hy * r2) * .35; normal = normalize(abs(det) * normal - grad); }')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimF = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);\n totalEmissiveRadiance += rimCol * rimF * .28;');
+  };
   return SHIPMAT[tex] = m;
 }
 const PROTO = {}; // per model: normalised group + geometry info
@@ -140,12 +153,26 @@ function steer(s, target, out) {
 
 // ================= bolts (lasers) =================
 const BOLT_MAX = 700;
-const boltGeo = new THREE.CylinderGeometry(.28, .28, 9, 6, 1); boltGeo.rotateX(M.PI / 2);
-const boltMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+const boltGeo = new THREE.CylinderGeometry(.3, .3, 11, 8, 1); boltGeo.rotateX(M.PI / 2);
+// lasers: white-hot core, coloured rim, bright head and a tail that fades out (a tracer, not a stick)
+const BOLT_VS = `varying vec3 vN, vV, vC; varying float vY;
+  void main(){ mat4 mm = modelMatrix * instanceMatrix; vec4 wp = mm * vec4(position, 1.); vN = normalize(mat3(mm) * normal); vV = normalize(cameraPosition - wp.xyz); vY = uv.y;
+    #ifdef USE_INSTANCING_COLOR
+    vC = instanceColor;
+    #else
+    vC = vec3(1.);
+    #endif
+    gl_Position = projectionMatrix * viewMatrix * wp; }`;
+const boltMat = new THREE.ShaderMaterial({ vertexShader: BOLT_VS, fragmentShader: `varying vec3 vN, vV, vC; varying float vY;
+  void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float core = smoothstep(.45, .95, f); float along = smoothstep(0., .55, vY) * (.35 + .65 * vY);
+    vec3 c = mix(vC * .55, vec3(2.4), core * .8); float a = (.35 + .65 * core) * along; gl_FragColor = vec4(c * a, a); }`,
+  toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 const boltIM = new THREE.InstancedMesh(boltGeo, boltMat, BOLT_MAX); boltIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); boltIM.frustumCulled = false;
 boltIM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(BOLT_MAX * 3), 3); boltIM.count = 0; scene.add(boltIM);
-const haloGeo = new THREE.CylinderGeometry(1.1, 1.1, 12, 8, 1); haloGeo.rotateX(M.PI / 2);
-const haloIM = new THREE.InstancedMesh(haloGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false }), BOLT_MAX);
+const haloGeo = new THREE.CylinderGeometry(1.25, 1.25, 14, 10, 1); haloGeo.rotateX(M.PI / 2);
+const haloIM = new THREE.InstancedMesh(haloGeo, new THREE.ShaderMaterial({ vertexShader: BOLT_VS, fragmentShader: `varying vec3 vN, vV, vC; varying float vY;
+  void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 3.) * smoothstep(0., .7, vY) * vY * .42; gl_FragColor = vec4(vC * a, a); }`,
+  toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), BOLT_MAX);
 haloIM.instanceMatrix = boltIM.instanceMatrix; haloIM.instanceColor = boltIM.instanceColor; haloIM.frustumCulled = false; haloIM.count = 0; scene.add(haloIM);
 const BOLTS = [];
 function fireBolt(pos, dir, spd, team, dmg, owner, col, big) {

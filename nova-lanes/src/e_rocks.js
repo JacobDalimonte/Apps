@@ -42,10 +42,9 @@ function rockHP(rk) { return rk.vol ? rk.s * .5 : rk.chunk ? rk.s * 1.3 : rk.s *
 
 function rockHit(o, dmg, by, at, splash) {
   const rk = o.rock; if (!rk || rk.gone) return;
-  if (!splash) { sparks(at, rk.vol ? [1.4, .6, .2] : rk.rich ? rk.richC : [1, .8, .55], 7); for (let i = 0; i < 3; i++) { _v2.copy(at).sub(rk.p).normalize().multiplyScalar(rnd(10, 30)).add(_v3.set(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8))); emit(at, _v2, rnd(.6, 1.2), rnd(1, 2), rnd(1.5, 2.5), [.42, .36, .3], .9, .4) } puff(at, [.35, .3, .26], 4, .8, 6) }
+  if (!splash) { microBoom(at, rk.vol ? [1.3, .5, .15] : rk.rich ? rk.richC : [1, .55, .2]); for (let i = 0; i < 2; i++) { _v2.copy(at).sub(rk.p).normalize().multiplyScalar(rnd(14, 34)).add(_v3.set(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8))); emit(at, _v2, rnd(.5, .9), rnd(1, 2), rnd(1.5, 2.5), [.42, .36, .3], .9, .4) } }
   if (!splash && (!by || !by.player)) return;
   rk.hp = (rk.hp ?? rockHP(rk)) - dmg;
-  rk.flinch = .14; ROCK_FLINCH.add(rk);
   if (rk.hp > 0) { if (!splash && M.random() < .3) sfx('hull', .32, rnd(.5, .65), at, .1); return }
   shatterRock(rk, o, by, at);
 }
@@ -56,12 +55,14 @@ function shatterRock(rk, o, by, at) {
   if (rk.chunk) freeChunkSlot(rk); else { _m1.compose(rk.p, rk.q, _v1.set(0, 0, 0)); rk.im.setMatrixAt(rk.i, _m1); rk.im.instanceMatrix.needsUpdate = true }
   const sz = rk.s / 30, d = rk.p.distanceTo(cam.position);
   // dust cloud, chips and a ring of grit
-  for (let i = 0; i < 18 + 10 * M.min(3, sz); i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(8, 36) * M.sqrt(sz)); emit(rk.p, _v2, rnd(1.2, 2.6), rnd(4, 9) * sz, rnd(12, 22) * sz, [.42, .36, .3], .55, .6) }
-  for (let i = 0; i < 14 + 8 * M.min(3, sz); i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(40, 140)); emit(rk.p, _v2, rnd(.8, 1.8), rnd(1.4, 3) * M.min(2, sz), 1, [.5, .44, .38], 1, .3) }
+  for (let i = 0; i < 18 + 10 * M.min(3, sz); i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(8, 36) * M.sqrt(sz)); emit(rk.p, _v2, rnd(.7, 1.5), rnd(4, 9) * sz, rnd(12, 22) * sz, [.42, .36, .3], .5, 1.1) }
+  for (let i = 0; i < 14 + 8 * M.min(3, sz); i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(40, 140)); emit(rk.p, _v2, rnd(.6, 1.4), rnd(1.4, 3) * M.min(2, sz), 1, [.5, .44, .38], 1, .3) }
+  // a quick fiery crack at the core, then the pieces fly
+  boom(rk.p, clamp(.25 + sz * .35, .25, 1.6), false);
   sparks(rk.p, rk.rich ? rk.richC : [1, .8, .5], 16);
   if (rk.rich) for (let i = 0; i < 14; i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(20, 70)); emit(rk.p, _v2, rnd(1, 2), rnd(1.5, 3), .4, [rk.richC[0] * 2, rk.richC[1] * 2, rk.richC[2] * 2], 1, .5) }
   if (sz > .9) shockwave(rk.p, sz * .45, [.55, .48, .4]);
-  if (sz > 1.4) { const L = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; L.l.position.copy(rk.p); L.l.color.set(0xffc890); L.l.intensity = 1800 * M.min(4, sz); L.l.distance = 400 * sz + 300; L.t = .5 }
+  if (sz > .5) { const L = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; L.l.position.copy(rk.p); L.l.color.set(0xffc890); L.l.intensity = 1800 * M.min(4, sz); L.l.distance = 400 * sz + 300; L.t = .5 }
   sfx('crash', clamp(.4 + sz * .12, .4, .85), clamp(1.15 - sz * .12, .55, 1.15), rk.p); if (sz > 2.5) sfx('boom', .55, .6, rk.p);
   if (d < 500 + rk.s * 4) addTrauma(clamp((500 + rk.s * 4 - d) / (500 + rk.s * 4) * .18 * M.min(3, sz), 0, .45));
   // big rocks crack into chunks that tumble away from the hit
@@ -70,7 +71,7 @@ function shatterRock(rk, o, by, at) {
     const n = clamp(M.round(rk.s / 24), 2, 5);
     for (let i = 0; i < n; i++) {
       const dir = _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); const cs = rk.s * rnd(.28, .42);
-      spawnChunk(_v3.copy(rk.p).addScaledVector(dir, rk.s * .45), dir.multiplyScalar(rnd(12, 34)).addScaledVector(push, rnd(8, 22)), cs, rk);
+      spawnChunk(_v3.copy(rk.p).addScaledVector(dir, rk.s * .45), dir.multiplyScalar(rnd(24, 60)).addScaledVector(push, rnd(14, 34)), cs, rk);
     }
   }
   // loot: chunks carry the rest, so the first crack pays a little and the pieces pay the rest

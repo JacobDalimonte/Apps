@@ -170,7 +170,14 @@ function buildStation(st) {
   const runway = [];
   for (let i = 0; i < 8; i++) for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), MAT.glowC.clone()); b.position.set(sx * (OW / 2 + 10), -OH / 2, mz + 30 + i * 52); bay.add(b); runway.push({ m: b, i }) }
   // tractor beam (shown while docking)
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(6, 16, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: .14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  // soft light shaft: bright down the middle, fading to nothing at its edges and ends, with bands drifting inward
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(6, 16, 1, 32, 1, true), new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uA: { value: .5 }, uC: { value: new THREE.Color(0x5fd8ff) } },
+    vertexShader: `varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position,1.); vec3 n = normalize(mat3(modelMatrix) * normal); vec3 v = normalize(cameraPosition - wp.xyz); vF = abs(dot(n, v)); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform float uT, uA; uniform vec3 uC; varying vec2 vUv; varying float vF;
+      void main(){ float core = pow(vF, 2.2); float ends = smoothstep(0., .12, vUv.y) * smoothstep(1., .8, vUv.y);
+        float bands = .65 + .35 * sin(vUv.y * 60. + uT * 9.); float a = core * ends * bands * uA; gl_FragColor = vec4(uC * a * 1.6, a); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
   beam.rotation.x = M.PI / 2; beam.visible = false; beam.frustumCulled = false; g.add(beam);
   // a strut ties the tunnel to the ring below
   const strut = new THREE.Mesh(new THREE.BoxGeometry(14, PY - 20, 14), MAT.hullDark); strut.position.set(0, PY / 2 - 5, mz - 20); g.add(strut);

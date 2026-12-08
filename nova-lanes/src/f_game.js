@@ -283,7 +283,7 @@ function updDock(dt) {
     P.m.position.copy(P.pos); P.m.quaternion.copy(P.q);
     // beam stretches from the mouth to the ship
     const lz = P.pos.z - st.st.pos.z, mz = 180; const len = M.max(1, lz - mz);
-    st.beam.scale.set(1, len, 1); st.beam.position.set(0, 80, mz + len / 2); st.beam.material.opacity = .1 + .05 * M.sin(D.t * 9);
+    st.beam.scale.set(1, len, 1); st.beam.position.set(0, 80, mz + len / 2); st.beam.material.uniforms.uT.value = D.t; st.beam.material.uniforms.uA.value = .38 + .06 * M.sin(D.t * 5);
     if (lz < 150) { if (!D.inT) { D.inT = true; sfx('whoosh', .45, .6) } }
     if (lz < 150 && !D.closing) { D.closing = true; $('veil').classList.add('on'); setTimeout(() => { st.beam.visible = false; GAME.dock = null; openStation(st, true); $('veil').classList.remove('on') }, 450) }
   }

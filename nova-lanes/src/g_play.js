@@ -17,7 +17,7 @@ function updPlayer(dt) {
   straightT = M.abs(IN.pitch) + M.abs(IN.yaw) < .15 && !IN.fire ? straightT + dt : 0; if (GAME.launchT > 0) GAME.launchT -= dt;
   // throttle
   if (IN.thrUp) P.thr = M.min(1, P.thr + dt * .8); if (IN.thrDn) P.thr = M.max(.15, P.thr - dt * .8);
-  let thr = IN.slow ? .3 : P.thr;
+  let thr = IN.slow ? .1 : P.thr;
   // autopilot
   let pitch = IN.pitch, yaw = IN.yaw;
   if (window.__bot && GAME.tgt) { steer(PLAYER, leadPoint(GAME.tgt), ST); pitch = ST.pitch; yaw = ST.yaw; IN.fire = ST.dot > .97 && ST.dist < 1500; if (ST.dist < 150) { pitch = 1 } }
@@ -49,6 +49,30 @@ function updPlayer(dt) {
         const k = (DEV === 'mouse' ? .55 : 1) * (1 - ang / .2) * 2.2, sticky = 1 - .25 * (1 - ang / .2);
         pitch = clamp(pitch * sticky + _v2.y * k * 3, -1, 1); yaw = clamp(yaw * sticky - _v2.x * k * 3, -1, 1);
       }
+    }
+  }
+  // flight assist (subtle): eases off the throttle when something is about to fill the windscreen,
+  // nudges the nose around an obstacle you're about to clip, and stops you overshooting a close target
+  P.assistT = 0;
+  if (SAVE.set.assist !== 0 && !GAME.ap && !GAME.lane && P.cruise !== 2 && !IN.boost) {
+    const fw = fwdOf(P, _v4), look = P.spd * 1.3 + 60; let danger = 0, from = null;
+    for (const o of OBST) {
+      if (!o.r || o.ring || o.gate) continue; _v1.copy(o.pos).sub(P.pos); const along = _v1.dot(fw); if (along < 0 || along > look + o.r) continue;
+      const side = _v1.addScaledVector(fw, -along).length(), clear = o.r + P.r + 18;
+      if (side < clear) { const dgr = (1 - M.max(0, along - o.r) / look) * (1 - side / clear * .5); if (dgr > danger) { danger = dgr; from = o } }
+    }
+    if (danger > 0) {
+      thr = M.min(thr, 1 - .7 * danger); P.assistT = danger;
+      if (M.abs(pitch) + M.abs(yaw) < .6) { // only steer when you aren't already steering hard
+        _v2.copy(P.pos).sub(from.pos); _v2.addScaledVector(fw, -_v2.dot(fw)); if (_v2.lengthSq() < 1) _v2.set(0, 1, 0);
+        _v2.normalize().applyQuaternion(_q1.copy(P.q).invert());
+        pitch = clamp(pitch - _v2.y * .55 * danger, -1, 1); yaw = clamp(yaw + _v2.x * .55 * danger, -1, 1);
+      }
+    }
+    const tg = GAME.tgt;
+    if (tg && tg.alive !== false && !tg.isRock && tg.pos) {
+      _v1.copy(tg.pos).sub(P.pos); const d = _v1.length(), ahead = _v1.dot(fw) / (d || 1);
+      if (d < 260 && ahead > .6) { const tv = tg.spd || (tg.vel ? tg.vel.length() : 0), top = P.def.spd * PACE.spd; thr = M.min(thr, clamp(tv / top + .12 + (d - 120) / 400, .25, 1)); P.assistT = M.max(P.assistT, .3) }
     }
   }
   const saved = P.cruise; if (P.cruise !== 2) P.cruise = 0;

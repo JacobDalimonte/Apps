@@ -135,6 +135,7 @@ h1,h2,h3,.rz,.btn,.tabs button,.seg button,.cbtn{font-family:Orbitron,Impact,"Ar
 #bMis.lock{background:linear-gradient(180deg,#ff8a7a,#e0281a);color:#fff;border-color:#ffd0c8;box-shadow:0 0 0 3px #ff3a2a88,0 0 18px #ff3a2a99}
 
 #bBoost{right:calc(max(16px,var(--sr)) + clamp(100px,12.4vw,124px));bottom:calc(max(16px,var(--sb)) + 4px);width:clamp(64px,8vw,76px);height:clamp(64px,8vw,76px)}
+#bBrake{right:calc(max(16px,var(--sr)) + clamp(178px,21.6vw,212px));bottom:calc(max(16px,var(--sb)) + 4px);width:clamp(58px,7vw,66px);height:clamp(58px,7vw,66px)}
 #bEvade{right:calc(max(16px,var(--sr)) + 16px);bottom:calc(max(16px,var(--sb)) + clamp(100px,12.4vw,124px));width:clamp(60px,7.4vw,70px);height:clamp(60px,7.4vw,70px)}
 #bRep{right:calc(max(16px,var(--sr)) + clamp(92px,11.4vw,112px));bottom:calc(max(16px,var(--sb)) + clamp(86px,10.6vw,104px));width:52px;height:52px;font-size:9px}
 #bCruise{left:max(16px,var(--sl));top:calc(max(10px,var(--st)) + 132px);width:56px;height:56px;font-size:9px}
@@ -300,6 +301,7 @@ input[type=text]{background:#0a1426;border:1px solid var(--line);color:#fff;padd
 <div id="ctl" class="off">
   <div id="stickZ"></div><div id="stick"><i></i></div>
   <div class="cbtn" id="bMis"><svg viewBox="0 0 24 24"><path d="M5 19l3-3M12 3c4 1 8 5 9 9l-7 7-9-9z"/><circle cx="14" cy="10" r="1.6"/><path d="M8 12l-4 1 2 2M12 16l-1 4-2-2"/></svg>Missile<em id="bMisN">2</em></div>
+  <div class="cbtn" id="bBrake"><svg viewBox="0 0 24 24"><path d="M5 7l7 6 7-6M5 13l7 6 7-6"/></svg>Brake</div>
   <div class="cbtn" id="bBoost"><svg viewBox="0 0 24 24"><path d="M5 17l7-6 7 6M5 11l7-6 7 6"/></svg>Boost</div>
   <div class="cbtn" id="bEvade"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M17 2v4h-4"/></svg>Evade</div>
   <div class="cbtn" id="bRep"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Repair<em id="bRepN">2</em></div>
@@ -387,7 +389,7 @@ const QS = new URLSearchParams(location.search);
 
 // ================= save =================
 const SKEY = 'novalanes1';
-const DEF_SAVE = () => ({ v: 1, rep: { coal: 15, trd: 10, pir: -50, dom: -70 }, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0, cargo: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1, view: 0, copilot: 1 } });
+const DEF_SAVE = () => ({ v: 1, rep: { coal: 15, trd: 10, pir: -50, dom: -70 }, name: 'Ace', cash: 1500, ship: 'striker', owned: ['striker'], upg: { gun: 0, shd: 0, hull: 0, eng: 0, mis: 0, cargo: 0 }, nano: 2, bat: 2, sys: 'haven', st: 'haven_st', mission: null, done: 0, kills: 0, set: { diff: 1, music: .7, sfx: .9, invert: 0, shake: 1, glow: 1, aim: 1, sens: 1, auto: 1, view: 0, copilot: 1, assist: 1 } });
 let SAVE;
 try { SAVE = JSON.parse(localStorage.getItem(SKEY)) || DEF_SAVE() } catch (e) { SAVE = DEF_SAVE() }
 SAVE = Object.assign(DEF_SAVE(), SAVE); SAVE.set = Object.assign(DEF_SAVE().set, SAVE.set || {}); SAVE.upg = Object.assign(DEF_SAVE().upg, SAVE.upg || {});
@@ -460,7 +462,7 @@ function setStickHome() { if (stick.id === null) { stickEl.style.left = (W * .14
 const TB = {};
 function holdBtn(id, key) { const el = $(id); el.addEventListener('pointerdown', e => { TB[key] = true; el.classList.add('on'); el.setPointerCapture(e.pointerId); unlockAudio(); e.preventDefault() }); const up = () => { TB[key] = false; el.classList.remove('on') }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up) }
 function tapBtn(id, act) { const el = $(id); el.addEventListener('pointerdown', e => { PRESS.add(act); el.classList.add('on'); unlockAudio(); e.preventDefault(); setTimeout(() => el.classList.remove('on'), 140) }) }
-holdBtn('bBoost', 'boost');
+holdBtn('bBoost', 'boost'); holdBtn('bBrake', 'slow');
 tapBtn('bMis', 'mis'); tapBtn('bEvade', 'evade'); tapBtn('bRep', 'rep'); tapBtn('bCruise', 'cruise'); tapBtn('heroBtn', 'hero');
 // tap an enemy on screen to target it
 let tapAt = null;
@@ -496,6 +498,7 @@ function gatherInput(dt) {
   if (KEY.KeyA) r -= 1; if (KEY.KeyD) r += 1;
   if (KEY.Space || mouseDown[0]) fire = true;
   if (KEY.ShiftLeft || KEY.ShiftRight) boost = true;
+  if (KEY.KeyX || KEY.ControlLeft || KEY.KeyC) slow = true;
   // mouse flight (Freelancer style: the cursor steers), only while the mouse is in charge
   if (DEV === 'mouse' && mouseOn) {
     const dz = .04, f = v => { const a = M.abs(v); if (a < dz) return 0; const n = M.min(1, (a - dz) / (1 - dz)); return M.sign(v) * (n * .55 + n * n * .45) };
@@ -790,7 +793,14 @@ function buildStation(st) {
   const runway = [];
   for (let i = 0; i < 8; i++) for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), MAT.glowC.clone()); b.position.set(sx * (OW / 2 + 10), -OH / 2, mz + 30 + i * 52); bay.add(b); runway.push({ m: b, i }) }
   // tractor beam (shown while docking)
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(6, 16, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: .14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  // soft light shaft: bright down the middle, fading to nothing at its edges and ends, with bands drifting inward
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(6, 16, 1, 32, 1, true), new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uA: { value: .5 }, uC: { value: new THREE.Color(0x5fd8ff) } },
+    vertexShader: `varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 wp = modelMatrix * vec4(position,1.); vec3 n = normalize(mat3(modelMatrix) * normal); vec3 v = normalize(cameraPosition - wp.xyz); vF = abs(dot(n, v)); gl_Position = projectionMatrix * viewMatrix * wp; }`,
+    fragmentShader: `uniform float uT, uA; uniform vec3 uC; varying vec2 vUv; varying float vF;
+      void main(){ float core = pow(vF, 2.2); float ends = smoothstep(0., .12, vUv.y) * smoothstep(1., .8, vUv.y);
+        float bands = .65 + .35 * sin(vUv.y * 60. + uT * 9.); float a = core * ends * bands * uA; gl_FragColor = vec4(uC * a * 1.6, a); }`,
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
   beam.rotation.x = M.PI / 2; beam.visible = false; beam.frustumCulled = false; g.add(beam);
   // a strut ties the tunnel to the ring below
   const strut = new THREE.Mesh(new THREE.BoxGeometry(14, PY - 20, 14), MAT.hullDark); strut.position.set(0, PY / 2 - 5, mz - 20); g.add(strut);
@@ -995,7 +1005,20 @@ function shipMat(tex) {
   const t = TEX[tex], dm = t.image ? detailMaps(t.image) : null;
   const m = new THREE.MeshPhysicalMaterial({ map: t, metalness: .42, roughness: 1, roughnessMap: dm && dm.r, normalMap: dm && dm.n, normalScale: new THREE.Vector2(.9, .9), clearcoat: .35, clearcoatRoughness: .28, envMapIntensity: 1.05, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .02 });
   // rim light: a thin glow of nebula colour around the silhouette so ships pop off the background
-  m.onBeforeCompile = sh => { sh.uniforms.rimCol = RIM; sh.fragmentShader = 'uniform vec3 rimCol;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimF = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);\n totalEmissiveRadiance += rimCol * rimF * .28;') };
+  // hull detail: a tiled plating texture projected onto the model from three sides (no UVs needed), used as
+  // fine bump, a little colour variation and roughness, so the flat palette paint reads as panelled metal
+  m.onBeforeCompile = sh => {
+    sh.uniforms.rimCol = RIM; sh.uniforms.detTex = { value: TEX.plates_c }; sh.uniforms.detScale = { value: .16 };
+    sh.vertexShader = 'varying vec3 vOP; varying vec3 vON;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vOP = position; vON = normal;');
+    sh.fragmentShader = 'uniform vec3 rimCol; uniform sampler2D detTex; uniform float detScale; varying vec3 vOP; varying vec3 vON;\n' +
+      'float detH(){ vec3 w = pow(abs(normalize(vON)), vec3(4.)); w /= (w.x + w.y + w.z); vec3 p = vOP * detScale;' +
+      ' float a = dot(texture2D(detTex, p.yz).rgb, vec3(.33)), b = dot(texture2D(detTex, p.xz).rgb, vec3(.33)), c = dot(texture2D(detTex, p.xy).rgb, vec3(.33)); return a * w.x + b * w.y + c * w.z; }\n' +
+      sh.fragmentShader
+        .replace('#include <map_fragment>', '#include <map_fragment>\n float dH = detH(); diffuseColor.rgb *= mix(.9, 1.05, smoothstep(.25, .65, dH));')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * mix(1.1, .88, dH), .12, 1.);')
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n { vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(dH), hy = dFdy(dH); vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 grad = sign(det) * (hx * r1 + hy * r2) * .35; normal = normalize(abs(det) * normal - grad); }')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float rimF = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);\n totalEmissiveRadiance += rimCol * rimF * .28;');
+  };
   return SHIPMAT[tex] = m;
 }
 const PROTO = {}; // per model: normalised group + geometry info
@@ -1085,12 +1108,26 @@ function steer(s, target, out) {
 
 // ================= bolts (lasers) =================
 const BOLT_MAX = 700;
-const boltGeo = new THREE.CylinderGeometry(.28, .28, 9, 6, 1); boltGeo.rotateX(M.PI / 2);
-const boltMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+const boltGeo = new THREE.CylinderGeometry(.3, .3, 11, 8, 1); boltGeo.rotateX(M.PI / 2);
+// lasers: white-hot core, coloured rim, bright head and a tail that fades out (a tracer, not a stick)
+const BOLT_VS = `varying vec3 vN, vV, vC; varying float vY;
+  void main(){ mat4 mm = modelMatrix * instanceMatrix; vec4 wp = mm * vec4(position, 1.); vN = normalize(mat3(mm) * normal); vV = normalize(cameraPosition - wp.xyz); vY = uv.y;
+    #ifdef USE_INSTANCING_COLOR
+    vC = instanceColor;
+    #else
+    vC = vec3(1.);
+    #endif
+    gl_Position = projectionMatrix * viewMatrix * wp; }`;
+const boltMat = new THREE.ShaderMaterial({ vertexShader: BOLT_VS, fragmentShader: `varying vec3 vN, vV, vC; varying float vY;
+  void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float core = smoothstep(.45, .95, f); float along = smoothstep(0., .55, vY) * (.35 + .65 * vY);
+    vec3 c = mix(vC * .55, vec3(2.4), core * .8); float a = (.35 + .65 * core) * along; gl_FragColor = vec4(c * a, a); }`,
+  toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 const boltIM = new THREE.InstancedMesh(boltGeo, boltMat, BOLT_MAX); boltIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); boltIM.frustumCulled = false;
 boltIM.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(BOLT_MAX * 3), 3); boltIM.count = 0; scene.add(boltIM);
-const haloGeo = new THREE.CylinderGeometry(1.1, 1.1, 12, 8, 1); haloGeo.rotateX(M.PI / 2);
-const haloIM = new THREE.InstancedMesh(haloGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false }), BOLT_MAX);
+const haloGeo = new THREE.CylinderGeometry(1.25, 1.25, 14, 10, 1); haloGeo.rotateX(M.PI / 2);
+const haloIM = new THREE.InstancedMesh(haloGeo, new THREE.ShaderMaterial({ vertexShader: BOLT_VS, fragmentShader: `varying vec3 vN, vV, vC; varying float vY;
+  void main(){ float f = abs(dot(normalize(vN), normalize(vV))); float a = pow(f, 3.) * smoothstep(0., .7, vY) * vY * .42; gl_FragColor = vec4(vC * a, a); }`,
+  toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), BOLT_MAX);
 haloIM.instanceMatrix = boltIM.instanceMatrix; haloIM.instanceColor = boltIM.instanceColor; haloIM.frustumCulled = false; haloIM.count = 0; scene.add(haloIM);
 const BOLTS = [];
 function fireBolt(pos, dir, spd, team, dmg, owner, col, big) {
@@ -1360,6 +1397,13 @@ function boom(p, size = 1, ship = true) {
   const d = p.distanceTo(cam.position);
   if (ship) sfx(s > 3 ? 'bigboom' : 'boom', M.min(1, .45 + s * .15), s > 3 ? 1 : rnd(.9, 1.15), p);
   if (d < 600) addTrauma(clamp((600 - d) / 600 * .5 * M.min(2, s), 0, .6));
+}
+// a bullet striking rock or hull: a small hot pop, a few sparks and a wisp of smoke
+function microBoom(p, c = [1, .55, .2]) {
+  emit(p, null, .07, 3, 6, [2.2, 1.7, 1.2], 1);
+  for (let i = 0; i < 6; i++) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(3, 12)); emit(p, _pv, rnd(.22, .42), rnd(1.4, 2.4), rnd(3.5, 5.5), [c[0] * 1.6, c[1] * 1.4, c[2]], 1, 2) }
+  for (let i = 0; i < 5; i++) { _pv.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(30, 90)); emit(p, _pv, rnd(.2, .45), rnd(.6, 1.1), .1, [1.6, 1.1, .6], 1, 2.5) }
+  emit(p, _pv.set(rnd(-2, 2), rnd(-2, 2), rnd(-2, 2)), rnd(.7, 1.1), 2.5, 7, [.16, .14, .13], .5, .8);
 }
 const DEB = [];
 const debGeo = new THREE.BoxGeometry(1, .5, 1.6);
@@ -1873,10 +1917,9 @@ function rockHP(rk) { return rk.vol ? rk.s * .5 : rk.chunk ? rk.s * 1.3 : rk.s *
 
 function rockHit(o, dmg, by, at, splash) {
   const rk = o.rock; if (!rk || rk.gone) return;
-  if (!splash) { sparks(at, rk.vol ? [1.4, .6, .2] : rk.rich ? rk.richC : [1, .8, .55], 7); for (let i = 0; i < 3; i++) { _v2.copy(at).sub(rk.p).normalize().multiplyScalar(rnd(10, 30)).add(_v3.set(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8))); emit(at, _v2, rnd(.6, 1.2), rnd(1, 2), rnd(1.5, 2.5), [.42, .36, .3], .9, .4) } puff(at, [.35, .3, .26], 4, .8, 6) }
+  if (!splash) { microBoom(at, rk.vol ? [1.3, .5, .15] : rk.rich ? rk.richC : [1, .55, .2]); for (let i = 0; i < 2; i++) { _v2.copy(at).sub(rk.p).normalize().multiplyScalar(rnd(14, 34)).add(_v3.set(rnd(-8, 8), rnd(-8, 8), rnd(-8, 8))); emit(at, _v2, rnd(.5, .9), rnd(1, 2), rnd(1.5, 2.5), [.42, .36, .3], .9, .4) } }
   if (!splash && (!by || !by.player)) return;
   rk.hp = (rk.hp ?? rockHP(rk)) - dmg;
-  rk.flinch = .14; ROCK_FLINCH.add(rk);
   if (rk.hp > 0) { if (!splash && M.random() < .3) sfx('hull', .32, rnd(.5, .65), at, .1); return }
   shatterRock(rk, o, by, at);
 }
@@ -1887,12 +1930,14 @@ function shatterRock(rk, o, by, at) {
   if (rk.chunk) freeChunkSlot(rk); else { _m1.compose(rk.p, rk.q, _v1.set(0, 0, 0)); rk.im.setMatrixAt(rk.i, _m1); rk.im.instanceMatrix.needsUpdate = true }
   const sz = rk.s / 30, d = rk.p.distanceTo(cam.position);
   // dust cloud, chips and a ring of grit
-  for (let i = 0; i < 18 + 10 * M.min(3, sz); i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(8, 36) * M.sqrt(sz)); emit(rk.p, _v2, rnd(1.2, 2.6), rnd(4, 9) * sz, rnd(12, 22) * sz, [.42, .36, .3], .55, .6) }
-  for (let i = 0; i < 14 + 8 * M.min(3, sz); i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(40, 140)); emit(rk.p, _v2, rnd(.8, 1.8), rnd(1.4, 3) * M.min(2, sz), 1, [.5, .44, .38], 1, .3) }
+  for (let i = 0; i < 18 + 10 * M.min(3, sz); i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(8, 36) * M.sqrt(sz)); emit(rk.p, _v2, rnd(.7, 1.5), rnd(4, 9) * sz, rnd(12, 22) * sz, [.42, .36, .3], .5, 1.1) }
+  for (let i = 0; i < 14 + 8 * M.min(3, sz); i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(40, 140)); emit(rk.p, _v2, rnd(.6, 1.4), rnd(1.4, 3) * M.min(2, sz), 1, [.5, .44, .38], 1, .3) }
+  // a quick fiery crack at the core, then the pieces fly
+  boom(rk.p, clamp(.25 + sz * .35, .25, 1.6), false);
   sparks(rk.p, rk.rich ? rk.richC : [1, .8, .5], 16);
   if (rk.rich) for (let i = 0; i < 14; i++) { _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(20, 70)); emit(rk.p, _v2, rnd(1, 2), rnd(1.5, 3), .4, [rk.richC[0] * 2, rk.richC[1] * 2, rk.richC[2] * 2], 1, .5) }
   if (sz > .9) shockwave(rk.p, sz * .45, [.55, .48, .4]);
-  if (sz > 1.4) { const L = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; L.l.position.copy(rk.p); L.l.color.set(0xffc890); L.l.intensity = 1800 * M.min(4, sz); L.l.distance = 400 * sz + 300; L.t = .5 }
+  if (sz > .5) { const L = BLIGHTS[bli = (bli + 1) % BLIGHTS.length]; L.l.position.copy(rk.p); L.l.color.set(0xffc890); L.l.intensity = 1800 * M.min(4, sz); L.l.distance = 400 * sz + 300; L.t = .5 }
   sfx('crash', clamp(.4 + sz * .12, .4, .85), clamp(1.15 - sz * .12, .55, 1.15), rk.p); if (sz > 2.5) sfx('boom', .55, .6, rk.p);
   if (d < 500 + rk.s * 4) addTrauma(clamp((500 + rk.s * 4 - d) / (500 + rk.s * 4) * .18 * M.min(3, sz), 0, .45));
   // big rocks crack into chunks that tumble away from the hit
@@ -1901,7 +1946,7 @@ function shatterRock(rk, o, by, at) {
     const n = clamp(M.round(rk.s / 24), 2, 5);
     for (let i = 0; i < n; i++) {
       const dir = _v2.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize(); const cs = rk.s * rnd(.28, .42);
-      spawnChunk(_v3.copy(rk.p).addScaledVector(dir, rk.s * .45), dir.multiplyScalar(rnd(12, 34)).addScaledVector(push, rnd(8, 22)), cs, rk);
+      spawnChunk(_v3.copy(rk.p).addScaledVector(dir, rk.s * .45), dir.multiplyScalar(rnd(24, 60)).addScaledVector(push, rnd(14, 34)), cs, rk);
     }
   }
   // loot: chunks carry the rest, so the first crack pays a little and the pieces pay the rest
@@ -2285,7 +2330,7 @@ function baseTargets(out) { if (CUR && CUR.bases) for (const B of CUR.bases) if 
 const DEN = {"i":{"intro":[[0.0,6.313],[6.513,4.923]],"launch":[[11.636,4.002],[15.839,4.522],[20.561,3.704]],"hostile":[[24.465,4.064],[28.729,4.749],[33.678,3.913],[37.791,3.263]],"lock":[[41.254,2.787],[44.241,3.983],[48.424,2.439]],"missile_in":[[51.062,3.565],[54.827,4.031],[59.058,3.379]],"kill":[[62.638,2.403],[65.24,3.263],[68.703,2.88],[71.783,4.958],[76.941,2.427],[79.568,2.415],[82.184,2.903],[85.287,2.717]],"streak":[[88.204,4.529],[92.933,4.115]],"shields_low":[[97.248,4.552],[101.999,2.718]],"hull_low":[[104.917,4.003],[109.12,4.656]],"death":[[113.977,3.553],[117.73,4.807]],"respawn":[[122.737,2.965],[125.902,2.508]],"repair":[[128.61,3.422],[132.232,3.972]],"lane":[[136.404,4.281],[140.884,3.925],[145.009,5.028]],"lane_exit":[[150.237,2.915],[153.352,1.997]],"jump":[[155.549,2.474],[158.223,4.32]],"dock":[[162.742,4.432],[167.374,4.052]],"denied":[[171.627,4.331],[176.158,5.031]],"mission":[[181.389,3.114],[184.703,3.437]],"mission_done":[[188.34,3.913],[192.453,3.434]],"nav":[[196.087,4.32],[200.606,3.832]],"ambush":[[204.638,3.726],[208.564,4.524]],"shields_down":[[213.288,3.932],[217.42,4.157]],"cruiser_kill":[[221.777,4.796],[226.773,4.25]],"cruise":[[231.223,4.83],[236.253,4.668]],"loot":[[241.121,4.041],[245.362,4.54]],"mod":[[250.102,4.222],[254.523,4.052]],"mine":[[258.776,5.562],[264.538,4.144],[268.881,3.437]],"volatile":[[272.518,3.724],[276.442,4.366]],"chain":[[281.008,5.81],[287.019,3.598]],"sold":[[290.816,4.234],[295.251,2.182]],"full":[[297.632,4.9]],"buy_ship":[[302.732,4.374]],"upgrade":[[307.306,3.936]],"idle":[[311.443,4.981],[316.624,5.388],[322.211,4.668],[327.079,4.145],[331.425,3.846],[335.47,6.102]],"combat":[[341.772,2.918],[344.89,3.356],[348.446,2.311],[350.957,2.668],[353.825,2.518],[356.542,2.634],[359.377,3.057],[362.634,2.844],[365.678,3.039],[368.917,2.81],[371.928,2.45],[374.578,2.901]],"raid_win":[[377.679,3.426]],"hit":[[381.305,2.778],[384.282,3.391],[387.873,3.066]],"ace":[[391.139,4.929]],"ev_distress":[[396.268,4.894],[401.362,4.378]],"ev_derelict":[[405.94,5.004],[411.144,3.886]],"ev_convoy":[[415.231,3.566],[418.997,3.983]],"ev_storm":[[423.18,7.338]],"ev_trap":[[430.718,3.472],[434.39,4.396]],"ev_thanks":[[438.986,3.89]],"ev_hole":[[443.076,5.097]]},"t":{"intro":["Dennis online. The Dennis System. Yes, I'm in charge. No, it's not up for discussion.","Good news. You're flying with Dennis. Bad news for everyone else out there."],"launch":["Launching. Try to keep up with me, okay? Just try.","We're out. Space is lucky to have us. Mostly me. But also us.","Engines hot. And so am I, frankly. Let's go."],"hostile":["Hostiles. Ugh. They clearly don't know who's flying this ship.","Pirates. Look at them. Sloppy formation. Cheap paint. Disgusting.","Contacts! They think they can take me? Me? Oh, that's adorable.","Enemy ships. Perfect. I needed an audience."],"lock":["Locked. Of course it's locked. Fire.","Lock acquired. Flawless. Like everything I do. Send it.","Got him. Fire the missile. Fire it now!"],"missile_in":["Missile! Roll! Roll the ship! Why are you not rolling?","Incoming missile! This is not how I go out! Not like this!","They fired at me? At me? Evade! Evade right now!"],"kill":["Got him. Another flawless victory for me.","Down he goes. Did you see that? Tell me you saw that.","He's gone. And honestly? He had it coming.","Splashed. I'm not even surprised anymore. I'm just that good.","One less amateur in my sky.","Boom. That was me. That was all me.","Destroyed. Somebody should be filming this.","That's what happens when you challenge a genius."],"streak":["Three in a row! I am unstoppable! I am a force of nature!","Look at this streak! Statues. They should build me statues."],"shields_low":["Shields are low, and I want you to know this is your fault.","Our shields are failing! Fix it! Fix it now!"],"hull_low":["The hull is cracking! My hull! My beautiful, perfect hull!","We're falling apart! Use the nanobots! I'm too gorgeous to explode!"],"death":["We exploded. I want it on record that I did nothing wrong.","That was a total disaster, and every bit of it was somebody else's fault."],"respawn":["New ship. Same genius. Now they pay.","We're back. And this time, I'm angry."],"repair":["Nanobots in. Restoring my perfect lines.","Repaired. Good as new. Better, actually, because I'm here."],"lane":["Trade lane. Sit back and enjoy the ride. I'm driving.","Lane engaged. Fast, smooth, elegant. Like me.","Hold on. The lane's fast, but my reflexes are faster."],"lane_exit":["We're out. Flawless entry. Flawless exit.","Lane exit. You're welcome."],"jump":["Jumping. A new system gets to meet me.","Through the gate. Try not to be intimidated by my brilliance."],"dock":["Docking. Everyone in that station is about to have a very good day.","Docking clamps on. Let them gaze upon the ship. And upon me."],"denied":["They refused us? Do they know who I am? Write their names down!","Docking denied! This is an outrage! I demand to speak to whoever's in charge!"],"mission":["New contract. They came to the best. Smart of them.","Job accepted. Easy money for a man of my talents."],"mission_done":["Mission complete. Obviously. Now pay me what I'm worth.","Done. Flawless. They should double the reward, honestly."],"nav":["Nav point clear. Nothing here worthy of my attention.","Empty. They sent a genius to look at nothing. Insulting."],"ambush":["It's an ambush! They tricked me! Nobody tricks me!","Ambush! Fine! Fine! They want a fight? I'll give them a fight!"],"shields_down":["The big ship's shields are down. Go for the reactor. Make it hurt.","Generators destroyed. Look at them. Helpless. I love it."],"cruiser_kill":["The capital ship is going down! I did that! Write it down! I did that!","We destroyed the Tyrant. Me. I destroyed it. You were there too."],"cruise":["Cruise engines. Finally, some peace and quiet to admire myself.","Cruising. Nothing shooting at us. Just me, being excellent, quietly."],"loot":["Free cargo. It belongs to whoever's best. So, me.","Tractoring it in. Finders keepers. That's the law of the strong."],"mod":["New gear. Bolting it on. The ship deserves it. I deserve it.","Oh, that's a beautiful piece of hardware. Almost as beautiful as me."],"mine":["Rock's cracked. Grab the ore. Mining's beneath me, but money isn't.","Look at us. Mining. Like peasants. Profitable peasants.","Smash it. Smash the rock. Show it who's in charge."],"volatile":["That rock exploded! Who approved an exploding rock?","Volatile rock. Dangerous. Unpredictable. I respect it."],"chain":["Chain reaction! Look at that! I planned that! I didn't plan that.","They're all going off! Beautiful! Just like I designed it!"],"sold":["Sold. I drove a hard bargain. Mostly by staring at them.","Credits in the bank. Money suits me."],"full":["Cargo hold's full. Sell something. Not the good stuff. Not my stuff."],"buy_ship":["A new ship. Finally, a hull worthy of my genius."],"upgrade":["Upgrade installed. The ship is now closer to my level."],"idle":["You know what this ship's best feature is? It's me. It's always been me.","I've done the math. I'm the best co-pilot in the sector. The math is not close.","Some systems are just systems. I'm the Dennis System. There's a difference.","People ask me what my secret is. The secret is that I'm better than them.","You're lucky to have me. I want you to sit with that for a minute.","I'm not angry. I'm calm. I'm extremely calm. Can't you tell how calm I am?"],"combat":["He's on our tail! Shake him! Shake him off!","Lead your shots! Aim where he's going! Come on!","Boost! Get us out of there! Now!","Stay on him! Don't you dare let him get away!","Two of them now? Fine! More for me!","Put him in the circle! The circle! Do it!","Turn harder! Out-turn him! Show him who's better!","He shot at me! Me! Make him regret it!","Don't fly straight! Straight is for losers!","Shoot the red ones! The red ones are the enemy!","I'm calculating! The answer is shoot him!","Watch your six! I mean it! Watch it!"],"raid_win":["Raid repelled. The station owes me. Big time."],"hit":["We're hit! How dare they! How dare they!","They scratched the paint! That's it! Now it's personal!","Ow! That was rude! That was extremely rude!"],"ace":["That's their ace. The famous one. He's not so famous. Not next to me."],"ev_distress":["Distress call. Someone needs a hero. Luckily, I'm available.","Mayday signal. Let's go save them, so they can thank me properly."],"ev_derelict":["Derelict ship. Fly close and hold still. I'll take what's worth taking.","A dead ship, just floating there. Its loss is my gain."],"ev_convoy":["Convoy under attack! Save them, and they'll owe us forever!","Traders in trouble! Go! Rescue them! Make me look good!"],"ev_storm":["Ion storm ahead. Radar's going fuzzy and shields will drain. But there are crystals. Valuable crystals."],"ev_trap":["It's a trap! They tricked me! I hate being tricked!","No freighter! Just pirates! Lying pirates! Unacceptable!"],"ev_thanks":["They're thanking us. Accept it graciously. Then take the money."],"ev_hole":["A secret jump hole. Hidden from everyone. Except me. Nothing's hidden from me."]}};
 let denBuf = null, denBusy = 0, denLast = {}, denQ = 0;
 const DEN_PRI = { missile_in: 3, death: 3, hull_low: 3, lock: 2, cruiser_kill: 3, shields_down: 2, ambush: 2, hostile: 2, respawn: 2, launch: 1, intro: 2, mission_done: 2, volatile: 1, chain: 2, ace: 2 };
-const DEN_QUIET = 12; // seconds of quiet he leaves between casual remarks
+const DEN_QUIET = 22; // seconds of quiet he leaves between casual remarks
 const DEN_GAP = { idle: 160, combat: 50, kill: 22, streak: 40, loot: 70, mine: 45, cruise: 100, hostile: 35, lock: 25, shields_low: 30, hull_low: 20, lane: 30, lane_exit: 40, jump: 20, volatile: 30, chain: 25, hit: 35, nav: 20, mod: 20, sold: 30, repair: 20 };
 async function denLoad() { try { const r = await fetch('sfx/dennis.mp3'); const ab = await r.arrayBuffer(); const go = () => AC.decodeAudioData(ab.slice(0)).then(b => denBuf = b).catch(() => { }); if (AC) go(); else { const t = setInterval(() => { if (AC) { clearInterval(t); go() } }, 500) } } catch (e) { } }
 function say(k, force) {
@@ -2294,9 +2339,11 @@ function say(k, force) {
   const now = performance.now() / 1000, pri = DEN_PRI[k] || 0;
   if (!force && now < denBusy && pri < 2) return;
   if (!force && pri < 2 && now < denBusy + DEN_QUIET) return;
-  if (!force && denLast[k] && now - denLast[k] < (DEN_GAP[k] || 4)) return;
+  if (!force && denLast[k] && now - denLast[k] < (DEN_GAP[k] || 4) * (pri < 2 ? 1.7 : 1)) return;
   denLast[k] = now;
-  let j = M.floor(M.random() * L.length); if (L.length > 1 && j === denLast[k + '_j']) j = (j + 1) % L.length; denLast[k + '_j'] = j;
+  // keep him brief: casual remarks only use his shorter lines
+  let pool = L.map((x, i) => i); if (pri < 2) { const short = pool.filter(i => L[i][1] <= 4.3); if (short.length) pool = short }
+  let j = pool[M.floor(M.random() * pool.length)]; if (pool.length > 1 && j === denLast[k + '_j']) j = pool[(pool.indexOf(j) + 1) % pool.length]; denLast[k + '_j'] = j;
   const [off, dur] = L[j];
   if (AC && denBuf && AC.state === 'running') {
     if (DEN.src) try { DEN.src.stop() } catch (e) { }
@@ -2305,7 +2352,7 @@ function say(k, force) {
     if (MUSG) { const t = AC.currentTime; MUSG.gain.cancelScheduledValues(t); MUSG.gain.setTargetAtTime(SAVE.set.music * .55 * .45, t, .08); MUSG.gain.setTargetAtTime(SAVE.set.music * .55, t + dur, .4) }
   }
   denBusy = now + dur + .3;
-  const el = $('sub'); el.innerHTML = `<b>D.E.N.N.I.S.</b>${DEN.t[k][j]}`; el.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => el.classList.remove('on'), (dur + .6) * 1000);
+  const el = $('sub'); el.innerHTML = `<b>D.E.N.N.I.S. AI</b>${DEN.t[k][j]}`; el.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => el.classList.remove('on'), (dur + .6) * 1000);
 }
 // chatter and status callouts
 let denIdleT = 90, denLowSh = false, denLowHp = false, killTimes = [];
@@ -2314,9 +2361,9 @@ function denTick(dt) {
   if (P.sh < P.shMax * .2 && !denLowSh && P.hp > P.hpMax * .3) { denLowSh = true; say('shields_low') } if (P.sh > P.shMax * .6) denLowSh = false;
   if (P.hp < P.hpMax * .3 && !denLowHp) { denLowHp = true; say('hull_low') } if (P.hp > P.hpMax * .5) denLowHp = false;
   denIdleT -= dt;
-  if (denIdleT <= 0) { denIdleT = rnd(60, 120); if (GAME.mood === 'combat' ? M.random() < .6 : M.random() < .5) say(GAME.mood === 'combat' ? 'combat' : 'idle') }
+  if (denIdleT <= 0) { denIdleT = rnd(90, 170); if (GAME.mood === 'combat' ? M.random() < .45 : M.random() < .35) say(GAME.mood === 'combat' ? 'combat' : 'idle') }
 }
-function denKill() { const t = performance.now() / 1000; killTimes = killTimes.filter(x => t - x < 14); killTimes.push(t); if (killTimes.length >= 3) { killTimes.length = 0; say('streak', true) } else if (M.random() < .35) say('kill') }
+function denKill() { const t = performance.now() / 1000; killTimes = killTimes.filter(x => t - x < 14); killTimes.push(t); if (killTimes.length >= 3) { killTimes.length = 0; say('streak', true) } else if (M.random() < .18) say('kill') }
 
 
 // ================= game state =================
@@ -2603,7 +2650,7 @@ function updDock(dt) {
     P.m.position.copy(P.pos); P.m.quaternion.copy(P.q);
     // beam stretches from the mouth to the ship
     const lz = P.pos.z - st.st.pos.z, mz = 180; const len = M.max(1, lz - mz);
-    st.beam.scale.set(1, len, 1); st.beam.position.set(0, 80, mz + len / 2); st.beam.material.opacity = .1 + .05 * M.sin(D.t * 9);
+    st.beam.scale.set(1, len, 1); st.beam.position.set(0, 80, mz + len / 2); st.beam.material.uniforms.uT.value = D.t; st.beam.material.uniforms.uA.value = .38 + .06 * M.sin(D.t * 5);
     if (lz < 150) { if (!D.inT) { D.inT = true; sfx('whoosh', .45, .6) } }
     if (lz < 150 && !D.closing) { D.closing = true; $('veil').classList.add('on'); setTimeout(() => { st.beam.visible = false; GAME.dock = null; openStation(st, true); $('veil').classList.remove('on') }, 450) }
   }
@@ -2707,7 +2754,7 @@ function updPlayer(dt) {
   straightT = M.abs(IN.pitch) + M.abs(IN.yaw) < .15 && !IN.fire ? straightT + dt : 0; if (GAME.launchT > 0) GAME.launchT -= dt;
   // throttle
   if (IN.thrUp) P.thr = M.min(1, P.thr + dt * .8); if (IN.thrDn) P.thr = M.max(.15, P.thr - dt * .8);
-  let thr = IN.slow ? .3 : P.thr;
+  let thr = IN.slow ? .1 : P.thr;
   // autopilot
   let pitch = IN.pitch, yaw = IN.yaw;
   if (window.__bot && GAME.tgt) { steer(PLAYER, leadPoint(GAME.tgt), ST); pitch = ST.pitch; yaw = ST.yaw; IN.fire = ST.dot > .97 && ST.dist < 1500; if (ST.dist < 150) { pitch = 1 } }
@@ -2739,6 +2786,30 @@ function updPlayer(dt) {
         const k = (DEV === 'mouse' ? .55 : 1) * (1 - ang / .2) * 2.2, sticky = 1 - .25 * (1 - ang / .2);
         pitch = clamp(pitch * sticky + _v2.y * k * 3, -1, 1); yaw = clamp(yaw * sticky - _v2.x * k * 3, -1, 1);
       }
+    }
+  }
+  // flight assist (subtle): eases off the throttle when something is about to fill the windscreen,
+  // nudges the nose around an obstacle you're about to clip, and stops you overshooting a close target
+  P.assistT = 0;
+  if (SAVE.set.assist !== 0 && !GAME.ap && !GAME.lane && P.cruise !== 2 && !IN.boost) {
+    const fw = fwdOf(P, _v4), look = P.spd * 1.3 + 60; let danger = 0, from = null;
+    for (const o of OBST) {
+      if (!o.r || o.ring || o.gate) continue; _v1.copy(o.pos).sub(P.pos); const along = _v1.dot(fw); if (along < 0 || along > look + o.r) continue;
+      const side = _v1.addScaledVector(fw, -along).length(), clear = o.r + P.r + 18;
+      if (side < clear) { const dgr = (1 - M.max(0, along - o.r) / look) * (1 - side / clear * .5); if (dgr > danger) { danger = dgr; from = o } }
+    }
+    if (danger > 0) {
+      thr = M.min(thr, 1 - .7 * danger); P.assistT = danger;
+      if (M.abs(pitch) + M.abs(yaw) < .6) { // only steer when you aren't already steering hard
+        _v2.copy(P.pos).sub(from.pos); _v2.addScaledVector(fw, -_v2.dot(fw)); if (_v2.lengthSq() < 1) _v2.set(0, 1, 0);
+        _v2.normalize().applyQuaternion(_q1.copy(P.q).invert());
+        pitch = clamp(pitch - _v2.y * .55 * danger, -1, 1); yaw = clamp(yaw + _v2.x * .55 * danger, -1, 1);
+      }
+    }
+    const tg = GAME.tgt;
+    if (tg && tg.alive !== false && !tg.isRock && tg.pos) {
+      _v1.copy(tg.pos).sub(P.pos); const d = _v1.length(), ahead = _v1.dot(fw) / (d || 1);
+      if (d < 260 && ahead > .6) { const tv = tg.spd || (tg.vel ? tg.vel.length() : 0), top = P.def.spd * PACE.spd; thr = M.min(thr, clamp(tv / top + .12 + (d - 120) / 400, .25, 1)); P.assistT = M.max(P.assistT, .3) }
     }
   }
   const saved = P.cruise; if (P.cruise !== 2) P.cruise = 0;
@@ -3410,13 +3481,15 @@ function openPause() {
 function closePause() { GAME.paused = false; show('pause', false) }
 $('bPause').onclick = () => { sfx('click', .5); openPause() };
 function settingsDlg() {
+  if (SAVE.set.assist === undefined) SAVE.set.assist = 1;
   const s = SAVE.set, seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map((o, i) => `<button data-v="${i}" class="${s[k] === i ? 'on' : ''}">${o}</button>`).join('')}</div>`;
   dialog('Settings', `<div class="setrow"><span>Difficulty</span>${seg('diff', ['Easy', 'Normal', 'Hard'])}</div>
   <div class="setrow"><span>Music</span><input type="range" min="0" max="1" step=".05" value="${s.music}" data-r="music"></div>
   <div class="setrow"><span>Effects</span><input type="range" min="0" max="1" step=".05" value="${s.sfx}" data-r="sfx"></div>
   <div class="setrow"><span>Steering Sensitivity</span><input type="range" min=".5" max="1.5" step=".05" value="${s.sens}" data-r="sens"></div>
   <div class="setrow"><span>Pitch</span>${seg('invert', ['Normal', 'Inverted'])}</div>
-  <div class="setrow"><span>Co-Pilot (D.E.N.N.I.S.)</span>${seg('copilot', ['Off', 'On'])}</div>
+  <div class="setrow"><span>Co-Pilot (D.E.N.N.I.S. AI)</span>${seg('copilot', ['Off', 'On'])}</div>
+  <div class="setrow"><span>Flight Assist</span>${seg('assist', ['Off', 'On'])}</div>
   <div class="setrow"><span>Camera</span>${seg('view', ['Chase', 'Cockpit'])}</div>
   <div class="setrow"><span>Auto Fire</span>${seg('auto', ['Off', 'On'])}</div>
   <div class="setrow"><span>Aim Assist</span>${seg('aim', ['Off', 'On'])}</div>
