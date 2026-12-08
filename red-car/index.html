@@ -15,7 +15,7 @@
 <script>
 /* The driver's name is typed in the settings card (tap the title) and kept on this device. */
 function kidName(){try{return (localStorage.getItem('redCarName')||'').trim()}catch(e){return ''}}
-function applyName(){var n=kidName(),b=document.getElementById('credBtn'),h=document.getElementById('hello'),m=document.getElementById('madeFor'),i=document.getElementById('kidName');var title=n?n+"'s Red Car":'My Red Car';if(b){b.textContent=title;b.setAttribute('aria-label',title+', show settings and credits')}if(h)h.textContent=n?'Hi '+n+'!':'Hi there!';if(m)m.textContent=n?'Made for '+n+' with love.':'Made with love.';if(i&&document.activeElement!==i)i.value=n}
+function applyName(){var n=kidName(),b=document.getElementById('menuTitle'),h=document.getElementById('hello'),m=document.getElementById('madeFor'),i=document.getElementById('kidName');var title=n?n+"'s Red Car":'My Red Car';if(b){b.textContent=title}if(h)h.textContent=n?'Hi '+n+'!':'Hi there!';if(m)m.textContent=n?'Made for '+n+' with love.':'Made with love.';if(i&&document.activeElement!==i)i.value=n}
 document.addEventListener('DOMContentLoaded',function(){applyName();var i=document.getElementById('kidName');if(!i)return;i.addEventListener('input',function(){try{localStorage.setItem('redCarName',i.value.replace(/[<>]/g,'').slice(0,16))}catch(e){}applyName()});['keydown','keyup'].forEach(function(ev){i.addEventListener(ev,function(e){e.stopPropagation()})})});
 </script>
 <link rel="stylesheet" href="fonts/fonts.css">
@@ -88,12 +88,18 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .top{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 26px 0 26px;pointer-events:none}
 .top>*{pointer-events:auto}
 .h1btn{border:0;background:none;padding:0;font:inherit;color:inherit;text-shadow:inherit;cursor:pointer}
-#credits{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(6,10,20,.6)}
+#credits{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:rgba(6,10,20,.62)}
 #credits.show{display:flex}
-#credits .card{max-width:min(560px,90%);max-height:85%;overflow:auto;background:#fff;color:#17324d;border-radius:20px;padding:20px 24px;font:500 15px/1.45 "Baloo 2",system-ui,sans-serif}
-#credits h2{margin:0 0 8px;font-size:22px}.nmRow{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-weight:800}.nmRow input{flex:1;min-width:0;min-height:44px;padding:0 12px;border-radius:12px;border:2px solid #c9d3de;font:inherit;font-size:17px;color:#17324d}#credits a{color:#1b6fb8}
-#credits button{margin-top:12px;min-height:44px;padding:0 20px;border:0;border-radius:12px;background:#17324d;color:#fff;font-weight:800}
-.top h1{margin:0 auto 0 0;padding-left:max(4%,40px);font-size:clamp(16px,2.4vw,24px);font-weight:800;line-height:1.05;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+#credits .card{width:min(520px,90%);max-height:88%;overflow:auto;background:linear-gradient(#fff,#f1f6fb);color:#17324d;border-radius:26px;padding:22px 24px 18px;font:500 15px/1.45 "Baloo 2",system-ui,sans-serif;box-shadow:0 10px 0 rgba(0,0,0,.18);text-align:center}
+#credits .mTitle{margin:0 0 14px;font-size:clamp(26px,4.4vw,36px);font-weight:800;line-height:1.05;color:#c81d25}
+#credits .mBig{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;margin:0 0 10px;border:0;border-radius:18px;font:800 clamp(20px,3vw,26px)/1 "Baloo 2",system-ui,sans-serif;color:#fff;background:#d7262e;box-shadow:0 5px 0 #8f141a;cursor:pointer}
+#credits .mBig.alt{background:#1b6fb8;box-shadow:0 5px 0 #0f4373}
+#credits .mBig.soft{background:#e6edf4;color:#17324d;box-shadow:0 5px 0 #b9c6d3}
+#credits .mBig:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
+#credits .mBig svg{width:28px;height:28px}
+#credits h2{margin:6px 0 8px;font-size:20px}.nmRow{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-weight:800;text-align:left}.nmRow input{flex:1;min-width:0;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid #c9d3de;font:inherit;font-size:18px;color:#17324d}#credits a{color:#1b6fb8}
+#credits details{margin-top:10px;text-align:left}#credits summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:center;color:#5a6b7c}
+#menuBtn{margin-right:auto;margin-left:max(4%,40px);padding:4px 16px 4px 12px}#menuBtn svg{width:24px;height:24px}
 .chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);color:#17324d;border:0;border-radius:999px;padding:4px 14px 4px 8px;min-height:44px;font-size:clamp(20px,3.6vw,28px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .chip svg{width:28px;height:28px}
 .chip.q{font-size:16px;padding:4px 14px}
@@ -116,17 +122,19 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .chip.pop{animation:pop .35s cubic-bezier(.34,1.3,.64,1)}
 @keyframes pop{40%{transform:scale(1.28)}}
 </style>
-<div id="credits" role="dialog" aria-label="Credits"><div class="card">
-  <h2>Driver</h2>
-    <label class="nmRow">Name<input id="kidName" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Type a name"></label>
-    <h2>Credits</h2>
+<div id="credits" role="dialog" aria-modal="true" aria-label="Game menu"><div class="card">
+  <h2 class="mTitle" id="menuTitle">My Red Car</h2>
+  <button id="credClose" class="mBig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Keep Driving</button>
+  <button id="mGo" class="mBig alt"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V3"/><path d="M12 5h7l2 2.5-2 2.5h-7z"/></svg>Go Somewhere</button>
+  <button id="mSnd" class="mBig soft">Sound: On</button>
+  <label class="nmRow">Driver<input id="kidName" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Type a name"></label>
+  <details><summary>Credits</summary>
   <p><b>Music on the radio</b> by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licensed under Creative Commons: By Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a>). Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime, Monkeys Spinning Monkeys, Fluffing a Duck, Pixel Peeker Polka (faster), Merry Go, Carefree, Laid Back Guitars, Wallpaper, Gymnopedie No 1, Divertissement, Meditation Impromptu 01, 02 and 03, Calmant, Avec Soin, Dreams Become Real, Jingle Bells (two versions), Jingle Bells (Calm), We Wish you a Merry Christmas, Deck the Halls A and B, Oh, Christmas Tree, Nouvelle Noel, Silent Night, Winter Chimes and Winter Reflections. Changed for this game: converted to mono and volume-levelled.</p>
   <p><b>Sound effects</b> from SoundWeaver (MIT licence).</p>
   <p><b>Art</b> for the things to collect and the roadside made with SpriteCook.</p>
-  <p id="madeFor">Made with love.</p>
-  <button id="credClose">Close</button></div></div>
+  <p id="madeFor">Made with love.</p></details></div></div>
 <header class="top">
-  <h1><button id="credBtn" class="h1btn" aria-label="My Red Car, show settings and credits">My Red Car</button></h1>
+  <button class="chip q" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
   <div class="grp gr">
   <div class="pill">
   <button class="chip sq" id="stopsBtn" aria-label="Where should we go? Home, School, Park or Restaurant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3"/><path d="M12 5h7l2 2.5-2 2.5h-7z"/><path d="M12 12H5l-2 2.5L5 17h7"/></svg></button>
@@ -151,6 +159,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 #app.ambOff .radio.on{color:#f4f6f8;border-color:#e8ecf0;box-shadow:0 0 12px rgba(255,255,255,.35);text-shadow:0 0 6px rgba(255,255,255,.45)}
 #app.ambOff .vbar i.on{background:#f4f6f8;box-shadow:0 0 6px rgba(255,255,255,.4)}
 .steer{position:absolute;bottom:14px;width:clamp(70px,12vw,112px);aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(18,22,28,.45);color:#fff;display:flex;align-items:center;justify-content:center;transition:transform .12s cubic-bezier(.23,1,.32,1),box-shadow .15s ease,border-color .15s ease}
+#sideWin{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;transition:opacity .25s linear}#sideWin svg{width:100%;height:100%;display:block}
 #mirrorBtn{position:absolute;z-index:2;border:0;background:transparent;border-radius:18px;padding:0}
 #mirrorBtn:focus-visible{outline:4px solid #ffcf3f}
 .steer:active{transform:scale(.95);box-shadow:0 0 22px 6px var(--amb);border-color:var(--amb)}
@@ -162,6 +171,11 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
   <svg id="cowl" aria-hidden="true"></svg>
   <canvas id="cv" aria-label="View out the front window of the red car. Touch left or right to steer."></canvas>
   <button id="mirrorBtn" aria-label="Rear-view mirror: tap to see yourself"></button>
+  <div id="sideWin" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><defs><linearGradient id="swG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2f36"/><stop offset="1" stop-color="#1a1d22"/></linearGradient></defs>
+    <path fill="url(#swG)" fill-rule="evenodd" d="M-2 -2H102V62H-2Z M15 4.5H96.5V44H5.5L8 17Q10 5.5 15 4.5Z"/>
+    <path d="M15 4.5H96.5V44H5.5L8 17Q10 5.5 15 4.5Z" fill="none" stroke="#3d434b" stroke-width=".6"/>
+    <path d="M-2 47H102" stroke="#3b4048" stroke-width="1.4"/><path d="M30 53H80" stroke="#0f1114" stroke-width="2.4" stroke-linecap="round"/>
+    <ellipse cx="11" cy="40.5" rx="6" ry="4.2" fill="#24272c"/><ellipse cx="11" cy="40.5" rx="4.8" ry="3.1" fill="#9fc4de"/></svg></div>
 </main>
 
 <style>
@@ -781,7 +795,9 @@ function sleepDash(){
   for(let i=FUEL;i>0;i--)later(()=>fuel(i-1),(FUEL-i)*50);
 }
 let blinkT=null,haz=null;
-function signal(id){if(haz||engine==='off')return;clearInterval(blinkT);setL('turnL',false);setL('turnR',false);let n=0;const step=()=>{const on=n%2===0;setL(id,on);on?tick():tock();if(++n>=6){clearInterval(blinkT);setL(id,false);}};step();blinkT=setInterval(step,420);}
+function signal(id){if(haz||engine==='off')return;held=null;clearInterval(blinkT);setL('turnL',false);setL('turnR',false);let n=0;const step=()=>{const on=n%2===0;setL(id,on);on?tick():tock();if(++n>=6){clearInterval(blinkT);setL(id,false);}};step();blinkT=setInterval(step,420);}
+let held=null;function sigHold(id){if(id===held)return;held=id;clearInterval(blinkT);setL('turnL',false);setL('turnR',false);if(!id||haz||engine==='off'){held=null;return;}let n=0;const step=()=>{const on=n++%2===0;setL(id,on);on?tick():tock();};step();blinkT=setInterval(step,420);}window.__sigHold=sigHold;
+setInterval(()=>{try{const T=window.TURN,D=window.DEST;let want=null;if(T&&(T.state==='turning'||(T.state==='pending'&&T.distToTurn<90)))want=T.dir<0?'turnL':'turnR';else if(D&&D.dz!=null&&!D.active&&-D.dz>0&&-D.dz<70)want='turnR';if(haz)held=null;else{if(engine==='off')want=null;if(want!==held&&(want||held))sigHold(want);}const sw=document.getElementById('sideWin');if(sw){const o=String(Math.round((window.__look||0)*20)/20);if(sw.style.opacity!==o)sw.style.opacity=o;}}catch(e){}},100);
 function startHaz(){audio();clearInterval(blinkT);let on=false;const step=()=>{on=!on;setL('turnL',on);setL('turnR',on);$('haz').classList.toggle('blink',on);on?tick():tock();};step();haz=setInterval(step,450);}
 function stopHaz(){if(!haz)return;clearInterval(haz);haz=null;setL('turnL',false);setL('turnR',false);$('haz').classList.remove('blink');}
 $('haz').addEventListener('click',()=>{audio();sfx(haz?'toggle-switch-off':'toggle-switch-on');haz?stopHaz():startHaz();});
@@ -1140,7 +1156,7 @@ function init3D(){
       anim=(t,a)=>{const sp=a<0?0.8:5;brushes.forEach((b,i)=>b.rotation.y=t*sp*(i?-1:1));
         bub.forEach((b,i)=>{b.m.visible=a>=0;if(a<0)return;const q=((t*0.25+b.p)%1);b.m.position.set(1+(i%5)*1.6+Math.sin(q*6+i)*0.4,0.5+q*6,-6.3+Math.sin(i*2.1)*1.6);b.m.scale.setScalar(0.12+q*0.35);});};}
     return{g,anim};}
-  function placeDest(c){const d=makeDest(DEST.kind);d.g.position.set(10.5,0,-10);c.grp.add(d.g);DEST.grp=d.g;DEST.anim=d.anim;DEST.chunk=c;}
+  function placeDest(c){const d=makeDest(DEST.kind);const px=DEST.kind==='school'?14.5:10.5;DEST.px=px;d.g.position.set(px,0,-10);c.grp.add(d.g);DEST.grp=d.g;DEST.anim=d.anim;DEST.chunk=c;}
   function clearDest(){if(DEST.grp&&DEST.grp.parent)DEST.grp.parent.remove(DEST.grp);Object.assign(DEST,{kind:null,key:null,grp:null,active:false,t0:0,dz:null,main:false,anim:null,chunk:null});}
   function updateDest(){if(!DEST.grp){DEST.dz=null;return;}
     if(DEST.chunk&&!DEST.chunk.grp.parent){clearDest();return;}
@@ -1229,7 +1245,7 @@ function init3D(){
     const N=night,on=engine!=='off';
     if(modeK!==(N?'n':'d')){modeK=N?'n':'d';setMode(N);skyK='';}
     const sk=W+'x'+H+modeK+season+(ready('moon')?'m':'');if(skyK!==sk){skyK=sk;paintSky(N);}
-    cam.position.x=carX*LW;{const lt=DEST.look&&DEST.dz!=null?-Math.atan2(15.5-cam.position.x,Math.max(6,-DEST.dz))*0.8:0;cam.rotation.y+=(lt-cam.rotation.y)*0.035;if(Math.abs(cam.rotation.y)<1e-4)cam.rotation.y=0;}cam.updateMatrixWorld();
+    cam.position.x=carX*LW;{const lt=DEST.look&&DEST.dz!=null?-Math.atan2((DEST.px||10.5)+5-cam.position.x,Math.max(1.5,-DEST.dz)):0;cam.rotation.y+=(lt-cam.rotation.y)*0.04;window.__look=Math.min(1,Math.abs(cam.rotation.y)/1.1);if(Math.abs(cam.rotation.y)<1e-4)cam.rotation.y=0;}cam.updateMatrixWorld();
     roadTex.offset.y=((dist*U/9)%1+1)%1;
     const hl=on&&isL('head'),hi=isL('high'),lead=carVel*0.5;
     heads.forEach((L,i)=>{const s=i?1:-1;L.intensity=hl?(N?(hi?3.4:2.8):0.5):0;L.distance=hi?75:42;L.angle=hi?0.36:0.44;L.position.x=carX*LW+s*0.8;L.target.position.set(carX*LW+s*0.6+lead,0,hi?-45:-24);L.target.updateMatrixWorld();});
@@ -1565,7 +1581,7 @@ function toggleEngine(){
 startBtn.addEventListener('click',toggleEngine);
 function setVol(d){audio();vol=Math.min(5,Math.max(0,vol+d));try{localStorage.setItem('nickyCarVol',vol)}catch(e){}showVol();if(musicGain&&station>=0&&engine!=='off')fadeTo(lvl(synthMode?0.2:0.38));sfx('select-item',0.25+vol*0.05);}
 $('volUp').addEventListener('click',()=>setVol(1));$('volDn').addEventListener('click',()=>setVol(-1));showVol();
-$('credBtn').addEventListener('click',()=>{audio();sfx('popover-pop');$('credits').classList.add('show');});$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));
+const mSndTxt=()=>{$('mSnd').textContent='Sound: '+(soundOn?'On':'Off')};$('menuBtn').addEventListener('click',()=>{audio();sfx('popover-pop');mSndTxt();$('credits').classList.add('show');});$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));$('mSnd').addEventListener('click',()=>{$('snd').click();mSndTxt();});$('mGo').addEventListener('click',()=>{$('credits').classList.remove('show');$('stopsBtn').click();});$('credits').addEventListener('click',e=>{if(e.target.id==='credits')$('credits').classList.remove('show')});
 $('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();const L=stList(),i=L.indexOf(station);sfx('select-item',0.22);tuneTo(i<0?L[0]:i+1>=L.length?-1:L[i+1]);});
 showRadio();
 let peekT=null;
@@ -1602,7 +1618,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
   let raf=0,timers=[];const later2=(f,ms)=>timers.push(setTimeout(f,ms));
   function park(){try{if(engine==='on'&&gear!=='P')setGear('P')}catch(e){}}
   function closeLayer(){cancelAnimationFrame(raf);timers.forEach(clearTimeout);timers=[];layer.className='';layer.innerHTML='';try{setL('tire',false)}catch(e){}}
-  function driveOn(){if(window.DEST)DEST.look=false;closeLayer();layer.style.background='';stopParty();try{window.gpsClear&&gpsClear()}catch(e){}try{if(engine==='on')setGear('D');else nudge();}catch(e){}}
+  function driveOn(){if(window.DEST)window.DEST.look=false;try{if(engine==='off')$('start').click();}catch(e){}closeLayer();layer.style.background='';stopParty();try{window.gpsClear&&gpsClear()}catch(e){}try{if(engine==='on')setGear('D');else setTimeout(()=>{try{if(engine==='on')setGear('D')}catch(e){}},1600);}catch(e){}}
   function bar(html){return `<div class="sBar">${html}</div>`}
   const done=`<button class="sBtn go" data-s="drive">🚗 Drive On</button><button class="sBtn" data-s="menu">More Stops</button>`;
   layer.addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;hap('LIGHT');if(b.dataset.s==='drive')driveOn();if(b.dataset.s==='menu'){closeLayer();openSheet('stops');}if(b.dataset.s==='close')closeLayer();});
@@ -1639,7 +1655,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
       later2(()=>{phase='scrub';msg('Scrub, scrub');layer.classList.add('scrub');},7500);
       later2(()=>{phase='rinse2';msg('Rinse again');layer.classList.remove('scrub');},12500);
       later2(()=>{phase='dry';msg('Blow dry');},15500);
-      later2(()=>{phase='shine';msg((nm()?nm()+', the car is ':'The car is ')+'sparkly clean!');snd('achievement',0.35);later2(()=>snd('notification-gentle-bell',0.35),500);hap('MEDIUM');layer.querySelector('.sBar').innerHTML=done;},17500);};
+      later2(()=>{phase='shine';msg((nm()?nm()+', the car is ':'The car is ')+'sparkly clean!');snd('achievement',0.35);later2(()=>snd('notification-gentle-bell',0.35),500);hap('MEDIUM');later2(()=>driveOn(),5000);},17500);};
     let wl=0;function tick(now){const {x,W,H}=F,wdt=wl?Math.min(0.05,(now-wl)/1000):1/60;wl=now;x.clearRect(0,0,W,H);
       if(phase==='rinse'||phase==='rinse2'){for(let i=0;i<4;i++)drops.push({x:Math.random()*W,y:-10,v:220+Math.random()*160,l:10+Math.random()*12});}
       if(phase==='soap'&&Math.random()<0.35)foam.push({x:Math.random()*W,y:Math.random()*H*0.8,r:12+Math.random()*20,a:0});
@@ -1745,7 +1761,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
     if(k==='park')later2(()=>{for(let i=0;i<5;i++)fx.push({ty:'balloon',x:W*0.66+(i-2)*s*0.12,y:gy+20+i*14,vy:-55-i*6,t:0,c:['#ff5a7a','#36a3ff','#ffd23b','#7ad66a','#b45cff'][i],ph:i});},1400);
     if(k==='home'){later2(()=>snd('select-item',0.3),600);later2(()=>{for(let i=0;i<8;i++)fx.push({ty:'heart',x:W*0.66+(Math.random()-.5)*W*0.15,y:H*0.62,vy:-50-Math.random()*40,t:-i*0.2,c:['#ff5a7a','#ff8fb0','#ffb3c8'][i%3]});},1600);}
     if(k==='restaurant')[600,1600,2050,2500].forEach((ms,i)=>later2(()=>snd(i?'pop-bubble~n'+(i-1):'select-item',0.32),ms));
-    later2(()=>{msg(D.bye);snd('achievement',0.3);hap('MEDIUM');layer.insertAdjacentHTML('beforeend',bar(done));},D.dur*1000);
+    later2(()=>{msg(D.bye);snd('achievement',0.3);hap('MEDIUM');},3800);later2(()=>driveOn(),5600);
     function tick(now){T=(now-t0)/1000;dt=Math.min(0.05,Math.max(0,(now-lt)/1000));lt=now;x.clearRect(0,0,W,H);const up=ease(T/0.7),oy=(1-up)*s*0.9;x.save();x.translate(0,oy);
       if(k==='__h'){const w=s,h=s*0.62,bx=cx-w/2,by=gy-h;
         x.fillStyle='rgba(0,0,0,.18)';x.beginPath();x.ellipse(cx,gy+4,w*0.62,14,0,0,7);x.fill();
@@ -1852,7 +1868,7 @@ window.ROAD={bend:0,target:0};
     if(tr.state==='turning')tr.lastDir=tr.dir*Math.PI/2;
     if(st&&(!route||route.t!==st))plan(st);
     if(!st&&route){route=null;window.__tripDrive=false;map.classList.remove('trip');}
-    if(route){const trav=Math.max(0,(((window.CAR?CAR.dist:0))-route.d0)*4),D=window.DEST||{},lead=Math.max(1.5,Math.abs(sp)*4/1.4)+21;let p;
+    if(route){const trav=Math.max(0,(((window.CAR?CAR.dist:0))-route.d0)*4),D=window.DEST||{},lead=Math.max(1.5,Math.abs(sp)*4/1.4)+1.5;let p;
       if(D.dz!=null){const rem=Math.max(0,-D.dz-lead);p=rem<=0?1:Math.min(0.99,trav/(trav+rem));}else p=Math.min(0.95,trav/route.total);st.p=p;
       if(tr.state!=='none')banner(tr);else{$('gAr').textContent='🏁';$('gDist').textContent=Math.max(5,Math.round((1-p)*route.total*M2U/5)*5)+' m';$('gTxt').textContent='Almost there!';}
       $('gEtaBar').style.width=(p*100).toFixed(1)+'%';map.classList.add('trip');}
