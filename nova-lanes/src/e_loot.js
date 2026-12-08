@@ -27,7 +27,7 @@ const MOD_TXT = { gun: 'damage', shd: 'shields', hull: 'hull', eng: 'speed', mis
 if (!SAVE.cargo) SAVE.cargo = {}; if (!SAVE.mods) SAVE.mods = {};
 const modPct = k => SAVE.mods[k] ? SAVE.mods[k].pct / 100 : 0;
 const cargoUsed = () => Object.values(SAVE.cargo).reduce((a, b) => a + b, 0);
-const cargoCap = () => SHIP_CARGO[SAVE.ship] || 20;
+const cargoCap = () => (SHIP_CARGO[SAVE.ship] || 20) + 10 * (SAVE.upg.cargo || 0); // each Cargo Hold level adds 10 slots
 
 // ----- pods -----
 const PODS = [];

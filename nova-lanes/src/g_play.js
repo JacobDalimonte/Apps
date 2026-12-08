@@ -64,6 +64,8 @@ function updPlayer(dt) {
   // auto fire: guns open up whenever the target sits in your sights
   P.autoF = false;
   if (SAVE.set.auto && GAME.tgt && !IN.fire) { const lp = leadPoint(GAME.tgt); _v1.copy(lp).sub(P.pos); const d = _v1.length(); if (d < 1450 && fwdOf(P, _v4).dot(_v1.divideScalar(d)) > M.cos(.11)) { IN.fire = true; P.autoF = true } }
+  // auto-fire also chews through asteroids sitting in the crosshair (never while cruising, in a lane or on autopilot)
+  if (SAVE.set.auto && !IN.fire && !P.cruise && !GAME.lane && !GAME.ap && (CUR.fields.length || CHUNKS.length) && rockInSights(P, 900)) { IN.fire = true; P.autoF = true }
   // guns
   fireCd -= dt;
   if (IN.fire && fireCd <= 0 && !GAME.dock) {
@@ -111,6 +113,15 @@ function useRepair() {
   if (SAVE.nano > 0 && P.hp < P.hpMax * .85) { SAVE.nano--; P.hp = M.min(P.hpMax, P.hp + P.hpMax * .5); say('repair'); banner('Nanobots', 'Hull repaired'); save() }
   else if (SAVE.bat > 0 && P.sh < P.shMax * .7) { SAVE.bat--; P.sh = P.shMax; sfx('shield', .7, .7); banner('Shield Battery', 'Shields restored'); save() }
   else sfx('click', .4);
+}
+function rockInSights(P, range) {
+  const fw = fwdOf(P, _v4);
+  for (const o of OBST) {
+    const rk = o.rock; if (!rk || rk.gone) continue;
+    _v1.copy(o.pos).sub(P.pos); const along = _v1.dot(fw); if (along < 0 || along > range + rk.s) continue;
+    const off2 = _v1.lengthSq() - along * along, rr = rk.s * .8 + 4; if (off2 < rr * rr) return true;
+  }
+  return false;
 }
 function leadPoint(t) {
   const tp = t.pos || t.wpos, tv = t.vel || _v3.set(0, 0, 0), d = tp.distanceTo(PLAYER.pos), tof = d / (BOLT_V + PLAYER.spd);
@@ -226,17 +237,19 @@ function edgeArrow(x, y, behind, col, label, sz = 1, al = 1) {
   const pad = 40 + 6 * sz, a = M.atan2(dy, dx), mx = W / 2 - pad, my = H / 2 - pad - H * .04;
   const ex = cx + M.cos(a) * mx * .94, ey = cy + M.sin(a) * my * .9;
   oc.globalAlpha = al; oc.save(); oc.translate(ex, ey); oc.rotate(a); oc.scale(sz, sz); oc.fillStyle = col; oc.beginPath(); oc.moveTo(14, 0); oc.lineTo(-6, -9); oc.lineTo(-2, 0); oc.lineTo(-6, 9); oc.closePath(); oc.fill(); oc.strokeStyle = '#000a'; oc.lineWidth = 1.2 / sz; oc.stroke(); oc.restore();
-  if (label) { oc.fillStyle = col; oc.font = '600 12px Barlow'; oc.textAlign = 'center'; const lx = ex - M.cos(a) * (22 + 8 * sz), ly = ey - M.sin(a) * (22 + 8 * sz) + 4; if (labFree(label, lx, ly)) { oc.strokeStyle = '#000b'; oc.lineWidth = 3; oc.strokeText(label, lx, ly); oc.fillText(label, lx, ly) } }
+  if (label) { oc.fillStyle = col; oc.font = '600 13px Barlow'; oc.textAlign = 'center'; const lx = ex - M.cos(a) * (22 + 8 * sz), ly = ey - M.sin(a) * (22 + 8 * sz) + 4; if (labFree(label, lx, ly)) { oc.shadowColor = '#000d'; oc.shadowBlur = 4; oc.fillText(label, lx, ly); oc.shadowColor = 'transparent'; oc.shadowBlur = 0 } }
   oc.globalAlpha = 1; return a;
 }
 const arrowAngs = [], LABS = [];
 function labFree(txt, x, y) { const w = txt.length * 3.4 + 4; for (const [a, b, c] of LABS) if (M.abs(a - x) < w + c && M.abs(b - y) < 14) return false; LABS.push([x, y, w]); return true }
 function arrowFree(x, y, behind, min) { const a = M.atan2((behind && M.abs(x - W / 2) + M.abs(y - H / 2) < 1) ? 1 : y - H / 2, x - W / 2); for (const b of arrowAngs) { let d = M.abs(a - b); if (d > M.PI) d = TAU - d; if (d < min) return false } arrowAngs.push(a); return true }
-function tagText(txt, x, y, col, al = 1) { if (!labFree(txt, x, y)) return; oc.globalAlpha = al; oc.strokeStyle = '#000b'; oc.lineWidth = 3; oc.strokeText(txt, x, y); oc.fillStyle = col; oc.fillText(txt, x, y); oc.globalAlpha = 1 }
+function tagText(txt, x, y, col, al = 1) { if (!labFree(txt, x, y)) return; oc.globalAlpha = al; oc.shadowColor = '#000d'; oc.shadowBlur = 4; oc.shadowOffsetY = 1; oc.fillStyle = col; oc.fillText(txt, x, y); oc.shadowColor = 'transparent'; oc.shadowBlur = 0; oc.shadowOffsetY = 0; oc.globalAlpha = 1 }
+// labels only show for things near the crosshair (or close by), so the screen stays clear
+const inFocus = (x, y) => M.hypot(x - W / 2, y - H / 2) < M.min(W, H) * .2;
 function podLabel(o) { return o.kind === 'cash' ? `${o.data.v} cr` : o.kind === 'mod' ? o.data.name : COM[o.data.k].n }
 // points of interest, loot and rocks worth shooting
 function drawMarks(P) {
-  oc.font = '600 12px Barlow'; oc.textAlign = 'center';
+  oc.font = '600 13px Barlow'; oc.textAlign = 'center';
   const wp = GAME.wp && GAME.wp.sys === CUR.id ? GAME.wp.pos : null;
   // stations, gates, lane entries, fields
   const pois = [];
@@ -251,8 +264,8 @@ function drawMarks(P) {
     if (on) {
       oc.strokeStyle = col; oc.globalAlpha = .7; oc.lineWidth = 1.4;
       if (kind === 'st') { oc.strokeRect(x - 6, y - 6, 12, 12) } else if (kind === 'gate') { oc.beginPath(); oc.arc(x, y, 7, 0, TAU); oc.stroke() } else if (kind === 'lane') { oc.beginPath(); oc.moveTo(x - 7, y + 4); oc.lineTo(x, y - 5); oc.lineTo(x + 7, y + 4); oc.stroke() } else { oc.setLineDash([3, 3]); oc.beginPath(); oc.arc(x, y, 9, 0, TAU); oc.stroke(); oc.setLineDash([]) }
-      if (kind !== 'lane' || (nearLane && pos === nearLane[0]) || d < 4000) tagText(`${name} · ${fmtD(d)}`, x, y - 12, col, .75);
-    } else if ((kind === 'st' || kind === 'gate' || (kind === 'lane' && nearLane && pos === nearLane[0])) && d < 9000 && arrowFree(x, y, bh, .14)) edgeArrow(x, y, bh, col, kind === 'lane' ? 'Lane' : name.replace(' Jump Gate', ' Gate'), .6, .65);
+      if (inFocus(x, y) || (kind === 'st' && d < 2500)) tagText(`${name} · ${fmtD(d)}`, x, y - 12, col, .85);
+    } else if ((kind === 'st' || kind === 'gate' || (kind === 'lane' && nearLane && pos === nearLane[0])) && d < 9000 && arrowFree(x, y, bh, .14)) edgeArrow(x, y, bh, col, null, .55, .55);
   }
   // salvage and loot pods
   let nearPod = null, np = 1e9, nearC = null, nc = 1e9; const labs = [];
@@ -263,11 +276,11 @@ function drawMarks(P) {
     if (on) {
       const r = o.kind === 'mod' ? 8 : 6; oc.strokeStyle = col; oc.lineWidth = 1.8; oc.globalAlpha = .95;
       oc.beginPath(); oc.moveTo(x, y - r); oc.lineTo(x + r, y); oc.lineTo(x, y + r); oc.lineTo(x - r, y); oc.closePath(); oc.stroke(); oc.globalAlpha = 1;
-      if ((d < 900 || o.kind === 'mod' || o.cache) && !labs.some(([a, b]) => M.abs(a - x) < 70 && M.abs(b - y) < 16) && labs.push([x, y])) tagText(d < 500 ? podLabel(o) : `${o.cache ? 'Salvage' : o.kind === 'mod' ? podLabel(o) : 'Loot'} · ${fmtD(d)}`, x, y - r - 6, col, .9);
+      if ((d < 350 || inFocus(x, y)) && !labs.some(([a, b]) => M.abs(a - x) < 70 && M.abs(b - y) < 16) && labs.push([x, y])) tagText(d < 500 ? podLabel(o) : `${o.cache ? 'Salvage' : o.kind === 'mod' ? podLabel(o) : 'Loot'} · ${fmtD(d)}`, x, y - r - 6, col, .9);
     } else if (o.cache) { if (d < nc && d < 4500) { nc = d; nearC = [x, y, bh] } } else if (d < np) { np = d; nearPod = [x, y, bh, col, o] }
   }
-  if (nearC && !nearPod && arrowFree(nearC[0], nearC[1], nearC[2], .12)) edgeArrow(nearC[0], nearC[1], nearC[2], '#9ff2c0', 'Salvage ' + fmtD(nc), .6, .75);
-  if (nearPod && arrowFree(nearPod[0], nearPod[1], nearPod[2], .12)) edgeArrow(nearPod[0], nearPod[1], nearPod[2], nearPod[3], 'Loot ' + fmtD(np), .7);
+  if (nearC && !nearPod && arrowFree(nearC[0], nearC[1], nearC[2], .12)) edgeArrow(nearC[0], nearC[1], nearC[2], '#9ff2c0', null, .55, .65);
+  if (nearPod && arrowFree(nearPod[0], nearPod[1], nearPod[2], .12)) edgeArrow(nearPod[0], nearPod[1], nearPod[2], nearPod[3], null, .6);
   // ore-rich, volatile and broken rocks nearby
   if (CUR.fields.length || CHUNKS.length) {
     const check = rk => {
@@ -276,7 +289,7 @@ function drawMarks(P) {
       const col = rk.vol ? '#ff8a3a' : `rgb(${rk.richC.map(v => M.min(255, v * 255 + 60) | 0)})`, r = clamp(2400 / d * rk.s * .5, 10, 46);
       oc.strokeStyle = col; oc.lineWidth = 1.5; oc.globalAlpha = .8; oc.setLineDash(rk.vol ? [] : [4, 4]);
       oc.beginPath(); oc.arc(x, y, r, 0, TAU); oc.stroke(); oc.setLineDash([]); oc.globalAlpha = 1;
-      if (d < 800) tagText(rk.vol ? 'VOLATILE' : 'ORE', x, y - r - 5, col, .9);
+      if (d < 800 && inFocus(x, y)) tagText(rk.vol ? 'Volatile' : 'Ore', x, y - r - 5, col, .9);
     };
     for (const F of CUR.fields) { if (F.f.pos.distanceTo(P.pos) > F.f.r + 1500) continue; for (const rk of F.rocks) check(rk) }
     for (const rk of CHUNKS) check(rk);

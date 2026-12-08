@@ -115,22 +115,36 @@ function buildStation(st) {
   // antenna mast and lights
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(4, 6, 160, 8), MAT.hullDark); mast.position.y = 240; g.add(mast);
   const bl = new THREE.Mesh(new THREE.SphereGeometry(6, 8, 6), MAT.glowR); bl.position.y = 322; g.add(bl);
-  // docking bay: a glowing mouth on the +Z side of the hub
-  const bay = new THREE.Group(); bay.position.set(0, 0, 70);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(90, 50, 30), MAT.hullDark); bay.add(frame);
-  const mouth = new THREE.Mesh(new THREE.PlaneGeometry(70, 32), MAT.glowA); mouth.position.z = 15.5; bay.add(mouth);
-  for (let i = 0; i < 6; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(4, 4, 4), MAT.glowC); l.position.set(i % 2 ? 50 : -50, 0, 40 + M.floor(i / 2) * 70); bay.add(l) }
+  // docking port: an open tunnel raised above the ring on the +Z side, lit like a runway
+  const PY = 80, bay = new THREE.Group(); bay.position.set(0, PY, 0);
+  const TL = 130, T0 = 50, OW = 60, OH = 28, WT = 8;
+  for (const [w, h, x, y] of [[OW + WT * 2, WT, 0, OH / 2 + WT / 2], [OW + WT * 2, WT, 0, -OH / 2 - WT / 2], [WT, OH, -OW / 2 - WT / 2, 0], [WT, OH, OW / 2 + WT / 2, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, TL), MAT.hullDark); m.position.set(x, y, T0 + TL / 2); bay.add(m) }
+  // the mouth: a lit frame, amber chevrons and a warm glow at the far end
+  const mz = T0 + TL;
+  const frameM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0x47d7ff).multiplyScalar(1.2), toneMapped: false });
+  for (const [w, h, x, y] of [[OW, .8, 0, OH / 2], [OW, .8, 0, -OH / 2], [.8, OH, -OW / 2, 0], [.8, OH, OW / 2, 0]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .8), frameM); m.position.set(x, y, mz + .5); bay.add(m) }
+  const endGlow = new THREE.Mesh(new THREE.PlaneGeometry(OW, OH), MAT.glowA); endGlow.position.z = T0 + 2; bay.add(endGlow);
+  const chase = [];
+  for (let z = T0 + 10; z < mz; z += 12) for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.8, 3, 5), MAT.glowA.clone()); l.position.set(sx * (OW / 2 - .6), -OH / 2 + 3, z); bay.add(l); chase.push(l) }
+  // runway beacons leading out from the mouth
+  const runway = [];
+  for (let i = 0; i < 8; i++) for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.SphereGeometry(2.2, 8, 6), MAT.glowC.clone()); b.position.set(sx * (OW / 2 + 10), -OH / 2, mz + 30 + i * 52); bay.add(b); runway.push({ m: b, i }) }
+  // tractor beam (shown while docking)
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(6, 16, 1, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: .14, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
+  beam.rotation.x = M.PI / 2; beam.visible = false; beam.frustumCulled = false; g.add(beam);
+  // a strut ties the tunnel to the ring below
+  const strut = new THREE.Mesh(new THREE.BoxGeometry(14, PY - 20, 14), MAT.hullDark); strut.position.set(0, PY / 2 - 5, mz - 20); g.add(strut);
   g.add(bay);
   WORLD.add(g);
-  OBST.push({ pos: st.pos.clone(), r: 150, obj: g }, { pos: st.pos.clone(), r: 330, obj: g, ring: true });
+  OBST.push({ pos: st.pos.clone(), r: 150, obj: g }, { pos: st.pos.clone(), r: 330, obj: g, ring: true }, { pos: st.pos.clone().add(V3(-40, 80, 115)), r: 26, obj: g }, { pos: st.pos.clone().add(V3(40, 80, 115)), r: 26, obj: g });
   // turrets on the ring defend the station
   const tur = [];
   if (MODELS.turret_Laser_Doble) for (let i = 0; i < 4; i++) {
     const a = i * M.PI / 2 + M.PI / 4, t = MODELS.turret_Laser_Doble.clone(); t.scale.setScalar(9); t.position.set(M.cos(a) * 300, 26, M.sin(a) * 300); g.add(t);
     tur.push({ obj: t, wpos: V3(), cd: rnd(0, 1), hp: 1e9, team: 0, range: 1500, dmg: 9, col: 0 });
   }
-  const dock = st.pos.clone().add(V3(0, 0, 420));
-  return { st, g, dock, bayPos: st.pos.clone().add(V3(0, 0, 90)), tur, rot: rnd(0, TAU) };
+  const dock = st.pos.clone().add(V3(0, 80, 470));
+  return { st, g, dock, bayPos: st.pos.clone().add(V3(0, 80, 95)), mouth: st.pos.clone().add(V3(0, 80, 180)), axisY: st.pos.y + 80, chase, runway, beam, tur, rot: rnd(0, TAU) };
 }
 
 function buildGate(gt) {

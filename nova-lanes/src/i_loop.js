@@ -59,7 +59,7 @@ function updTurrets(dt) {
 // ================= step =================
 let gateT = 0;
 function step(dt) {
-  gateT += dt; if (CUR) for (const g of CUR.gates) g.disc.material.uniforms.t.value = gateT;
+  gateT += dt; updPorts(gateT); if (CUR) for (const g of CUR.gates) g.disc.material.uniforms.t.value = gateT;
   if (GAME.mode !== 'title') updPlayer(dt);
   for (let i = SHIPS_LIVE.length - 1; i >= 0; i--) { const s = SHIPS_LIVE[i]; if (!s.player && s.ai) { aiThink(s, dt); if (GAME.battle) capCollide(s) } s.hitT && (s.hitT = M.max(0, s.hitT - dt)); if (!s.player && s.shT !== undefined) { s.shT -= dt; if (s.shT <= 0 && s.sh < s.shMax) s.sh = M.min(s.shMax, s.sh + s.shMax * .08 * dt) } }
   flameBegin(); for (const s of SHIPS_LIVE) { engineFx(s, dt); damageFx(s, dt) } flameEnd(dt); trailsDraw();
@@ -72,7 +72,7 @@ function step(dt) {
   if (GAME.tut === 1 && !SHIPS_LIVE.some(s => s.tag === 'tut')) { GAME.tut = 2; SAVE.cash += 1000; save(); banner('Raid Repelled', '+1,000 credits. Now dock at Haven Station'); say('raid_win', true); GAME.wp = { sys: CUR.id, pos: CUR.stations[0].dock.clone(), label: 'Haven Station', kind: 'st' }; setObj() }
   // death
   if (GAME.deadT > 0) { GAME.deadT -= dt; if (GAME.deadT <= 0) afterDeath() }
-  if (GAME.mode === 'title') { updDemoCam(dt); if (COCK) COCK.visible = false } else if (PLAYER && PLAYER.alive) { if (cockpitOn()) updCockpit(dt); else { updCockpit(dt); updCam(dt) } }
+  if (GAME.mode === 'title') { updDemoCam(dt); if (COCK) COCK.visible = false } else if (GAME.dock && PLAYER && PLAYER.alive) { updDockCam(dt); if (COCK) COCK.visible = false } else if (PLAYER && PLAYER.alive) { if (cockpitOn()) updCockpit(dt); else { updCockpit(dt); updCam(dt) } }
   updDust(PLAYER && PLAYER.alive ? PLAYER.vel : (demoS ? demoS.vel : _v1.set(0, 0, 0)), dt);
   if (GAME.mode !== 'title' && PLAYER) { updHud(dt); drawRadar() }
   updMood(dt); denTick(dt);
@@ -90,20 +90,22 @@ function frame(now) {
   const paused = GAME.paused || !$('map').classList.contains('hide') || !$('dlg').classList.contains('hide') && GAME.mode !== 'title';
   if (PRESS.has('pause') && GAME.mode !== 'title') { GAME.paused ? closePause() : (!anyPanel() && openPause()) }
   if (PRESS.has('map') && GAME.mode !== 'title' && !GAME.docked) { $('map').classList.contains('hide') ? (!anyPanel() && openMap()) : show('map', false) }
-  if (station) {
+  if (station && !GAME.hangar) {
     if (!frozenDrawn) { draw(); frozenDrawn = true } // render once behind the station menu
     PRESS.clear(); return;
   }
   frozenDrawn = false;
   if (!paused) step(dt);
+  if (GAME.hangar) hangarTick(dt); // the hangar keeps moving while its panels are open
   PRESS.clear();
-  if (!paused || !frames) draw();
+  // keep it smooth: lower the resolution if frames run slow (before drawing, so a resize never shows a blank frame)
+  if (frameAvg > 26) { slowT += dt; if (slowT > 2.5) { slowT = 0; if (SAVE.set.glow && !GAME.autoGlowOff) { GAME.autoGlowOff = true } else if (dprScale > .8) { dprScale = M.max(.8, dprScale * .9); resize() } } } else slowT = 0;
+  if (!paused || !frames || GAME.hangar) draw();
   if (!paused) drawOverlay();
   frames++;
-  // keep it smooth: lower the resolution if frames run slow
-  if (frameAvg > 26) { slowT += dt; if (slowT > 2.5) { slowT = 0; if (SAVE.set.glow && !GAME.autoGlowOff) { GAME.autoGlowOff = true } else if (dprScale > .8) { dprScale = M.max(.8, dprScale * .9); resize() } } } else slowT = 0;
 }
 function draw() {
+  if (GAME.hangar && HG) { hangarDraw(); return }
   if (SAVE.set.glow && !GAME.autoGlowOff) composer.render(); else renderer.render(scene, cam);
 }
 
@@ -132,13 +134,15 @@ async function boot() {
     for (let i = 0; i < 30; i++) step(1 / 60);
     // warm up effect shaders so the first hit and kill don't hitch
     for (const e of SHB) { e.m.visible = true; e.m.position.copy(cam.position).add(V3(0, 0, -50)); e.m.scale.setScalar(.01) } shockwave(cam.position.clone().add(V3(0, 0, -60)), .01, [1, 1, 1]);
-    renderer.compile(scene, cam); for (const e of SHB) e.m.visible = false; setP(1);
+    renderer.compile(scene, cam); for (const e of SHB) e.m.visible = false;
+    try { buildHangar(); hgSetShip(SAVE.ship); HG.S.environment = scene.environment; renderer.compile(HG.S, HG.C) } catch (e) { console.warn(e) }
+    setP(1);
   } catch (e) { console.error(e); T.textContent = 'Something failed to load. Check your connection and reload. (' + (e && e.message || e) + ')'; return }
   requestAnimationFrame(t => { last = t; frame(t) });
   setTimeout(() => { $('load').classList.add('off'); show('title', true); show('credits', true); $('tCamp').textContent = SAVE.started ? 'Continue Campaign' : 'Campaign' }, 250);
   if (QS.has('auto')) setTimeout(() => startMode(QS.get('auto')), 600);
 }
 // test hook
-window.__nl = { GAME, SAVE, SHIPS_LIVE, CAPS, P: () => PLAYER, step, startMode, enterSystem, spawnPack, renderer, scene, cam, KEY, PRESS, IN, CUR: () => CUR, openMap, openStation, toTitle, save, hitPart, TB, killShip, startJump, OBST, CHUNKS, PODS, rockHit, fireMissile, say, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, progs: renderer.info.programs.length }) };
+window.__nl = { GAME, SAVE, SHIPS_LIVE, CAPS, P: () => PLAYER, step, startMode, enterSystem, spawnPack, renderer, scene, cam, KEY, PRESS, IN, CUR: () => CUR, openMap, openStation, toTitle, save, hitPart, TB, killShip, startJump, OBST, CHUNKS, PODS, HG: () => HG, startDock, openStation, rockHit, fireMissile, say, info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, progs: renderer.info.programs.length }) };
 Object.assign(window, { extraMissions, acceptMission, rankOf });
 boot();

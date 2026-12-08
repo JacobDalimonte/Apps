@@ -11,7 +11,7 @@ function veilDo(fn) { $('veil').classList.add('on'); setTimeout(() => { fn(); re
 
 // ================= station =================
 let STN = null, stTab = 'mis', MIS_LIST = [];
-function openStation(st) {
+function openStation(st, intro) {
   STN = st; GAME.docked = true; SAVE.st = st.st.id; SAVE.sys = CUR.id; GAME.lastSt = st;
   if (GAME.tut === 2) GAME.tut = 0;
   // free repairs and missile reload when you dock
@@ -20,16 +20,40 @@ function openStation(st) {
   MIS_LIST = genMissions(st.st.id);
   save(); Music.set('calm'); GAME.mood = 'calm';
   $('stNm').textContent = st.st.name; $('stSys').textContent = SYS[CUR.id].name + ' System';
-  show('hud', false); $('ctl').classList.add('off'); show('station', true);
-  // park the camera on a view of the station
-  cam.position.copy(st.st.pos).add(V3(700, 180, 900)); cam.up.set(0, 1, 0); cam.lookAt(st.st.pos); cam.fov = 55; cam.updateProjectionMatrix();
-  setTimeout(() => say('dock', true), 400);
-  stTabSet('mis');
+  show('hud', false); $('ctl').classList.add('off'); show('station', false); $('station').classList.add('side');
+  stTab = 'mis'; hangarOpen(intro); if (!intro) hangarUI(true);
+  setTimeout(() => say('dock', true), intro ? 2000 : 400);
 }
+// ----- hangar menu -----
+function hangarUI(on) { show('hgUI', on); $('hgUI').classList.remove('sub'); if (on) hgRefresh() }
+function hgRefresh() {
+  if (!STN) return; const r = rankOf(), d = SHIPS[SAVE.ship], u = SAVE.upg;
+  $('hgSt').textContent = STN.st.name; $('hgSys').textContent = `${SYS[CUR.id].name} System · Bay 07`;
+  $('hgRank').textContent = `Rank ${r} · ${RANKS[r - 1]}`; $('hgXp').style.width = (r < 20 ? (SAVE.xp - xpFor(r)) / (xpFor(r + 1) - xpFor(r)) * 100 : 100) + '%';
+  $('hgCash').textContent = fmt(SAVE.cash) + ' cr';
+  $('hgMisS').textContent = SAVE.mission ? 'Active: ' + SAVE.mission.title : `${MIS_LIST.length} contracts on the board`;
+  const nextShip = SHIP_ORDER.find(k => !SAVE.owned.includes(k));
+  $('hgYardS').textContent = `${SAVE.owned.length} owned${nextShip ? ` · next: ${SHIPS[nextShip].name}` : ' · all ships'}`;
+  const lv = Object.values(u).reduce((a, b) => a + b, 0); $('hgUpgS').textContent = `${lv}/30 levels installed`;
+  $('hgTrS').textContent = `Hold ${cargoUsed()}/${cargoCap()}`; $('hsMis').textContent = SAVE.mission ? 'Active job' : `${MIS_LIST.length} contracts`; $('hsYard').textContent = `${SAVE.owned.length} owned`; $('hsTr').textContent = `Hold ${cargoUsed()}/${cargoCap()}`; $('hsSup').textContent = `${SAVE.nano} nano · ${SAVE.bat} batt`; $('hgSupS').textContent = `${SAVE.nano} nanobots · ${SAVE.bat} batteries`;
+  $('hgShipNm').textContent = d.name; $('hgShipCl').textContent = d.cls;
+  $('hgShipSt').innerHTML = `<span>Shields <b>${M.round(d.sh * (1 + .15 * u.shd))}</b></span><span>Hull <b>${M.round(d.hp * (1 + .15 * u.hull))}</b></span><span>Speed <b>${d.spd + u.eng * 6}</b></span><span>Cargo <b>${cargoCap()}</b></span>`;
+}
+function hgSection(t) {
+  if (t === 'set') { settingsDlg(); return }
+  sfx('uiswoosh', .35); $('hgUI').classList.add('sub'); show('station', true); stTabSet(t); if (HG) HG.offT = .27;
+}
+function hgBack() { sfx('uiswoosh', .3, .8); show('station', false); pvStop(); $('hgUI').classList.remove('sub'); if (HG) { HG.offT = 0; HG.view = 'hub'; hgSetShip(SAVE.ship) } hgRefresh() }
+const HG_VIEW = { mis: 'mis', yard: 'ship', upg: 'upg', trade: 'trade', sup: 'sup' };
+$('hgHot').addEventListener('click', e => { const b = e.target.closest('.hs'); if (!b) return; sfx('click', .4); if (b.dataset.t === 'go') launch(); else hgSection(b.dataset.t) });
+$('hgHot').addEventListener('pointerover', e => { const b = e.target.closest('.hs'); if (HG) HG.hot = b ? b.dataset.t : null; if (b) sfx('droidui', .15, 1.4, null, .15) });
+$('hgHot').addEventListener('pointerout', () => { if (HG) HG.hot = null });
+$('hgMenu').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sfx('click', .4); hgSection(b.dataset.t) } });
+$('hgLaunch').onclick = () => { sfx('click', .5); launch() };
 function stTabSet(t) {
   stTab = t; for (const b of $('stTabs').children) b.classList.toggle('on', b.dataset.t === t);
   $('stCash').textContent = fmt(SAVE.cash) + ' cr'; { const r = rankOf(); $('stSys').textContent = `${SYS[CUR.id].name} System · Rank ${r} ${RANKS[r - 1]} · ${fmt(SAVE.xp - xpFor(r))}/${r < 20 ? fmt(xpFor(r + 1) - xpFor(r)) : 'max'} XP` }
-  const B = $('stBody'); pvStop();
+  const B = $('stBody'); pvStop(); if (t !== 'yard' && GAME.hangar) hgSetShip(SAVE.ship); if (HG && GAME.hangar && !$('station').classList.contains('hide')) HG.view = HG_VIEW[t] || 'ship'; hgRefresh();
   if (t === 'mis') {
     const cur = SAVE.mission;
     B.innerHTML = `${cur ? `<div class="mis act" style="margin-bottom:10px"><h3>Active: ${cur.title}</h3><p>${cur.desc}</p><div class="row"><span class="pay">${fmt(cur.reward)} cr</span><button class="btn alt sm" id="mAb">Abandon</button></div></div>` : ''}
@@ -37,13 +61,14 @@ function stTabSet(t) {
     B.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { acceptMission(MIS_LIST[+b.dataset.i]); stTabSet('mis') });
     const ab = $('mAb'); if (ab) ab.onclick = () => { SAVE.mission = null; save(); stTabSet('mis') };
   } else if (t === 'yard') {
-    B.innerHTML = `<div class="yard"><div class="pvw"><canvas id="pv"></canvas><div class="lbl" id="yNm"></div><div class="cls" id="yCl"></div><button class="nav l" id="yL">‹</button><button class="nav r" id="yR">›</button><div class="drag">Drag to turn</div></div><div class="stats" id="yStats"></div></div>`;
+    B.innerHTML = GAME.hangar ? `<div class="yard"><div class="ytree"><div class="yhd"><b id="yNm"></b><span id="yCl"></span><button class="btn alt sm" id="yL">‹</button><button class="btn alt sm" id="yR">›</button></div><div class="tree" id="yTree"></div></div><div class="stats" id="yStats"></div></div>`
+      : `<div class="yard"><div class="pvw"><canvas id="pv"></canvas><div class="lbl" id="yNm"></div><div class="cls" id="yCl"></div><button class="nav l" id="yL">‹</button><button class="nav r" id="yR">›</button><div class="drag">Drag to turn</div></div><div class="stats" id="yStats"></div></div>`;
     yardIdx = SHIP_ORDER.indexOf(SAVE.ship); yardShow(); $('yL').onclick = () => { yardIdx = (yardIdx + SHIP_ORDER.length - 1) % SHIP_ORDER.length; yardShow() }; $('yR').onclick = () => { yardIdx = (yardIdx + 1) % SHIP_ORDER.length; yardShow() };
   } else if (t === 'upg') {
-    const U = [['gun', 'Laser Cannons', 'More damage per bolt (+15% each level).'], ['shd', 'Shield Generator', 'Stronger shields (+15% each level).'], ['hull', 'Armour Plating', 'Tougher hull (+15% each level).'], ['eng', 'Engines', 'More speed, turning and cruise speed.'], ['mis', 'Missile Rack', 'Harder-hitting missiles. Extra missile at levels 3 and 5.']];
-    const cost = l => [2000, 4500, 8000, 13000, 21000][l];
-    B.innerHTML = `<div class="upg">${U.map(([k, n, d]) => { const l = SAVE.upg[k]; return `<div class="up"><h3>${n}<span class="mut">Lv ${l}/5</span></h3><div class="pips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><p>${d}</p>${l < 5 ? `<button class="btn sm am" data-k="${k}" ${SAVE.cash < cost(l) ? 'disabled' : ''}>Upgrade · ${fmt(cost(l))} cr</button>` : '<button class="btn sm alt" disabled>Maxed</button>'}</div>` }).join('')}</div><p class="mut" style="font-size:13px;margin-top:10px">Upgrades belong to you, not the ship, so they carry over when you buy a new one.</p>`;
-    B.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, c = cost(SAVE.upg[k]); if (SAVE.cash < c) return; SAVE.cash -= c; SAVE.upg[k]++; save(); sfx('alert', .5); say('upgrade', true); stTabSet('upg') });
+    const U = [['gun', 'Laser Cannons', 'More damage per bolt (+15% each level).'], ['shd', 'Shield Generator', 'Stronger shields (+15% each level).'], ['hull', 'Armour Plating', 'Tougher hull (+15% each level).'], ['eng', 'Engines', 'More speed, turning and cruise speed.'], ['mis', 'Missile Rack', 'Harder-hitting missiles. Extra missile at levels 3 and 5.'], ['cargo', 'Cargo Hold', 'Expanded hold: +10 cargo slots each level, on every ship you fly.']];
+    const cost = (l, k) => k === 'cargo' ? [1200, 2600, 4500, 7000, 10500][l] : [2000, 4500, 8000, 13000, 21000][l];
+    B.innerHTML = `<div class="upg">${U.map(([k, n, d]) => { const l = SAVE.upg[k]; return `<div class="up"><h3>${n}<span class="mut">Lv ${l}/5</span></h3><div class="pips">${[0, 1, 2, 3, 4].map(i => `<i class="${i < l ? 'on' : ''}"></i>`).join('')}</div><p>${d}</p>${l < 5 ? `<button class="btn sm am" data-k="${k}" ${SAVE.cash < cost(l, k) ? 'disabled' : ''}>Upgrade · ${fmt(cost(l, k))} cr</button>` : '<button class="btn sm alt" disabled>Maxed</button>'}</div>` }).join('')}</div><p class="mut" style="font-size:13px;margin-top:10px">Upgrades belong to you, not the ship, so they carry over when you buy a new one.</p>`;
+    B.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k, c = cost(SAVE.upg[k], k); if (SAVE.cash < c) return; SAVE.cash -= c; SAVE.upg[k]++; save(); sfx('alert', .5); say('upgrade', true); stTabSet('upg') });
   } else if (t === 'trade') {
     const mk = MARKET[STN.st.id] || { pay: {}, sell: {} }, price = (k, sell) => M.round(COM[k].p * (sell ? (mk.sell[k] || 1.25) : (mk.pay[k] || 1)));
     const have = Object.entries(SAVE.cargo).filter(([, q]) => q > 0);
@@ -62,11 +87,14 @@ function stTabSet(t) {
 }
 $('stTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { sfx('droidui', .4); stTabSet(b.dataset.t) } });
 $('stLaunch').onclick = () => { sfx('click', .5); launch() };
-$('stSave').onclick = () => settingsDlg();
+$('stSave').onclick = () => GAME.hangar ? hgBack() : settingsDlg();
 function launch() {
-  pvStop(); show('station', false); GAME.docked = false;
-  const st = STN;
-  spawnPlayer(st.dock.clone(), st.dock.clone().add(V3(0, 0, 1000)), 70);
+  pvStop(); show('station', false); show('hgUI', false);
+  if (GAME.hangar) { hangarLaunch(doLaunch); return } doLaunch();
+}
+function doLaunch() {
+  GAME.docked = false; const st = STN;
+  spawnPlayer(st.mouth.clone(), st.mouth.clone().add(V3(0, 0, 1000)), 90); sfx('whoosh', .5, .8);
   show('hud', true); $('ctl').classList.toggle('off', !IS_TOUCH); setStickHome();
   setWaypointToMission(); setObj(); sfx('boost', .6, .8); banner('Launch', st.st.name); setTimeout(() => { if (!say.intro) { say.intro = 1; say('intro', true) } else say('launch', true) }, 700);
 }
@@ -82,9 +110,16 @@ function yardShow() {
     <div style="margin-top:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${cur ? '<button class="btn alt sm" disabled>Current Ship</button>' : owned ? '<button class="btn sm" id="yUse">Fly This Ship</button>' : rankOf() < SHIP_RANK[k] ? `<span class="am rz" style="font-size:18px">${fmt(d.price)} cr</span><button class="btn alt sm" disabled>Requires Rank ${SHIP_RANK[k]}</button>` : `<span class="am rz" style="font-size:18px">${fmt(d.price)} cr</span><button class="btn am sm" id="yBuy" ${SAVE.cash < d.price ? 'disabled' : ''}>Buy</button>`}</div>`;
   const u = $('yUse'); if (u) u.onclick = () => { SAVE.ship = k; save(); sfx('alert', .5); yardShow() };
   const b = $('yBuy'); if (b) b.onclick = () => { if (SAVE.cash < d.price) return; dialog('Buy ' + d.name + '?', `<p>${fmt(d.price)} credits. You keep your current ships and upgrades.</p>`, [['Buy', 'am', () => { SAVE.cash -= d.price; SAVE.owned.push(k); SAVE.ship = k; save(); sfx('alert', .6); GAME.mode = 'camp'; setTimeout(() => say('buy_ship', true), 200); stTabSet('yard') }], ['Cancel', 'alt']]) };
+  const tr = $('yTree');
+  if (tr) {
+    tr.innerHTML = SHIP_ORDER.map((s, i) => { const o = SAVE.owned.includes(s), f = SAVE.ship === s, lk = !o && rankOf() < SHIP_RANK[s]; return `<button class="tn ${f ? 'fly' : o ? 'own' : lk ? 'lock' : 'buy'}${i === yardIdx ? ' sel' : ''}" data-y="${i}"><i>${lk ? 'R' + SHIP_RANK[s] : f ? '▶' : o ? '✓' : 'R' + SHIP_RANK[s]}</i><small>${SHIPS[s].name}</small></button>` }).join('');
+    tr.querySelectorAll('[data-y]').forEach(b => b.onclick = () => { yardIdx = +b.dataset.y; sfx('droidui', .3); yardShow() });
+    const sel = tr.children[yardIdx]; sel && sel.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
   pvShow(k);
 }
 function pvShow(k) {
+  if (GAME.hangar) { hgSetShip(k); return }
   const c = $('pv'); if (!c) return;
   if (!pvR || pvR.domElement !== c) {
     if (pvR) pvR.dispose();
@@ -216,7 +251,7 @@ $('tBattle').onclick = () => { unlockAudio(); sfx('click', .5); startMode('battl
 
 // ================= modes =================
 function startMode(mode) {
-  show('title', false); show('credits', false); for (const id of ['station', 'map', 'pause', 'dlg']) show(id, false);
+  show('title', false); show('credits', false); for (const id of ['station', 'map', 'pause', 'dlg', 'hgUI']) show(id, false); hangarClose();
   GAME.paused = false; GAME.lane = null; GAME.jump = null; GAME.dock = null; GAME.ap = null; GAME.wp = null; tunnel.visible = false;
   veilDo(() => {
     GAME.mode = mode;
@@ -243,8 +278,8 @@ function startMode(mode) {
 }
 let SAVE_SHIP_BACK = null;
 function toTitle() {
-  for (const id of ['station', 'map', 'pause', 'dlg', 'hud']) show(id, false); $('ctl').classList.add('off');
-  veilDo(() => {
+  for (const id of ['station', 'map', 'pause', 'dlg', 'hud', 'hgUI']) show(id, false); $('ctl').classList.add('off');
+  veilDo(() => { hangarClose(); GAME.docked = false;
     GAME.mode = 'title'; GAME.lane = null; GAME.jump = null; GAME.dock = null; GAME.ap = null; GAME.tut = 0; tunnel.visible = false; $('hyper').classList.remove('on');
     enterSystem('front'); clearShips(); clearCaps(); GAME.frontWon = 0; startBattle(true); GAME.battle.demo = true;
     show('title', true); show('credits', true); Music.set('calm'); GAME.mood = 'calm';
