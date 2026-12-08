@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#120c08">
+<meta name="apple-mobile-web-app-title" content="Shear Force">
+<meta name="description" content="Shear Force: an arcade cover shooter starring a commando sheep. Pop up, shoot the wolf army, duck to reload.">
+<title>Shear Force</title>
+<meta name="claude:search" content="Shear Force is a 3D arcade cover shooter like Major Mayhem and Time Crisis, starring a commando sheep in a red headband. Touch and hold to pop out and shoot wolf soldiers, let go to duck and reload, run from cover to cover across a farm, rescue lambs and beat the boss.">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+/*FONTS*/
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;overscroll-behavior:none}
+body{font-family:'Barlow',system-ui,sans-serif;font-weight:500;color:#fff;touch-action:none}
+#app{position:fixed;left:0;top:0;overflow:hidden;background:#140d08}
+#app.turned{transform-origin:top left;transform:rotate(90deg) translateY(-100%)}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:none}
+#hud{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.ov{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:20}
+.ov.on{display:flex}
+h1,h2,h3,.big{font-family:'Russo One',sans-serif;font-weight:400;margin:0;letter-spacing:.02em}
+button{font-family:'Russo One',sans-serif;font-size:clamp(15px,2.3vmin,21px);color:#fff;border:0;border-radius:14px;padding:.7em 1.2em;min-height:48px;cursor:pointer;touch-action:manipulation;
+ background:linear-gradient(#e2582a,#b33512);box-shadow:0 4px 0 #6d1f08,0 6px 14px #0007;transition:transform .12s ease-out,filter .12s}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #6d1f08,0 3px 8px #0007}
+button.alt{background:linear-gradient(#4b5a3a,#2e3a22);box-shadow:0 4px 0 #19200f,0 6px 14px #0007}
+button.dim{background:linear-gradient(#3a3d48,#23252d);box-shadow:0 4px 0 #111,0 6px 14px #0007}
+button:disabled{filter:grayscale(1) brightness(.6)}
+/* title */
+#title{background:transparent;justify-content:flex-end;padding:0 calc(28px + env(safe-area-inset-right)) 0 0}
+#title .menu{display:flex;flex-direction:column;gap:12px;width:min(300px,34vw);margin-right:2vw}
+#title .logo{position:absolute;left:calc(24px + env(safe-area-inset-left));top:calc(14px + env(safe-area-inset-top))}
+.logo h1{font-size:clamp(38px,9vmin,88px);line-height:.9;color:#fff2c9;text-shadow:0 4px 0 #a5320f,0 7px 0 #4b1606,0 10px 20px #000a}
+.logo .tag{font-family:'Russo One';font-size:clamp(12px,2.2vmin,19px);color:#ffd36b;margin-top:10px;text-shadow:0 2px 4px #000}
+#best{font-size:clamp(12px,1.9vmin,16px);color:#f6e3c0;text-align:center;opacity:.9;text-shadow:0 1px 3px #000}
+/* panels */
+.panel{background:linear-gradient(#2b2016f2,#1a120cf2);border:2px solid #6b4a2a;border-radius:20px;padding:18px 22px;box-shadow:0 20px 50px #000b;max-width:min(760px,94%);max-height:94%;overflow:auto}
+.panel h2{font-size:clamp(22px,4vmin,34px);color:#ffd36b;margin-bottom:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px solid #ffffff14;font-size:clamp(14px,2.2vmin,18px)}
+.seg{display:flex;gap:6px}.seg button{padding:.45em .8em;min-height:42px;font-size:clamp(13px,2vmin,16px)}
+.seg button:not(.sel){background:linear-gradient(#3a3d48,#23252d);box-shadow:0 3px 0 #111}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
+input[type=text]{font:inherit;font-size:17px;padding:8px 10px;border-radius:10px;border:2px solid #6b4a2a;background:#120c08;color:#fff;width:170px;-webkit-user-select:text;user-select:text}
+input[type=range]{width:150px;accent-color:#e2582a}
+.btns{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
+/* stage select */
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.stage{border-radius:14px;overflow:hidden;border:2px solid #6b4a2a;background:#000;cursor:pointer;position:relative;transition:transform .15s ease-out}
+.stage:active{transform:scale(.97)}
+.stage img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.stage .nm{padding:8px 10px;font-family:'Russo One';font-size:clamp(13px,2vmin,16px)}
+.stage .sc{font-size:13px;color:#ffd36b;padding:0 10px 8px}
+.stage.lock{filter:grayscale(1) brightness(.45);pointer-events:none}
+.stage.lock::after{content:'🔒';position:absolute;top:30%;left:0;right:0;text-align:center;font-size:40px}
+/* loading */
+#load{background:#0b0705;flex-direction:column;z-index:40;transition:opacity .3s ease-out}
+#load .pic{width:min(62vw,96vh);aspect-ratio:16/9;border-radius:16px;border:3px solid #6b4a2a;box-shadow:0 16px 40px #000;background:#222 center/cover}
+#load .ln{font-family:'Russo One';font-size:clamp(14px,2.6vmin,20px);color:#ffd36b;margin-top:14px}
+#load h2{font-size:clamp(22px,5vmin,44px);margin-top:4px;color:#fff2c9}
+#load .bar{width:min(50vw,60vh);height:10px;border-radius:6px;background:#2a1d12;margin-top:14px;overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e2582a,#ffd36b);transition:width .2s}
+#load .tip{margin-top:12px;font-size:clamp(13px,2.2vmin,17px);color:#e9d8bd;max-width:70vw;text-align:center;min-height:2.6em}
+/* results */
+.res{width:min(720px,94%)}.rbody{display:flex;gap:20px;align-items:center}#rRows{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.rk{width:120px}
+.res .row b{font-family:'Russo One';color:#ffd36b}
+.rank{font-family:'Russo One';font-size:clamp(46px,10vmin,90px);text-align:center;color:#ffd36b;text-shadow:0 4px 0 #a5320f,0 8px 18px #000;line-height:1}
+#help .grid{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center;font-size:clamp(14px,2.2vmin,18px)}
+#help .ico{font-size:28px;text-align:center}
+#cont .cd{font-family:'Russo One';font-size:clamp(60px,14vmin,130px);color:#ffd36b;text-align:center;text-shadow:0 5px 0 #a5320f}
+#veil{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;z-index:60;transition:opacity .25s ease-out}
+.credits{font-size:13px;color:#cdbb9c;line-height:1.5}
+.short .panel{padding:12px 16px}.short .row{padding:3px 0}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="cv"></canvas><canvas id="hud"></canvas>
+
+<div id="title" class="ov">
+ <div class="logo"><h1>SHEAR<br>FORCE</h1><div class="tag">One Commando Sheep. One Wolf Army.</div></div>
+ <div class="menu">
+  <button id="bStart">Start Mission</button>
+  <button class="alt" id="bStages">Stage Select</button>
+  <button class="dim" id="bHelp">How To Play</button>
+  <button class="dim" id="bSet">Settings</button>
+  <div id="best"></div>
+ </div>
+</div>
+
+<div id="stagesel" class="ov"><div class="panel" style="width:min(820px,94%)">
+ <h2>Stage Select</h2><div class="stages" id="stageList"></div>
+ <div class="btns"><button class="dim" data-back>Back</button></div></div></div>
+
+<div id="help" class="ov"><div class="panel" style="width:min(680px,94%)">
+ <h2>How To Play</h2>
+ <div class="grid">
+  <div class="ico">👆</div><div><b>Touch and hold</b> (or hold the mouse) to pop out of cover and fire where your finger is. Headshots score double.</div>
+  <div class="ico">✋</div><div><b>Let go</b> to duck. Ducking <b>reloads</b>, and bullets bounce off your cover.</div>
+  <div class="ico">❗</div><div>A wolf with a <b style="color:#ff5a4a">red !</b> is about to fire. Shoot him first or let go to duck. You can see his bullet coming.</div>
+  <div class="ico">💣</div><div>Shoot grenades out of the air, and shoot red barrels to blow up the wolves beside them.</div>
+  <div class="ico">🐑</div><div>Never shoot the <b>lambs</b>. Clear the wolves around them and they give you a heart.</div>
+  <div class="ico">⏱️</div><div>Wolves in <b style="color:#ffd23a">yellow vests</b> drop a better gun or Slow-Mo bullet time.</div>
+ </div>
+ <div class="btns"><button data-back>Got It</button></div></div></div>
+
+<div id="settings" class="ov"><div class="panel" style="width:min(760px,94%)">
+ <h2>Settings</h2>
+ <div class="cols">
+  <div>
+   <div class="row">Callsign <input type="text" id="sName" maxlength="14"></div>
+   <div class="row">Difficulty <div class="seg" id="sDiff"><button data-v="0">Easy</button><button data-v="1">Normal</button><button data-v="2">Hard</button></div></div>
+   <div class="row">Graphics <div class="seg" id="sGfx"><button data-v="0">Fast</button><button data-v="1">Best</button></div></div>
+   <div class="row">Game Speed <div class="seg" id="sSpeed"><button data-v="0.8">Slow</button><button data-v="1">Normal</button></div></div>
+  </div>
+  <div>
+   <div class="row">Music <input type="range" id="sMus" min="0" max="1" step="0.05"></div>
+   <div class="row">Effects <input type="range" id="sSfx" min="0" max="1" step="0.05"></div>
+   <div class="row">Screen Shake <div class="seg" id="sShake"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+   <div class="row">Haptics <div class="seg" id="sHap"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  </div>
+ </div>
+ <div class="credits" style="margin-top:10px">Characters and guns: Quaternius (CC0), reworked in Blender. Scenery, explosions and smoke: Kenney (CC0). Sound effects: Sparklin Labs and rubberduck (CC0) via Free-SFX. three.js (MIT). Fonts: Russo One and Barlow (OFL). Music and sheep sounds made for this game.</div>
+ <div class="btns"><button data-back>Done</button></div></div></div>
+
+<div id="pause" class="ov" style="background:#000a"><div class="panel" style="text-align:center;min-width:300px">
+ <h2>Paused</h2>
+ <div class="btns" style="flex-direction:column;align-items:stretch">
+  <button id="pResume">Resume</button><button class="alt" id="pRestart">Restart Stage</button>
+  <button class="dim" id="pSet">Settings</button><button class="dim" id="pQuit">Quit To Title</button></div></div></div>
+
+<div id="results" class="ov" style="background:#000a"><div class="panel res">
+ <h2 id="rTitle">Stage Clear</h2>
+ <div class="rbody"><div id="rRows"></div><div class="rk"><div style="font-family:'Russo One';color:#e9d8bd;text-align:center">Rank</div><div class="rank" id="rRank">A</div></div></div>
+ <div class="btns"><button id="rNext">Next Stage</button></div></div></div>
+
+<div id="cont" class="ov" style="background:#000c"><div class="panel" style="text-align:center;min-width:320px">
+ <h2>Continue?</h2><div class="cd" id="cdNum">9</div>
+ <div style="color:#e9d8bd">Your score is halved and your hearts are refilled.</div>
+ <div class="btns"><button id="cYes">Continue</button><button class="dim" id="cNo">Give Up</button></div></div></div>
+
+<div id="load" class="ov"><div class="ln" id="lStage">Stage 1</div><h2 id="lName">Green Pastures</h2>
+ <div class="pic" id="lPic"></div><div class="bar"><i id="lBar"></i></div><div class="tip" id="lTip"></div></div>
+
+<div id="veil"></div>
+</div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/jsm/"}}</script>
+<script type="module">
