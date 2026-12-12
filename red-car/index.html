@@ -12,6 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="Red Car">
 <title>Red Car</title>
+<meta name="claude:search" content="A gentle driving game seen from the front seat of a red SUV, with a working dashboard, radio, seasons and day or night. Bright number and letter signs go by and are counted out loud, and the horn can play nursery songs one note per tap. A calm, no-lose car toy for young kids.">
 <script>
 /* The driver's name is typed in the settings card (tap the title) and kept on this device. */
 function kidName(){try{return (localStorage.getItem('redCarName')||'').trim()}catch(e){return ''}}
@@ -128,6 +129,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
   <button id="credClose" class="mBig"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Keep Driving</button>
   <button id="mGo" class="mBig alt"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V3"/><path d="M12 5h7l2 2.5-2 2.5h-7z"/></svg>Go Somewhere</button>
   <button id="mSnd" class="mBig soft">Sound: On</button>
+  <button id="mHorn" class="mBig soft">Horn: Beep Beep</button>
   <label class="nmRow">Driver<input id="kidName" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Type a name"></label>
   <details><summary>Credits</summary>
   <p><b>Music on the radio</b> by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licensed under Creative Commons: By Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a>). Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime, Monkeys Spinning Monkeys, Fluffing a Duck, Pixel Peeker Polka (faster), Merry Go, Carefree, Laid Back Guitars, Wallpaper, Gymnopedie No 1, Divertissement, Meditation Impromptu 01, 02 and 03, Calmant, Avec Soin, Dreams Become Real, Jingle Bells (two versions), Jingle Bells (Calm), We Wish you a Merry Christmas, Deck the Halls A and B, Oh, Christmas Tree, Nouvelle Noel, Silent Night, Winter Chimes and Winter Reflections. Changed for this game: converted to mono and volume-levelled.</p>
@@ -143,6 +145,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
   <button class="chip sq" id="stopsBtn" aria-label="Where should we go? Home, School, Park or Restaurant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3"/><path d="M12 5h7l2 2.5-2 2.5h-7z"/><path d="M12 12H5l-2 2.5L5 17h7"/></svg></button>
   <button class="chip sq" id="season" aria-label="Change the season"><svg viewBox="0 0 24 24" id="seasonIco" aria-hidden="true"></svg><span id="seasonTxt">Summer</span></button>
   <button class="chip sq auto" id="scenery" aria-label="Change the scenery"><svg viewBox="0 0 24 24" id="sceneIco" aria-hidden="true"></svg><span id="sceneTxt">Auto</span></button>
+  <button class="chip sq" id="countBtn" aria-label="Counting signs"><svg viewBox="0 0 24 24" id="countIco" aria-hidden="true"></svg><span id="countTxt">123</span></button>
   <button class="chip sq" id="night" aria-label="Night driving"><svg viewBox="0 0 24 24" id="nightIcon" aria-hidden="true"></svg><span id="nightTxt">Night</span></button>
   </div>
   <div class="chip" id="scoreChip" aria-live="polite" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z" fill="#ffcf3f" stroke="#e0a400" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="count">0</span></div>
@@ -651,7 +654,85 @@ const ro=new ResizeObserver(size);ro.observe(cv);size();
 let laneFrom=0,laneT0=-10,carVel=0,flyers=[];
 let engine='off',startT=0,speed=0,dist=0,lane=0,carX=0,count=0,items=[],spawnT=1,parts=[],cheer=0,lastLane=9,clock=0,gear='P';
 window.CAR={get speed(){return speed},get dist(){return dist}};
-const ROAD_FRUIT=false;/* set true to bring back the fruit on the road */
+const ROAD_FRUIT=false;
+/* ---------- counting road: number and letter signs, spoken and sung (Dec 2026) ---------- */
+let signs=[],signGap=4,popN=null,songFx=[],countMode='123',hornSong=false,songI=0,songP=0;
+try{const m=localStorage.getItem('nickyCarCount');if(['123','abc','off'].includes(m))countMode=m;hornSong=localStorage.getItem('nickyCarHorn')==='song';}catch(e){}
+const SIGNC=['#ff4d4d','#ff9a1f','#f5c400','#33c15a','#18aef5','#3f6bff','#9b5de5','#ff5fb7','#12b8a6','#f08a00'];
+const ABC=[['A','🍎','Apple'],['B','🚌','Bus'],['C','🚗','Car'],['D','🐶','Dog'],['E','🐘','Elephant'],['F','🐟','Fish'],['G','🍇','Grapes'],['H','🏠','House'],['I','🍦','Ice cream'],['J','🧃','Juice'],['K','🪁','Kite'],['L','🍋','Lemon'],['M','🌙','Moon'],['N','🪺','Nest'],['O','🍊','Orange'],['P','🍝','Pasta'],['Q','👑','Queen'],['R','🌈','Rainbow'],['S','⭐','Star'],['T','🚂','Train'],['U','☂️','Umbrella'],['V','🚐','Van'],['W','🍉','Watermelon'],['X','🩻','X-ray'],['Y','🪀','Yo-yo'],['Z','🦓','Zebra']];
+const NUMW=['one','two','three','four','five','six','seven','eight','nine','ten'];
+const LETTERW={A:'Ay',I:'Eye',O:'Oh',U:'You'};
+const SCALE=[72,74,76,77,79,81,83,84,86,88];
+let signNext=0;/* index of the next sign to put on the road: 0..9 or 0..25, always in order */
+function sayIt(t){if(!soundOn||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.rate=0.82;u.pitch=1.12;u.volume=night?0.55:Math.min(1,0.45+vol*0.12);const v=sayVoice();if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
+let __sv;function sayVoice(){if(__sv!==undefined)return __sv;try{const V=speechSynthesis.getVoices();if(!V.length)return null;__sv=V.find(v=>/Samantha|Karen|Moira|Tessa/.test(v.name)&&v.localService)||V.find(v=>/^en[-_](CA|US)/i.test(v.lang)&&v.localService)||V.find(v=>/^en/i.test(v.lang))||null;}catch(e){__sv=null}return __sv;}
+/* iPhones and iPads only allow speech after a tap: say nothing once on the first tap */
+let __spU=false;['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{if(__spU||!window.speechSynthesis)return;__spU=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}},{capture:true,passive:true}));
+window.__rcCount={get signs(){return signs},get pop(){return popN}};
+function countTick(dt){
+  if(countMode==='off'){if(signs.length)signs=signs.filter(g=>g.z<FAR*0.6);}
+  for(const g of signs){g.z-=speed*dt;if(g.hit)g.ht+=dt;if(!g.hit&&g.z<5.2&&speed>0.3){g.hit=1;g.ht=0;signHit(g);}}
+  signs=signs.filter(g=>g.z>-1.5&&g.z<FAR+2);
+  if(countMode==='off'||speed<0.5||engine!=='on')return;
+  const T=window.TURN;if(T&&T.state!=='none')return;
+  signGap-=dt*speed;if(signGap<=0&&!signs.some(g=>g.z>FAR-14)){signs.push({z:signs.length||signNext||window.__sgFirst?FAR:28,mode:countMode,i:signNext,hit:0,ht:0});signNext=(signNext+1)%(countMode==='abc'?26:10);signGap=22;window.__sgFirst=1;}
+}
+function signHit(g){
+  const last=g.mode==='abc'?g.i===25:g.i===9,col=SIGNC[g.i%10];
+  if(ac&&master){const t=ac.currentTime+0.01,m=g.mode==='abc'?72+[0,2,4,7,9,12,14,16][g.i%8]:SCALE[g.i];bell(m,t,night?0.05:0.11);piano(m,t,0.7,night?0.03:0.06);}
+  if(g.mode==='abc'){const a=ABC[g.i];popN={big:a[0],emo:a[1],col,t:0};sayIt((LETTERW[a[0]]||a[0])+'. '+a[2]+'!');}
+  else{popN={big:String(g.i+1),dots:g.i+1,col,t:0};sayIt(last?'Ten! Yay'+(kidName()?' '+kidName():'')+'!':NUMW[g.i]+'!');}
+  if(last){setTimeout(()=>{cheer=2.6;sfx('achievement');if(!RMg)for(let k=0;k<18;k++)parts.push({x:W*(0.1+0.8*Math.random()),y:H+10,vx:(Math.random()-0.5)*30,vy:-(H*0.35+Math.random()*H*0.25),r:8+Math.random()*8,c:SIGNC[k%10],t:0,life:2.4});},g.mode==='abc'?1500:900);}
+}
+/* the sign itself, drawn crisp on the 2D layer: a post, a bright panel, the number (with counting dots) or the letter with its picture */
+function drawSign(g,wx,wz,N,proj){
+  const a=proj(wx-1.7,4.4,wz),b=proj(wx+1.7,1.7,wz),p0=proj(wx,0,wz);if(a.d<0.5)return;
+  const x0=a.x,y0=a.y,w=b.x-a.x,h=b.y-a.y;if(w<2)return;const col=SIGNC[g.i%10],al=Math.max(0,Math.min(1,(140-p0.d)/45));
+  ctx.save();ctx.globalAlpha=al;
+  ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(p0.x,p0.y,w*0.32,w*0.07,0,0,7);ctx.fill();
+  ctx.fillStyle='#8f97a3';ctx.fillRect(p0.x-w*0.035,y0+h*0.5,w*0.07,p0.y-(y0+h*0.5));
+  if(g.hit){const k=Math.min(1,g.ht/0.35),f=Math.max(0,1-g.ht/1.6);if(f>0){const r=Math.max(w,h)*(0.75+0.25*k);const gr=ctx.createRadialGradient(x0+w/2,y0+h/2,0,x0+w/2,y0+h/2,r);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(255,255,255,0)');ctx.globalAlpha=al*0.55*f;ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x0+w/2,y0+h/2,r,0,7);ctx.fill();ctx.globalAlpha=al;}}
+  const s=g.hit?1+0.1*Math.sin(Math.min(1,g.ht/0.45)*Math.PI):1,cx=x0+w/2,cy=y0+h/2;ctx.translate(cx,cy);ctx.scale(s,s);ctx.translate(-cx,-cy);
+  ctx.fillStyle='#ffffff';rr(x0-w*0.04,y0-w*0.04,w*1.08,h+w*0.08,w*0.14);ctx.fill();
+  ctx.fillStyle=col;rr(x0,y0,w,h,w*0.11);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.22)';rr(x0+w*0.05,y0+h*0.05,w*0.9,h*0.3,w*0.08);ctx.fill();
+  if(N){ctx.fillStyle='rgba(10,16,40,.18)';rr(x0,y0,w,h,w*0.11);ctx.fill();}
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+  if(g.mode==='abc'){const L=ABC[g.i],fs=h*0.78;ctx.font=`800 ${fs}px "Baloo 2",system-ui,sans-serif`;ctx.lineWidth=fs*0.12;ctx.strokeStyle='rgba(20,30,50,.55)';ctx.strokeText(L[0],x0+w*0.3,y0+h*0.56);ctx.fillStyle='#fff';ctx.fillText(L[0],x0+w*0.3,y0+h*0.56);
+    ctx.font=`${h*0.56}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;ctx.fillText(L[1],x0+w*0.72,y0+h*0.54);}
+  else{const n=g.i+1,fs=h*(n>9?0.6:0.66),ny=y0+h*0.4;ctx.font=`800 ${fs}px "Baloo 2",system-ui,sans-serif`;ctx.lineWidth=fs*0.12;ctx.strokeStyle='rgba(20,30,50,.55)';ctx.strokeText(n,cx,ny);ctx.fillStyle='#fff';ctx.fillText(n,cx,ny);
+    const r=Math.min(w*0.045,h*0.07),gap=r*2.7;ctx.fillStyle='#fff';for(let k=0;k<n;k++){const row=k<5?0:1,c=k%5,inRow=row?n-5:Math.min(5,n);ctx.beginPath();ctx.arc(cx+(c-(inRow-1)/2)*gap,y0+h*(n>5?0.76:0.82)+row*gap,r,0,7);ctx.fill();}}
+  ctx.restore();
+}
+/* the big number or letter that pops up in the sky when a sign goes by (one gentle pop, no flashing) */
+function drawPop(dt){
+  if(popN){popN.t+=dt;const q=popN.t,L=1.7;if(q>L)popN=null;else{const e=q<0.3?1-Math.pow(1-q/0.3,3):1,f=q>L-0.45?(L-q)/0.45:1,sc=RMg?1:0.55+0.45*e,fs=Math.min(H*0.26,W*0.16),x=W/2,y=Math.max(bannerY()+fs*0.7,H*0.36);
+    ctx.save();ctx.globalAlpha=Math.max(0,f);ctx.translate(x,y);ctx.scale(sc,sc);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
+    const tw=popN.emo?fs*1.55:fs*(popN.big.length>1?1.25:1.0);ctx.fillStyle='rgba(255,255,255,.9)';{const bh=fs*(popN.dots?1.5:1.24),bw=Math.max(tw+fs*0.44,bh);rr(-bw/2,-fs*0.62,bw,bh,fs*0.3);};ctx.fill();
+    ctx.font=`800 ${fs}px "Baloo 2",system-ui,sans-serif`;ctx.lineWidth=fs*0.1;ctx.strokeStyle='#fff';const bx=popN.emo?-fs*0.38:0;ctx.strokeText(popN.big,bx,fs*0.04);ctx.fillStyle=popN.col;ctx.fillText(popN.big,bx,fs*0.04);
+    if(popN.emo){ctx.font=`${fs*0.72}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;ctx.fillText(popN.emo,fs*0.42,fs*0.02);}
+    if(popN.dots){const n=popN.dots,r=fs*0.065,gap=r*2.8;ctx.fillStyle=popN.col;for(let k=0;k<n;k++){const row=k<5?0:1,c=k%5,inRow=row?n-5:Math.min(5,n);ctx.beginPath();ctx.arc((c-(inRow-1)/2)*gap,fs*(n>5?0.52:0.6)+row*gap,r,0,7);ctx.fill();}}
+    ctx.restore();}}
+  for(const o of songFx){o.t+=dt;const q=o.t/o.life,y=o.y-o.t*H*0.22,x=o.x+Math.sin(o.t*4+o.ph)*W*0.02;ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,(1-q)*1.6))*(night?0.8:1);ctx.textAlign='center';ctx.textBaseline='middle';
+    if(o.emo){ctx.font=`${o.s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;ctx.fillText(o.emo,x,y);}else{ctx.font=`800 ${o.s}px "Baloo 2",system-ui,sans-serif`;ctx.lineJoin='round';ctx.lineWidth=o.s*0.16;ctx.strokeStyle='#fff';ctx.strokeText(o.ch,x,y);ctx.fillStyle=o.c;ctx.fillText(o.ch,x,y);}ctx.restore();}
+  songFx=songFx.filter(o=>o.t<o.life);
+}
+/* Song horn: every tap of the horn plays the next note of a song everyone knows (all traditional, public domain) */
+const SONGS=[
+ {e:'⭐',name:'Twinkle Twinkle',n:[72,72,79,79,81,81,79,77,77,76,76,74,74,72,79,79,77,77,76,76,74,79,79,77,77,76,76,74,72,72,79,79,81,81,79,77,77,76,76,74,74,72]},
+ {e:'🚌',name:'The Wheels on the Bus',n:[79,84,84,84,84,88,91,88,84,86,83,79,91,88,84,79,84,84,84,84,88,91,88,84,86,79,79,84]},
+ {e:'🐮',name:'Old MacDonald',n:[79,79,79,74,76,76,74,83,83,81,81,79,74,79,79,79,74,76,76,74,83,83,81,81,79]},
+ {e:'🚣',name:'Row Your Boat',n:[72,72,72,74,76,76,74,76,77,79,84,84,84,79,79,79,76,76,76,72,72,72,79,77,76,74,72]}];
+function songTap(){if(!ac||!master)return;const S=SONGS[songI],m=S.n[songP],t=ac.currentTime+0.005;piano(m,t,0.6,night?0.05:0.11);bell(m+12,t,night?0.012:0.025);
+  const r=hornBtn.getBoundingClientRect(),c=cv.getBoundingClientRect(),turned=app.classList.contains('turned');
+  let x=turned?r.top+r.height/2-c.top:r.left+r.width/2-c.left;if(!(x>0&&x<W))x=W/2;
+  if(songP===0)songFx.push({emo:S.e,x,y:H*0.9,s:Math.min(H,W)*0.12,t:0,life:2.2,ph:Math.random()*6});
+  songFx.push({ch:Math.random()<0.5?'♪':'♫',c:SIGNC[songP%10],x:x+(Math.random()-0.5)*W*0.08,y:H*0.95,s:Math.min(H,W)*0.09,t:0,life:1.5,ph:Math.random()*6});
+  songP++;if(songP>=S.n.length){songP=0;songI=(songI+1)%SONGS.length;cheer=2.2;}}
+function showCount(){const b=$('countBtn');if(!b)return;const T={'123':['123','Counting signs: numbers'],abc:['ABC','Counting signs: letters'],off:['123','Counting signs: off']}[countMode];
+  $('countIco').innerHTML=`<text x="12" y="16.2" text-anchor="middle" font-size="${T[0].length>2?10.5:10.5}" font-weight="800" font-family="'Baloo 2',system-ui,sans-serif" fill="currentColor">${T[0]}</text>`+(countMode==='off'?'<path d="M4 20L20 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>':'');
+  b.classList.toggle('off',countMode==='off');b.setAttribute('aria-label',T[1]);$('countTxt').textContent=T[0];}
+/* set true to bring back the fruit on the road */
 const CRUISE=3.64,FAR=46,GEARS=['P','R','N','D'];
 const SEASONS=['summer','fall','winter','spring'];let season=SEASONS[[2,2,3,3,3,0,0,0,1,1,1,2][new Date().getMonth()]];let autoSeason=false,seasonT=0,sceneMode='auto',autoZone='country',zoneT=0,autoZi=0;const AUTOZ=['country','suburbs','city','suburbs'];try{const s=localStorage.getItem('nickyCarScene');if(['auto','country','suburbs','city'].includes(s))sceneMode=s;}catch(e){}
 try{const s=localStorage.getItem('nickyCarSeason');if(SEASONS.includes(s))season=s;if(s==='auto')autoSeason=true;}catch(e){}
@@ -1224,7 +1305,7 @@ function init3D(){
     if(remnant&&clock>remnantT){for(const c of remnant.userData.list)drop(c);remnant.traverse(o=>{if(o.geometry&&o.userData.own)o.geometry.dispose();});scene.remove(remnant);remnant=null;}
     if(TURN.state==='pending'){const wd=WD(),zI=-((TURN.nI*5-wd)*U+3)-10,lane0=carX*LW;TURN.distToTurn=-zI-(TR+TURN.dir*lane0);
       TURN.lock=TURN.distToTurn<100;
-      if(TURN.distToTurn<=0&&tX){TURN.state='turning';wdF=wd;tS={d0:dist,x0:Math.round(carX)*LW,zI};items.length=0;}}
+      if(TURN.distToTurn<=0&&tX){TURN.state='turning';wdF=wd;tS={d0:dist,x0:Math.round(carX)*LW,zI};items.length=0;signs.length=0;}}
     if(TURN.state==='turning'){const a=Math.max(0,(dist-tS.d0)*U),phi=Math.min(Math.PI/2,a/TR),d=TURN.dir,x0=tS.x0;TURN.phi=phi;TURN.steer=d*Math.sin(Math.min(1,phi/(Math.PI/2))*Math.PI);
       const px=d>0?x0+TR-TR*Math.cos(phi):x0-TR+TR*Math.cos(phi),pz=-TR*Math.sin(phi),yaw=d>0?-phi:phi,th=-yaw,c=Math.cos(th),sn=Math.sin(th);
       worldRoot.rotation.y=th;worldRoot.position.set(x0-(px*c+pz*sn),0,-(-px*sn+pz*c));
@@ -1303,8 +1384,9 @@ function init3D(){
     const list=[];
     if(TURN.state!=='turning')for(const[n,c]of chunks)for(const d of c.dancers)list.push({d,wx:d.x,wz:c.grp.position.z+d.z});
     for(const it of items)if(it.z>-0.2)list.push({it,wx:it.lane*LW,wz:-(it.z*U+3)});
+    if(TURN.state!=='turning'&&!(window.__look>0))for(const sg of signs)if(sg.z>-1.2)list.push({sg,wx:6.2,wz:-(sg.z*U+3)});
     list.sort((a,b)=>a.wz-b.wz);
-    for(const t of list){const g=proj(t.wx,0,t.wz);if(g.d<0.5)continue;
+    for(const t of list){if(t.sg){drawSign(t.sg,t.wx,t.wz,N,proj);continue;}const g=proj(t.wx,0,t.wz);if(g.d<0.5)continue;
       if(t.d){const ds=g.ppm*1.15;ctx.globalAlpha=Math.max(0,Math.min(1,(140-g.d)/45));ctx.fillStyle='rgba(0,0,0,.16)';ctx.beginPath();ctx.ellipse(g.x,g.y,ds*0.7,ds*0.16,0,0,7);ctx.fill();drawItem(t.d.k,g.x,g.y-ds*0.75,ds,clock*1.1+t.d.h*9);}
       else{const it=t.it,s=g.ppm*1.02,c=proj(t.wx,1.26,t.wz);ctx.globalAlpha=Math.max(0,Math.min(1,(140-g.d)/45));it.sx=c.x;it.sy=c.y;it.ss=s;
         ctx.save();ctx.globalAlpha*=N?0.1:0.16;ctx.fillStyle='#000';ctx.beginPath();ctx.ellipse(g.x,g.y,s*1.4,s*0.3,0,0,7);ctx.fill();ctx.restore();
@@ -1529,7 +1611,7 @@ function frame(now){
   {const on=engine!=='off'&&isL('wiper');if(on||wph>0){wph+=dt/2.6;if(wph>=1)wph=on?wph-1:0;}}
   if(ROAD_FRUIT&&speed>0.5){spawnT-=dt*speed/CRUISE;if(spawnT<=0){spawn();spawnT=1.3+Math.random()*0.6;}}
   for(const it of items){it.z-=speed*dt;it.t+=dt;if(!it.got&&it.z<0.7&&it.z>-0.4&&Math.abs(it.lane-carX)<0.45){it.got=true;collect(it);}}
-  items=items.filter(it=>!it.got&&it.z>-0.6&&it.z<FAR+2);
+  items=items.filter(it=>!it.got&&it.z>-0.6&&it.z<FAR+2);countTick(dt);
   {const on2=station>=0&&engine!=='off',bpm=on2?BPM[station]:0;let f=-38*bob.a-4.5*bob.v-carVel*2.2;let fy=-60*bob.y-6*bob.vy;
     if(bpm){const ph=(clock*bpm/60)%1;if(ph<bob.beat)fy-=[3,4,7].includes(station)?18:90;bob.beat=ph;f+=Math.sin(clock*bpm/60*Math.PI)*([3,4,7].includes(station)?3:14);}
     if(speed>0.5)fy+=Math.sin(clock*23)*6;bob.v+=f*dt;bob.a+=bob.v*dt;bob.vy+=fy*dt;bob.y+=bob.vy*dt;bob.a=Math.max(-0.9,Math.min(0.9,bob.a));}
@@ -1550,7 +1632,7 @@ function frame(now){
       ctx.save();ctx.translate(x,y);ctx.scale(sx,sy);ctx.rotate(p*Math.PI*2*(f.x<W/2?-1:1)*0.5);drawItem(f.k,0,0,sz/1.3,f.t*3);ctx.restore();
       if(p>=1&&!f.done){f.done=1;landFx(f.k,tx,ty);count++;$('count').textContent=count;const ch=$('scoreChip');ch.classList.remove('pop');void ch.offsetWidth;ch.classList.add('pop');
         if(count%10===0){cheer=2.6;sfx('achievement');for(let i=0;i<18;i++)parts.push({x:W*(0.1+0.8*Math.random()),y:H+10,vx:(Math.random()-0.5)*30,vy:-(H*0.35+Math.random()*H*0.25),r:8+Math.random()*8,c:['#ffcf3f','#fff2a8','#ff9fb6'][i%3],t:0,life:2.4});}}}
-    flyers=flyers.filter(f=>!f.done);
+    flyers=flyers.filter(f=>!f.done);drawPop(dt);
     for(const p of parts){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=Math.max(0,1-p.t/p.life);sparkle(p.x,p.y,p.r*(1+p.t*0.6),p.c);}
     ctx.globalAlpha=1;parts=parts.filter(p=>p.t<p.life);drawFx(dt);
     const banner=(txt,col,y,a)=>{const fs=Math.round(Math.min(W*0.08,48));ctx.globalAlpha=a;ctx.font=`800 ${fs}px "Baloo 2",system-ui,sans-serif`;const bw=Math.min(W*0.84,ctx.measureText(txt).width+60),bh=fs*1.7;ctx.fillStyle='rgba(255,255,255,.92)';rr((W-bw)/2,y,bw,bh,bh/2);ctx.fill();ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(txt,W/2,y+bh/2+2);ctx.globalAlpha=1;};
@@ -1615,7 +1697,12 @@ function toggleEngine(){
 startBtn.addEventListener('click',toggleEngine);
 function setVol(d){audio();vol=Math.min(5,Math.max(0,vol+d));try{localStorage.setItem('nickyCarVol',vol)}catch(e){}showVol();if(musicGain&&station>=0&&engine!=='off')fadeTo(lvl(synthMode?0.2:0.38));sfx('select-item',0.25+vol*0.05);}
 $('volUp').addEventListener('click',()=>setVol(1));$('volDn').addEventListener('click',()=>setVol(-1));showVol();
-const mSndTxt=()=>{$('mSnd').textContent='Sound: '+(soundOn?'On':'Off')};$('menuBtn').addEventListener('click',()=>{audio();sfx('popover-pop');mSndTxt();$('credits').classList.add('show');});$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));$('mSnd').addEventListener('click',()=>{$('snd').click();mSndTxt();});$('mGo').addEventListener('click',()=>{$('credits').classList.remove('show');$('stopsBtn').click();});$('credits').addEventListener('click',e=>{if(e.target.id==='credits')$('credits').classList.remove('show')});
+const mSndTxt=()=>{$('mSnd').textContent='Sound: '+(soundOn?'On':'Off')};$('menuBtn').addEventListener('click',()=>{audio();sfx('popover-pop');mSndTxt();$('credits').classList.add('show');});$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));
+const showHorn=()=>{$('mHorn').textContent=hornSong?'Horn: Plays Songs 🎵':'Horn: Beep Beep';$('horn').setAttribute('aria-label',hornSong?'Horn: tap to play a song':'Horn, honk honk');};showHorn();
+$('mHorn').addEventListener('click',()=>{audio();hornSong=!hornSong;songP=0;try{localStorage.setItem('nickyCarHorn',hornSong?'song':'beep')}catch(e){}showHorn();if(hornSong)songTap();else beep();});
+$('countBtn').addEventListener('click',()=>{audio();countMode={'123':'abc',abc:'off',off:'123'}[countMode];signNext=0;signGap=2;try{localStorage.setItem('nickyCarCount',countMode)}catch(e){}showCount();const b=$('countBtn');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');sfx(countMode==='off'?'toggle-switch-off':'toggle-switch-on');if(countMode!=='off')sayIt(countMode==='abc'?'A B C':'One two three');});
+showCount();
+$('mSnd').addEventListener('click',()=>{$('snd').click();mSndTxt();});$('mGo').addEventListener('click',()=>{$('credits').classList.remove('show');$('stopsBtn').click();});$('credits').addEventListener('click',e=>{if(e.target.id==='credits')$('credits').classList.remove('show')});
 $('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();const L=stList(),i=L.indexOf(station);sfx('select-item',0.22);tuneTo(i<0?L[0]:i+1>=L.length?-1:L[i+1]);});
 showRadio();
 let peekT=null;
@@ -1626,7 +1713,7 @@ $('night').addEventListener('click',()=>{audio();night=!night;showNight();if(sta
 showNight();
 const steer=d=>{audio();if(window.TURN&&TURN.lock)return;if(engine==='off')nudge();const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){laneFrom=carX;laneT0=clock;lane=n;if(clock-(window.__lc||0)>0.3){window.__lc=clock;sfx('popover-pop',0.75);}signal(d<0?'turnL':'turnR');}};
 const hornBtn=$('horn');
-hornBtn.addEventListener('pointerdown',e=>{e.preventDefault();audio();hornOn();hornBtn.classList.add('down');try{hornBtn.setPointerCapture(e.pointerId)}catch(_){}});
+hornBtn.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(hornSong){songTap();hornBtn.classList.add('down');return;}hornOn();hornBtn.classList.add('down');try{hornBtn.setPointerCapture(e.pointerId)}catch(_){}});
 const hornUp=()=>{hornOff();hornBtn.classList.remove('down');};
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>hornBtn.addEventListener(ev,hornUp));
 hornBtn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();audio();beep();}});
@@ -1925,5 +2012,15 @@ window.ROAD={bend:0,target:0};
   const r=h.getBoundingClientRect(),lim=innerHeight-(Math.min(innerWidth,innerHeight)<600?64:40),d=r.bottom-lim;if(d>0)wb.style.marginTop=(-d)+'px';}
   addEventListener('resize',()=>requestAnimationFrame(fit));addEventListener('load',fit);setTimeout(fit,300);setTimeout(fit,1500);})();
 </script>
+<div id="newCard" style="position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:rgba(10,20,35,.45);font-family:'Baloo 2',system-ui,sans-serif">
+<div style="background:#fff;color:#17324d;border-radius:22px;padding:18px 22px;max-width:min(92vw,460px);box-shadow:0 10px 40px rgba(0,0,0,.35)">
+<h2 style="margin:0 0 6px;color:#b3191e;font-size:24px">New In This Build</h2>
+<ul style="margin:0 0 12px;padding-left:20px;font-size:16px;line-height:1.35">
+<li><b>Counting Road:</b> big bright signs go by one at a time, 1 to 10 with counting dots, and the car says each number with a rising note. Ten gets a "Yay!"</li>
+<li><b>ABC Road:</b> tap the new 123 button at the top for A to Z signs, each with a picture (A Apple, B Bus, C Car). Tap again to turn signs off.</li>
+<li><b>Song Horn:</b> Menu, Horn: each tap of the horn plays the next note of Twinkle Twinkle, Wheels on the Bus, Old MacDonald and Row Your Boat.</li>
+</ul>
+<button id="newOk" style="width:100%;min-height:48px;border:0;border-radius:14px;background:#d62b2b;color:#fff;font:800 18px 'Baloo 2',system-ui,sans-serif">Drive</button></div></div>
+<script>{const c=document.getElementById('newCard');let f=false;try{f=window.top!==window.self}catch(e){f=true}if(f||location.hash==='#new'){c.style.display="flex";}document.getElementById('newOk').addEventListener('click',()=>{c.style.display="none";});}</script>
 </body>
 </html>
