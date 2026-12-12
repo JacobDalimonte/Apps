@@ -49,6 +49,14 @@ var shot_mode := false
 var shot_t := 0.0
 var shots_taken := 0
 var testing := false
+var perf := false                # KD_PERF=1: drives a fixed route through every smash zone and prints render and physics counts
+var perf_t := 0.0
+var perf_wp := 0
+var perf_log := {"draws": [], "prims": [], "objs": [], "phys": [], "loose": [], "fps": [], "nodes": []}
+const PERF_ROUTE := [Vector2(-40, 3), Vector2(-14, 3), Vector2(-3, -18), Vector2(-3, -40), Vector2(-20, -46), Vector2(-44, -50), Vector2(-62, -44),
+	Vector2(-56, -40), Vector2(-30, -41), Vector2(-4, -46), Vector2(22, -50), Vector2(46, -50), Vector2(60, -44), Vector2(40, -41), Vector2(6, -44),
+	Vector2(3, -20), Vector2(3, 20), Vector2(-3, 44), Vector2(-24, 50), Vector2(-44, 52), Vector2(-60, 48), Vector2(-30, 47), Vector2(4, 48),
+	Vector2(24, 52), Vector2(46, 52), Vector2(62, 47)]
 
 func _ready() -> void:
 	randomize()
@@ -57,6 +65,7 @@ func _ready() -> void:
 	_load_sfx()
 	shot_mode = OS.get_environment("KD_SHOT") != ""
 	testing = OS.get_environment("KD_TEST") != ""
+	perf = OS.get_environment("KD_PERF") != ""
 	_setup_env()
 	if G:
 		var q := int(G.data.settings.get("shadows", 2))
@@ -64,7 +73,10 @@ func _ready() -> void:
 		RenderingServer.directional_shadow_atlas_set_size(1024 if q == 1 else 4096, true)
 	props = new_group(self, false)
 	TownScript.new(self).build()
-	_spawn_car(Vector3(-24, 1.2, 2) if (shot_mode or testing) else Vector3(0, 1.2, 14))
+	finalize_batches()
+	_spawn_car(Vector3(-66, 1.2, 2) if perf else (Vector3(-24, 1.2, 2) if (shot_mode or testing) else Vector3(0, 1.2, 14)))
+	if perf:
+		car.rotation.y = -PI / 2
 	_build_hud()
 	cam = Camera3D.new()
 	cam.fov = 38
@@ -200,6 +212,193 @@ func piece(h: Dictionary, parent: Node, size: Vector3, pos: Vector3, mt: Materia
 	elif kind == "roof":
 		h.roof.append(rb)
 	return rb
+
+# ---------------------------------------------------------------- swap pieces (XCOM style)
+# Smash-zone pieces have no mesh of their own: every intact piece of one material is drawn by a single MultiMesh,
+# and static decoration is merged the same way. When a piece breaks it is swapped for a few pre-cut shards taken
+# from a fixed pool of bodies; shards that settle are baked into a static rubble MultiMesh and go back to the pool.
+const SHARD_POOL := 96           # most shards simulated at once
+const SHARD_LIFE := 3.5          # seconds before a shard settles into rubble
+const RUBBLE_CAP := 600          # rubble pieces kept per material (oldest reused)
+const SHARD_LAYER := 4
+var swap_batches := {}           # material id -> {"mat", "rbs": [], "mm": MultiMesh}
+var static_batches := {}         # material id -> {"mat", "xf": []}
+var rubble := {}                 # material id -> {"mm": MultiMesh, "i": int}
+var shard_pool: Array = []       # {"rb", "mi", "cs", "t", "on", "mat"}
+var shard_next := 0
+var unit_box: BoxMesh
+
+func swap_piece(h: Dictionary, parent: Node3D, size: Vector3, pos: Vector3, mt: Material, kind: String, rot := Vector3.ZERO, hp := 2.0, shards := 4) -> RigidBody3D:
+	var rb := RigidBody3D.new()
+	rb.freeze = true
+	rb.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+	rb.collision_layer = 1 | PIECE_LAYER
+	rb.collision_mask = 1 | PIECE_LAYER
+	rb.mass = max(8.0, size.x * size.y * size.z * 600.0)
+	rb.position = pos
+	rb.rotation = rot
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	rb.add_child(cs)
+	rb.set_meta("house", h)
+	rb.set_meta("kind", kind)
+	rb.set_meta("hp", hp)
+	rb.set_meta("swap", true)
+	rb.set_meta("size", size)
+	rb.set_meta("shards", shards)
+	rb.set_meta("mat", mt)
+	rb.set_meta("col", (mt as StandardMaterial3D).albedo_color if mt is StandardMaterial3D else Color(0.6, 0.6, 0.6))
+	rb.add_to_group("piece")
+	parent.add_child(rb)
+	h.pieces.append(rb)
+	h.total += 1
+	var key := mt.get_instance_id()
+	if not swap_batches.has(key):
+		swap_batches[key] = {"mat": mt, "rbs": [], "mm": null}
+	swap_batches[key].rbs.append(rb)
+	return rb
+
+# decoration that never breaks, merged into one MultiMesh per material (pos and rot are in world space)
+func static_box(size: Vector3, pos: Vector3, mt: Material, rot := Vector3.ZERO) -> void:
+	var key := mt.get_instance_id()
+	if not static_batches.has(key):
+		static_batches[key] = {"mat": mt, "xf": []}
+	static_batches[key].xf.append(Transform3D(Basis.from_euler(rot) * Basis.from_scale(size), pos))
+
+func finalize_batches() -> void:
+	unit_box = BoxMesh.new()
+	for key in swap_batches:
+		var b: Dictionary = swap_batches[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = unit_box
+		mm.instance_count = b.rbs.size()
+		for i in range(b.rbs.size()):
+			var rb: RigidBody3D = b.rbs[i]
+			mm.set_instance_transform(i, Transform3D(rb.global_transform.basis * Basis.from_scale(rb.get_meta("size")), rb.global_transform.origin))
+			rb.set_meta("bi", [mm, i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = b.mat
+		add_child(mmi)
+		b.mm = mm
+	for key in static_batches:
+		var b: Dictionary = static_batches[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = unit_box
+		mm.instance_count = b.xf.size()
+		for i in range(b.xf.size()):
+			mm.set_instance_transform(i, b.xf[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = b.mat
+		add_child(mmi)
+	for i in range(SHARD_POOL):
+		var rb := RigidBody3D.new()
+		rb.collision_layer = 0
+		rb.collision_mask = 0
+		rb.freeze = true
+		rb.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		rb.position = Vector3(0, -50, 0)
+		rb.continuous_cd = false
+		var cs := CollisionShape3D.new()
+		cs.shape = BoxShape3D.new()
+		rb.add_child(cs)
+		var mi := MeshInstance3D.new()
+		mi.mesh = unit_box
+		mi.visible = false
+		rb.add_child(mi)
+		add_child(rb)
+		shard_pool.append({"rb": rb, "mi": mi, "cs": cs, "t": 0.0, "on": false, "mat": null, "size": Vector3.ONE})
+
+func _swap_break(rb: RigidBody3D, impulse: Vector3) -> void:
+	var size: Vector3 = rb.get_meta("size")
+	var mt: Material = rb.get_meta("mat")
+	var xf: Transform3D = rb.global_transform
+	var bi: Array = rb.get_meta("bi")
+	(bi[0] as MultiMesh).set_instance_transform(bi[1], Transform3D(Basis.from_scale(Vector3.ZERO), xf.origin))
+	# cut the piece along its two longest sides into a grid of shards
+	var n: int = rb.get_meta("shards")
+	var axes := [0, 1, 2]
+	axes.sort_custom(func(a, b): return size[a] > size[b])
+	var ga := 2 if n >= 4 else n
+	var gb := int(ceil(float(n) / float(ga)))
+	var cut := Vector3.ONE
+	cut[axes[0]] = ga
+	cut[axes[1]] = gb
+	var cell := size / cut
+	var push: Vector3 = impulse / maxf(1.0, rb.mass)
+	for ia in range(ga):
+		for ib in range(gb):
+			var loc := -size * 0.5 + cell * 0.5
+			loc[axes[0]] += cell[axes[0]] * ia
+			loc[axes[1]] += cell[axes[1]] * ib
+			var jit := Vector3(randf_range(0.7, 1.0), randf_range(0.7, 1.0), randf_range(0.7, 1.0))
+			_shard(xf * loc, xf.basis.get_rotation_quaternion(), cell * jit * 0.92, mt, push)
+	rb.queue_free()
+
+func _shard(p: Vector3, q: Quaternion, size: Vector3, mt: Material, v: Vector3) -> void:
+	var s: Dictionary = shard_pool[shard_next]
+	shard_next = (shard_next + 1) % SHARD_POOL
+	if s.on:
+		_shard_rest(s)
+	var rb: RigidBody3D = s.rb
+	(s.cs.shape as BoxShape3D).size = size
+	s.mi.scale = size
+	s.mi.material_override = mt
+	s.mi.visible = true
+	s.mat = mt
+	s.size = size
+	s.t = 0.0
+	s.on = true
+	rb.global_transform = Transform3D(Basis(q), p)
+	rb.collision_layer = SHARD_LAYER
+	rb.collision_mask = 1
+	rb.mass = max(2.0, size.x * size.y * size.z * 400.0)
+	rb.freeze = false
+	rb.sleeping = false
+	rb.linear_velocity = v * 0.6 + Vector3(randf_range(-2, 2), randf_range(1.5, 4.0), randf_range(-2, 2))
+	rb.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
+
+# a settled shard becomes static rubble drawn by its material's rubble MultiMesh; the body goes back to the pool
+func _shard_rest(s: Dictionary) -> void:
+	var rb: RigidBody3D = s.rb
+	if rb.global_position.y > -5.0:
+		var key: int = s.mat.get_instance_id()
+		if not rubble.has(key):
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = unit_box
+			mm.instance_count = RUBBLE_CAP
+			mm.visible_instance_count = 0
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.material_override = s.mat
+			add_child(mmi)
+			rubble[key] = {"mm": mm, "i": 0}
+		var r: Dictionary = rubble[key]
+		var xf := rb.global_transform
+		r.mm.set_instance_transform(r.i % RUBBLE_CAP, Transform3D(xf.basis * Basis.from_scale(s.size), xf.origin))
+		r.i += 1
+		r.mm.visible_instance_count = min(r.i, RUBBLE_CAP)
+	rb.freeze = true
+	rb.collision_layer = 0
+	rb.collision_mask = 0
+	rb.global_position = Vector3(0, -50, 0)
+	s.mi.visible = false
+	s.on = false
+
+func _shards_step(delta: float) -> void:
+	for s in shard_pool:
+		if not s.on:
+			continue
+		s.t += delta
+		var rb: RigidBody3D = s.rb
+		if rb.global_position.y < -10.0 or (s.t > SHARD_LIFE and (rb.sleeping or rb.linear_velocity.length() < 0.5)) or s.t > SHARD_LIFE * 2.5:
+			_shard_rest(s)
 
 func beacon(p: Vector3) -> void:
 	var h: Dictionary = houses[houses.size() - 1]
@@ -364,6 +563,9 @@ func damage_piece(rb: RigidBody3D, amount: float, impulse: Vector3, at: Vector3)
 func release(rb: RigidBody3D, impulse: Vector3, at: Vector3) -> void:
 	if not rb.freeze:
 		return
+	if rb.has_meta("swap"):
+		_release_swap(rb, impulse)
+		return
 	rb.freeze = false
 	rb.sleeping = false
 	rb.apply_impulse(impulse, at - rb.global_position)
@@ -400,6 +602,23 @@ func release(rb: RigidBody3D, impulse: Vector3, at: Vector3) -> void:
 		var old = active.pop_front()[0]
 		if is_instance_valid(old):
 			_settle(old)
+
+func _release_swap(rb: RigidBody3D, impulse: Vector3) -> void:
+	rb.set_meta("hp", 999.0)
+	rb.remove_from_group("piece")
+	smashed += 1
+	earned += PAY_PIECE
+	var kd: String = rb.get_meta("kind")
+	var p := rb.global_position
+	if kd == "glass":
+		sfx("glass", p, -8.0, 0.05)
+	elif kd in ["post", "metal"]:
+		sfx("metal", p, -8.0, 0.08)
+	else:
+		sfx("wood", p, -9.0, 0.05)
+	if randf() < 0.4:
+		_dust(p, rb.get_meta("col"))
+	_swap_break(rb, impulse)
 
 func break_at(p: Vector3, radius: float, push: Vector3, dmg: float) -> int:
 	var before := smashed
@@ -691,6 +910,7 @@ func _update_goal() -> void:
 func _physics_process(delta: float) -> void:
 	if paused_game:
 		return
+	_shards_step(delta)
 	for a in active:
 		a[1] += delta
 	var keep: Array = []
@@ -718,7 +938,7 @@ func _process(delta: float) -> void:
 			if randf() < delta * 6.0:
 				var live := []
 				for rb in h.pieces:
-					if is_instance_valid(rb) and rb.freeze:
+					if is_instance_valid(rb) and rb.freeze and not rb.has_meta("swap"):
 						live.append(rb)
 				if live.size() > 0:
 					var rb: RigidBody3D = live[randi() % live.size()]
@@ -772,6 +992,8 @@ func _process(delta: float) -> void:
 		_toggle_pause()
 	if shot_mode:
 		_shot_step(delta)
+	if perf:
+		_perf_step(delta)
 	if OS.get_environment("KD_TEST") != "":
 		shot_t += delta
 		Input.action_press("gas") if shot_t > 0.5 and shot_t < 7.0 else Input.action_release("gas")
@@ -779,6 +1001,52 @@ func _process(delta: float) -> void:
 			print("t %.1f pos %s spd %.1f smashed %d active %d fps %d" % [shot_t, str(car.global_position.snapped(Vector3(0.1,0.1,0.1))), car.linear_velocity.length(), smashed, active.size(), Engine.get_frames_per_second()])
 		if shot_t > 9.0:
 			get_tree().quit()
+
+func _perf_step(delta: float) -> void:
+	perf_t += delta
+	Input.action_press("fire_key")
+	if perf_wp < PERF_ROUTE.size() and is_instance_valid(car):
+		var w: Vector2 = PERF_ROUTE[perf_wp]
+		var to := Vector3(w.x, 0, w.y) - car.global_position
+		to.y = 0
+		if to.length() < 6.0:
+			perf_wp += 1
+		var fwd := -car.global_transform.basis.z
+		var ang := atan2(fwd.cross(to.normalized()).y, fwd.dot(to.normalized()))
+		var st: float = clamp(-ang * 2.0, -1.0, 1.0)
+		Input.action_release("left")
+		Input.action_release("right")
+		if st > 0.05:
+			Input.action_press("right", st)
+		elif st < -0.05:
+			Input.action_press("left", -st)
+		Input.action_press("gas", 0.0 if car.linear_velocity.length() > 15.0 else (0.55 if abs(ang) > 0.8 else 1.0))
+		if car.linear_velocity.length() < 0.8 and perf_t > 3.0 and int(perf_t * 2) % 6 == 0:
+			car.global_position.y = 1.5
+			car.rotation = Vector3(0, atan2(-to.x, -to.z), 0)
+	if perf_t > 1.0:
+		perf_log.draws.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
+		perf_log.prims.append(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		perf_log.objs.append(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))
+		perf_log.phys.append(Performance.get_monitor(Performance.PHYSICS_3D_ACTIVE_OBJECTS))
+		var sh := 0
+		for s in shard_pool:
+			if s.on:
+				sh += 1
+		perf_log.loose.append(active.size() + sh)
+		perf_log.fps.append(Performance.get_monitor(Performance.TIME_FPS))
+		perf_log.nodes.append(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+	if int(perf_t) != int(perf_t - delta):
+		print("perf t %d wp %d/%d smashed %d loose %d draws %d pos %s spd %.1f" % [int(perf_t), perf_wp, PERF_ROUTE.size(), smashed, perf_log.loose.back() if perf_log.loose.size() else 0, perf_log.draws.back() if perf_log.draws.size() else 0, str(car.global_position.snapped(Vector3.ONE)), car.linear_velocity.length()])
+	if perf_t > float(OS.get_environment("KD_PERF")) or perf_wp >= PERF_ROUTE.size():
+		var out := "PERF route %d/%d  smashed %d  " % [perf_wp, PERF_ROUTE.size(), smashed]
+		for k in perf_log:
+			var a: Array = perf_log[k].duplicate()
+			a.sort()
+			if a.size():
+				out += "%s med %d max %d  " % [k, a[a.size() / 2], a.back()]
+		print(out)
+		get_tree().quit()
 
 var shot_station := false
 func _shot_step(delta: float) -> void:

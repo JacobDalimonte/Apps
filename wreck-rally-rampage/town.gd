@@ -32,7 +32,7 @@ func build() -> void:
 	shop(Vector3(44, 0, 21), 0.0)
 	gas_station(Vector3(-40, 0, 24))
 	# parked cars along the curbs, using Wreck Rally models
-	var civs := ["gnat", "cabbie", "soccer-mom", "stinger", "rustbucket", "rattler", "dune-bug"]
+	var civs := ["stinger", "switchblade", "rattler", "fang", "hellfire", "voidrunner", "comet"]   # sports and sleek cars only
 	var k := 0
 	for x in [-50, -31, 33, 51, -66]:
 		parked_car(Vector3(x, 0, -4.6), PI / 2, civs[k % civs.size()])
@@ -62,6 +62,7 @@ func build() -> void:
 	for p in [Vector3(-20, 0, 8.9), Vector3(40, 0, -8.9)]:
 		bench(p, 0.0 if p.z < 0 else PI)
 	bus_shelter(Vector3(12, 0, -9.0))
+	smash_zones()
 
 # ---------------------------------------------------------------- materials
 func tm(key: String, tex: String, tint: Color, scale := 1.0, rough := 0.85, metal := 0.0, world := true) -> StandardMaterial3D:
@@ -523,3 +524,177 @@ func parked_car(p: Vector3, yaw: float, model: String) -> void:
 	var e := {"node": rb, "hp": 8.0, "pos": rb.position, "r": 4.0, "power": 0.8, "kind": "car", "dead": false}
 	rb.set_meta("exp", e)
 	m.explosives.append(e)
+
+
+# ---------------------------------------------------------------- smash zones (Dec 12, 2026)
+# Two back lanes lined with things to drive through. Every piece here is a swap piece: drawn in one batch per
+# material while intact, swapped for pre-cut shards when it breaks (see swap_piece in main.gd).
+func smash_zones() -> void:
+	var road := tm("asphalt", "asphalt", Color(1, 1, 1), 0.14, 0.88)
+	var line := flat("line", Color(0.95, 0.78, 0.2), 0.6)
+	for z in [-46.0, 50.0]:
+		m.static_box(Vector3(146, 0.04, 8), Vector3(0, 0.021, z), road)
+		for i in range(-17, 18):
+			if abs(i) > 1:
+				m.static_box(Vector3(2.2, 0.05, 0.14), Vector3(i * 4.2, 0.045, z), line)
+	picket_fence(-41.2, 0.0)
+	picket_fence(45.4, PI)
+	for x in [-56, -44, -32, 20, 32, 44]:
+		market_stall(Vector3(x, 0, -52.6), x)
+	strip_mall(Vector3(35, 0, 54.4))
+	car_wash(Vector3(-36, 0, 58.5))
+	car_lot(Vector3(-61, 0, 60))
+	shelter2(Vector3(-11.2, 0, 41), PI / 2)
+	shelter2(Vector3(11.2, 0, -62), -PI / 2)
+
+func _zone(pos: Vector3, yaw: float) -> Array:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = yaw
+	m.add_child(root)
+	return [root, m.new_group(root, false)]
+
+func picket_fence(z: float, yaw: float) -> void:
+	var z0 = _zone(Vector3(0, 0, z), yaw)
+	var wood := tm("picket", "wood", Color(0.97, 0.96, 0.92), 1.6, 0.75)
+	var post := tm("picketpost", "wood", Color(0.85, 0.84, 0.8), 1.6, 0.8)
+	for x in range(-69, 70, 2):
+		if abs(x) < 9:
+			continue
+		m.swap_piece(z0[1], z0[0], Vector3(1.9, 1.05, 0.07), Vector3(x, 0.55, 0), wood, "fence", Vector3.ZERO, 0.8, 4)
+		m.swap_piece(z0[1], z0[0], Vector3(0.14, 1.25, 0.14), Vector3(x + 1, 0.62, 0), post, "fence", Vector3.ZERO, 1.2, 2)
+
+func market_stall(p: Vector3, seed_: int) -> void:
+	var z0 = _zone(p, 0.0)
+	var r: Node3D = z0[0]
+	var g: Dictionary = z0[1]
+	var pole := tm("stallpole", "metal", Color(0.35, 0.37, 0.4), 2.0, 0.5, 0.6)
+	var cloth := [flat("awnA%d" % (seed_ % 3), [Color(0.82, 0.16, 0.14), Color(0.15, 0.42, 0.75), Color(0.18, 0.55, 0.3)][abs(seed_) % 3], 0.85), flat("awnW", Color(0.95, 0.94, 0.9), 0.85)]
+	var wood := tm("stallwood", "wood", Color(0.7, 0.5, 0.32), 1.2, 0.85)
+	for sx in [-1.5, 1.5]:
+		for sz in [-1.0, 1.0]:
+			m.swap_piece(g, r, Vector3(0.1, 2.4, 0.1), Vector3(sx, 1.2, sz), pole, "post", Vector3.ZERO, 1.2, 2)
+	for k in range(6):
+		m.swap_piece(g, r, Vector3(0.5, 0.05, 2.4), Vector3(-1.25 + k * 0.5, 2.45, 0), cloth[k % 2], "canopy", Vector3(0.12, 0, 0), 0.6, 2)
+	m.swap_piece(g, r, Vector3(3.0, 0.9, 0.7), Vector3(0, 0.45, 0.7), wood, "wood", Vector3.ZERO, 2.0, 6)
+	var fruit := [flat("fruitR", Color(0.8, 0.12, 0.1), 0.6), flat("fruitO", Color(0.95, 0.55, 0.1), 0.6), flat("fruitG", Color(0.35, 0.65, 0.2), 0.6), flat("fruitY", Color(0.95, 0.85, 0.25), 0.6)]
+	for k in range(5):
+		m.swap_piece(g, r, Vector3(0.48, 0.3, 0.42), Vector3(-1.1 + k * 0.55, 1.05, 0.7), fruit[(k + abs(seed_)) % 4], "prop", Vector3.ZERO, 0.5, 2)
+	for k in range(3):
+		m.swap_piece(g, r, Vector3(0.6, 0.45, 0.45), Vector3(-0.9 + k * 0.9, 0.23, -0.6), wood, "wood", Vector3(0, 0.2 * k, 0), 0.8, 4)
+
+func strip_mall(p: Vector3) -> void:
+	# three shop fronts: brick piers, big glass panes, a sign band, shelves inside; the back of the building is solid
+	var z0 = _zone(p, 0.0)
+	var r: Node3D = z0[0]
+	var g: Dictionary = z0[1]
+	var brick := tm("mallbrick", "brick", Color(0.92, 0.85, 0.8), 0.5, 0.9)
+	var glass := flat("mallglass", Color(0.2, 0.32, 0.42), 0.06, 0.5)
+	var shelf := tm("shelf", "wood", Color(0.55, 0.4, 0.28), 1.2, 0.85)
+	var goods := [flat("goodsA", Color(0.85, 0.75, 0.25), 0.6), flat("goodsB", Color(0.25, 0.5, 0.8), 0.6), flat("goodsC", Color(0.75, 0.25, 0.3), 0.6)]
+	var signs := [flat("mallsignA", Color(1.0, 0.45, 0.15), 0.4, 0.0, 1.2), flat("mallsignB", Color(0.2, 0.8, 0.9), 0.4, 0.0, 1.2), flat("mallsignC", Color(0.95, 0.9, 0.3), 0.4, 0.0, 1.2)]
+	var floor_ := tm("mallfloor", "concrete", Color(0.75, 0.74, 0.72), 0.4, 0.8)
+	var dark := flat("mallback", Color(0.16, 0.16, 0.18), 0.9)
+	for u in range(3):
+		var cx := -14.0 + u * 14.0
+		for side in [-1, 1]:
+			for y in range(3):
+				m.swap_piece(g, r, Vector3(0.7, 1.35, 0.7), Vector3(cx + side * 6.65, 0.68 + y * 1.35, 0), brick, "brick", Vector3.ZERO, 4.0, 4)
+		for k in range(6):
+			m.swap_piece(g, r, Vector3(2.0, 2.6, 0.08), Vector3(cx - 5.0 + k * 2.0, 1.3, 0), glass, "glass", Vector3.ZERO, 0.7, 6)
+			m.swap_piece(g, r, Vector3(2.0, 1.25, 0.4), Vector3(cx - 5.0 + k * 2.0, 3.25, 0), brick, "brick", Vector3.ZERO, 3.0, 4)
+		for k in range(3):
+			m.swap_piece(g, r, Vector3(3.6, 0.9, 0.25), Vector3(cx - 4.0 + k * 4.0, 4.3, -0.25), signs[u], "panel", Vector3.ZERO, 1.0, 3)
+		for k in range(2):
+			var sx := cx - 3.0 + k * 6.0
+			m.swap_piece(g, r, Vector3(3.2, 1.7, 0.5), Vector3(sx, 0.85, 2.6), shelf, "wood", Vector3.ZERO, 1.6, 4)
+			for j in range(4):
+				m.swap_piece(g, r, Vector3(0.7, 0.4, 0.4), Vector3(sx - 1.2 + j * 0.8, 1.9, 2.6), goods[(u + j) % 3], "prop", Vector3.ZERO, 0.4, 2)
+	# the solid part: interior floor and back room, sides and the roof
+	m.static_box(Vector3(42, 0.06, 4), p + Vector3(0, 0.03, 2.0), floor_)
+	_solid_static(Vector3(42.6, 4.6, 5), p + Vector3(0, 2.3, 6.5), brick)
+	m.static_box(Vector3(41.6, 3.0, 0.05), p + Vector3(0, 1.5, 3.98), dark)
+	for side in [-1, 1]:
+		_solid_static(Vector3(0.7, 4.6, 4), p + Vector3(side * 21.0, 2.3, 2.0), brick)
+	m.static_box(Vector3(42.6, 0.3, 9.4), p + Vector3(0, 4.75, 4.3), tm("flatroof", "concrete", Color(0.55, 0.55, 0.57), 0.3, 0.9))
+
+func _solid_static(size: Vector3, pos: Vector3, mt: Material) -> void:
+	var sb := StaticBody3D.new()
+	sb.position = pos
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	sb.add_child(cs)
+	m.add_child(sb)
+	m.static_box(size, pos, mt)
+
+func car_wash(p: Vector3) -> void:
+	var z0 = _zone(p, 0.0)
+	var r: Node3D = z0[0]
+	var g: Dictionary = z0[1]
+	m.static_box(Vector3(14, 0.06, 10), p + Vector3(0, 0.03, 0), tm("lot", "concrete", Color(0.8, 0.8, 0.78), 0.2, 0.9))
+	var post := tm("washpost", "metal", Color(0.92, 0.92, 0.94), 1.0, 0.4, 0.3)
+	var canopy := flat("washcanopy", Color(0.2, 0.62, 0.35), 0.4, 0.2)
+	var stripe := flat("washstripe", Color(0.98, 0.85, 0.2), 0.4, 0.0, 0.4)
+	var brush := [flat("brushB", Color(0.15, 0.4, 0.9), 0.9), flat("brushR", Color(0.9, 0.2, 0.25), 0.9)]
+	for x in [-5.0, 5.0]:
+		for z in [-3.5, 3.5]:
+			m.swap_piece(g, r, Vector3(0.45, 4.2, 0.45), Vector3(x, 2.1, z), post, "post", Vector3.ZERO, 4.0, 3)
+	for x in range(-5, 6, 2):
+		for z in [-2.6, 0.0, 2.6]:
+			m.swap_piece(g, r, Vector3(2.0, 0.45, 2.6), Vector3(x, 4.4, z), canopy, "canopy", Vector3.ZERO, 2.0, 4)
+	for z in [-4.05, 4.05]:
+		for x in range(-5, 6, 2):
+			m.swap_piece(g, r, Vector3(2.0, 0.5, 0.1), Vector3(x, 4.4, z), stripe, "panel", Vector3.ZERO, 1.0, 2)
+	for k in range(4):
+		m.swap_piece(g, r, Vector3(0.75, 2.6, 0.75), Vector3(-2.2 if k < 2 else 2.2, 1.4, -1.0 if k % 2 == 0 else 1.0), brush[k % 2], "prop", Vector3.ZERO, 1.2, 4)
+	for k in range(2):
+		m.swap_piece(g, r, Vector3(4.6, 0.6, 0.6), Vector3(0, 3.6, -1.6 + k * 3.2), brush[(k + 1) % 2], "prop", Vector3.ZERO, 1.2, 4)
+
+func car_lot(p: Vector3) -> void:
+	var z0 = _zone(p, 0.0)
+	var r: Node3D = z0[0]
+	var g: Dictionary = z0[1]
+	m.static_box(Vector3(20, 0.06, 13), p + Vector3(0, 0.03, 0), tm("lot", "concrete", Color(0.8, 0.8, 0.78), 0.2, 0.9))
+	var models := ["switchblade", "fang", "hellfire", "comet", "phantom", "voidrunner"]
+	var k := 0
+	for z in [-2.5, 3.5]:
+		for x in [-6.0, 0.0, 6.0]:
+			parked_car(p + Vector3(x, 0, z), PI * 0.12 * (1 if k % 2 == 0 else -1), models[k])
+			k += 1
+	# poles with strings of pennants across the front
+	var pole := tm("lotpole", "metal", Color(0.85, 0.86, 0.88), 1.0, 0.4, 0.4)
+	var pen := [flat("penR", Color(0.9, 0.15, 0.12), 0.7), flat("penY", Color(0.98, 0.82, 0.15), 0.7), flat("penB", Color(0.15, 0.4, 0.9), 0.7), flat("penW", Color(0.95, 0.95, 0.95), 0.7)]
+	for x in [-9.5, -3.2, 3.2, 9.5]:
+		m.swap_piece(g, r, Vector3(0.14, 4.0, 0.14), Vector3(x, 2.0, -6.2), pole, "post", Vector3.ZERO, 1.5, 2)
+	for i in range(30):
+		var x := -9.3 + i * 0.64
+		var sag := 3.7 - 0.35 * sin(fmod(x + 9.5, 6.33) / 6.33 * PI)
+		m.swap_piece(g, r, Vector3(0.36, 0.42, 0.03), Vector3(x, sag, -6.2), pen[i % 4], "flag", Vector3.ZERO, 0.3, 1)
+	# a little glass sales hut
+	var glass := flat("hutglass", Color(0.35, 0.5, 0.6), 0.05, 0.3)
+	var hut := Vector3(8.0, 0, -3.8)
+	for x in range(3):
+		m.swap_piece(g, r, Vector3(1.0, 2.3, 0.06), hut + Vector3(x - 1.0, 1.15, -1.1), glass, "glass", Vector3.ZERO, 0.6, 4)
+		m.swap_piece(g, r, Vector3(1.0, 2.3, 0.06), hut + Vector3(x - 1.0, 1.15, 1.1), glass, "glass", Vector3.ZERO, 0.6, 4)
+	for z in [-0.55, 0.55]:
+		for sx in [-1.55, 1.55]:
+			m.swap_piece(g, r, Vector3(0.06, 2.3, 1.1), hut + Vector3(sx, 1.15, z), glass, "glass", Vector3.ZERO, 0.6, 4)
+	m.swap_piece(g, r, Vector3(3.4, 0.16, 2.6), hut + Vector3(0, 2.38, 0), pole, "metal", Vector3.ZERO, 2.0, 4)
+	m.swap_piece(g, r, Vector3(1.6, 0.9, 0.7), hut + Vector3(0, 0.45, 0.2), tm("desk", "wood", Color(0.45, 0.3, 0.2), 1.2, 0.85), "wood", Vector3.ZERO, 1.0, 4)
+
+func shelter2(p: Vector3, yaw: float) -> void:
+	var z0 = _zone(p, yaw)
+	var r: Node3D = z0[0]
+	var g: Dictionary = z0[1]
+	var glass := flat("shelterglass", Color(0.5, 0.65, 0.75), 0.05, 0.3)
+	var post := tm("pole", "metal", Color(0.3, 0.32, 0.35), 2.0, 0.4, 0.7, false)
+	var ad := flat("shelterad", Color(0.95, 0.55, 0.2), 0.4, 0.0, 1.5)
+	for x in range(4):
+		m.swap_piece(g, r, Vector3(1.0, 2.2, 0.06), Vector3(x - 1.5, 1.1, -0.65), glass, "glass", Vector3.ZERO, 0.6, 4)
+	for sx in [-1, 1]:
+		m.swap_piece(g, r, Vector3(0.06, 2.2, 1.3), Vector3(sx * 2.0, 1.1, 0), glass if sx < 0 else ad, "glass", Vector3.ZERO, 0.6, 4)
+		m.swap_piece(g, r, Vector3(0.12, 2.4, 0.12), Vector3(sx * 2.05, 1.2, -0.7), post, "post", Vector3.ZERO, 1.5, 2)
+	m.swap_piece(g, r, Vector3(4.3, 0.1, 1.6), Vector3(0, 2.32, 0), post, "metal", Vector3.ZERO, 1.6, 4)
+	m.swap_piece(g, r, Vector3(2.6, 0.1, 0.45), Vector3(0, 0.5, -0.35), tm("benchwood", "wood", Color(0.62, 0.42, 0.24), 1.5, 0.8, 0.0, false), "wood", Vector3.ZERO, 0.8, 3)
