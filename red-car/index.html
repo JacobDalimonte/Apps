@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="Red Car">
-<title>Red Car</title>
+<title>Nicky&#39;s Red Car</title>
 <meta name="claude:search" content="A gentle driving game seen from the front seat of a red SUV, with a working dashboard, radio, seasons and day or night. Bright number and letter signs go by and are counted out loud, and the horn can play nursery songs one note per tap. A calm, no-lose car toy for young kids.">
 <script>
 /* The driver's name is typed in the settings card (tap the title) and kept on this device. */
@@ -528,14 +528,14 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
     </div>
   </div>
   <div class="ctrl">
-    <div class="radioBox lcd tab">
+    <div class="cstack"><i class="cvent" aria-hidden="true"></i><div class="radioBox lcd tab">
       <div class="dock" aria-hidden="true"><span id="lcdClock">12:00</span><i style="--c:#3b82f6"></i><i style="--c:#22c55e"></i><i style="--c:#f97316"></i><i style="--c:#e5e7eb"></i></div>
       <div class="map" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice"><rect width="100" height="100" fill="#2f8f78"/><g fill="#3aa58a"><rect x="4" y="6" width="24" height="18" rx="2"/><rect x="34" y="4" width="30" height="22" rx="2"/><rect x="70" y="8" width="26" height="30" rx="2"/><rect x="6" y="32" width="20" height="30" rx="2"/><rect x="40" y="36" width="22" height="20" rx="2"/><rect x="68" y="46" width="28" height="22" rx="2"/><rect x="8" y="70" width="30" height="24" rx="2"/><rect x="46" y="64" width="16" height="30" rx="2"/><rect x="68" y="76" width="28" height="20" rx="2"/></g><g stroke="#a9e3d2" stroke-width="3" fill="none" opacity=".75"><path d="M0 29H100M31 0V100M66 0V100M0 66H100"/></g><g stroke="#d7f3ea" stroke-width="1.2" fill="none" opacity=".5"><path d="M0 50H31M44 29V66M66 40H100M38 66V100"/></g><path class="route" d="M31 100V66H66V29H86" fill="none" stroke="#2f7dff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M31 100V66H66V29H86" fill="none" stroke="#8fc0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><g class="me"><circle cx="31" cy="78" r="6.5" fill="#fff"/><circle cx="31" cy="78" r="4.6" fill="#e33b2e"/></g><g transform="translate(86 29)"><circle r="7" fill="#fff"/><circle r="5" fill="#8a5be0"/><path d="M-2.5 1.5h5v-3l-2.5-2-2.5 2z" fill="#fff"/></g></svg><span class="eta"><b>5 min</b> Your route</span></div>
       <div class="card"><span class="lcdTop" aria-hidden="true"><span class="note">♪</span><span>Now Playing</span></span>
       <button class="radio" id="radio" aria-label="Radio: tap to change station"><span class="st"><span class="fm" id="fm">FM</span><b id="stName">Radio off</b></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></button>
       <div class="vol"><button id="volDn" aria-label="Radio volume down">&minus;</button><span class="vbar" id="vbar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><button id="volUp" aria-label="Radio volume up">+</button></div>
       </div>
-    </div>
+    </div><i class="cvent" aria-hidden="true"></i></div>
     <div class="srow">
       <button class="start" id="start" aria-label="Start the car"><small>ENGINE</small><b id="startTxt">START</b><i></i></button>
       <button class="knob" id="knob" aria-label="Turn the gear dial"></button>
@@ -663,6 +663,9 @@ const ABC=[['A','🍎','Apple'],['B','🚌','Bus'],['C','🚗','Car'],['D','🐶
 const NUMW=['one','two','three','four','five','six','seven','eight','nine','ten'];
 const LETTERW={A:'Ay',I:'Eye',O:'Oh',U:'You'};
 const SCALE=[72,74,76,77,79,81,83,84,86,88];
+/* our own notes go straight to the main output: the radio's music bus is silent when the radio is off */
+function sgTone(m,t,d,g,type,mul){if(!ac||!master)return;const o=ac.createOscillator(),f=ac.createBiquadFilter(),e=ac.createGain();o.type=type||'triangle';o.frequency.value=440*Math.pow(2,(m-69)/12)*(mul||1);f.type='lowpass';f.frequency.value=night?2400:4800;e.gain.setValueAtTime(0.0001,t);e.gain.linearRampToValueAtTime(g,t+0.012);e.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(f);f.connect(e);e.connect(master);o.start(t);o.stop(t+d+0.05);}
+function chimeNote(m,d,g){if(!ac||!master)return;const t=ac.currentTime+0.005,k=(night?0.4:1)*g;sgTone(m,t,d,0.16*k,'triangle');sgTone(m,t,d*0.7,0.07*k,'sine',2);sgTone(m,t,d*0.35,0.025*k,'sine',4);}
 let signNext=0;/* index of the next sign to put on the road: 0..9 or 0..25, always in order */
 function sayIt(t){if(!soundOn||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.rate=0.82;u.pitch=1.12;u.volume=night?0.55:Math.min(1,0.45+vol*0.12);const v=sayVoice();if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
 let __sv;function sayVoice(){if(__sv!==undefined)return __sv;try{const V=speechSynthesis.getVoices();if(!V.length)return null;__sv=V.find(v=>/Samantha|Karen|Moira|Tessa/.test(v.name)&&v.localService)||V.find(v=>/^en[-_](CA|US)/i.test(v.lang)&&v.localService)||V.find(v=>/^en/i.test(v.lang))||null;}catch(e){__sv=null}return __sv;}
@@ -679,9 +682,9 @@ function countTick(dt){
 }
 function signHit(g){
   const last=g.mode==='abc'?g.i===25:g.i===9,col=SIGNC[g.i%10];
-  if(ac&&master){const t=ac.currentTime+0.01,m=g.mode==='abc'?72+[0,2,4,7,9,12,14,16][g.i%8]:SCALE[g.i];bell(m,t,night?0.05:0.11);piano(m,t,0.7,night?0.03:0.06);}
+  chimeNote(g.mode==='abc'?72+[0,2,4,7,9,12,14,16][g.i%8]:SCALE[g.i],1.1,1);
   if(g.mode==='abc'){const a=ABC[g.i];popN={big:a[0],emo:a[1],col,t:0};sayIt((LETTERW[a[0]]||a[0])+'. '+a[2]+'!');}
-  else{popN={big:String(g.i+1),dots:g.i+1,col,t:0};sayIt(last?'Ten! Yay'+(kidName()?' '+kidName():'')+'!':NUMW[g.i]+'!');}
+  else{popN={big:String(g.i+1),col,t:0};sayIt(last?'Ten! Yay'+(kidName()?' '+kidName():'')+'!':NUMW[g.i]+'!');}
   if(last){setTimeout(()=>{cheer=2.6;sfx('achievement');if(!RMg)for(let k=0;k<18;k++)parts.push({x:W*(0.1+0.8*Math.random()),y:H+10,vx:(Math.random()-0.5)*30,vy:-(H*0.35+Math.random()*H*0.25),r:8+Math.random()*8,c:SIGNC[k%10],t:0,life:2.4});},g.mode==='abc'?1500:900);}
 }
 /* the sign itself, drawn crisp on the 2D layer: a post, a bright panel, the number (with counting dots) or the letter with its picture */
@@ -700,8 +703,8 @@ function drawSign(g,wx,wz,N,proj){
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='round';
   if(g.mode==='abc'){const L=ABC[g.i],fs=h*0.78;ctx.font=`800 ${fs}px "Baloo 2",system-ui,sans-serif`;ctx.lineWidth=fs*0.12;ctx.strokeStyle='rgba(20,30,50,.55)';ctx.strokeText(L[0],x0+w*0.3,y0+h*0.56);ctx.fillStyle='#fff';ctx.fillText(L[0],x0+w*0.3,y0+h*0.56);
     ctx.font=`${h*0.56}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;ctx.fillText(L[1],x0+w*0.72,y0+h*0.54);}
-  else{const n=g.i+1,fs=h*(n>9?0.6:0.66),ny=y0+h*0.4;ctx.font=`800 ${fs}px "Baloo 2",system-ui,sans-serif`;ctx.lineWidth=fs*0.12;ctx.strokeStyle='rgba(20,30,50,.55)';ctx.strokeText(n,cx,ny);ctx.fillStyle='#fff';ctx.fillText(n,cx,ny);
-    const r=Math.min(w*0.045,h*0.07),gap=r*2.7;ctx.fillStyle='#fff';for(let k=0;k<n;k++){const row=k<5?0:1,c=k%5,inRow=row?n-5:Math.min(5,n);ctx.beginPath();ctx.arc(cx+(c-(inRow-1)/2)*gap,y0+h*(n>5?0.76:0.82)+row*gap,r,0,7);ctx.fill();}}
+  else{const n=g.i+1,fs=h*(n>9?0.74:0.84),ny=y0+h*0.54;ctx.font=`800 ${fs}px "Baloo 2",system-ui,sans-serif`;ctx.lineWidth=fs*0.12;ctx.strokeStyle='rgba(20,30,50,.55)';ctx.strokeText(n,cx,ny);ctx.fillStyle='#fff';ctx.fillText(n,cx,ny);
+    }
   ctx.restore();
 }
 /* the big number or letter that pops up in the sky when a sign goes by (one gentle pop, no flashing) */
@@ -723,7 +726,7 @@ const SONGS=[
  {e:'🚌',name:'The Wheels on the Bus',n:[79,84,84,84,84,88,91,88,84,86,83,79,91,88,84,79,84,84,84,84,88,91,88,84,86,79,79,84]},
  {e:'🐮',name:'Old MacDonald',n:[79,79,79,74,76,76,74,83,83,81,81,79,74,79,79,79,74,76,76,74,83,83,81,81,79]},
  {e:'🚣',name:'Row Your Boat',n:[72,72,72,74,76,76,74,76,77,79,84,84,84,79,79,79,76,76,76,72,72,72,79,77,76,74,72]}];
-function songTap(){if(!ac||!master)return;const S=SONGS[songI],m=S.n[songP],t=ac.currentTime+0.005;piano(m,t,0.6,night?0.05:0.11);bell(m+12,t,night?0.012:0.025);
+function songTap(){if(!ac||!master)return;const S=SONGS[songI],m=S.n[songP];chimeNote(m,0.55,1.15);
   const r=hornBtn.getBoundingClientRect(),c=cv.getBoundingClientRect(),turned=app.classList.contains('turned');
   let x=turned?r.top+r.height/2-c.top:r.left+r.width/2-c.left;if(!(x>0&&x<W))x=W/2;
   if(songP===0)songFx.push({emo:S.e,x,y:H*0.9,s:Math.min(H,W)*0.12,t:0,life:2.2,ph:Math.random()*6});
@@ -1716,12 +1719,12 @@ const hornBtn=$('horn');
 hornBtn.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(hornSong){songTap();hornBtn.classList.add('down');return;}hornOn();hornBtn.classList.add('down');try{hornBtn.setPointerCapture(e.pointerId)}catch(_){}});
 const hornUp=()=>{hornOff();hornBtn.classList.remove('down');};
 ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>hornBtn.addEventListener(ev,hornUp));
-hornBtn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();audio();beep();}});
+hornBtn.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();audio();if(hornSong)songTap();else beep();}});
 cv.addEventListener('pointerdown',e=>{audio();const r=cv.getBoundingClientRect(),x=app.classList.contains('turned')?e.clientY-r.top:e.clientX-r.left;steer(x<cv.clientWidth/2?-1:1);try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}});
 function showSound(){$('snd').classList.toggle('off',!soundOn);$('wave').style.display=soundOn?'':'none';$('sndTxt').textContent=soundOn?'Sound':'Quiet';$('snd').setAttribute('aria-label',soundOn?'Sound on':'Sound off');if(master)master.gain.value=soundOn?0.6:0;}
 $('snd').addEventListener('click',()=>{audio();soundOn=!soundOn;try{localStorage.setItem('nickyCarSound',soundOn?'on':'off')}catch(e){}showSound();});
 showSound();
-document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){steer(-1);e.preventDefault();}else if(e.key==='ArrowRight'){steer(1);e.preventDefault();}else if(e.key===' '){audio();beep();e.preventDefault();}else if(e.key==='Enter'&&document.activeElement===document.body){toggleEngine();}});
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){steer(-1);e.preventDefault();}else if(e.key==='ArrowRight'){steer(1);e.preventDefault();}else if(e.key===' '){audio();if(hornSong)songTap();else beep();e.preventDefault();}else if(e.key==='Enter'&&document.activeElement===document.body){toggleEngine();}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(engine!=='off')toggleEngine();camOff(true);}});
 $('mirrorBtn').addEventListener('click',()=>{audio();sfx(camStream?'toggle-switch-off':'toggle-switch-on');if(camStream)camOff();else camOn();});
 document.addEventListener('gesturestart',e=>e.preventDefault());
@@ -2016,11 +2019,27 @@ window.ROAD={bend:0,target:0};
 <div style="background:#fff;color:#17324d;border-radius:22px;padding:18px 22px;max-width:min(92vw,460px);box-shadow:0 10px 40px rgba(0,0,0,.35)">
 <h2 style="margin:0 0 6px;color:#b3191e;font-size:24px">New In This Build</h2>
 <ul style="margin:0 0 12px;padding-left:20px;font-size:16px;line-height:1.35">
-<li><b>Counting Road:</b> big bright signs go by one at a time, 1 to 10 with counting dots, and the car says each number with a rising note. Ten gets a "Yay!"</li>
+<li><b>Counting Road:</b> big bright signs go by one at a time, 1 to 10, and the car says each number with a rising note. Ten gets a "Yay!"</li>
 <li><b>ABC Road:</b> tap the new 123 button at the top for A to Z signs, each with a picture (A Apple, B Bus, C Car). Tap again to turn signs off.</li>
+<li><b>Taller Explorer Dash:</b> the dash is taller and the wheel sits lower, so the warning lights and gauges show above the wheel, and the 8-inch screen sits between two air vents like your XLT.</li>
 <li><b>Song Horn:</b> Menu, Horn: each tap of the horn plays the next note of Twinkle Twinkle, Wheels on the Bus, Old MacDonald and Row Your Boat.</li>
 </ul>
 <button id="newOk" style="width:100%;min-height:48px;border:0;border-radius:14px;background:#d62b2b;color:#fff;font:800 18px 'Baloo 2',system-ui,sans-serif">Drive</button></div></div>
 <script>{const c=document.getElementById('newCard');let f=false;try{f=window.top!==window.self}catch(e){f=true}if(f||location.hash==='#new'){c.style.display="flex";}document.getElementById('newOk').addEventListener('click',()=>{c.style.display="none";});}</script>
+<style>
+/* ===== Explorer XLT dash, Dec 2026: taller dash, wheel lower so the warning lights and gauges show above it ===== */
+.pod{min-height:calc(var(--lh) + var(--w)*1.02)}
+.sbtns{height:calc(var(--lh) + var(--w)*.84)}
+.wheelBox{top:calc(var(--lh) + var(--w)*.3);left:calc(50% - var(--w)*.56);width:calc(var(--w)*1.12);height:calc(var(--w)*1.12)}
+@media (min-height:600px){.wheelBox{top:calc(var(--lh) + var(--w)*.3);left:calc(50% - var(--w)*.56);width:calc(var(--w)*1.12);height:calc(var(--w)*1.12)}}
+@media (orientation:landscape) and (max-height:560px),(orientation:portrait) and (max-width:560px){
+  .pod{min-height:calc(var(--lh) + var(--w)*.9)}.sbtns{height:calc(var(--lh) + var(--w)*.72)}.wheelBox{top:calc(var(--lh) + var(--w)*.08)}}
+/* the 8-inch screen sits between the two centre air vents, like the real XLT */
+.cstack{grid-area:lcd;display:flex;align-items:stretch;gap:clamp(3px,calc(var(--w)*.025),6px);min-width:0;width:100%}
+.cstack .radioBox{flex:1 1 auto;min-width:0}
+.cvent{flex:none;width:clamp(12px,calc(var(--w)*.085),24px);border-radius:7px;border:2px solid #8e959d;
+  background:repeating-linear-gradient(180deg,#30353c 0 3px,#0a0b0d 3px 6px);box-shadow:inset 0 0 6px #000,0 2px 4px rgba(0,0,0,.5);transition:box-shadow .6s,border-color .6s}
+.dash.on .cvent{border-color:#b9c0c8;box-shadow:inset 0 0 6px #000,0 0 10px var(--ambsoft)}
+</style>
 </body>
 </html>
