@@ -880,10 +880,12 @@ function sleepDash(){
 }
 let blinkT=null,haz=null;
 function signal(id){if(haz||engine==='off')return;held=null;clearInterval(blinkT);setL('turnL',false);setL('turnR',false);let n=0;const step=()=>{const on=n%2===0;setL(id,on);on?tick():tock();if(++n>=6){clearInterval(blinkT);setL(id,false);}};step();blinkT=setInterval(step,420);}
-let sigK='',held=null;window.__sig=[];
+let sigK='',held=null;window.__sig=[];const SIG_LEAD=22;
 function sigHold(id){if(id===held)return;held=id;clearInterval(blinkT);setL('turnL',false);setL('turnR',false);if(!id||haz||engine==='off'){held=null;return;}let n=0;const step=()=>{const on=n++%2===0;setL(id,on);on?tick():tock();};step();blinkT=setInterval(step,420);}
 setInterval(()=>{try{const T=window.TURN,D=window.DEST;if(engine!=='on'){held=null;return;}if(haz){held=null;return;}
-  if(T&&(T.state==='turning'||(T.state==='pending'&&T.distToTurn<100))){const id=T.dir<0?'turnL':'turnR',want=T.dir<0?-1:1;sigHold(id);if(lane!==want&&T.state==='pending'){laneFrom=carX;laneT0=clock;lane=want;}window.__sig.indexOf('t'+T.nI)<0&&window.__sig.push('t'+T.nI);}
+  if(T&&(T.state==='turning'||(T.state==='pending'&&T.distToTurn<100))){const id=T.dir<0?'turnL':'turnR',want=T.dir<0?-1:1;if(lane!==want&&T.state==='pending'){laneFrom=carX;laneT0=clock;lane=want;}
+    /* the signal comes on late, just before the corner, and dings 3 times (Dec 14, 2026) */
+    const k='t'+T.nI;if(sigK!==k&&(T.state==='turning'||T.distToTurn<SIG_LEAD)){sigK=k;signal(id);window.__sig.push(k);}}
   else{if(held)sigHold(null);
     if(D&&D.dz!=null&&!D.active&&T&&T.state==='none'&&-D.dz>0&&-D.dz<80){const k='d'+D.key+D.kind;if(sigK!==k){sigK=k;signal('turnR');window.__sig.push(k);}if(lane!==1){laneFrom=carX;laneT0=clock;lane=1;}}}}catch(e){}},100);
 function startHaz(){audio();clearInterval(blinkT);let on=false;const step=()=>{on=!on;setL('turnL',on);setL('turnR',on);$('haz').classList.toggle('blink',on);on?tick():tock();};step();haz=setInterval(step,450);}
@@ -2018,6 +2020,7 @@ window.ROAD={bend:0,target:0};
 <div style="background:#fff;color:#17324d;border-radius:22px;padding:18px 22px;max-width:min(92vw,460px);box-shadow:0 10px 40px rgba(0,0,0,.35)">
 <h2 style="margin:0 0 6px;color:#b3191e;font-size:24px">New In This Build</h2>
 <ul style="margin:0 0 12px;padding-left:20px;font-size:16px;line-height:1.35">
+<li><b>Turn signal:</b> it now comes on just before each turn and dings 3 times, instead of blinking the whole way up to the corner.</li>
 <li><b>Counting Road:</b> big bright signs go by one at a time, 1 to 10, and the car says each number with a rising note. Ten gets a "Yay!"</li>
 <li><b>ABC Road:</b> tap the new 123 button at the top for A to Z signs, each with a picture (A Apple, B Bus, C Car). Tap again to turn signs off.</li>
 <li><b>Taller Explorer Dash:</b> the dash is taller and the wheel sits lower, so the warning lights and gauges show above the wheel, and the 8-inch screen sits between two air vents like your XLT.</li>
