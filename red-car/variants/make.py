@@ -131,8 +131,11 @@ def plane(s):
     s = s[:i] + PLANE_NOSE + s[j:]
     s = rep(s, '  drawGlass(hoodTop);\n  /* dash top', '  drawProp(hoodTop);drawGlass(hoodTop);\n  /* dash top')
     s = yoke(s, '#22262c', '#121316', '#9aa2ad')
+    s = plane_dash(s)
+    s = outside_model(s, 'RED_PLANE', 'red-plane.js', 1.0)
     # a propeller hum instead of the car engine
-    s = rep(s, "o.type='sawtooth';o.frequency.value=46;f.type='lowpass';f.frequency.value=240;", "o.type='sawtooth';o.frequency.value=58;f.type='lowpass';f.frequency.value=320;")
+    s = engine(s, 'eng-plane.wav', 0.07)
+    s = credit(s, 'The red plane', 'Cartoon Plane', 'Jorge Mayoral Asensi', 'edbb12ffdd3c408d8908e02cbc1ba137', sound=True)
     return s
 
 
@@ -180,6 +183,10 @@ def train(s):
     # a classic engine driver's wheel: red rim, brass ring
     s = rep(s, YOKE_OLD_START, '<circle cx="100" cy="100" r="85" fill="none" stroke="#8e1a1f" stroke-width="23"/>')
     s = rep(s, '<circle cx="100" cy="100" r="74" fill="none" stroke="#0a0b0d" stroke-width="1.6"/>', '<circle cx="100" cy="100" r="74" fill="none" stroke="#c9a14a" stroke-width="3"/>')
+    s = train_dash(s)
+    s = outside_model(s, 'RED_TRAIN', 'red-train.js', 1.0)
+    s = rep(s, 'pcar.position.set(cx,0,0.25);', 'pcar.position.set(dx,0,-3);')
+    s = credit(s, 'The red train', 'Train | Locomotive, Low-poly locomotive', 'Nikcore', '0eea1fa85cfa40769ce8e0cbb98e1d05')
     return s
 
 
@@ -268,37 +275,163 @@ def rocket(s):
     s = rep(s, '  drawGlass(hoodTop);\n  /* dash top', '  drawGlass(hoodTop);\n  /* dash top')
     s = rep(s, "  drawWeather();\n  const on=engine!=='off';", "  drawStreaks();drawWeather();\n  const on=engine!=='off';")
     s = yoke(s, '#1b1d2a', '#0d0e15', '#7ff6ff')
+    s = rocket_dash(s)
+    s = outside_model(s, 'RED_ROCKET', 'red-rocket.js', 1.0)
     # a beep-boop space horn
     s = rep(s, "const os=(N?[523.25,659.26]:[415,523]).map(fr=>{const o=ac.createOscillator();o.type=N?'sine':'square';",
             "const os=(N?[587.33,880]:[659.26,987.77]).map(fr=>{const o=ac.createOscillator();o.type=N?'sine':'triangle';")
-    s = rep(s, "o.type='sawtooth';o.frequency.value=46;f.type='lowpass';f.frequency.value=240;", "o.type='sine';o.frequency.value=82;f.type='lowpass';f.frequency.value=400;")
+    s = engine(s, 'eng-rocket.wav', 0.06)
+    s = credit(s, 'The red rocket', 'Rocket Ship - Low Poly', 'Billy Jackman', '96858de4225f42048c88be630697f9cb', sound=True)
     return s
 
 
+# ---------------------------------------------------------------- dashes and outside models
+def outside_model(s, var, lib, scale):
+    """Show the real vehicle (a Sketchfab model) when the camera swings outside at a destination."""
+    s = rep(s, '<script src="../red-car/lib/red-suv.js"></script>', f'<script src="../red-car/lib/{lib}"></script>')
+    s = rep(s, 'function makeSuv(){const S=window.RED_SUV,', f'function makeSuv(){{const S=window.{var},')
+    s = rep(s, 'm.scale.set(1.08,1.12,1.17);g.add(m);', f'm.scale.setScalar({scale});g.add(m);')
+    s = rep(s, 'pcar.visible=false;pcar.position.set', 'pcar.visible=o>0.3;pcar.position.set')
+    return s
+
+
+def dash(s, css, cowl, swaps=()):
+    """Re-theme the dash: colours by CSS, the canvas-drawn dash top by colour swap, and text swaps."""
+    for a, b in zip(('#3a3f48', '#2e333b', '#2a2e35'), cowl):
+        s = s.replace(a, b)
+    for a, b in swaps:
+        s = rep(s, a, b)
+    return rep(s, '</body>', '<style id="vehDash">' + css + '</style>\n</body>')
+
+
+GAUGE_SEL = dict(face='.gauges circle[fill="url(#dialG)"]', ring='.gauges circle[fill="#05070a"]', tick='.gauges line[stroke="#e9eef3"]',
+                 num='.gauges text[fill="#e9eef3"]', lab='.gauges text[fill="#9aa4b0"],.gauges text[fill="#cfd6de"]', bars='.gauges rect[fill="#e9eef3"]',
+                 hub='.gauges circle[fill="#20252c"]', ndl='#tachN path,#spdN path')
+
+
+def gcss(face, ring, tick, num, lab, ndl, hub):
+    g = GAUGE_SEL
+    return (f'{g["face"]}{{fill:{face}}}{g["ring"]}{{fill:{ring};stroke:{hub}}}{g["tick"]}{{stroke:{tick}}}{g["num"]}{{fill:{num}}}'
+            f'{g["lab"]}{{fill:{lab}}}{g["bars"]}{{fill:{tick}}}{g["hub"]}{{fill:{hub}}}{g["ndl"]}{{fill:{ndl}}}')
+
+
+PLANE_CSS = ('.dash{--dash:#3d4248;--dash2:#555b63;background:radial-gradient(circle,rgba(0,0,0,.35) 1.2px,transparent 1.8px) 0 0/22px 22px,linear-gradient(#5a6068,#3d4248 30%)}'
+             '.cluster{background:#141618;border-color:#7b828b}'
+             + gcss('#111214', '#1b1d20', '#f4f4f0', '#f4f4f0', '#c8ccd0', '#f4f4f0', '#2a2d31') +
+             '.sb{background:linear-gradient(#5b6169,#3b4046);box-shadow:0 4px 0 #1d2024,inset 0 1px 0 rgba(255,255,255,.25);color:#f2f4f6}'
+             '.sb.haz{background:repeating-linear-gradient(135deg,#ffd23b 0 10px,#22252a 10px 20px);}.sb.haz span{background:#22252a;border-radius:6px;padding:0 6px}'
+             '.cvent{border-color:#9aa1aa;background:radial-gradient(circle,#0a0b0d 45%,#2b2f35 50%) 0 0/100% 33%}'
+             '.start{box-shadow:0 0 0 4px #c9ced4,0 0 0 7px #2a2d31,0 0 0 11px #ffd23b,0 5px 0 11px rgba(0,0,0,.35)}'
+             '#att{transition:transform .1s linear}')
+
+ATT_SVG = ('<clipPath id="attClip"><circle cx="70" cy="60" r="49"/></clipPath><circle cx="70" cy="60" r="57" fill="#1b1d20" stroke="#2a2d31" stroke-width="2.2"/>'
+           '<g clip-path="url(#attClip)"><g id="att"><rect x="-60" y="-80" width="260" height="140" fill="#3d9be9"/><rect x="-60" y="60" width="260" height="140" fill="#a8672f"/>'
+           '<line x1="-60" y1="60" x2="200" y2="60" stroke="#fff" stroke-width="2.2"/><g stroke="#fff" stroke-width="1.4" stroke-linecap="round"><line x1="58" y1="48" x2="82" y2="48"/><line x1="62" y1="38" x2="78" y2="38"/><line x1="58" y1="72" x2="82" y2="72"/><line x1="62" y1="82" x2="78" y2="82"/></g></g></g>'
+           '<g stroke="#fff" stroke-width="1.6" stroke-linecap="round"><line x1="70" y1="7" x2="70" y2="14"/><line x1="43.5" y1="14.1" x2="47" y2="20.2"/><line x1="96.5" y1="14.1" x2="93" y2="20.2"/><line x1="24.1" y1="33.5" x2="30.2" y2="37"/><line x1="115.9" y1="33.5" x2="109.8" y2="37"/></g>'
+           '<path d="M40 60H60L65 67L70 60L75 67L80 60H100" fill="none" stroke="#ffb020" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="70" cy="60" r="2.6" fill="#ffb020"/>'
+           '<text x="70" y="112" text-anchor="middle" class="gtxt" font-size="7" fill="#c8ccd0">ATTITUDE</text>'
+           '<g id="tachN" style="display:none"></g><path id="tach" style="display:none"/><text id="rpmTxt" style="display:none">0</text></svg>')
+
+
+def plane_dash(s):
+    # the left gauge becomes an artificial horizon that tilts as the plane banks
+    i = s.index('<svg viewBox="0 0 140 122"><defs>')
+    j = s.index('</defs>', i) + len('</defs>')
+    k = s.index('</svg>', j) + len('</svg>')
+    s = s[:j] + ATT_SVG + s[k:]
+    s = rep(s, 'fill="#9aa4b0">km/h</text>', 'fill="#9aa4b0">KNOTS</text>')
+    s = rep(s, "  const ROLL=()=>{const want=Math.max(-0.2,Math.min(0.2,-carVel*0.09-(TURN.steer||0)*0.16));rollV+=(want-rollV)*0.08;return rollV;};",
+            "  const ROLL=()=>{const want=Math.max(-0.2,Math.min(0.2,-carVel*0.09-(TURN.steer||0)*0.16));rollV+=(want-rollV)*0.08;window.__roll=rollV;return rollV;};\n"
+            "  setInterval(()=>{const a=document.getElementById('att');if(!a)return;const r=((window.__roll||0)*57.3).toFixed(1),y=(Math.sin(clock*0.7)*(engine==='on'?2:0)).toFixed(1),v=r+','+y;if(a.__v!==v){a.__v=v;a.setAttribute('transform',`rotate(${r} 70 60) translate(0 ${y})`);}},100);")
+    return dash(s, PLANE_CSS, ('#5a6068', '#4a5057', '#3d4248'))
+
+
+TRAIN_CSS = ('.dash{--dash:#24382b;--dash2:#355240;background:linear-gradient(#3b5a46,#24382b 30%)}'
+             '.cluster{background:#16231a;border-color:#c9a14a}'
+             + gcss('#f3ead2', '#c9a14a', '#2b2a26', '#2b2a26', '#5a5243', '#b3191e', '#8a6a2a') +
+             '.sb{background:linear-gradient(#3e5f4a,#24382b);box-shadow:0 4px 0 #101a13,inset 0 0 0 2px #c9a14a;color:#f6ecd0}'
+             '.cvent{border-color:#c9a14a}'
+             '.knob{background:conic-gradient(from 0deg,#a87d2c,#f3d27a,#9a7024,#f3d27a,#a87d2c)}'
+             '.start{background:radial-gradient(circle at 40% 35%,#3b5a46,#132018 70%);box-shadow:0 0 0 4px #e6c46a,0 0 0 7px #7a5a1e,0 0 0 11px var(--red),0 5px 0 11px rgba(0,0,0,.35)}')
+
+
+def train_dash(s):
+    return dash(s, TRAIN_CSS, ('#4a6b55', '#3b5a46', '#2c4434'))
+
+
+ROCKET_CSS = ('.dash{--dash:#0b0e22;--dash2:#161c42;background:linear-gradient(#1c2350,#0b0e22 30%)}'
+              '.dash::before{background:#2b3470}'
+              '.cluster{background:#04061a;border-color:#3a4cc0;border-radius:26px 26px 40px 40px}'
+              + gcss('#070b26', '#0b1030', '#7ff6ff', '#bdfaff', '#ff8ae6', '#ff4fd8', '#1b2260') +
+              '.gauges svg{filter:drop-shadow(0 0 3px rgba(127,246,255,.45))}'
+              '.sb{background:linear-gradient(#1f2760,#10153a);box-shadow:0 4px 0 #05071a,inset 0 0 0 2px #4a5ae0,0 0 12px rgba(127,246,255,.25);color:#bdfaff}'
+              '.cvent{border-color:#7ff6ff;background:repeating-linear-gradient(180deg,#1b2260 0 3px,#05071a 3px 6px);box-shadow:0 0 8px rgba(127,246,255,.4)}'
+              '.knob{background:conic-gradient(from 0deg,#3a4cc0,#bdfaff,#5a3ac0,#bdfaff,#3a4cc0)}'
+              '.start{background:radial-gradient(circle at 40% 35%,#2a3380,#070a24 70%);box-shadow:0 0 0 4px #7ff6ff,0 0 0 7px #1b2260,0 0 0 11px #ff4fd8,0 5px 0 11px rgba(0,0,0,.35),0 0 30px rgba(255,79,216,.5)}'
+              '.letters button{background:#10153a;color:#7ff6ff}')
+
+
+def rocket_dash(s):
+    s = dash(s, ROCKET_CSS, ('#262e66', '#1a2150', '#10153a'),
+             swaps=[('>RPM</text>', '>POWER</text>'), ('fill="#9aa4b0">km/h</text>', 'fill="#9aa4b0">SPEED</text>')])
+    return s
+
+
+# ---------------------------------------------------------------- recorded engine sound
+HUM_OLD_START = 'function humOn(){'
+def engine(s, wav, vol):
+    """Swap the synth engine hum for a recorded loop (Kenney Sci-fi Sounds, CC0) whose pitch follows speed."""
+    import base64
+    b64 = base64.b64encode(open(os.path.join(HERE, 'sounds', wav), 'rb').read()).decode()
+    i = s.index('function humOn(){')
+    j = s.index('function humOff(){')
+    k = s.index('\n', j)
+    new = ("const ENG_SRC='data:audio/wav;base64," + b64 + "',ENG_VOL=" + str(vol) + ";let engBuf=null,engLoading=false;\n"
+           "function engLoad(){if(engBuf||engLoading||!ac)return;engLoading=true;try{const s=atob(ENG_SRC.slice(ENG_SRC.indexOf(',')+1)),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);"
+           "ac.decodeAudioData(u.buffer,b=>{engBuf=b;if(hum&&!hum.s)engPlay(hum);},()=>{});}catch(e){}}\n"
+           "function engPlay(h){const s=ac.createBufferSource();s.buffer=engBuf;s.loop=true;s.playbackRate.value=0.8;s.connect(h.g);s.start();h.s=s;}\n"
+           "function humOn(){if(!ac||hum)return;engLoad();const g=ac.createGain(),t=ac.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(ENG_VOL*(night?0.4:1),t+0.8);g.connect(master);hum={g};if(engBuf)engPlay(hum);}\n"
+           "function humOff(){if(!hum)return;const h=hum;hum=null;const t=ac.currentTime;h.g.gain.cancelScheduledValues(t);h.g.gain.setValueAtTime(h.g.gain.value,t);h.g.gain.linearRampToValueAtTime(0,t+1.2);if(h.s){h.s.playbackRate.cancelScheduledValues(t);h.s.playbackRate.setValueAtTime(h.s.playbackRate.value,t);h.s.playbackRate.linearRampToValueAtTime(0.5,t+1.2);h.s.stop(t+1.3);}}\n"
+           "setInterval(()=>{if(hum&&hum.s&&ac){const t=ac.currentTime;hum.s.playbackRate.setTargetAtTime(0.8+Math.min(1,Math.abs(speed)/3)*0.45,t,0.5);hum.g.gain.setTargetAtTime(ENG_VOL*(night?0.4:1),t,0.5);}},250);")
+    s = s[:i] + new + s[k:]
+    return rep(s, 'if(hum&&ac)hum.o.frequency.setTargetAtTime(46+Math.abs(speed)*6,ac.currentTime,0.25);', '')
+
+
+SUV_CREDIT = """<p><b>The red SUV</b> seen from outside is based on "Urban '10 - Low poly model" by Daniel Zhabotinsky (<a href="https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d">Sketchfab</a>), licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simplified and repainted.</p>"""
+
+
+def credit(s, what, title, author, uid, sound=False):
+    new = (f'<p><b>{what}</b> seen from outside is based on "{title}" by {author} (<a href="https://sketchfab.com/3d-models/{uid}">Sketchfab</a>), '
+           'licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simplified and repainted red.</p>')
+    if sound:
+        new += '<p><b>Engine sound</b> from Sci-fi Sounds by Kenney (<a href="https://kenney.nl">kenney.nl</a>), CC0.</p>'
+    return rep(s, SUV_CREDIT, new)
+
+
 VARIANTS = {
-    'red-plane': dict(name='Red Plane', key='nickyPlane', ready='Getting Ready To Fly', go='Fly', fn=plane,
+    'red-plane': dict(name='Red Plane', key='nickyPlane', ready='Getting Ready To Fly', go='Fly', fn=plane, credits='The plane seen from outside: "Cartoon Plane" by Jorge Mayoral Asensi (https://sketchfab.com/3d-models/edbb12ffdd3c408d8908e02cbc1ba137), CC BY 4.0, simplified and repainted red (../red-car/lib/red-plane.js).\n\nEngine sound: Sci-fi Sounds by Kenney (kenney.nl), CC0.',
                       words=[('Start the car', 'Start the plane'), ('Stop the car', 'Stop the plane'), ('Tap to fix the car', 'Tap to fix the plane'),
                              ("'Car Wash','Bubbles and brushes'", "'Plane Wash','Bubbles and brushes'"), ("'Gas Station','Fill up the tank'", "'Fuel Stop','Fill up the tank'"),
                              (", the car is ", ", the plane is "), ("'The car is '", "'The plane is '"), ('🚗 Drive On', '✈️ Fly On')],
-                      new=['<b>Nicky&#39;s Red Plane:</b> the Red Car dash and radio, now up in the sky. Fly over the town and the countryside.',
+                      new=['<b>Cockpit dash:</b> a grey instrument panel with an artificial horizon that tilts as the plane banks, airspeed in knots, and a yellow and black hazard switch.', '<b>Real plane and engine:</b> when you arrive somewhere the camera swings outside to show the red plane (a real 3D model), and the engine hum is a real recorded sound.', '<b>Nicky&#39;s Red Plane:</b> the Red Car dash and radio, now up in the sky. Fly over the town and the countryside.',
                            '<b>Propeller:</b> start the engine and watch the propeller spin up. Wings with red and green tip lights.',
                            '<b>Bank and float:</b> the plane leans when it moves over and in turns, and floats gently up and down. Clouds drift past.',
                            '<b>Letters and numbers</b> float in the sky at the plane&#39;s height. The turn signal dings 3 times before each turn.']),
-    'red-train': dict(name='Red Train', key='nickyTrain', ready='Getting Ready To Ride', go='All Aboard', fn=train,
+    'red-train': dict(name='Red Train', key='nickyTrain', ready='Getting Ready To Ride', go='All Aboard', fn=train, credits='The train seen from outside: "Train | Locomotive, Low-poly locomotive" by Nikcore (https://sketchfab.com/3d-models/0eea1fa85cfa40769ce8e0cbb98e1d05), CC BY 4.0, simplified and repainted red (../red-car/lib/red-train.js).',
                       words=[('Start the car', 'Start the train'), ('Stop the car', 'Stop the train'), ('Tap to fix the car', 'Tap to fix the train'),
                              ("'Car Wash','Bubbles and brushes'", "'Train Wash','Bubbles and brushes'"), ("'Gas Station','Fill up the tank'", "'Fuel Stop','Fill up the tank'"),
                              (", the car is ", ", the train is "), ("'The car is '", "'The train is '"), ('🚗 Drive On', '🚂 Ride On'),
                              ("'Horn, honk honk'", "'Train horn'")],
-                      new=['<b>Nicky&#39;s Red Train:</b> the Red Car dash and radio in a red engine on three railway tracks.',
+                      new=['<b>Train cab dash:</b> green paint, brass trim and cream gauges like an old engine.', '<b>Real locomotive:</b> when you arrive somewhere the camera swings outside to show the red engine on its track (a real 3D model).', '<b>Nicky&#39;s Red Train:</b> the Red Car dash and radio in a red engine on three railway tracks.',
                            '<b>Train horn:</b> hold the middle of the wheel for a big three-note train horn.',
                            '<b>Switch tracks:</b> tap left or right to move to the next track. Rails and sleepers roll by.',
                            '<b>Headlamp:</b> turn the Lights on for the big round lamp. The turn signal dings 3 times before each turn.']),
-    'red-rocket': dict(name='Red Rocket', key='nickyRocket', ready='Getting Ready For Blast Off', go='Blast Off', fn=rocket,
+    'red-rocket': dict(name='Red Rocket', key='nickyRocket', ready='Getting Ready For Blast Off', go='Blast Off', fn=rocket, credits='The rocket seen from outside: "Rocket Ship - Low Poly" by Billy Jackman (https://sketchfab.com/3d-models/96858de4225f42048c88be630697f9cb), CC BY 4.0 (../red-car/lib/red-rocket.js).\n\nEngine sound: Sci-fi Sounds by Kenney (kenney.nl), CC0.',
                        words=[('Start the car', 'Start the rocket'), ('Stop the car', 'Stop the rocket'), ('Tap to fix the car', 'Tap to fix the rocket'),
                               ("'Car Wash','Bubbles and brushes'", "'Rocket Wash','Bubbles and brushes'"), ("'Gas Station','Fill up the tank'", "'Rocket Fuel','Fill up the tank'"),
                               (", the car is ", ", the rocket is "), ("'The car is '", "'The rocket is '"), ('🚗 Drive On', '🚀 Fly On'),
                               ("'Horn, honk honk'", "'Space horn, beep boop'")],
-                       new=['<b>Nicky&#39;s Red Rocket:</b> the Red Car dash and radio in a red spaceship, flying a glowing road through space.',
+                       new=['<b>Space dash:</b> a glowing neon console with POWER and SPEED dials.', '<b>Real rocket and engine:</b> when you land somewhere the camera swings outside to show the red rocket (a real 3D model), and the engine hum is a real recorded space engine.', '<b>Nicky&#39;s Red Rocket:</b> the Red Car dash and radio in a red spaceship, flying a glowing road through space.',
                             '<b>Planets and stars:</b> ringed planets, a purple and blue nebula, space rocks floating by and star streaks when you go fast.',
                             '<b>Space horn:</b> the horn goes beep boop. The rocket leans gently in turns.',
                             '<b>Same fun:</b> letters and numbers, songs, stops and trips. The turn signal dings 3 times before each turn.']),
@@ -321,7 +454,7 @@ def main():
         json.dump(man, open(os.path.join(out, 'manifest.json'), 'w'), indent=1)
         open(os.path.join(out, 'CREDITS.md'), 'w').write(
             f"# Nicky's {v['name']} - credits\n\nBuilt from Nicky's Red Car (../red-car) by red-car/variants/make.py; "
-            "it uses Red Car's music, fonts, three.js and models, so the credits are the same: see ../red-car/CREDITS.md.\n")
+            "it uses Red Car's music, fonts, three.js and scenery, so those credits are in ../red-car/CREDITS.md.\n\n" + v['credits'] + "\n")
         print('built', slug, len(s))
 
 
