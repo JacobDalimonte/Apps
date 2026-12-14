@@ -655,7 +655,7 @@ let laneFrom=0,laneT0=-10,carVel=0,flyers=[];
 let engine='off',startT=0,speed=0,dist=0,lane=0,carX=0,count=0,items=[],spawnT=1,parts=[],cheer=0,lastLane=9,clock=0,gear='P';
 window.CAR={get speed(){return speed},get dist(){return dist}};
 const ROAD_FRUIT=false;
-/* ---------- counting road: number and letter signs, spoken and sung (Dec 2026) ---------- */
+/* ---------- counting road: number and letter signs with chimes (Dec 2026; voice removed Dec 14) ---------- */
 let signs=[],signGap=4,popN=null,songFx=[],countMode='123',hornSong=false,songI=0,songP=0;
 try{const m=localStorage.getItem('nickyCarCount');if(['123','abc','off'].includes(m))countMode=m;hornSong=localStorage.getItem('nickyCarHorn')==='song';}catch(e){}
 const SIGNC=['#ff4d4d','#ff9a1f','#f5c400','#33c15a','#18aef5','#3f6bff','#9b5de5','#ff5fb7','#12b8a6','#f08a00'];
@@ -667,10 +667,8 @@ const SCALE=[72,74,76,77,79,81,83,84,86,88];
 function sgTone(m,t,d,g,type,mul){if(!ac||!master)return;const o=ac.createOscillator(),f=ac.createBiquadFilter(),e=ac.createGain();o.type=type||'triangle';o.frequency.value=440*Math.pow(2,(m-69)/12)*(mul||1);f.type='lowpass';f.frequency.value=night?2400:4800;e.gain.setValueAtTime(0.0001,t);e.gain.linearRampToValueAtTime(g,t+0.012);e.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(f);f.connect(e);e.connect(master);o.start(t);o.stop(t+d+0.05);}
 function chimeNote(m,d,g){if(!ac||!master)return;const t=ac.currentTime+0.005,k=(night?0.4:1)*g;sgTone(m,t,d,0.16*k,'triangle');sgTone(m,t,d*0.7,0.07*k,'sine',2);sgTone(m,t,d*0.35,0.025*k,'sine',4);}
 let signNext=0;/* index of the next sign to put on the road: 0..9 or 0..25, always in order */
-function sayIt(t){if(!soundOn||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.rate=0.82;u.pitch=1.12;u.volume=night?0.55:Math.min(1,0.45+vol*0.12);const v=sayVoice();if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}}
-let __sv;function sayVoice(){if(__sv!==undefined)return __sv;try{const V=speechSynthesis.getVoices();if(!V.length)return null;__sv=V.find(v=>/Samantha|Karen|Moira|Tessa/.test(v.name)&&v.localService)||V.find(v=>/^en[-_](CA|US)/i.test(v.lang)&&v.localService)||V.find(v=>/^en/i.test(v.lang))||null;}catch(e){__sv=null}return __sv;}
-/* iPhones and iPads only allow speech after a tap: say nothing once on the first tap */
-let __spU=false;['touchend','click'].forEach(ev=>document.addEventListener(ev,()=>{if(__spU||!window.speechSynthesis)return;__spU=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}},{capture:true,passive:true}));
+/* no spoken voice (Jacob, Dec 14 2026): signs show the number or letter with a chime only */
+function sayIt(t){}
 window.__rcCount={get signs(){return signs},get pop(){return popN}};
 function countTick(dt){
   if(countMode==='off'){if(signs.length)signs=signs.filter(g=>g.z<FAR*0.6);}
