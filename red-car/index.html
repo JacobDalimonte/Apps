@@ -100,7 +100,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 #credits .mBig svg{width:28px;height:28px}
 #credits h2{margin:6px 0 8px;font-size:20px}.nmRow{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-weight:800;text-align:left}.nmRow input{flex:1;min-width:0;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid #c9d3de;font:inherit;font-size:18px;color:#17324d}#credits a{color:#1b6fb8}.offl{margin:4px 0 8px;font-size:15px;font-weight:600;color:#3d5a76;text-align:left}.offl b{color:#1d8a4a}
 #credits details{margin-top:10px;text-align:left}#credits summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:center;color:#5a6b7c}
-#menuBtn{margin-right:auto;margin-left:max(4%,40px);padding:4px 16px 4px 12px}#menuBtn svg{width:24px;height:24px}
+#menuBtn{margin-right:auto;margin-left:max(4%,40px);padding:4px 16px 4px 12px}#menuBtn svg{width:24px;height:24px}#menuBtn{position:relative}.offB{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:opacity .8s,background-color .4s;pointer-events:none}.offB[hidden]{display:block;opacity:0}.offB svg{width:100%!important;height:100%!important;display:block;fill:none;stroke-linecap:round;stroke-linejoin:round}.offB .tr{stroke:#d5dde6;stroke-width:3}.offB .ar{stroke:#1b6fb8;stroke-width:3;stroke-dasharray:var(--p,0) 100;transform:rotate(-90deg);transform-origin:12px 12px;transition:stroke-dasharray .6s}.offB .dl{stroke:#1b6fb8;stroke-width:2.4}.offB .ck{stroke:#fff;stroke-width:3;display:none}.offB.done{background:#1d8a4a}.offB.done .tr,.offB.done .ar,.offB.done .dl{display:none}.offB.done .ck{display:block}
 .chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);color:#17324d;border:0;border-radius:999px;padding:4px 14px 4px 8px;min-height:44px;font-size:clamp(20px,3.6vw,28px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 .chip svg{width:28px;height:28px}
 .chip.q{font-size:16px;padding:4px 14px}
@@ -140,7 +140,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
   <p><b>The red SUV</b> seen from outside is based on "Urban '10 - Low poly model" by Daniel Zhabotinsky (<a href="https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d">Sketchfab</a>), licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Simplified and repainted.</p>
   <p id="madeFor">Made with love.</p></details></div></div>
 <header class="top">
-  <button class="chip q" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu</button>
+  <button class="chip q" id="menuBtn" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Menu<span id="offB" class="offB" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="tr" cx="12" cy="12" r="9"/><circle class="ar" cx="12" cy="12" r="9" pathLength="100"/><path class="dl" d="M12 7.5v7M8.8 11.6 12 14.8l3.2-3.2"/><path class="ck" d="M7.5 12.4l3 3 6-6.4"/></svg></span></button>
   <div class="grp gr">
   <div class="pill">
   <button class="chip sq" id="stopsBtn" aria-label="Where should we go? Home, School, Park or Restaurant"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3"/><path d="M12 5h7l2 2.5-2 2.5h-7z"/><path d="M12 12H5l-2 2.5L5 17h7"/></svg></button>
@@ -2050,7 +2050,11 @@ window.ROAD={bend:0,target:0};
   if(!('serviceWorker' in navigator)||window.top!==window.self||!/^(https:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href))return;
   const el=document.getElementById('offl');
   const standalone=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone;
-  function show(s){if(!el)return;el.hidden=false;
+  const bd=document.getElementById('offB');let bdT=0;
+  function badge(s){if(!bd)return;const done=s.have>=s.total;bd.hidden=false;bd.classList.toggle('done',done);
+    bd.style.setProperty('--p',Math.round(100*s.have/s.total));clearTimeout(bdT);
+    if(done)bdT=setTimeout(()=>{bd.hidden=true},5000);}
+  function show(s){badge(s);if(!el)return;el.hidden=false;
     if(s.have>=s.total)el.innerHTML='<b>\u2714 Works offline.</b> The game and all '+s.total+' radio songs are saved on this device.'+(standalone?'':' Tip: Share \u2192 Add to Home Screen.');
     else el.textContent='Saving for offline\u2026 '+s.have+' of '+s.total+' radio songs. Keep this open on Wi-Fi.';}
   navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='offline')show(e.data)});
