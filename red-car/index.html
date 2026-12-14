@@ -98,7 +98,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 #credits .mBig.soft{background:#e6edf4;color:#17324d;box-shadow:0 5px 0 #b9c6d3}
 #credits .mBig:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 #credits .mBig svg{width:28px;height:28px}
-#credits h2{margin:6px 0 8px;font-size:20px}.nmRow{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-weight:800;text-align:left}.nmRow input{flex:1;min-width:0;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid #c9d3de;font:inherit;font-size:18px;color:#17324d}#credits a{color:#1b6fb8}
+#credits h2{margin:6px 0 8px;font-size:20px}.nmRow{display:flex;align-items:center;gap:10px;margin:14px 0 6px;font-weight:800;text-align:left}.nmRow input{flex:1;min-width:0;min-height:48px;padding:0 12px;border-radius:12px;border:2px solid #c9d3de;font:inherit;font-size:18px;color:#17324d}#credits a{color:#1b6fb8}.offl{margin:4px 0 8px;font-size:15px;font-weight:600;color:#3d5a76;text-align:left}.offl b{color:#1d8a4a}
 #credits details{margin-top:10px;text-align:left}#credits summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;justify-content:center;color:#5a6b7c}
 #menuBtn{margin-right:auto;margin-left:max(4%,40px);padding:4px 16px 4px 12px}#menuBtn svg{width:24px;height:24px}
 .chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.88);color:#17324d;border:0;border-radius:999px;padding:4px 14px 4px 8px;min-height:44px;font-size:clamp(20px,3.6vw,28px);font-weight:800;box-shadow:0 2px 0 rgba(0,0,0,.12)}
@@ -131,6 +131,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
   <button id="mSnd" class="mBig soft">Sound: On</button>
   <button id="mHorn" class="mBig soft">Horn: Beep Beep</button>
   <label class="nmRow">Driver<input id="kidName" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Type a name"></label>
+  <p id="offl" class="offl" hidden></p>
   <details><summary>Credits</summary>
   <p><b>Music on the radio</b> by Kevin MacLeod (<a href="https://incompetech.com">incompetech.com</a>), licensed under Creative Commons: By Attribution 4.0 (<a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a>). Tracks: No Frills Cumbia (faster), No Frills Comparsa, Aurea Carmina, Breaktime, Monkeys Spinning Monkeys, Fluffing a Duck, Pixel Peeker Polka (faster), Merry Go, Carefree, Laid Back Guitars, Wallpaper, Gymnopedie No 1, Divertissement, Meditation Impromptu 01, 02 and 03, Calmant, Avec Soin, Dreams Become Real, Jingle Bells (two versions), Jingle Bells (Calm), We Wish you a Merry Christmas, Deck the Halls A and B, Oh, Christmas Tree, Nouvelle Noel, Silent Night, Winter Chimes and Winter Reflections. Changed for this game: converted to mono and volume-levelled.</p>
   <p><b>Sound effects</b> from SoundWeaver (MIT licence).</p>
@@ -2043,5 +2044,26 @@ window.ROAD={bend:0,target:0};
   background:repeating-linear-gradient(180deg,#30353c 0 3px,#0a0b0d 3px 6px);box-shadow:inset 0 0 6px #000,0 2px 4px rgba(0,0,0,.5);transition:box-shadow .6s,border-color .6s}
 .dash.on .cvent{border-color:#b9c0c8;box-shadow:inset 0 0 6px #000,0 0 10px var(--ambsoft)}
 </style>
+<script>
+/* Offline: on the web copy (GitHub Pages), a service worker keeps the game and all radio music on the device. */
+(()=>{
+  if(!('serviceWorker' in navigator)||window.top!==window.self||!/^(https:|http:\/\/(localhost|127\.0\.0\.1))/.test(location.href))return;
+  const el=document.getElementById('offl');
+  const standalone=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone;
+  function show(s){if(!el)return;el.hidden=false;
+    if(s.have>=s.total)el.innerHTML='<b>\u2714 Works offline.</b> The game and all '+s.total+' radio songs are saved on this device.'+(standalone?'':' Tip: Share \u2192 Add to Home Screen.');
+    else el.textContent='Saving for offline\u2026 '+s.have+' of '+s.total+' radio songs. Keep this open on Wi-Fi.';}
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='offline')show(e.data)});
+  addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{
+      const sw=r.active;if(!sw)return;
+      sw.postMessage({type:'status'});
+      /* wait until the game is up and running before pulling the music, so start-up stays quick */
+      setTimeout(()=>sw.postMessage({type:'saveMusic'}),6000);
+      if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+    }).catch(()=>{});
+  });
+})();
+</script>
 </body>
 </html>
