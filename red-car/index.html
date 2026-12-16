@@ -504,10 +504,27 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
       <div class="hello" id="hello">Hi there!</div>
     </div>
     <div class="wheelBox">
-      <svg id="wheel" viewBox="0 0 200 200" aria-hidden="true">
-      <defs><filter id="glowF" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <defs><linearGradient id="silv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7eb"/><stop offset=".45" stop-color="#a9b0b8"/><stop offset="1" stop-color="#6f7780"/></linearGradient>
+      <svg id="wheel" viewBox="0 0 200 200" aria-hidden="true"><defs><filter id="glowF" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><defs><linearGradient id="silv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e7eb"/><stop offset=".45" stop-color="#a9b0b8"/><stop offset="1" stop-color="#6f7780"/></linearGradient>
       <radialGradient id="hubG" cx="50%" cy="32%" r="75%"><stop offset="0" stop-color="#3d434b"/><stop offset=".6" stop-color="#25292e"/><stop offset="1" stop-color="#181a1e"/></radialGradient><linearGradient id="lowP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#24272c"/><stop offset="1" stop-color="#121417"/></linearGradient><linearGradient id="silvD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa2ab"/><stop offset="1" stop-color="#4c535b"/></linearGradient></defs>
+      <g class="wNew">
+      <circle cx="100" cy="100" r="89" fill="none" stroke="#16181b" stroke-width="13"/>
+      <path d="M17 76A89 89 0 0 1 183 76" fill="none" stroke="#3b4047" stroke-width="3.2" stroke-linecap="round" opacity=".55"/>
+      <circle cx="100" cy="100" r="89" fill="none" stroke="#2b2f35" stroke-width="1.4" stroke-dasharray="1.4 3.6" opacity=".9"/>
+      <circle cx="100" cy="100" r="82.6" fill="none" stroke="#0a0b0d" stroke-width="1.2"/>
+      <circle class="amb-s lg" cx="100" cy="100" r="83" fill="none" stroke-width="1.6"/>
+      <path d="M12 95Q38 91 64 92L66 126Q40 127 14 117Z" fill="url(#lowP)" stroke="#3a3f46" stroke-width="1"/>
+      <path d="M188 95Q162 91 136 92L134 126Q160 127 186 117Z" fill="url(#lowP)" stroke="#3a3f46" stroke-width="1"/>
+      <path d="M14 117Q40 127 66 126" fill="none" stroke="url(#silvD)" stroke-width="2.4"/><path d="M186 117Q160 127 134 126" fill="none" stroke="url(#silvD)" stroke-width="2.4"/>
+      <path d="M84 140H116L123 186Q100 192 77 186Z" fill="url(#lowP)" stroke="#3a3f46" stroke-width="1"/>
+      <path d="M88 150H112L116 182Q100 186 84 182Z" fill="url(#silv)" opacity=".85"/>
+      <g fill="#16181b" stroke="#3a3f46" stroke-width="1"><rect x="24" y="98" width="30" height="22" rx="6"/><rect x="146" y="98" width="30" height="22" rx="6"/></g>
+      <g fill="#2c3036" stroke="#4a5058" stroke-width=".8"><rect x="27" y="100.5" width="11.5" height="8" rx="2.5"/><rect x="40.5" y="100.5" width="11.5" height="8" rx="2.5"/><rect x="27" y="110" width="11.5" height="8" rx="2.5"/><rect x="40.5" y="110" width="11.5" height="8" rx="2.5"/><circle cx="161" cy="109" r="7.5"/><rect x="149" y="104" width="5" height="10" rx="2"/><rect x="168" y="104" width="5" height="10" rx="2"/></g>
+      <g fill="#c9d0d8"><path d="M161 102.5l2.3 2.6h-4.6z"/><path d="M161 115.5l2.3-2.6h-4.6z"/><circle cx="161" cy="109" r="2.2"/></g>
+      <path d="M70 82Q100 75 130 82Q139 85 139 97L137 131Q134 147 118 149H82Q66 147 63 131L61 97Q61 85 70 82Z" fill="url(#hubG)" stroke="#a9b0b8" stroke-width="1.8"/>
+      <path d="M72 88Q100 81 128 88" fill="none" stroke="#fff" stroke-width="1.4" opacity=".12"/>
+      </g><g class="wOld">
+      
+      
       <circle cx="100" cy="100" r="85" fill="none" stroke="#141619" stroke-width="23"/>
       <path d="M22 78A85 85 0 0 1 178 78" fill="none" stroke="#3b4047" stroke-width="5" stroke-linecap="round" opacity=".55"/>
       <circle cx="100" cy="100" r="85" fill="none" stroke="#2b2f35" stroke-width="2.2" stroke-dasharray="1.5 4" opacity=".9"/>
@@ -524,7 +541,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
       <g fill="#2c3036" stroke="#4a5058" stroke-width=".8"><rect x="27" y="99" width="11.5" height="9" rx="2.5"/><rect x="40.5" y="99" width="11.5" height="9" rx="2.5"/><rect x="27" y="111" width="11.5" height="9" rx="2.5"/><rect x="40.5" y="111" width="11.5" height="9" rx="2.5"/>
       <circle cx="161" cy="109.5" r="8.5"/><rect x="148.5" y="104" width="5.5" height="11" rx="2"/><rect x="168" y="104" width="5.5" height="11" rx="2"/></g>
       <g fill="#c9d0d8"><path d="M161 101.8l2.5 2.9h-5z"/><path d="M161 117.2l2.5-2.9h-5z"/><circle cx="161" cy="109.5" r="2.4"/><path d="M30.5 102.5h4.5v2.8h-4.5zM44 102.5h4.5v2.8h-4.5zM30.5 114.5h4.5v2.8h-4.5zM44 114.5h4.5v2.8h-4.5z" opacity=".7"/></g>
-    </svg>
+    </g></svg>
       <svg id="ringSvg" viewBox="0 0 200 200" aria-hidden="true"><defs><filter id="glowR" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle id="ledring" class="amb-s" cx="100" cy="100" r="85" fill="none" stroke-width="4" stroke-linecap="round" pathLength="120" stroke-dasharray="0.6 3.4"/></svg>
       <button class="horn" id="horn" aria-label="Horn, honk honk"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h3l7-4.5v14l-7-4.5H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span></button>
     </div>
@@ -1698,7 +1715,7 @@ function collect(it){
 requestAnimationFrame(frame);
 
 /* ---------- controls ---------- */
-const dash=$('dash'),startBtn=$('start');
+const dash=$('dash'),startBtn=$('start');dash.addEventListener('scroll',()=>{if(dash.scrollTop||dash.scrollLeft){dash.scrollTop=0;dash.scrollLeft=0;}});
 let nudgeT=null;function nudge(){if(engine!=='off')return;startBtn.classList.remove('nudge');void startBtn.offsetWidth;startBtn.classList.add('nudge');sfx('notification-gentle-bell');clearTimeout(nudgeT);nudgeT=setTimeout(()=>startBtn.classList.remove('nudge'),1600);}
 function toggleEngine(){
   audio();
@@ -2019,7 +2036,7 @@ window.ROAD={bend:0,target:0};
 </script>
 <script>
 /* keep the horn well above the bottom edge (iPhone home-bar swipes); the wheel can hang off the bottom */
-(()=>{function fit(){const wb=document.querySelector('.wheelBox'),h=document.querySelector('#horn .badge')||document.getElementById('horn');if(!wb||!h)return;wb.style.marginTop='0px';
+(()=>{function fit(){const wb=document.querySelector('.wheelBox'),h=document.querySelector('#horn .badge')||document.getElementById('horn');if(!wb||!h)return;wb.style.marginTop='0px';if(document.getElementById('app').classList.contains('tab'))return;
   const r=h.getBoundingClientRect(),lim=innerHeight-(Math.min(innerWidth,innerHeight)<600?64:40),d=r.bottom-lim;if(d>0)wb.style.marginTop=(-d)+'px';}
   addEventListener('resize',()=>requestAnimationFrame(fit));addEventListener('load',fit);setTimeout(fit,300);setTimeout(fit,1500);})();
 </script>
@@ -2058,7 +2075,18 @@ window.ROAD={bend:0,target:0};
 #app.tab .cluster{height:calc(var(--lh) + var(--u)*174px);padding:2px calc(var(--u)*6px) 0;border-radius:16px 16px 30px 30px}
 #app.tab .gauges{height:calc(var(--u)*166px);grid-template-columns:minmax(0,1fr) calc(var(--u)*152px) minmax(0,1fr);gap:calc(var(--u)*4px)}
 #app.tab .gauges svg.mid{align-self:center;height:auto}
-#app.tab .wheelBox{top:calc(var(--u)*126px);left:calc(50% - var(--u)*161px);width:calc(var(--u)*322px);height:calc(var(--u)*322px)}
+/* real-proportion wheel (Dec 16 2026): as wide as the cluster, in front of it, the dials and speed show through its open top half; it runs off the real screen edge */
+#wheel .wNew{display:none}#app.tab #wheel .wNew{display:inline}#app.tab #wheel .wOld{display:none}
+#wheel .lg{opacity:0;transition:opacity .6s}.dash.on #wheel .lg{opacity:.9}
+#app.tab #ledring{r:89px}
+#app.tab .pod{overflow:visible}
+#app.tab .dash{overflow:clip}
+#app.tab .wheelBox{top:0;left:calc(50% - var(--u)*230px);width:calc(var(--u)*460px);height:calc(var(--u)*460px);z-index:2}
+#app.tab .cluster{height:calc(var(--u)*244px);z-index:1}
+#app.tab .lights{padding:0 calc(var(--u)*6px)}
+#app.tab .lt:nth-child(5){margin-right:calc(var(--u)*150px)}
+#app.tab .gauges{position:absolute;left:0;right:0;top:calc(var(--u)*98px);height:calc(var(--u)*124px);grid-template-columns:calc(var(--u)*140px) calc(var(--u)*80px) calc(var(--u)*140px);justify-content:center;gap:0}
+#app.tab .gauges svg.mid{align-self:start;justify-self:center;width:calc(var(--u)*108px);max-width:none;margin-top:calc(var(--u)*-44px);height:auto}
 #app.tab .side{align-self:start;height:var(--P)}
 #app.tab .sbtns{height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:calc(var(--u)*12px)}
 #app.tab .sb{font-size:calc(var(--u)*22px);gap:calc(var(--u)*6px)}
@@ -2078,7 +2106,7 @@ window.ROAD={bend:0,target:0};
 #app.tab .ctrl .letters{grid-row:1;grid-column:2;gap:calc(var(--u)*6px);padding:calc(var(--u)*5px)}
 #app.tab .ctrl .letters button{width:calc(var(--u)*46px);font-size:calc(var(--u)*26px);border-radius:10px}
 #app.tab .srow .knob{grid-row:2;grid-column:2;margin:0;width:calc(var(--u)*62px)}
-#app.tab .horn{left:24%;width:52%;top:29%;height:44%}
+#app.tab .horn{left:30%;width:40%;top:40%;height:35%}#app.tab .horn .badge{width:54%;height:30%}
 </style>
 <script>
 /* Offline: on the web copy (GitHub Pages), a service worker keeps the game and all radio music on the device. */
