@@ -661,6 +661,7 @@ function fit(){const w=window.innerWidth;let h=window.innerHeight;
   try{if(navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches){const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),land=w>h,ew=land?L:S,eh=land?S:L;if(Math.abs(w-ew)<=2&&eh>h&&eh-h<=64)h=eh;}}catch(e){}
   /* the page box (body) must cover the corrected height too, or it crops the dash in a straight line above a grey band */
   const bs=document.body&&document.body.style;if(bs){bs.bottom='auto';bs.right='auto';bs.width=w+'px';bs.height=h+'px';}
+  {const full=h>window.innerHeight,ds=document.documentElement.style;ds.height=full?h+'px':'';app.style.position=full?'absolute':'';}
   const t=h>w,gw=t?h:w,gh=t?w:h;app.classList.toggle('turned',t);app.style.width=gw+'px';app.style.height=gh+'px';
   /* tablets get their own dash, scaled from one unit (1 = iPad 8th gen, 1080x810) so nothing runs off the bottom */
   const tab=Math.min(gw,gh)>=600;app.classList.toggle('tab',tab);if(tab)app.style.setProperty('--u',Math.max(.8,Math.min(1.4,gw/1080,gh/810)).toFixed(3));}
