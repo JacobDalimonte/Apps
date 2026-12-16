@@ -2068,7 +2068,7 @@ window.ROAD={bend:0,target:0};
 .dash.on .cvent{border-color:#b9c0c8;box-shadow:inset 0 0 6px #000,0 0 10px var(--ambsoft)}
 /* ===== Tablet dash (Dec 15 2026): sized from --u so the wheel, horn and gears all fit on the iPad (8th gen cut them off),
    bigger dials with a full ring, Hazard and Lights stacked as two big squares, P R N D above the knob ===== */
-#app.tab .dash{--w:calc(var(--u)*300px);--lh:calc(var(--u)*40px);--P:calc(var(--u)*368px);
+#app.tab .dash{--w:calc(var(--u)*300px);--lh:calc(var(--u)*40px);--P:calc(var(--u)*376px);
   grid-template-columns:calc(var(--u)*130px) minmax(0,1fr) calc(var(--u)*370px);gap:calc(var(--u)*12px);
   padding:calc(var(--u)*8px) max(calc(var(--u)*14px),env(safe-area-inset-right)) calc(var(--u)*8px) max(calc(var(--u)*14px),env(safe-area-inset-left));align-items:stretch}
 #app.tab .pod{height:var(--P)!important;min-height:0;max-width:none;align-self:start}
@@ -2081,12 +2081,12 @@ window.ROAD={bend:0,target:0};
 #app.tab #ledring{r:89px}
 #app.tab .pod{overflow:visible}
 #app.tab .dash{overflow:clip}
-#app.tab .wheelBox{top:0;left:calc(50% - var(--u)*230px);width:calc(var(--u)*460px);height:calc(var(--u)*460px);z-index:2}
-#app.tab .cluster{height:calc(var(--u)*244px);z-index:1}
+#app.tab .wheelBox{top:0;left:calc(50% - var(--u)*254px);width:calc(var(--u)*508px);height:calc(var(--u)*508px);z-index:2}
+#app.tab .cluster{height:calc(var(--u)*272px);z-index:1}
 #app.tab .lights{padding:0 calc(var(--u)*6px)}
-#app.tab .lt:nth-child(5){margin-right:calc(var(--u)*150px)}
-#app.tab .gauges{position:absolute;left:0;right:0;top:calc(var(--u)*98px);height:calc(var(--u)*124px);grid-template-columns:calc(var(--u)*140px) calc(var(--u)*80px) calc(var(--u)*140px);justify-content:center;gap:0}
-#app.tab .gauges svg.mid{align-self:start;justify-self:center;width:calc(var(--u)*108px);max-width:none;margin-top:calc(var(--u)*-44px);height:auto}
+#app.tab .lt:nth-child(5){margin-right:calc(var(--u)*140px)}
+#app.tab .gauges{position:absolute;left:0;right:0;top:calc(var(--u)*104px);height:calc(var(--u)*146px);grid-template-columns:calc(var(--u)*166px) calc(var(--u)*70px) calc(var(--u)*166px);justify-content:center;gap:0}
+#app.tab .gauges svg.mid{align-self:start;justify-self:center;width:calc(var(--u)*126px);max-width:none;margin-top:calc(var(--u)*-44px);height:auto}
 #app.tab .side{align-self:start;height:var(--P)}
 #app.tab .sbtns{height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:calc(var(--u)*12px)}
 #app.tab .sb{font-size:calc(var(--u)*22px);gap:calc(var(--u)*6px)}
