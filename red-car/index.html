@@ -785,8 +785,13 @@ try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
    A constant, inaudible signal (-100 dB) keeps it awake while the app is open (Dec 16 2026). */
 let kaN=null;function keepAwake(){if(!ac||kaN)return;try{const g=ac.createGain();g.gain.value=0.00001;if(ac.createConstantSource){kaN=ac.createConstantSource();kaN.offset.value=1;}else{kaN=ac.createOscillator();kaN.frequency.value=40;}kaN.connect(g);g.connect(ac.destination);kaN.start();kaN.__g=g;}catch(e){kaN=null}}
 function sleepAwake(){try{kaN&&kaN.stop();}catch(e){}kaN=null;}
-document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)sleepAwake();else if(engine!=='off')keepAwake();});
-function audio(){if(ac)sfxLoad();if(!ac){try{try{ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(_){ac=new(window.AudioContext||window.webkitAudioContext)()}master=ac.createGain();master.gain.value=soundOn?0.6:0;master.connect(ac.destination);sfxLoad();}catch(e){ac=null}}if(ac&&engine!=='off')keepAwake();if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});}
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)sleepAwake();else{keepAwake();if(ac.state!=='running')ac.resume().catch(()=>{});}});
+/* Horn lag, part 2 (Dec 16 2026): iPad pauses the sound when the app is switched away, the screen dims or another app plays,
+   and only a finger LIFTING may restart it, so a horn pressed while it was paused stayed silent until release.
+   Wake the sound on every lift anywhere (and keep it awake with the car off too), so it is already running when the horn goes down. */
+const wakeAudio=()=>{audio();if(ac&&ac.state!=='running'){try{const b=ac.createBuffer(1,1,ac.sampleRate),s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start(0);}catch(e){}}};
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,wakeAudio,{capture:true,passive:true}));
+function audio(){if(ac)sfxLoad();if(!ac){try{try{ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(_){ac=new(window.AudioContext||window.webkitAudioContext)()}master=ac.createGain();master.gain.value=soundOn?0.6:0;master.connect(ac.destination);sfxLoad();}catch(e){ac=null}}if(ac)keepAwake();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});}
 function sweep(f1,f2,t0,d,type,g){if(!ac)return;const o=ac.createOscillator(),gn=ac.createGain(),fl=ac.createBiquadFilter();fl.type='lowpass';fl.frequency.value=1800;o.type=type;const t=ac.currentTime+t0;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);gn.gain.setValueAtTime(0.0001,t);gn.gain.linearRampToValueAtTime(g,t+0.01);gn.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(fl);fl.connect(gn);gn.connect(master);o.start(t);o.stop(t+d+0.05);}
 const tone=(f,t0,d,type,g)=>sweep(f,f,t0,d,type,g);
 const notes=[523,587,659,784,880,1047];let ni=0;
@@ -1648,7 +1653,7 @@ function frame(now){
   /* pace by display frames, not by a timer, so the rate stays even: every frame driving, every 2nd when parked or in Battery Saver */
   rafN++;const parked=engine==='off'&&!flyers.length,skip=(parked?(ECO?3:2):(ECO?2:1));window.__FI=16.7*skip;
   if(rafN%skip!==0||now-last<8){requestAnimationFrame(frame);return;}
-  const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;fdt=dt;if(window.__fpsEl){__fpsN++;if(now-__fpsT>=1000){__fpsEl.textContent=__fpsN+' fps'+(window.__g3pr?' · 3D '+__g3pr:'')+(ac?' · audio '+Math.round(((ac.outputLatency||0)+(ac.baseLatency||0))*1000)+' ms':'');__fpsN=0;__fpsT=now;}}autoSeasonTick();if(camMsg>0)camMsg-=dt;
+  const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;fdt=dt;if(window.__fpsEl){__fpsN++;if(now-__fpsT>=1000){__fpsEl.textContent=__fpsN+' fps'+(window.__g3pr?' · 3D '+__g3pr:'')+(ac?' · audio '+Math.round(((ac.outputLatency||0)+(ac.baseLatency||0))*1000)+' ms'+(ac.state!=='running'?' ('+ac.state+')':''):'');__fpsN=0;__fpsT=now;}}autoSeasonTick();if(camMsg>0)camMsg-=dt;
   if(AMB[ambI]==='rainbow'){hue=(hue+dt*25)%360;ambCol=`hsl(${hue|0},95%,60%)`;if(clock-(window.__rbT||0)>0.12){window.__rbT=clock;app.style.setProperty('--amb',ambCol);}}
   if(engine==='starting'&&clock-startT>1.2){engine='on';humOn();later(()=>{if(engine==='on'&&gear==='P')setGear('D');},500);}
   const TT=window.TURN,slowT=TT&&(TT.state==='turning'||(TT.state==='pending'&&TT.distToTurn<70));const target=engine!=='on'?0:gear==='D'?(slowT?(TT.state==='turning'?1.6:2.0):night?2.3:CRUISE):gear==='R'?-1.8:0;
@@ -1740,7 +1745,7 @@ let nudgeT=null;function nudge(){if(engine!=='off')return;startBtn.classList.rem
 function toggleEngine(){
   audio();
   if(engine==='off'){if(camWanted&&!camStream)camOn();musicInit();if(station>=0)radioStart(1.6);setTimeout(showRadio,1600);engine='starting';startT=clock;startSound();dash.classList.add('on','boot');setTimeout(()=>dash.classList.remove('boot'),2400);wakeDash();$('startTxt').textContent='STOP';startBtn.setAttribute('aria-label','Stop the car');}
-  else{engine='off';sleepAwake();radioStop();setTimeout(showRadio,0);setGear('P',true);humOff();stopSound();dash.classList.remove('on');sleepDash();$('startTxt').textContent='START';startBtn.setAttribute('aria-label','Start the car');}
+  else{engine='off';radioStop();setTimeout(showRadio,0);setGear('P',true);humOff();stopSound();dash.classList.remove('on');sleepDash();$('startTxt').textContent='START';startBtn.setAttribute('aria-label','Start the car');}
 }
 startBtn.addEventListener('click',toggleEngine);
 function setVol(d){audio();vol=Math.min(5,Math.max(0,vol+d));try{localStorage.setItem('nickyCarVol',vol)}catch(e){}showVol();if(musicGain&&station>=0&&engine!=='off')fadeTo(lvl(synthMode?0.2:0.38));sfx('select-item',0.25+vol*0.05);}
