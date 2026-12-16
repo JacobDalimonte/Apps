@@ -214,6 +214,9 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
 .dash.on .horn{box-shadow:none}
 .horn .badge{display:grid;place-items:center;width:46%;height:26%;border-radius:50%;background:linear-gradient(#5b6470,#262b31);border:2px solid #d6dbe1;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.6)}.horn .badge svg{width:42%;height:auto;color:#eef2f6}
 .horn b{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-serif;font-size:clamp(9px,calc(var(--w)*.05),15px);font-weight:700;letter-spacing:1.5px;padding:.18em .75em;border-radius:50%;background:linear-gradient(#56606c,#262b31);border:2px solid #d6dbe1;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 2px rgba(0,0,0,.6)}
+.horn .hNote{display:none}.horn.song .hNote{display:block}.horn.song .hBeep{display:none}
+.horn.song .badge{background:linear-gradient(#5a4aa8,#2a2350)}
+.horn .badge.swap{animation:hswap .5s cubic-bezier(.34,1.4,.64,1)}@keyframes hswap{40%{transform:scale(1.25) rotate(-8deg)}}
 .horn.down{transform:translateY(3px) scale(.95);box-shadow:0 1px 0 #0b0c0e,0 0 24px 8px var(--amb);border-color:var(--amb)}
 .side{grid-area:side;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
 .vent{width:min(100%,200px);height:calc(var(--w)*.14);border-radius:10px;background:repeating-linear-gradient(#0f1114 0 5px,#3a3f46 5px 8px);border:3px solid #8a9099;transition:border-color .6s,box-shadow .6s}
@@ -543,7 +546,7 @@ Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait)
       <g fill="#c9d0d8"><path d="M161 101.8l2.5 2.9h-5z"/><path d="M161 117.2l2.5-2.9h-5z"/><circle cx="161" cy="109.5" r="2.4"/><path d="M30.5 102.5h4.5v2.8h-4.5zM44 102.5h4.5v2.8h-4.5zM30.5 114.5h4.5v2.8h-4.5zM44 114.5h4.5v2.8h-4.5z" opacity=".7"/></g>
     </g></svg>
       <svg id="ringSvg" viewBox="0 0 200 200" aria-hidden="true"><defs><filter id="glowR" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle id="ledring" class="amb-s" cx="100" cy="100" r="85" fill="none" stroke-width="4" stroke-linecap="round" pathLength="120" stroke-dasharray="0.6 3.4"/></svg>
-      <button class="horn" id="horn" aria-label="Horn, honk honk"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h3l7-4.5v14l-7-4.5H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span></button>
+      <button class="horn" id="horn" aria-label="Horn, honk honk"><span class="badge"><svg class="hNote" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6.2l10-2.2v11.3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="6.6" cy="17.6" rx="3" ry="2.4" fill="currentColor"/><ellipse cx="16.6" cy="15.4" rx="3" ry="2.4" fill="currentColor"/></svg><svg class="hBeep" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5h3l7-4.5v14l-7-4.5H3z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span></button>
     </div>
   </div>
   <div class="ctrl">
@@ -1729,7 +1732,10 @@ startBtn.addEventListener('click',toggleEngine);
 function setVol(d){audio();vol=Math.min(5,Math.max(0,vol+d));try{localStorage.setItem('nickyCarVol',vol)}catch(e){}showVol();if(musicGain&&station>=0&&engine!=='off')fadeTo(lvl(synthMode?0.2:0.38));sfx('select-item',0.25+vol*0.05);}
 $('volUp').addEventListener('click',()=>setVol(1));$('volDn').addEventListener('click',()=>setVol(-1));showVol();
 const mSndTxt=()=>{$('mSnd').textContent='Sound: '+(soundOn?'On':'Off')};$('menuBtn').addEventListener('click',()=>{audio();sfx('popover-pop');mSndTxt();$('credits').classList.add('show');});$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));
-const showHorn=()=>{$('mHorn').textContent=hornSong?'Horn: Plays Songs 🎵':'Horn: Beep Beep';$('horn').setAttribute('aria-label',hornSong?'Horn: tap to play a song':'Horn, honk honk');};showHorn();
+const showHorn=()=>{$('mHorn').textContent=hornSong?'Horn: Plays Songs 🎵':'Horn: Beep Beep';$('horn').setAttribute('aria-label',hornSong?'Horn: tap to play a song':'Horn, honk honk');$('horn').classList.toggle('song',hornSong);};
+/* the horn plays music at night and honks by day (Dec 16 2026); the menu can still switch it until the next day/night change */
+hornSong=night;showHorn();
+function hornForTime(){if(hornSong===night)return;hornSong=night;songP=0;try{localStorage.setItem('nickyCarHorn',hornSong?'song':'beep')}catch(e){}showHorn();const b=$('horn').querySelector('.badge');b.classList.remove('swap');void b.offsetWidth;b.classList.add('swap');}
 $('mHorn').addEventListener('click',()=>{audio();hornSong=!hornSong;songP=0;try{localStorage.setItem('nickyCarHorn',hornSong?'song':'beep')}catch(e){}showHorn();if(hornSong)songTap();else beep();});
 $('countBtn').addEventListener('click',()=>{audio();countMode={'123':'abc',abc:'off',off:'123'}[countMode];signNext=0;signGap=2;try{localStorage.setItem('nickyCarCount',countMode)}catch(e){}showCount();const b=$('countBtn');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');sfx(countMode==='off'?'toggle-switch-off':'toggle-switch-on');if(countMode!=='off')sayIt(countMode==='abc'?'A B C':'One two three');});
 showCount();
@@ -1740,7 +1746,7 @@ let peekT=null;
 $('ambBtn').addEventListener('click',()=>{audio();ambI=(ambI+1)%AMB.length;setAmb();sfx(AMB[ambI]==='off'?'toggle-switch-off':'toggle-switch-on');try{localStorage.setItem('nickyCarAmb',ambI)}catch(e){}dash.classList.add('peek');clearTimeout(peekT);peekT=setTimeout(()=>dash.classList.remove('peek'),1500);});
 const MOON='<path d="M20 14.5A8.5 8.5 0 119.5 4a7 7 0 0010.5 10.5z" fill="currentColor"/>',SUN='<circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
 function showNight(){$('night').classList.toggle('on',night);$('app').classList.toggle('isNight',night);$('nightIcon').innerHTML=night?SUN:MOON;$('nightTxt').textContent=night?'Day':'Night';$('night').setAttribute('aria-label',night?'Day driving':'Night driving');}
-$('night').addEventListener('click',()=>{audio();night=!night;showNight();if(station>=0&&!stList().includes(station)){if(ac)musicInit();tuneTo(stList()[0]);}sfx(night?'toggle-switch-on':'toggle-switch-off');if(night&&engine!=='off')setL('head',true);try{localStorage.setItem('nickyCarNight',night?'1':'0')}catch(e){}});
+$('night').addEventListener('click',()=>{audio();night=!night;showNight();hornForTime();if(station>=0&&!stList().includes(station)){if(ac)musicInit();tuneTo(stList()[0]);}sfx(night?'toggle-switch-on':'toggle-switch-off');if(night&&engine!=='off')setL('head',true);try{localStorage.setItem('nickyCarNight',night?'1':'0')}catch(e){}});
 showNight();
 const steer=d=>{audio();if(window.TURN&&TURN.lock)return;if(engine==='off')nudge();const n=Math.max(-1,Math.min(1,lane+d));if(n!==lane){laneFrom=carX;laneT0=clock;lane=n;if(clock-(window.__lc||0)>0.3){window.__lc=clock;sfx('popover-pop',0.75);}signal(d<0?'turnL':'turnR');}};
 const hornBtn=$('horn');
