@@ -659,6 +659,8 @@ function fit(){const w=window.innerWidth;let h=window.innerHeight;
   /* Home Screen app: iPadOS reports innerHeight without the status bar strip (about 20-30 pt short), which left a grey band under the dash.
      When the app fills the screen's width, use the screen's real height instead (Dec 16 2026). */
   try{if(navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches){const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),land=w>h,ew=land?L:S,eh=land?S:L;if(Math.abs(w-ew)<=2&&eh>h&&eh-h<=64)h=eh;}}catch(e){}
+  /* the page box (body) must cover the corrected height too, or it crops the dash in a straight line above a grey band */
+  const bs=document.body&&document.body.style;if(bs){bs.bottom='auto';bs.right='auto';bs.width=w+'px';bs.height=h+'px';}
   const t=h>w,gw=t?h:w,gh=t?w:h;app.classList.toggle('turned',t);app.style.width=gw+'px';app.style.height=gh+'px';
   /* tablets get their own dash, scaled from one unit (1 = iPad 8th gen, 1080x810) so nothing runs off the bottom */
   const tab=Math.min(gw,gh)>=600;app.classList.toggle('tab',tab);if(tab)app.style.setProperty('--u',Math.max(.8,Math.min(1.4,gw/1080,gh/810)).toFixed(3));}
@@ -2084,7 +2086,7 @@ window.ROAD={bend:0,target:0};
 #app.tab .wheelBox{top:0;left:calc(50% - var(--u)*254px);width:calc(var(--u)*508px);height:calc(var(--u)*508px);z-index:2}
 #app.tab .cluster{height:calc(var(--u)*272px);z-index:1}
 #app.tab .lights{padding:0 calc(var(--u)*6px)}
-#app.tab .lt:nth-child(5){margin-right:calc(var(--u)*140px)}
+#app.tab .lt:nth-child(5){margin-right:calc(var(--u)*184px)}#app.tab .lights{height:calc(var(--u)*34px)}
 #app.tab .gauges{position:absolute;left:0;right:0;top:calc(var(--u)*104px);height:calc(var(--u)*146px);grid-template-columns:calc(var(--u)*166px) calc(var(--u)*70px) calc(var(--u)*166px);justify-content:center;gap:0}
 #app.tab .gauges svg.mid{align-self:start;justify-self:center;width:calc(var(--u)*126px);max-width:none;margin-top:calc(var(--u)*-44px);height:auto}
 #app.tab .side{align-self:start;height:var(--P)}
