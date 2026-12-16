@@ -1,6 +1,6 @@
 /* Red Car offline support.
    Bump VERSION on every change to the game, or the iPad keeps the old copy. */
-const VERSION = 'redcar-2026-12-15a';
+const VERSION = 'redcar-2026-12-16a';
 const CORE = VERSION + '-core';
 const MUSIC = 'redcar-music-v1'; // music files never change name, so they survive version bumps
 

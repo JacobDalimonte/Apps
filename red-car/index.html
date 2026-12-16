@@ -2047,14 +2047,14 @@ window.ROAD={bend:0,target:0};
 .dash.on .cvent{border-color:#b9c0c8;box-shadow:inset 0 0 6px #000,0 0 10px var(--ambsoft)}
 /* ===== Tablet dash (Dec 15 2026): sized from --u so the wheel, horn and gears all fit on the iPad (8th gen cut them off),
    bigger dials with a full ring, Hazard and Lights stacked as two big squares, P R N D above the knob ===== */
-#app.tab .dash{--w:calc(var(--u)*300px);--lh:calc(var(--u)*40px);--P:calc(var(--u)*352px);
+#app.tab .dash{--w:calc(var(--u)*300px);--lh:calc(var(--u)*40px);--P:calc(var(--u)*368px);
   grid-template-columns:calc(var(--u)*130px) minmax(0,1fr) calc(var(--u)*370px);gap:calc(var(--u)*12px);
   padding:calc(var(--u)*8px) max(calc(var(--u)*14px),env(safe-area-inset-right)) calc(var(--u)*8px) max(calc(var(--u)*14px),env(safe-area-inset-left));align-items:stretch}
 #app.tab .pod{height:var(--P)!important;min-height:0;max-width:none;align-self:start}
 #app.tab .cluster{height:calc(var(--lh) + var(--u)*174px);padding:2px calc(var(--u)*6px) 0;border-radius:16px 16px 30px 30px}
 #app.tab .gauges{height:calc(var(--u)*166px);grid-template-columns:minmax(0,1fr) calc(var(--u)*152px) minmax(0,1fr);gap:calc(var(--u)*4px)}
 #app.tab .gauges svg.mid{align-self:center;height:auto}
-#app.tab .wheelBox{top:calc(var(--u)*142px);left:calc(50% - var(--u)*135px);width:calc(var(--u)*270px);height:calc(var(--u)*270px)}
+#app.tab .wheelBox{top:calc(var(--u)*126px);left:calc(50% - var(--u)*161px);width:calc(var(--u)*322px);height:calc(var(--u)*322px)}
 #app.tab .side{align-self:start;height:var(--P)}
 #app.tab .sbtns{height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));gap:calc(var(--u)*12px)}
 #app.tab .sb{font-size:calc(var(--u)*22px);gap:calc(var(--u)*6px)}
@@ -2074,7 +2074,7 @@ window.ROAD={bend:0,target:0};
 #app.tab .ctrl .letters{grid-row:1;grid-column:2;gap:calc(var(--u)*6px);padding:calc(var(--u)*5px)}
 #app.tab .ctrl .letters button{width:calc(var(--u)*46px);font-size:calc(var(--u)*26px);border-radius:10px}
 #app.tab .srow .knob{grid-row:2;grid-column:2;margin:0;width:calc(var(--u)*62px)}
-#app.tab .horn{left:24%;width:52%}
+#app.tab .horn{left:24%;width:52%;top:29%;height:44%}
 </style>
 <script>
 /* Offline: on the web copy (GitHub Pages), a service worker keeps the game and all radio music on the device. */
