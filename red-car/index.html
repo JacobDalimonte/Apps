@@ -67,21 +67,21 @@ button:focus-visible{outline:4px solid #ffcf3f;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 
-<style id="bootCss">#bootL{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,2.4vh,22px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(120% 90% at 50% 35%,#5a1212 0%,#141820 70%);color:#fff;font-family:"Baloo 2",ui-rounded,system-ui,sans-serif;text-align:center;transition:opacity .45s ease,visibility .45s;-webkit-user-select:none;user-select:none;touch-action:none}
+<style id="bootCss">#bootL{position:fixed;top:0;left:0;width:100vw;height:100vh;width:var(--bw,100vw);height:var(--bh,100vh);z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,calc(var(--bv,800px)*.03),22px);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:radial-gradient(120% 90% at 50% 35%,#5a1212 0%,#141820 70%);color:#fff;font-family:"Baloo 2",ui-rounded,system-ui,sans-serif;text-align:center;transition:opacity .45s ease,visibility .45s;-webkit-user-select:none;user-select:none;touch-action:none}
 #bootL.out{opacity:0;visibility:hidden}
-#bootL img{width:clamp(84px,22vmin,150px);height:auto;border-radius:24%;box-shadow:0 10px 40px #0008,0 0 0 2px #ffffff14;animation:bootP 1.6s ease-in-out infinite}
-#bootL h1{margin:0;font-size:clamp(30px,8vmin,58px);line-height:1;letter-spacing:.02em;text-shadow:0 4px 0 #0006}
-#bootL h2{margin:0;font-size:clamp(13px,2.8vmin,18px);font-weight:600;opacity:.75;letter-spacing:.12em;text-transform:uppercase}
+#bootL img{width:clamp(84px,calc(var(--bv,800px)*.22),150px);height:auto;border-radius:24%;box-shadow:0 10px 40px #0008,0 0 0 2px #ffffff14;animation:bootP 1.6s ease-in-out infinite}
+#bootL h1{margin:0;font-size:clamp(30px,calc(var(--bv,800px)*.08),58px);line-height:1;letter-spacing:.02em;text-shadow:0 4px 0 #0006}
+#bootL h2{margin:0;font-size:clamp(13px,calc(var(--bv,800px)*.028),18px);font-weight:600;opacity:.75;letter-spacing:.12em;text-transform:uppercase}
 #bootL .bb{width:min(70vw,360px);height:12px;border-radius:8px;background:#ffffff1c;overflow:hidden;box-shadow:inset 0 0 0 2px #ffffff14}
 #bootL .bb i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ff4a3a,#fff);box-shadow:0 0 14px #ff4a3a;transition:width .25s ease}
-#bootL p{margin:0;font-size:clamp(13px,2.6vmin,17px);opacity:.8;max-width:min(84vw,520px);min-height:2.6em}
+#bootL p{margin:0;font-size:clamp(13px,calc(var(--bv,800px)*.026),17px);opacity:.8;max-width:min(84vw,520px);min-height:2.6em}
 @keyframes bootP{50%{transform:scale(1.05) rotate(-2deg)}}
 @media (prefers-reduced-motion:reduce){#bootL img{animation:none}}</style>
 </head>
-<body><div id="bootL" role="status" aria-label="Loading Red Car"><img src="icon-192.png" alt=""><h1>Red Car</h1><h2>Getting Ready To Drive</h2><div class="bb"><i id="bootI"></i></div><p id="bootT"></p></div><script>(()=>{const L=document.getElementById('bootL'),I=document.getElementById('bootI'),T=document.getElementById('bootT'),tips=["Buckling up.", "Checking the mirrors.", "Warming up the engine.", "Finding the car keys.", "Turning on the lights."],t0=performance.now();let p=0,done=0,ti=Math.random()*tips.length|0;
+<body><div id="bootL" role="status" aria-label="Loading Red Car"><img src="icon-512.png" alt="" width="150" height="150"><h1>Red Car</h1><h2>Getting Ready To Drive</h2><div class="bb"><i id="bootI"></i></div><p id="bootT"></p></div><script>(()=>{const L=document.getElementById('bootL');{/* lock the loading screen to the screen's size at launch (Dec 16 2026: it jumped when the iPad settled its size) */let w=innerWidth,h=innerHeight;try{if(navigator.standalone||matchMedia('(display-mode: standalone)').matches){const A=Math.max(screen.width,screen.height),B=Math.min(screen.width,screen.height),ld=w>h;if(Math.abs(w-(ld?A:B))<=2)h=Math.max(h,ld?B:A);}}catch(e){}L.style.setProperty('--bw',w+'px');L.style.setProperty('--bh',h+'px');L.style.setProperty('--bv',Math.min(w,h)+'px');}const I=document.getElementById('bootI'),T=document.getElementById('bootT'),tips=["Buckling up.", "Checking the mirrors.", "Warming up the engine.", "Finding the car keys.", "Turning on the lights."],t0=performance.now();let p=0,done=0,ti=Math.random()*tips.length|0;
 const tip=()=>{T.textContent=tips[ti++%tips.length]};tip();const tt=setInterval(tip,2600);
 const tick=setInterval(()=>{if(!done){p+=(92-p)*.06;I.style.width=p+'%'}},60);
-const fin=()=>{if(done)return;done=1;I.style.width='100%';const wait=Math.max(0,900-(performance.now()-t0));setTimeout(()=>{L.classList.add('out');clearInterval(tick);clearInterval(tt);setTimeout(()=>L.remove(),600)},wait+250)};
+const fin=()=>{if(done)return;done=1;I.style.width='100%';const wait=Math.max(0,900-(performance.now()-t0));window.__bootEnd=performance.now()+wait+250;setTimeout(()=>{L.classList.add('out');clearInterval(tick);clearInterval(tt);setTimeout(()=>L.remove(),600)},wait+250)};
 window.__bootDone=fin;const ready=[new Promise(r=>document.readyState==='complete'?r():addEventListener('load',r,{once:true}))];if(document.fonts)ready.push(document.fonts.ready.catch(()=>0));
 Promise.all(ready).then(()=>window.__bootWait?Promise.resolve(window.__bootWait).catch(()=>0):0).then(fin);setTimeout(fin,12000)})()</script>
 <div id="app">
@@ -685,8 +685,9 @@ const ro=new ResizeObserver(size);ro.observe(cv);size();
 
 /* ---------- state ---------- */
 let laneFrom=0,laneT0=-10,carVel=0,flyers=[];
-/* Battery Saver (Dec 16 2026): 30 frames a second while driving, about 20 when parked, and a lighter 3D picture. On by default on phones and iPads. */
-let ECO=matchMedia('(pointer:coarse)').matches;try{const e=localStorage.getItem('redCarEco');if(e)ECO=e==='on';}catch(e){}window.ECO=ECO;
+/* Battery Saver (Dec 16 2026): optional, off by default (Jacob: 30 fps looked worse). On: exactly every other frame while driving, a lighter 3D picture.
+   Always: 30 frames a second when parked with the engine off. */
+let ECO=false;try{ECO=localStorage.getItem('redCarEco2')==='on';}catch(e){}window.ECO=ECO;let rafN=0;
 let engine='off',startT=0,speed=0,dist=0,lane=0,carX=0,count=0,items=[],spawnT=1,parts=[],cheer=0,lastLane=9,clock=0,gear='P';
 window.CAR={get speed(){return speed},get dist(){return dist}};
 const ROAD_FRUIT=false;
@@ -1407,8 +1408,10 @@ function init3D(){
     roadTex.offset.y=((dist*U/9)%1+1)%1;
     const hl=on&&isL('head'),hi=isL('high'),lead=carVel*0.5;
     heads.forEach((L,i)=>{const s=i?1:-1;if(L.visible!==N)L.visible=N;L.intensity=hl?(N?(hi?3.4:2.8):0.5):0;L.distance=hi?75:42;L.angle=hi?0.36:0.44;L.position.x=carX*LW+s*0.8;L.target.position.set(carX*LW+s*0.6+lead,0,hi?-45:-24);L.target.updateMatrixWorld();});
-    {const now=performance.now();if(lastT){const d=now-lastT;if(d<300){ft+=d;fn++;}}lastT=now;
-     if(fn>=90){const avg=ft/fn,tg=Math.max(16.7,window.__FI||16.7);ft=0;fn=0;if(avg>tg*1.32&&pr>PRMIN){pr=Math.max(PRMIN,pr-0.1);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;window.__g3pr=pr.toFixed(2);}else if(avg<tg*1.05&&pr<prMax&&++calm>=2){pr=Math.min(prMax,pr+0.1);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;window.__g3pr=pr.toFixed(2);}}}
+    /* 3D sharpness (Dec 16 2026): held steady through start-up and while parked, so the picture doesn't visibly change resolution.
+       Only while driving, after two slow 1.5 s stretches in a row, it steps down once; it never bounces back up. */
+    {const now=performance.now(),be=window.__bootEnd;if(!on||!be||now<be+6000){ft=0;fn=0;lastT=0;calm=0;}else{if(lastT){const d=now-lastT;if(d<300){ft+=d;fn++;}}lastT=now;
+     if(fn>=90){const avg=ft/fn,tg=Math.max(16.7,window.__FI||16.7);ft=0;fn=0;if(avg>tg*1.32&&pr>PRMIN){if(++calm>=2){pr=Math.max(PRMIN,pr-0.2);R.setPixelRatio(pr);R.setSize(W,H,false);calm=0;window.__g3pr=pr.toFixed(2);}}else calm=0;}}}
     turnUpdate();crossMat.color.copy(roadMat.color);filletMat.color.copy(roadMat.color);const wd=WD();
     const n0=Math.floor(wd/5)-1,n1=Math.floor((wd+FAR+12)/5);
     for(const[n,c]of chunks)if(n<n0||n>n1){drop(c);chunks.delete(n);}if(!window.__chReady&&chunks.size>=n1-n0)window.__chReady=1;
@@ -1642,8 +1645,9 @@ const bannerY=()=>{const m=mirrorRect();return m.my+m.mh+16;};
 /* ---------- loop ---------- */
 let last=performance.now();
 function frame(now){
-  const FI=ECO?(engine!=='off'||flyers.length?31:47):(engine!=='off'?15.5:31);window.__FI=FI+1.5;
-  if(now-last<FI){requestAnimationFrame(frame);return;}
+  /* pace by display frames, not by a timer, so the rate stays even: every frame driving, every 2nd when parked or in Battery Saver */
+  rafN++;const parked=engine==='off'&&!flyers.length,skip=(parked?(ECO?3:2):(ECO?2:1));window.__FI=16.7*skip;
+  if(rafN%skip!==0||now-last<8){requestAnimationFrame(frame);return;}
   const dt=Math.min((now-last)/1000,0.05);last=now;clock+=dt;fdt=dt;if(window.__fpsEl){__fpsN++;if(now-__fpsT>=1000){__fpsEl.textContent=__fpsN+' fps'+(window.__g3pr?' · 3D '+__g3pr:'')+(ac?' · audio '+Math.round(((ac.outputLatency||0)+(ac.baseLatency||0))*1000)+' ms':'');__fpsN=0;__fpsT=now;}}autoSeasonTick();if(camMsg>0)camMsg-=dt;
   if(AMB[ambI]==='rainbow'){hue=(hue+dt*25)%360;ambCol=`hsl(${hue|0},95%,60%)`;if(clock-(window.__rbT||0)>0.12){window.__rbT=clock;app.style.setProperty('--amb',ambCol);}}
   if(engine==='starting'&&clock-startT>1.2){engine='on';humOn();later(()=>{if(engine==='on'&&gear==='P')setGear('D');},500);}
@@ -1742,7 +1746,7 @@ startBtn.addEventListener('click',toggleEngine);
 function setVol(d){audio();vol=Math.min(5,Math.max(0,vol+d));try{localStorage.setItem('nickyCarVol',vol)}catch(e){}showVol();if(musicGain&&station>=0&&engine!=='off')fadeTo(lvl(synthMode?0.2:0.38));sfx('select-item',0.25+vol*0.05);}
 $('volUp').addEventListener('click',()=>setVol(1));$('volDn').addEventListener('click',()=>setVol(-1));showVol();
 const mSndTxt=()=>{$('mSnd').textContent='Sound: '+(soundOn?'On':'Off')};function scrChk(){try{const vv=window.visualViewport,pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none';document.body.appendChild(pr);const cs=getComputedStyle(pr),ins=[cs.paddingTop,cs.paddingBottom].map(v=>parseInt(v)).join('/');pr.remove();const a=$('app').getBoundingClientRect(),b=document.body.getBoundingClientRect(),d=$('dash').getBoundingClientRect();
-  $('scrChk').textContent='Screen check: win '+innerWidth+'x'+innerHeight+' · screen '+screen.width+'x'+screen.height+' · vv '+(vv?Math.round(vv.width)+'x'+Math.round(vv.height)+'@'+Math.round(vv.offsetTop):'-')+' · doc '+document.documentElement.clientHeight+' · body '+Math.round(b.height)+' · app '+Math.round(a.width)+'x'+Math.round(a.height)+' · dash end '+Math.round(d.bottom)+' · inset '+ins+' · '+(navigator.standalone?'home':'browser')+' · ios '+((navigator.userAgent.match(/OS (\d+_\d+)/)||[])[1]||'?')+' · redcar-2026-12-16j';}catch(e){$('scrChk').textContent='Screen check: '+e.message}}
+  $('scrChk').textContent='Screen check: win '+innerWidth+'x'+innerHeight+' · screen '+screen.width+'x'+screen.height+' · vv '+(vv?Math.round(vv.width)+'x'+Math.round(vv.height)+'@'+Math.round(vv.offsetTop):'-')+' · doc '+document.documentElement.clientHeight+' · body '+Math.round(b.height)+' · app '+Math.round(a.width)+'x'+Math.round(a.height)+' · dash end '+Math.round(d.bottom)+' · inset '+ins+' · '+(navigator.standalone?'home':'browser')+' · ios '+((navigator.userAgent.match(/OS (\d+_\d+)/)||[])[1]||'?')+' · redcar-2026-12-16k';}catch(e){$('scrChk').textContent='Screen check: '+e.message}}
 $('menuBtn').addEventListener('click',()=>{audio();sfx('popover-pop');mSndTxt();scrChk();$('credits').classList.add('show');});$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));
 const showHorn=()=>{$('mHorn').textContent=hornSong?'Horn: Plays Songs 🎵':'Horn: Beep Beep';$('horn').setAttribute('aria-label',hornSong?'Horn: tap to play a song':'Horn, honk honk');$('horn').classList.toggle('song',hornSong);};
 /* the horn plays music at night and honks by day (Dec 16 2026); the menu can still switch it until the next day/night change */
@@ -1752,7 +1756,7 @@ $('mHorn').addEventListener('click',()=>{audio();hornSong=!hornSong;songP=0;try{
 $('countBtn').addEventListener('click',()=>{audio();countMode={'123':'abc',abc:'off',off:'123'}[countMode];signNext=0;signGap=2;try{localStorage.setItem('nickyCarCount',countMode)}catch(e){}showCount();const b=$('countBtn');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');sfx(countMode==='off'?'toggle-switch-off':'toggle-switch-on');if(countMode!=='off')sayIt(countMode==='abc'?'A B C':'One two three');});
 showCount();
 const showEco=()=>{$('mEco').textContent='Battery Saver: '+(ECO?'On':'Off');};showEco();
-$('mEco').addEventListener('click',()=>{audio();ECO=!ECO;window.ECO=ECO;try{localStorage.setItem('redCarEco',ECO?'on':'off')}catch(e){}showEco();sfx(ECO?'toggle-switch-on':'toggle-switch-off');if(window.G3R)G3R();});
+$('mEco').addEventListener('click',()=>{audio();ECO=!ECO;window.ECO=ECO;try{localStorage.setItem('redCarEco2',ECO?'on':'off')}catch(e){}showEco();sfx(ECO?'toggle-switch-on':'toggle-switch-off');if(window.G3R)G3R();});
 $('mSnd').addEventListener('click',()=>{$('snd').click();mSndTxt();});$('mGo').addEventListener('click',()=>{$('credits').classList.remove('show');$('stopsBtn').click();});$('credits').addEventListener('click',e=>{if(e.target.id==='credits')$('credits').classList.remove('show')});
 $('radio').addEventListener('click',()=>{audio();if(engine==='off'){nudge();return;}musicInit();const L=stList(),i=L.indexOf(station);sfx('select-item',0.22);tuneTo(i<0?L[0]:i+1>=L.length?-1:L[i+1]);});
 showRadio();
