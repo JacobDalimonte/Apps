@@ -638,7 +638,11 @@ window.ART={"star":"data:image/webp;base64,UklGRgREAABXRUJQVlA4WAoAAAAwAAAAQAEAR
 <script>
 {
 const app=document.getElementById('app');
-function fit(){const w=window.innerWidth,h=window.innerHeight,t=h>w,gw=t?h:w,gh=t?w:h;app.classList.toggle('turned',t);app.style.width=gw+'px';app.style.height=gh+'px';
+function fit(){const w=window.innerWidth;let h=window.innerHeight;
+  /* Home Screen app: iPadOS reports innerHeight without the status bar strip (about 20-30 pt short), which left a grey band under the dash.
+     When the app fills the screen's width, use the screen's real height instead (Dec 16 2026). */
+  try{if(navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches){const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),land=w>h,ew=land?L:S,eh=land?S:L;if(Math.abs(w-ew)<=2&&eh>h&&eh-h<=64)h=eh;}}catch(e){}
+  const t=h>w,gw=t?h:w,gh=t?w:h;app.classList.toggle('turned',t);app.style.width=gw+'px';app.style.height=gh+'px';
   /* tablets get their own dash, scaled from one unit (1 = iPad 8th gen, 1080x810) so nothing runs off the bottom */
   const tab=Math.min(gw,gh)>=600;app.classList.toggle('tab',tab);if(tab)app.style.setProperty('--u',Math.max(.8,Math.min(1.4,gw/1080,gh/810)).toFixed(3));}
 fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));if(window.visualViewport)visualViewport.addEventListener('resize',fit);
