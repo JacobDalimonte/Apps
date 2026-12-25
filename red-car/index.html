@@ -660,16 +660,19 @@ window.ART={"star":"data:image/webp;base64,UklGRgREAABXRUJQVlA4WAoAAAAwAAAAQAEAR
 <script>
 {
 const app=document.getElementById('app');
-function fit(){const w=window.innerWidth;let h=window.innerHeight;
+function fit(){const w=window.innerWidth,ih=window.innerHeight;let h=ih;
   /* Home Screen app: iPadOS reports innerHeight without the status bar strip (about 20-30 pt short), which left a grey band under the dash.
      When the app fills the screen's width, use the screen's real height instead (Dec 16 2026). */
   try{if(navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches){const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),land=w>h,ew=land?L:S,eh=land?S:L;if(Math.abs(w-ew)<=2&&eh>h&&eh-h<=64)h=eh;}}catch(e){}
   /* the page box (body) must cover the corrected height too, or it crops the dash in a straight line above a grey band */
   const bs=document.body&&document.body.style;if(bs){bs.bottom='auto';bs.right='auto';bs.width=w+'px';bs.height=h+'px';}
-  {const full=h>window.innerHeight,ds=document.documentElement.style;ds.height=full?h+'px':'';app.style.position=full?'absolute':'';}
+  {const full=h>window.innerHeight,ds=document.documentElement.style;ds.height=full&&Math.min(w,ih)<600?h+'px':'';/* never on iPad: a page taller than its window can slide */app.style.position=full?'absolute':'';}
+  /* iPad (Dec 24 2026): the part past the reported height may be off the screen, so every control is sized and placed inside the reported height.
+     Only the dash paint and the lower wheel rim run on into the extra strip (--bleed). */
+  const bleed=(w>h&&Math.min(w,ih)>=600)?h-ih:0;app.style.setProperty("--bleed",bleed+"px");
   const t=h>w,gw=t?h:w,gh=t?w:h;app.classList.toggle('turned',t);app.style.width=gw+'px';app.style.height=gh+'px';
   /* tablets get their own dash, scaled from one unit (1 = iPad 8th gen, 1080x810) so nothing runs off the bottom */
-  const tab=Math.min(gw,gh)>=600;app.classList.toggle('tab',tab);if(tab)app.style.setProperty('--u',Math.max(.8,Math.min(1.4,gw/1080,gh/810)).toFixed(3));}
+  const tab=Math.min(gw,gh)>=600;app.classList.toggle('tab',tab);if(tab)app.style.setProperty('--u',Math.max(.8,Math.min(1.4,gw/1080,(gh-bleed)/810)).toFixed(3));}
 fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));if(window.visualViewport)visualViewport.addEventListener('resize',fit);
 const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -1751,7 +1754,7 @@ startBtn.addEventListener('click',toggleEngine);
 function setVol(d){audio();vol=Math.min(5,Math.max(0,vol+d));try{localStorage.setItem('nickyCarVol',vol)}catch(e){}showVol();if(musicGain&&station>=0&&engine!=='off')fadeTo(lvl(synthMode?0.2:0.38));sfx('select-item',0.25+vol*0.05);}
 $('volUp').addEventListener('click',()=>setVol(1));$('volDn').addEventListener('click',()=>setVol(-1));showVol();
 const mSndTxt=()=>{$('mSnd').textContent='Sound: '+(soundOn?'On':'Off')};function scrChk(){try{const vv=window.visualViewport,pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;pointer-events:none';document.body.appendChild(pr);const cs=getComputedStyle(pr),ins=[cs.paddingTop,cs.paddingBottom].map(v=>parseInt(v)).join('/');pr.remove();const a=$('app').getBoundingClientRect(),b=document.body.getBoundingClientRect(),d=$('dash').getBoundingClientRect();
-  $('scrChk').textContent='Screen check: win '+innerWidth+'x'+innerHeight+' · screen '+screen.width+'x'+screen.height+' · vv '+(vv?Math.round(vv.width)+'x'+Math.round(vv.height)+'@'+Math.round(vv.offsetTop):'-')+' · doc '+document.documentElement.clientHeight+' · body '+Math.round(b.height)+' · app '+Math.round(a.width)+'x'+Math.round(a.height)+' · dash end '+Math.round(d.bottom)+' · inset '+ins+' · '+(navigator.standalone?'home':'browser')+' · ios '+((navigator.userAgent.match(/OS (\d+_\d+)/)||[])[1]||'?')+' · redcar-2026-12-16k';}catch(e){$('scrChk').textContent='Screen check: '+e.message}}
+  $('scrChk').textContent='Screen check: win '+innerWidth+'x'+innerHeight+' · screen '+screen.width+'x'+screen.height+' · vv '+(vv?Math.round(vv.width)+'x'+Math.round(vv.height)+'@'+Math.round(vv.offsetTop):'-')+' · doc '+document.documentElement.clientHeight+' · body '+Math.round(b.height)+' · app '+Math.round(a.width)+'x'+Math.round(a.height)+' · dash end '+Math.round(d.bottom)+' · inset '+ins+' · '+(navigator.standalone?'home':'browser')+' · ios '+((navigator.userAgent.match(/OS (\d+_\d+)/)||[])[1]||'?')+' · redcar-2026-12-24a';}catch(e){$('scrChk').textContent='Screen check: '+e.message}}
 $('menuBtn').addEventListener('click',()=>{audio();sfx('popover-pop');mSndTxt();scrChk();$('credits').classList.add('show');});$('credClose').addEventListener('click',()=>$('credits').classList.remove('show'));
 const showHorn=()=>{$('mHorn').textContent=hornSong?'Horn: Plays Songs 🎵':'Horn: Beep Beep';$('horn').setAttribute('aria-label',hornSong?'Horn: tap to play a song':'Horn, honk honk');$('horn').classList.toggle('song',hornSong);};
 /* the horn plays music at night and honks by day (Dec 16 2026); the menu can still switch it until the next day/night change */
@@ -2102,7 +2105,7 @@ window.ROAD={bend:0,target:0};
    bigger dials with a full ring, Hazard and Lights stacked as two big squares, P R N D above the knob ===== */
 #app.tab .dash{--w:calc(var(--u)*300px);--lh:calc(var(--u)*40px);--P:calc(var(--u)*376px);
   grid-template-columns:calc(var(--u)*130px) minmax(0,1fr) calc(var(--u)*370px);gap:calc(var(--u)*12px);
-  padding:calc(var(--u)*8px) max(calc(var(--u)*14px),env(safe-area-inset-right)) calc(var(--u)*8px) max(calc(var(--u)*14px),env(safe-area-inset-left));align-items:stretch}
+  padding:calc(var(--u)*8px) max(calc(var(--u)*14px),env(safe-area-inset-right)) calc(var(--u)*8px + max(var(--bleed,0px),env(safe-area-inset-bottom))) max(calc(var(--u)*14px),env(safe-area-inset-left));align-items:stretch}
 #app.tab .pod{height:var(--P)!important;min-height:0;max-width:none;align-self:start}
 #app.tab .cluster{height:calc(var(--lh) + var(--u)*174px);padding:2px calc(var(--u)*6px) 0;border-radius:16px 16px 30px 30px}
 #app.tab .gauges{height:calc(var(--u)*166px);grid-template-columns:minmax(0,1fr) calc(var(--u)*152px) minmax(0,1fr);gap:calc(var(--u)*4px)}
